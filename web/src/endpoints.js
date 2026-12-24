@@ -26,10 +26,12 @@ export function isEndpoint(home, d) {
   return d.kind !== 'tv' || !pluggedInto(home, d.id).length;
 }
 export const isCamera = (d) => d.kind === 'camera';
+/** A camera with a bell button, such as an intercom. It says so itself, or it has told that it can ring. */
+export const isDoorbell = (d) => isCamera(d) && (Boolean(d.meta.doorbell) || d.state.visitor !== undefined);
 /** Whether an activity only shows cameras, which doesn't change what's on in the room. */
 export const onlyLooks = (home, a) => a.deviceIds.length > 0 && a.deviceIds.every((id) => find(home, id)?.kind === 'camera');
-/** An activity that shows cameras. It has nothing to switch on. */
-export const cameraActivity = (cameras, roomId) => ({ name: 'Security camera', icon: 'camera', roomId, endpoint: { deviceId: cameras[0].id }, deviceIds: cameras.map((d) => d.id), controlId: cameras[0].id, volumeId: null, steps: [], endSteps: [] });
+/** An activity that shows cameras, or who's at the door. It has nothing to switch on. */
+export const cameraActivity = (cameras, roomId) => ({ ...(cameras.every(isDoorbell) ? { name: 'Entry', icon: 'entry' } : { name: 'Security camera', icon: 'camera' }), roomId, endpoint: { deviceId: cameras[0].id }, deviceIds: cameras.map((d) => d.id), controlId: cameras[0].id, volumeId: null, steps: [], endSteps: [] });
 
 /** What an activity can be about, TVs that also show other devices included. Lights, shades and the like are endpoints too, but have pages of their own. */
 export const mediaEndpoints = (home) => home.devices.filter((d) => isPlayer(d) && !d.hidden && (d.kind === 'tv' || isEndpoint(home, d)));

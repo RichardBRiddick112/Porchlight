@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv } from 'lucide-preact';
+import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen } from 'lucide-preact';
 import { app, attempt, rpc } from './client.js';
 import { DeviceFields } from './fields.jsx';
 import { EquipmentParts } from './equipment.jsx';
-import { cameraActivity } from './endpoints.js';
+import { cameraActivity, isDoorbell } from './endpoints.js';
 import { NetworkDevices } from './network.jsx';
 import { NotesButton } from './notes.jsx';
 import { RemoteButtons, RemoteSettings } from './remote.jsx';
@@ -52,10 +52,11 @@ function Connect({ type, start, onDone, onBack }) {
 
 /** One tap for the thing most people want from a camera: a button in the bar that shows it. */
 function MakeCameraActivity({ d, home }) {
+  const bell = isDoorbell(d);
   const done = home.activities.some((a) => a.deviceIds.includes(d.id));
   if (done) return <p class="help">It has an activity, so its button is in the bar at the bottom.</p>;
-  return <><Button tone="primary" icon={Cctv} disabled={!d.roomId} onClick={() => attempt('activity.save', cameraActivity([d], d.roomId), 'The activity is ready')}>Make a camera activity</Button>
-    <p class="help">{d.roomId ? 'This puts a button in the bar at the bottom that opens the live picture.' : 'Choose a room first. Then a button in the bar at the bottom can open the live picture.'}</p></>;
+  return <><Button tone="primary" icon={bell ? DoorOpen : Cctv} disabled={!d.roomId} onClick={() => attempt('activity.save', cameraActivity([d], d.roomId), 'The activity is ready')}>{bell ? 'Make an Entry activity' : 'Make a camera activity'}</Button>
+    <p class="help">{d.roomId ? `This puts ${bell ? 'an Entry button' : 'a button'} in the bar at the bottom that ${bell ? 'shows who’s at the door' : 'opens the live picture'}.` : 'Choose a room first. Then a button in the bar at the bottom can open the live picture.'}</p></>;
 }
 
 /** After connecting: give everything a room straight away, while people still remember what's what. */

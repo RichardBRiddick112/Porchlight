@@ -1,6 +1,6 @@
 /*
 ONVIF cameras
-Version 1.0.0
+Version 1.0.1
 
 For network cameras and recorders of any brand that speak ONVIF, such as many from Dahua, Amcrest, Reolink, Axis, Uniview and TP-Link. Shows the live picture, can start automations when the camera sees something, and moves cameras that can turn or zoom.
 
@@ -11,7 +11,7 @@ For network cameras and recorders of any brand that speak ONVIF, such as many fr
 4. Type that name and password, and choose Connect. You can leave the port empty: the app tries the usual ones.
 
 ## A security camera activity
-1. Give the camera a room, and choose “Make a camera activity” right after connecting. You can also do it later in Settings, Media zones.
+1. Give the camera a room, and choose “Make a camera activity” right after connecting. You can also do it later in Settings, Media zones. For a video doorbell, it’s called “Entry”.
 2. Its button is in the bar at the bottom, and opens the live picture.
 
 ## When the camera sees something
@@ -31,6 +31,7 @@ For network cameras and recorders of any brand that speak ONVIF, such as many fr
 - This was tested against a simulated camera, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-24): Explains the Entry activity for video doorbells.
 - 1.0.0 (2026-12-24): First version.
 */
 import { UserError } from '../server/core/errors.js';

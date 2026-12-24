@@ -45,6 +45,8 @@ export interface Meta {
   /** For a camera: whether it has video that browsers can play, and whether there's a larger picture too. */
   video?: boolean;
   sharp?: boolean;
+  /** For a camera with a bell button: its activity is called Entry. */
+  doorbell?: boolean;
   /** For a camera: why it can't report what it sees, as a sentence. */
   deaf?: string;
   /** Can be switched on but not off, so activities leave it alone when they end. */

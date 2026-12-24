@@ -14,7 +14,7 @@ test('shows who’s at the door, opens it and tells when someone rings', async (
   await add(a, cam);
   await until(() => cam.waiting && kind(a, 'camera')?.state.visitor === false, 'the intercom');
   const [eye, lock] = [() => kind(a, 'camera'), () => kind(a, 'lock')];
-  assert.deepEqual([eye().name, eye().meta, eye().state, lock().name, lock().state], ['Side gate', { video: false, sharp: false }, { visitor: false, motion: false }, 'Side gate lock', { locked: true }]);
+  assert.deepEqual([eye().name, eye().meta, eye().state, lock().name, lock().state], ['Side gate', { video: false, sharp: false, doorbell: true }, { visitor: false, motion: false }, 'Side gate lock', { locked: true }]);
   assert.equal(cam.filter, 'KeyPressed,CallStateChanged,MotionDetected,SwitchStateChanged,DoorStateChanged');
   assert.equal(a.hub.devices().length, 2);
   const photos = a.look({ id: eye().id });

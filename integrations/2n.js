@@ -1,6 +1,6 @@
 /*
 2N door intercoms
-Version 1.0.0
+Version 1.1.0
 
 For 2N IP intercoms, such as the IP Verso, IP Style, IP Solo and IP Force. Shows who’s at the door, opens it, and can start automations when someone rings.
 
@@ -15,6 +15,11 @@ Without anything extra, you see about one picture a second. Smooth video needs 2
 1. On the intercom’s web page, go to Services, Streaming. Switch on the RTSP server, and make a user under ONVIF.
 2. Type that name and password here as the video user. If the intercom is already connected, choose Configuration on it.
 
+## The Entry activity
+1. Give the intercom a room, and choose “Make an Entry activity” right after connecting. You can also do it later in Settings, Media zones: add an activity to a room and pick the intercom.
+2. The Entry button in the bar at the bottom shows who’s at the door, with the buttons to open it. A dot appears on it when someone rings.
+3. With an intercom at more than one door, that one button asks which room you mean.
+
 ## Good to know
 - Each switch that’s on in the intercom, under Hardware, Switches, becomes a lock here. Give it a name that says what it opens. After you open it, the intercom closes it again by itself, if that’s how the switch is set up.
 - The buttons to open the door are also under the live picture.
@@ -28,6 +33,7 @@ Without anything extra, you see about one picture a second. Smooth video needs 2
 - This was tested against a simulated intercom, not a real one.
 
 ## Version history
+- 1.1.0 (2026-12-24): Has an activity of its own, called Entry.
 - 1.0.0 (2026-12-24): First version.
 */
 import { UserError } from '../server/core/errors.js';
@@ -134,7 +140,7 @@ export default {
     let deaf = '';
 
     const show = () => ctx.setDevices([
-      ...(config.size ? [{ nativeId: 'main', name: config.name, kind: 'camera', caps: [], model: config.model, meta: { video: config.video, sharp: false, ...(deaf && { deaf }) } }] : []),
+      ...(config.size ? [{ nativeId: 'main', name: config.name, kind: 'camera', caps: [], model: config.model, meta: { video: config.video, sharp: false, doorbell: true, ...(deaf && { deaf }) } }] : []),
       ...config.switches.map((s) => ({ nativeId: `switch-${s.id}`, name: config.switches.length > 1 ? `${config.name} lock ${s.id}` : `${config.name} lock`, kind: 'lock', caps: ['locked'], model: config.model })),
       ...(config.doorSensor ? [{ nativeId: 'door', name: `${config.name} sensor`, kind: 'sensor', caps: [], model: config.model }] : []),
     ]);

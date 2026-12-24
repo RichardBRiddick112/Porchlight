@@ -64,11 +64,12 @@ const camera = (model, about, state) => (ctx) => {
 stubs.hikvision.connect = camera('Hikvision DS-2CD1347G2-LUF', {}, { motion: false, person: false, vehicle: false, line: false });
 stubs.onvif.connect = camera('Amcrest IP4M-1041', { keys: ['up', 'down', 'left', 'right'], extraKeys: [{ id: 'zoomIn', name: 'Zoom in' }, { id: 'zoomOut', name: 'Zoom out' }, { id: 'preset:1', name: 'Go to Gate' }, { id: 'preset:2', name: 'Go to Patio' }] }, { motion: false, person: false });
 stubs['2n'].connect = (ctx) => {
-  ctx.setDevices([{ nativeId: 'main', name: 'Side gate', kind: 'camera', caps: [], model: '2N IP Verso', meta: { video: true, sharp: false } }, { nativeId: 'switch-1', name: 'Side gate lock', kind: 'lock', caps: ['locked'], model: '2N IP Verso' }]);
+  ctx.setDevices([{ nativeId: 'main', name: 'Side gate', kind: 'camera', caps: [], model: '2N IP Verso', meta: { video: true, sharp: false, doorbell: true } }, { nativeId: 'switch-1', name: 'Side gate lock', kind: 'lock', caps: ['locked'], model: '2N IP Verso' }]);
   ctx.setState('main', { visitor: false, motion: false, tamper: false });
   ctx.setState('switch-1', { locked: true });
   ctx.ok();
-  return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() {} };
+  const timer = setInterval(() => { ctx.setState('main', { visitor: true }); setTimeout(() => ctx.setState('main', { visitor: false }), 8000); }, 25_000);
+  return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() { clearInterval(timer); } };
 };
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // The receiver is shared equipment here, so the demo home leaves its own one out.
@@ -126,6 +127,8 @@ activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volum
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
 activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
+store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roomId = store.data.devices['eye1:main'].roomId;
+activity({ name: 'Entry', icon: 'entry', roomId: store.data.devices['bell:main'].roomId, endpoint: { deviceId: 'bell:main' }, volumeId: null, deviceIds: ['bell:main'], controlId: 'bell:main', steps: [] });
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),

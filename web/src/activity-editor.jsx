@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { Gamepad2, Zap } from 'lucide-preact';
 import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } from './ui.jsx';
 import { attempt } from './client.js';
-import { cameraActivity, cameras, inputsOf, isCamera, isEndpoint, looksFor, onlyLooks, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
+import { cameraActivity, cameras, inputsOf, isCamera, isDoorbell, isEndpoint, looksFor, onlyLooks, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { StepList } from './steps.jsx';
 import { canPress, stepWords } from './words.js';
 
@@ -50,6 +50,7 @@ function useWiring(a, home, stops, before = []) {
 /** Which thing it's about. A TV that other devices are plugged into comes last, since those are usually what you watch. */
 function PickEndpoint({ home, room, onPick, onCameras, onBlank }) {
   const eyes = cameras(home);
+  const guards = eyes.filter((d) => !isDoorbell(d));
   const [all, setAll] = useState(false);
   const [name, setName] = useState(null);
   const every = mediaEndpoints(home);
@@ -62,7 +63,7 @@ function PickEndpoint({ home, room, onPick, onCameras, onBlank }) {
     <div class="what">
       {list.map((d) => <button type="button" key={d.id} onClick={() => onPick({ deviceId: d.id })}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}{!isEndpoint(home, d) && <span class="muted">Its own apps and channels</span>}</span></button>)}
       {eyes.map((d) => <button type="button" key={d.id} onClick={() => onCameras([d])}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}</span></button>)}
-      {eyes.length > 1 && <button type="button" onClick={() => onCameras(eyes)}><KindIcon device={eyes[0]} size={28} strokeWidth={1.5} />All cameras</button>}
+      {guards.length > 1 && <button type="button" onClick={() => onCameras(guards)}><KindIcon device={guards[0]} size={28} strokeWidth={1.5} />All cameras</button>}
       <button type="button" onClick={() => setName('')}><Gamepad2 size={28} strokeWidth={1.5} aria-hidden="true" />Something not listed</button>
       <button type="button" onClick={onBlank}><Zap size={28} strokeWidth={1.5} aria-hidden="true" />Start from scratch</button></div>
     {!all && every.length > here.length && <Button tone="quiet" onClick={() => setAll(true)}>Show the whole home</Button>}

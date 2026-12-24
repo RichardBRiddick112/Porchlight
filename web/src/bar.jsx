@@ -39,7 +39,7 @@ function barName(group) {
 function arranged(home) {
   const devices = visible(home);
   const items = [
-    ...sameActivities(home).map((group) => ({ keys: group.map(({ a }) => `activity:${a.id}`), name: barName(group), group, on: group.some(({ a, room }) => home.current[room.id] === a.id) })),
+    ...sameActivities(home).map((group) => ({ keys: group.map(({ a }) => `activity:${a.id}`), name: barName(group), group, on: group.some(({ a, room }) => home.current[room.id] === a.id), rings: group.some(({ a }) => devices.some((d) => a.deviceIds.includes(d.id) && d.online && d.state.visitor)) })),
     ...Object.entries(SERVICES).filter(([, s]) => devices.some(s.has)).map(([key, s]) => ({ keys: [key], name: s.name, service: key, on: devices.some((d) => s.has(d) && d.online && s.active(d)) })),
     // Single devices are only here when someone ticked that in their settings.
     ...devices.filter((d) => d.inBar).map((d) => ({ keys: [`device:${d.id}`], name: d.name, device: d, on: d.online && isOn(d) })),
@@ -92,7 +92,7 @@ export function BottomBar({ home, service, zone, watching }) {
   return <>
     <nav class="services" aria-label="Activities and controls" ref={bar} onWheel={wheel}>{items.map((x) => {
       const showTemp = x.service === 'climate' && warm.length > 0;
-      const inside = showTemp ? <ClimateFace list={warm} on={x.on} /> : <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{x.on && <i aria-label="On" role="img" />}<b>{x.name}</b></span></>;
+      const inside = showTemp ? <ClimateFace list={warm} on={x.on} /> : <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{(x.on || x.rings) && <i aria-label={x.rings ? 'Someone is at the door' : 'On'} role="img" />}<b>{x.name}</b></span></>;
       if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-label={showTemp ? `Climate, ${warm.map((r) => `${r.name} ${r.temp}`).join(', ')}` : undefined} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
       if (x.device) return <button type="button" key={x.keys[0]} aria-haspopup="dialog" onClick={() => { used(x.keys[0]); setOpen(x.device.id); }}>{inside}</button>;
       const here = x.group.some(({ a, room }) => a.id === watching || room.id === zone && home.current[zone] === a.id);
