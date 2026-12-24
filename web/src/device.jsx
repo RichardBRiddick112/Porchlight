@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Star, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Star, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
 import { app, attempt, command } from './client.js';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { colorName, fromUnit, isOn, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
@@ -63,6 +63,26 @@ function LightControls({ d, go }) {
       <Slider label="Strength" value={color.s} track={`linear-gradient(90deg,#fff,hsl(${color.h} 95% 55%))`} onChange={(s) => go({ color: { h: color.h, s } })} />
     </>}
   </>;
+}
+
+/** The one setting people change most, without opening the device: volume, brightness or fan speed. */
+function QuickSetting({ d }) {
+  const go = (set) => command(d, set);
+  const has = (c) => d.caps.includes(c);
+  if (has('volume')) return <Slider name={`Volume, ${d.name}`} label={d.state.muted ? 'Volume, muted' : 'Volume'} max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />;
+  if (d.kind === 'tv' && has('keys')) return <div class="quick-keys"><span>Volume</span>{[['volumeDown', 'Quieter', Volume1], ['volumeUp', 'Louder', Volume2], ['mute', 'Mute', VolumeX]].map(([key, name, I]) => <button type="button" key={key} class="round round-fill" aria-label={`${name}, ${d.name}`} onClick={() => go({ key })}><I size={20} aria-hidden="true" /></button>)}</div>;
+  if (d.kind === 'light' && has('brightness')) return <Slider name={`Brightness, ${d.name}`} label="Brightness" min={1} value={d.state.on ? d.state.brightness ?? 100 : 1} onChange={(brightness) => go({ brightness })} />;
+  if (d.kind === 'fan' && has('speed')) return <Choice small label={`Speed, ${d.name}`} value={d.state.on && d.state.speed ? nearestStep(d.state.speed, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />;
+  return null;
+}
+
+/** A device in a list, with its most used control. Its name opens everything else. */
+export function QuickRow({ device: d, onOpen }) {
+  const on = d.online && isOn(d);
+  return <li class={`quick ${on ? 'is-on' : ''}`} style={on ? { '--glow': glow(d) } : undefined}>
+    <div class="quick-top"><button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span><ChevronRight size={20} aria-hidden="true" /></button><TileControl d={d} /></div>
+    {d.online && (on || !d.caps.includes('on')) && <QuickSetting d={d} />}
+  </li>;
 }
 
 /** @param props.noVolume leaves the volume out, for when another device handles the sound. */

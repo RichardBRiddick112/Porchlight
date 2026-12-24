@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv } from 'lucide-preact';
 import { app, attempt, group } from './client.js';
-import { DeviceSheet, Tile } from './device.jsx';
+import { DeviceSheet, QuickRow, Tile } from './device.jsx';
 import { RoomSheet } from './settings.jsx';
 import { ActivityBar } from './zones.jsx';
 import { Backdrop } from './backdrop.jsx';
-import { Button, Confirm, Empty, PageHead, ROOM_ICONS } from './ui.jsx';
+import { Button, Confirm, Empty, PageHead, ROOM_ICONS, Sheet } from './ui.jsx';
 import { isOn, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
@@ -45,11 +45,11 @@ function headline(home) {
   const urgent = live.filter((d) => d.state.leak || d.state.smoke).map((d) => `${d.state.smoke ? 'Smoke' : 'Water'} detected: ${d.name}`);
   const on = [
     live.some((d) => isMusic(d) && isOn(d)) && 'Music', live.some((d) => d.kind === 'light' && isOn(d)) && 'lighting',
-    live.some((d) => d.kind === 'tv' && isOn(d)) && 'TV', live.some((d) => d.kind === 'fan' && isOn(d)) && 'fans',
+    live.some((d) => isScreen(d) && isOn(d)) && 'TV', live.some((d) => d.kind === 'fan' && isOn(d)) && 'fans',
   ].filter(Boolean);
   const plural = on.length > 1 || on[0] === 'fans';
   const text = on.length ? `${list(on)} ${plural ? 'are' : 'is'} on`.replace(/^./, (c) => c.toUpperCase()) : 'Everything is quiet';
-  return { urgent, text };
+  return { urgent, text, busy: on.length > 0 };
 }
 
 /** The big glass tiles: what matters most, readable from across the room. */
@@ -75,6 +75,18 @@ function statusTiles(home) {
   return out;
 }
 
+/** Everything that's on, with quick controls. */
+function OnNow({ home, onOpen, onClose }) {
+  const devices = visible(home);
+  const groups = [['Music', isMusic], ['Lighting', (d) => d.kind === 'light'], ['TV', isScreen], ['Fans', (d) => d.kind === 'fan']];
+  const [seen] = useState(() => new Set());
+  // Something switched off here stays in the list, so it can be switched back on.
+  for (const d of devices) if (d.online && isOn(d) && groups.some(([, is]) => is(d))) seen.add(d.id);
+  return <Sheet title="On right now" sub="Tap a name for all its controls." onClose={onClose}>
+    {groups.map(([name, is]) => [name, devices.filter((d) => seen.has(d.id) && is(d))]).filter(([, ds]) => ds.length).map(([name, ds]) => <section class="on-now" key={name}><h3>{name}</h3><ul>{ds.map((d) => <QuickRow key={d.id} device={d} onOpen={onOpen} />)}</ul></section>)}
+  </Sheet>;
+}
+
 export function HomePage() {
   const { home } = app;
   const [openId, setOpen] = useState(null);
@@ -82,12 +94,13 @@ export function HomePage() {
   const owner = home.user.role === 'owner';
   const devices = visible(home);
   const favorites = devices.filter((d) => d.favorite);
-  const { urgent, text } = headline(home);
+  const { urgent, text, busy } = headline(home);
+  const [showing, setShowing] = useState(false);
   return <div class="front">
     <Backdrop home={home} />
     <div class={`front-main ${favorites.length ? 'has-more' : ''}`}>
       <h1>{home.home.name}</h1>
-      <p class="front-line">{devices.length ? text : 'Nothing connected yet'}</p>
+      {busy ? <button type="button" class="front-line" aria-haspopup="dialog" onClick={() => setShowing(true)}>{text}<ChevronRight size={22} aria-hidden="true" /></button> : <p class="front-line">{devices.length ? text : 'Nothing connected yet'}</p>}
       {urgent.map((u) => <p key={u} class="front-alarm" role="alert">{u}</p>)}
       {!devices.length && (owner ? <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add your first device</a> : <p>Ask the owner of this home to add some devices.</p>)}
       <ActivityBar home={home} />
@@ -97,6 +110,7 @@ export function HomePage() {
       </>}
     </div>
     {favorites.length > 0 && <section class="front-favorites" aria-label="Favorites"><h2>Favorites</h2><div class="tiles">{favorites.map((d) => <Tile key={d.id} device={d} onOpen={setOpen} />)}</div></section>}
+    {showing && <OnNow home={home} onOpen={setOpen} onClose={() => setShowing(false)} />}
     {asking && <Confirm title="Turn everything off?" text="This switches off lights, fans, TVs and music. Plugs marked “leave alone” stay on." yes="Turn everything off" danger={false} onYes={() => group({ target: 'everything', on: false })} onClose={() => setAsking(false)} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </div>;
