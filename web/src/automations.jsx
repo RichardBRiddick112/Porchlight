@@ -20,7 +20,7 @@ function eventsOf(d) {
   if (d.caps.includes('on')) props.push('on');
   if (d.caps.includes('playback')) props.push('playback');
   if (d.caps.includes('locked')) props.push('locked');
-  for (const p of ['motion', 'contact', 'leak', 'smoke']) if (d.state[p] !== undefined) props.push(p);
+  for (const p of ['motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke']) if (d.state[p] !== undefined) props.push(p);
   const out = props.flatMap((p) => EVENTS[p].map(([name, value]) => ({ key: `${p}:${value}`, name, t: { prop: p, op: 'is', value } })));
   if (d.state.temperature !== undefined) out.push({ key: 'temperature:above', name: 'Gets warmer than', t: { prop: 'temperature', op: 'above', value: 25 } }, { key: 'temperature:below', name: 'Gets colder than', t: { prop: 'temperature', op: 'below', value: 17 } });
   if (d.state.humidity !== undefined) out.push({ key: 'humidity:above', name: 'Humidity goes above', t: { prop: 'humidity', op: 'above', value: 65 } });
@@ -71,6 +71,7 @@ function choicesFor(d, units) {
   if (has('volume')) for (const v of [10, 25, 40]) out.push([`Volume ${v}%`, { volume: v }]);
   if (has('source')) for (const s of (d.meta.sources ?? []).slice(0, 30)) out.push([`Switch to ${s.name}`, { source: s.id }]);
   if (has('target')) for (let c = units === 'F' ? 60 : 15; c <= (units === 'F' ? 80 : 27); c += units === 'F' ? 2 : 1) out.push([`Set to ${c}°`, { target: Math.round(fromUnit(c, units) * 10) / 10 }]);
+  if (d.kind === 'camera') for (const k of d.meta.extraKeys ?? []) if (k.id.startsWith('preset:')) out.push([k.name, { key: k.id }]);
   if (has('mode')) for (const m of d.meta.modes ?? []) out.push([`Mode: ${m}`, { mode: m }]);
   return out;
 }

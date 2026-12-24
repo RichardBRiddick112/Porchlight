@@ -17,11 +17,15 @@ for (const p of pieces) { const last = pictures.at(-1); if (last && ![1, 5].incl
 export const PICTURES = pictures.length;
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z', 'base64');
 
-export async function hikvision({ small = 'H.264', large = 'H.264', password = 'secret1', serial = 'DS-2CD1347G2-LUF20230101AAWRL12345678', video = true } = {}) {
-  const cam = { formats: { 101: large, 102: small }, password, wrong: 0, playing: 0, sessions: 0, changes: [], stills: 0, paths: [] };
+export async function hikvision({ small = 'H.264', large = 'H.264', password = 'secret1', serial = 'DS-2CD1347G2-LUF20230101AAWRL12345678', video = true, motion = true, tells = true, events = 200 } = {}) {
+  const cam = { formats: { 101: large, 102: small }, password, wrong: 0, playing: 0, sessions: 0, changes: [], stills: 0, paths: [], motion, tells, listeners: new Set() };
+  /** The camera tells everyone who listens that something happens. */
+  cam.alert = (type, state = 'active', more = '') => { for (const res of cam.listeners) res.write(`--boundary\r\nContent-Type: application/xml; charset="UTF-8"\r\nContent-Length: 1\r\n\r\n<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">\n<ipAddress>192.168.1.64</ipAddress>\n<channelID>1</channelID>\n<activePostCount>1</activePostCount>\n<eventType>${type}</eventType>\n<eventState>${state}</eventState>\n${more}</EventNotificationAlert>\r\n`); };
+  const center = () => `<EventTriggerNotificationList>${cam.tells ? '<EventTriggerNotification><id>center</id><notificationMethod>center</notificationMethod></EventTriggerNotification>' : ''}</EventTriggerNotificationList>`;
   let round = 0;
   const challenge = () => { round += 1; return `Digest qop="auth", realm="IP Camera(L1234)", nonce="n${round}", stale="FALSE"`; };
   const allowed = (header, method) => {
+    if (cam.anyone) return true; // no password at all
     if (!header) return false;
     const f = (k) => new RegExp(`\\b${k}="?([^",]+)`).exec(header)?.[1];
     const good = md5(`${md5(`admin:${f('realm')}:${cam.password}`)}:${f('nonce')}:${f('nc')}:${f('cnonce')}:auth:${md5(`${method}:${f('uri')}`)}`) === f('response');
@@ -39,7 +43,16 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
       if (req.url === '/ISAPI/System/deviceInfo') xml(`<DeviceInfo><deviceName>Front yard</deviceName><model>DS-2CD1347G2-LUF</model><serialNumber>${serial}</serialNumber></DeviceInfo>`);
       else if (req.url === '/ISAPI/Security/adminAccesses') xml(`<AdminAccessProtocolList><AdminAccessProtocol><id>1</id><protocol>HTTP</protocol><portNo>80</portNo></AdminAccessProtocol><AdminAccessProtocol><id>4</id><protocol>RTSP</protocol><portNo>${stream.address().port}</portNo></AdminAccessProtocol></AdminAccessProtocolList>`);
       else if (req.url === '/ISAPI/Streaming/channels') xml(`<StreamingChannelList>${channel(101)}${channel(102)}</StreamingChannelList>`);
-      else if (one && req.method === 'PUT') { cam.formats[one] = /<videoCodecType>([^<]+)/.exec(body)[1]; cam.changes.push(one); xml('<ResponseStatus><statusCode>1</statusCode></ResponseStatus>'); }
+      else if (req.url === '/ISAPI/Event/triggers') xml(`<EventTriggerList><EventTrigger><id>VMD-1</id><eventType>VMD</eventType>${center()}</EventTrigger><EventTrigger><id>linedetection-1</id><eventType>linedetection</eventType><EventTriggerNotificationList><EventTriggerNotification><id>center</id><notificationMethod>center</notificationMethod></EventTriggerNotification></EventTriggerNotificationList></EventTrigger><EventTrigger><id>diskfull</id><eventType>diskfull</eventType></EventTrigger></EventTriggerList>`);
+      else if (req.url === '/ISAPI/Event/triggers/VMD-1/notifications') { if (req.method === 'PUT') cam.tells = /<notificationMethod>center</.test(body); xml(center()); }
+      else if (/motionDetection$/.test(req.url)) { if (req.method === 'PUT') cam.motion = /<enabled>true</.test(body); xml(`<MotionDetection><enabled>${cam.motion}</enabled><MotionDetectionLayout><targetType>human,vehicle</targetType></MotionDetectionLayout></MotionDetection>`); }
+      else if (/alertStream$/.test(req.url)) {
+        if (events !== 200) { res.writeHead(events).end(); return; }
+        res.writeHead(200, { 'Content-Type': 'multipart/mixed; boundary=boundary' });
+        cam.listeners.add(res);
+        res.on('close', () => cam.listeners.delete(res));
+        cam.alert('videoloss', 'inactive');
+      } else if (one && req.method === 'PUT') { cam.formats[one] = /<videoCodecType>([^<]+)/.exec(body)[1]; cam.changes.push(one); xml('<ResponseStatus><statusCode>1</statusCode></ResponseStatus>'); }
       else if (one) xml(channel(one));
       else if (/\/picture$/.test(req.url)) { cam.stills += 1; res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(JPEG); }
       else res.writeHead(404).end();
@@ -95,6 +108,6 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
     sockets.add(s);
   });
   await Promise.all([web, stream].map((x) => new Promise((r) => { x.listen(0, '127.0.0.1', r); })));
-  Object.assign(cam, { port: web.address().port, async close() { web.closeAllConnections(); cam.drop(); await Promise.all([web, stream].map((x) => new Promise((r) => { x.close(r); }))); } });
+  Object.assign(cam, { port: web.address().port, rtsp: stream.address().port, async close() { web.closeAllConnections(); cam.drop(); await Promise.all([web, stream].map((x) => new Promise((r) => { x.close(r); }))); } });
   return cam;
 }

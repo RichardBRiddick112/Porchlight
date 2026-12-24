@@ -1,54 +1,9 @@
-process.env.PORCHLIGHT_ALLOW_LOOPBACK = '1';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { after, test } from 'node:test';
-import WebSocket from 'ws';
+import { test } from 'node:test';
+import { app, open, until } from './camera-app.js';
 import { hikvision } from './fake-camera.js';
 
-const { createServer } = await import('../server/index.js');
-const { Integrations } = await import('../server/integrations.js');
 const { digestAnswer } = await import('../server/lib/digest.js');
-const open = [];
-after(async () => { for (const c of open.reverse()) await c(); });
-
-async function until(check, what, ms = 8000) {
-  const end = Date.now() + ms;
-  for (;;) {
-    const v = await check();
-    if (v) return v;
-    if (Date.now() > end) assert.fail(`Timed out waiting for ${what}`);
-    await new Promise((r) => { setTimeout(r, 20); });
-  }
-}
-/** The whole app, with someone signed in. */
-async function app() {
-  const dataDir = mkdtempSync(join(tmpdir(), 'cam-'));
-  const it = createServer({ dataDir, integrations: await Integrations.open() });
-  await new Promise((r) => { it.server.listen(0, '127.0.0.1', r); });
-  const { port } = it.server.address();
-  let cookie = '';
-  const call = async (name, args = {}) => {
-    const r = await fetch(`http://127.0.0.1:${port}/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(args) });
-    if (name === 'claim') cookie = r.headers.get('set-cookie').split(';')[0];
-    const body = await r.json();
-    if (!r.ok) throw Object.assign(new Error(body.error), { code: body.code });
-    return body;
-  };
-  open.push(async () => { await it.close(); rmSync(dataDir, { recursive: true, force: true }); });
-  await call('claim', { name: 'Alex', password: 'password1' });
-  const look = (query, headers = { cookie }) => {
-    const seen = { said: [], bytes: [], code: 0, closed: false };
-    const ws = new WebSocket(`ws://127.0.0.1:${port}/camera?${new URLSearchParams(query)}`, { headers });
-    ws.on('message', (d, binary) => { if (binary) seen.bytes.push(d); else seen.said.push(JSON.parse(d)); });
-    ws.on('unexpected-response', (_, res) => { seen.code = res.statusCode; ws.terminate(); });
-    ws.on('error', () => {});
-    ws.on('close', () => { seen.closed = true; });
-    return Object.assign(seen, { ws });
-  };
-  return { ...it, call, look, signedIn: () => ({ cookie }) };
-}
 const camera = async (o) => { const c = await hikvision(o); open.push(() => c.close()); return c; };
 const add = (a, c, more = {}) => a.call('connection.add', { type: 'hikvision', config: { host: '127.0.0.1', port: c.port, password: 'secret1', ...more } });
 
@@ -147,6 +102,39 @@ test('a camera activity leaves what’s on in the room alone', async () => {
   assert.equal(a.hub.device(tv.id).state.on, true);
   await a.hub.removeConnection(eye.connId);
   assert.deepEqual(a.hub.data.activities.find((x) => x.id === see.id).deviceIds, []);
+});
+
+test('tells what the camera sees, and starts automations with it', async () => {
+  const [a, cam] = [await app(), await camera({ serial: 'S6', motion: false, tells: false })];
+  const { ask } = await add(a, cam);
+  assert.deepEqual([ask.fields.map((f) => f.key), cam.motion, cam.tells], [['report'], false, false]);
+  await add(a, cam, { report: 'yes' });
+  assert.deepEqual([cam.motion, cam.tells], [true, true]);
+  const eye = () => a.hub.devices().find((x) => x.kind === 'camera');
+  await until(() => eye()?.state.line === false, 'what it can report');
+  assert.deepEqual(eye().state, { motion: false, line: false, person: false, vehicle: false });
+  await a.call('connection.add', { type: 'demo', config: {} });
+  const light = a.hub.devices().find((x) => x.kind === 'light' && !x.state.on);
+  await a.call('automation.save', { name: 'Light for people', trigger: { type: 'device', deviceId: eye().id, prop: 'person', op: 'is', value: true }, actions: [{ type: 'device', deviceId: light.id, set: { on: true } }] });
+  cam.alert('VMD');
+  await until(() => eye().state.motion, 'movement');
+  assert.deepEqual([eye().state.person, a.hub.device(light.id).state.on], [false, false]);
+  cam.alert('VMD', 'active', '<DetectionRegionList><DetectionRegionEntry><targetType>human</targetType></DetectionRegionEntry></DetectionRegionList>');
+  await until(() => a.hub.device(light.id).state.on, 'the light');
+  cam.alert('VMD', 'inactive');
+  await until(() => !eye().state.motion, 'the end of it');
+  cam.alert('linedetection');
+  await until(() => eye().state.line, 'the line');
+  for (const res of cam.listeners) res.destroy();
+  await until(() => !eye().state.line && !eye().state.person, 'forgetting it when the camera is gone');
+  await until(() => cam.listeners.size === 1, 'listening again');
+  assert.equal(cam.wrong, 0);
+
+  const shy = await camera({ serial: 'S7', events: 403 });
+  await add(a, shy);
+  const other = await until(() => a.hub.devices().find((x) => x.kind === 'camera' && x.meta.deaf), 'the reason');
+  assert.match(other.meta.deaf, /Notify Surveillance Center/);
+  assert.equal(other.online, true);
 });
 
 test('answers every kind of sign-in question', () => {

@@ -45,6 +45,8 @@ export interface Meta {
   /** For a camera: whether it has video that browsers can play, and whether there's a larger picture too. */
   video?: boolean;
   sharp?: boolean;
+  /** For a camera: why it can't report what it sees, as a sentence. */
+  deaf?: string;
   /** Can be switched on but not off, so activities leave it alone when they end. */
   wakeOnly?: boolean;
   [more: string]: unknown;
@@ -95,6 +97,17 @@ export interface State {
   motion?: boolean;
   /** true means closed. */
   contact?: boolean;
+  /** What a camera sees, besides `motion`. `sightings` in server/lib/camera-events.js keeps track of these. */
+  person?: boolean;
+  vehicle?: boolean;
+  animal?: boolean;
+  /** Someone crosses a line, or is in an area, that was drawn on the camera. */
+  line?: boolean;
+  area?: boolean;
+  /** The doorbell button. */
+  visitor?: boolean;
+  /** The camera is covered or was moved. */
+  tamper?: boolean;
   leak?: boolean;
   smoke?: boolean;
   /** Watts */

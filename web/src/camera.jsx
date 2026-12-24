@@ -1,7 +1,8 @@
 // A camera's live picture. It's video if this screen can play that, and otherwise a new photo every second.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Maximize } from 'lucide-preact';
-import { pretendCamera } from './client.js';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize, ZoomIn, ZoomOut } from 'lucide-preact';
+import { command, pretendCamera } from './client.js';
+import { canPress } from './words.js';
 
 const RETRY = 3000;
 const BEHIND = 1.5; // seconds
@@ -120,6 +121,20 @@ export function CameraView({ d, fill, plain }) {
     {!plain && view.mode && <div class="camera-keys">
       {d.meta.sharp && view.mode === 'video' && <button type="button" aria-pressed={sharp} onClick={() => setSharp(!sharp)}>Sharp</button>}
       {(document.fullscreenEnabled || (view.mode === 'video' && video.current?.webkitEnterFullscreen)) && <button type="button" aria-label="Full screen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : enlarge())}><Maximize size={18} aria-hidden="true" /></button>}</div>}
+  </div>;
+}
+
+/** Buttons that turn and zoom the camera, for the ones that can. Each tap is one step. */
+export const canMove = (d) => d.caps.includes('keys') || d.meta.extraKeys?.length > 0;
+export function CameraMove({ d }) {
+  const keys = d.meta.extraKeys ?? [];
+  const spots = keys.filter((k) => k.id.startsWith('preset:'));
+  const go = (key) => command(d, { key });
+  const button = (key, label, I) => <button type="button" class="round round-fill" aria-label={label} onClick={() => go(key)}><I size={20} aria-hidden="true" /></button>;
+  return <div class="camera-move" role="group" aria-label="Move the camera">
+    {canPress(d, 'left', 'right') && button('left', 'Turn left', ArrowLeft)}{canPress(d, 'up', 'down') && <>{button('up', 'Tilt up', ArrowUp)}{button('down', 'Tilt down', ArrowDown)}</>}{canPress(d, 'left', 'right') && button('right', 'Turn right', ArrowRight)}
+    {keys.some((k) => k.id === 'zoomIn') && <>{button('zoomOut', 'Zoom out', ZoomOut)}{button('zoomIn', 'Zoom in', ZoomIn)}</>}
+    {spots.length > 0 && <select aria-label="Saved views" value="" onChange={(e) => { const { value } = e.currentTarget; e.currentTarget.value = ''; if (value) go(value); }}><option value="">Saved views</option>{spots.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</select>}
   </div>;
 }
 

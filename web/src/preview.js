@@ -32,7 +32,7 @@ const PRETEND = [
   ['bedtv', 'roku', 'Bedroom TV', ['bedtv'], { host: '192.168.1.34' }],
   ['bedappletv', 'appletv', 'Bedroom Apple TV', ['bedappletv'], { host: '192.168.1.35' }],
   ['eye1', 'hikvision', 'Front door', [], { host: '192.168.1.64', user: 'admin', password: 'pretend' }],
-  ['eye2', 'hikvision', 'Backyard', [], { host: '192.168.1.65', user: 'admin', password: 'pretend' }],
+  ['eye2', 'onvif', 'Backyard', [], { host: '192.168.1.65', user: 'viewer', password: 'pretend', port: '80' }],
   ['zigbee', 'smlight', 'Zigbee', ['leak', 'door', 'lock', 'motion'], {}],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
@@ -52,7 +52,16 @@ const connect = (ctx) => {
   return part((n) => PRETEND.find((p) => p[0] === id)[3].includes(n))(ctx);
 };
 for (const [, type] of PRETEND) stubs[type].connect = connect;
-stubs.hikvision.connect = (ctx) => { ctx.setDevices([{ nativeId: 'main', name: store.data.connections.find((c) => c.config === ctx.config).name, kind: 'camera', caps: [], model: 'Hikvision DS-2CD1347G2-LUF', meta: { video: true, sharp: true } }]); ctx.ok(); return { command() {}, close() {} }; };
+const camera = (model, about, state) => (ctx) => {
+  ctx.setDevices([{ nativeId: 'main', name: store.data.connections.find((c) => c.config === ctx.config).name, kind: 'camera', caps: about.keys ? ['keys'] : [], model, meta: { video: true, sharp: true, ...about } }]);
+  ctx.setState('main', state);
+  ctx.ok();
+  // The cat walks by now and then.
+  const timer = setInterval(() => { ctx.setState('main', { motion: true }); setTimeout(() => ctx.setState('main', { motion: false }), 8000); }, 20_000);
+  return { command() {}, close() { clearInterval(timer); } };
+};
+stubs.hikvision.connect = camera('Hikvision DS-2CD1347G2-LUF', {}, { motion: false, person: false, vehicle: false, line: false });
+stubs.onvif.connect = camera('Amcrest IP4M-1041', { keys: ['up', 'down', 'left', 'right'], extraKeys: [{ id: 'zoomIn', name: 'Zoom in' }, { id: 'zoomOut', name: 'Zoom out' }, { id: 'preset:1', name: 'Go to Gate' }, { id: 'preset:2', name: 'Go to Patio' }] }, { motion: false, person: false });
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');

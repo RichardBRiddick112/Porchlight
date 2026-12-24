@@ -31,6 +31,9 @@ export function ago(at, home) {
 export const listedAs = (d) => (d.kind === 'light' && d.section === 'fans' ? 'fan' : d.kind);
 export const isOn = (d) => (d.kind === 'media' && !d.caps.includes('on') ? d.state.playback === 'playing' : Boolean(d.state.on));
 
+/** What a camera can notice, most telling first. */
+const SEEN = [['tamper', 'Covered or moved'], ['visitor', 'Someone rang'], ['person', 'Sees a person'], ['vehicle', 'Sees a vehicle'], ['animal', 'Sees an animal'], ['area', 'Something in the area'], ['line', 'Line crossed'], ['motion', 'Movement now']];
+
 /** One short line about how a device is doing. */
 export function status(d, home) {
   const s = d.state;
@@ -45,7 +48,7 @@ export function status(d, home) {
     if (s.humidity !== undefined) bits.push(`${Math.round(s.humidity)}% humidity`);
     return bits.join(', ') || 'Waiting for a reading';
   }
-  if (d.kind === 'camera') return 'Live';
+  if (d.kind === 'camera') return SEEN.find(([k]) => s[k])?.[1] ?? 'Live';
   if (d.kind === 'lock') return s.locked === undefined ? 'Waiting for a reading' : s.locked ? 'Locked' : 'Unlocked';
   if (d.kind === 'cover') return s.position === undefined ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
   if (d.kind === 'climate') return s.temperature === undefined ? (s.mode ?? 'Ready') : `${temp(s.temperature, home.units)} now`;
@@ -125,6 +128,8 @@ export function daysWords(days) {
 
 export const EVENTS = {
   on: [['Turns on', true], ['Turns off', false]], motion: [['Sees movement', true], ['Stops seeing movement', false]],
+  person: [['Sees a person', true], ['Stops seeing a person', false]], vehicle: [['Sees a vehicle', true], ['Stops seeing a vehicle', false]], animal: [['Sees an animal', true]],
+  line: [['Sees something cross the line', true]], area: [['Sees something in the area', true]], visitor: [['Rings: someone is at the door', true]], tamper: [['Is covered or moved', true]],
   contact: [['Opens', false], ['Closes', true]], locked: [['Is unlocked', false], ['Is locked', true]],
   leak: [['Finds water', true]], smoke: [['Finds smoke', true]], playback: [['Starts playing', 'playing'], ['Is paused', 'paused']],
 };

@@ -59,6 +59,8 @@ async function identify(host, open, drivers) {
       if (hit) found.push({ type: d.type, brand: d.name, category: d.category, uid: hit.uid ?? '', name: hit.name, config: hit.config, ask: hit.ask ?? [] });
     } catch { /* not this brand */ }
   }
+  // Most cameras also speak ONVIF. Their own brand's integration can do more.
+  if (found.some((f) => f.category === 'cameras' && f.type !== 'onvif')) return found.filter((f) => f.type !== 'onvif');
   // Many TVs also answer as a Cast device. Keep the TV's own connection, which can do more.
   return found.length > 1 && found.some((f) => f.category === 'tv') ? found.filter((f) => f.type !== 'cast') : found;
 }

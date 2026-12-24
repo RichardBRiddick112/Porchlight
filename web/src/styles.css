@@ -160,7 +160,7 @@ svg { flex: none; }
 .btn-wide { width: 100%; }
 .spinner { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; vertical-align: -3px; }
 .field { display: grid; gap: 6px; margin: 0; }
-.field input, .field select, .sentence select, .place select, .sentence input { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid color-mix(in oklab, var(--muted) 60%, var(--surface)); border-radius: 13px; background: var(--surface); }
+.field input, .field select, .sentence select, .place select, .camera-move select, .sentence input { width: 100%; min-height: 50px; padding: 0 14px; border: 1.5px solid color-mix(in oklab, var(--muted) 60%, var(--surface)); border-radius: 13px; background: var(--surface); }
 input::placeholder { color: color-mix(in oklab, var(--muted) 80%, transparent); }
 .slider { display: grid; gap: 8px; }
 .slider-top { display: flex; justify-content: space-between; font-weight: 620; }
@@ -561,6 +561,8 @@ button.front-line svg { flex: none; opacity: .75; }
 .camera-keys { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; }
 .camera-keys button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #000a; color: #fff; font-weight: 600; cursor: pointer; }
 .camera-keys button[aria-pressed="true"] { background: #fff; color: #111; }
+.camera-move { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; }
+.camera-move select { width: auto; min-height: 44px; flex: 1 1 140px; max-width: 220px; }
 .camera-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 18px; }
 .camera-wall > button { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none; color: #fff; text-align: left; cursor: pointer; }
 .camera-wall > button > .camera { width: 100%; }

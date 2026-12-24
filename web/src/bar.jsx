@@ -13,7 +13,7 @@ export const visible = (home) => home.devices.filter((d) => !d.hidden).sort((a, 
 /** Streaming boxes belong with the TV, not with the speakers. */
 export const isMusic = (d) => d.kind === 'media' && !d.meta.box;
 export const isScreen = (d) => d.kind === 'tv' || d.kind === 'receiver' || Boolean(d.meta.box);
-export const safety = (d) => d.kind === 'lock' || ['contact', 'leak', 'smoke', 'motion'].some((k) => d.state[k] !== undefined);
+export const safety = (d) => d.kind === 'lock' || (d.kind !== 'camera' && ['contact', 'leak', 'smoke', 'motion'].some((k) => d.state[k] !== undefined));
 
 /** The things a home does. Each one is a button in the bar and a page of its own. */
 export const SERVICES = {

@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Pause, Play, Plus, Power, SkipBack, SkipForward, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { ActivityEditor } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
-import { CameraView, CameraWall, lostCamera } from './camera.jsx';
+import { CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet } from './device.jsx';
 import { isCamera, onlyLooks } from './endpoints.js';
 import { used } from './recent.js';
@@ -171,7 +171,7 @@ export function ZonePage({ roomId }) {
 function Cameras({ home, cameras, onOpen }) {
   const [d] = cameras;
   return <section class="zone-remote zone-cameras" aria-label="Cameras">{cameras.length > 1 ? <CameraWall home={home} cameras={cameras} onOpen={onOpen} fill />
-    : d.online ? <CameraView key={d.id} d={d} fill /> : <p class="notice">{lostCamera(home, d)}</p>}</section>;
+    : d.online ? <><CameraView key={d.id} d={d} fill />{canMove(d) && <CameraMove d={d} />}</> : <p class="notice">{lostCamera(home, d)}</p>}</section>;
 }
 
 /** The page of a camera activity. What's playing in the room goes on, so there's nothing to switch off. */
