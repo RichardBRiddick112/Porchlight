@@ -100,6 +100,8 @@ export interface State {
   heatTo?: number | null;
   coolTo?: number | null;
   mode?: string;
+  /** For a thermostat: a few words after its temperature, such as "on hold". Empty when there's nothing to say. */
+  note?: string;
   /** Ids from `meta.extraKeys` that are in effect now, such as a thermostat's Away. */
   active?: string[];
   /** Celsius */

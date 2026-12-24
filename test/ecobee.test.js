@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 const { ecobee } = await import('./fake-ecobee.js');
 const { Hub, emptyData } = await import('../server/core/hub.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
-const { bothTo } = await import('../integrations/ecobee.js');
+const { bothTo } = await import('../server/lib/ecobee.js');
 const { counter, httpReader, setupCode, shortType } = await import('../server/lib/homekit.js');
 const host = '127.0.0.1';
 const open = [];
@@ -123,10 +123,10 @@ test('ecobee: says what is wrong', async () => {
 
 test('ecobee: the two temperatures of Auto keep their distance', () => {
   const limits = { heat: { minValue: 7.2, maxValue: 26.1 }, cool: { minValue: 18.3, maxValue: 33.3 } };
-  assert.deepEqual(bothTo({ heat: 20, cool: 25 }, { coolTo: 21 }, limits), { heat: 18.2, cool: 21 });
-  assert.deepEqual(bothTo({ heat: 20, cool: 25 }, { target: 24.5 }, limits), { heat: 22, cool: 27 });
-  assert.deepEqual(bothTo({ heat: 20, cool: 21.1 }, { heatTo: 20.5 }, limits), { heat: 20.5, cool: 21.6 });
-  assert.deepEqual(bothTo({ heat: 20, cool: 25 }, { heatTo: 21, coolTo: 26 }, limits), { heat: 21, cool: 26 });
+  assert.deepEqual(bothTo({ heat: 20, cool: 25 }, { coolTo: 21 }, limits, 2.8), { heat: 18.2, cool: 21 });
+  assert.deepEqual(bothTo({ heat: 20, cool: 25 }, { target: 24.5 }, limits, 2.8), { heat: 22, cool: 27 });
+  assert.deepEqual(bothTo({ heat: 20, cool: 21.1 }, { heatTo: 20.5 }, limits, 1.1), { heat: 20.5, cool: 21.6 });
+  assert.deepEqual(bothTo({ heat: 20, cool: 25 }, { heatTo: 21, coolTo: 26 }, limits, 2.8), { heat: 21, cool: 26 });
   assert.deepEqual([setupCode('123-45-678'), setupCode('1234'), shortType('0000004A-0000-1000-8000-0026BB765291'), shortType('4A'), shortType('a8f798E0-4A40-11E6-BDF4-0800200C9A66')], ['123-45-678', '', '4A', '4A', 'A8F798E0-4A40-11E6-BDF4-0800200C9A66']);
   assert.equal(counter(258).toString('hex'), '000000000201000000000000');
   const got = [];

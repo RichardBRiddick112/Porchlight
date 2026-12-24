@@ -302,6 +302,7 @@ details .inline-form { padding-top: 8px; max-width: 520px; }
 .sheet-body > .fine { margin-top: 22px; }
 .big-power { font-size: 1.15rem; font-weight: 640; padding: 12px 16px; border-radius: 16px; background: var(--sunk); }
 .controls:has(.wheel) { gap: 14px; }
+.controls:has(.key-group) { gap: 18px; }
 .wheel-box { display: grid; gap: 12px; }
 .wheel-box > .slider-top { margin: 0; }
 .wheel { position: relative; width: clamp(150px, 25vh, 230px); aspect-ratio: 1; margin-inline: auto; border-radius: 50%; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
@@ -311,7 +312,8 @@ details .inline-form { padding-top: 8px; max-width: 520px; }
 /* On a short phone the wheel matters more than the links, which are in Settings too. */
 @media (max-width: 560px) and (max-height: 760px) {
   .sheet:has(.key-group) :is(.fine, .sheet-in > footer .btn-quiet) { display: none; }
-  .controls:has(.key-group) { gap: 14px; }
+  .controls:has(.key-group) { gap: 8px; }
+  .controls:has(.key-group) .choice button { min-height: 40px; }
   .sheet-in:has(.wheel) :is(.fine, footer > .btn-quiet) { display: none; }
   .controls:has(.wheel) { gap: 10px; }
   .wheel { width: 150px; }

@@ -1,6 +1,6 @@
 /*
-ecobee
-Version 1.0.0
+ecobee Local
+Version 1.0.1
 
 For ecobee thermostats that work with Apple HomeKit: ecobee3 (after its HomeKit update), ecobee3 lite, ecobee4, SmartThermostat, Enhanced, Essential and Premium. You don’t need an iPhone, an ecobee account or the internet.
 
@@ -15,19 +15,21 @@ For ecobee thermostats that work with Apple HomeKit: ecobee3 (after its HomeKit 
 - It doesn’t need to stay the only app: ecobee’s own app, Alexa and Google keep working next to this one. Only Apple’s Home app has to give up its place.
 - In Auto, the thermostat has two temperatures: one to heat to, and one to cool to. If you bring them too close together, the other one moves along.
 - Changing the temperature, or choosing Home, Sleep, Away or Fan on, puts the schedule on hold. How long is up to the Hold Action in the thermostat’s own settings. “Back to the schedule” ends it.
-- Comfort settings you made yourself aren’t in the list, because HomeKit doesn’t pass them on. If none of the three is lit, one of those is active, or a hold.
+- Comfort settings you made yourself aren’t in the list, because HomeKit doesn’t pass them on. ecobee Cloud has them. If none of the three is lit, one of those is active, or a hold.
 - Room sensors appear as devices of their own, with temperature and movement. Door and window sensors show whether they’re open.
 - The temperature shows changes right away. The comfort setting can take up to 5 minutes if you change it somewhere else.
 - “Already paired”, but not in any app? On the thermostat, look for Reset HomeKit under Settings, Reset, or Disable Pairing under HomeKit. Resetting HomeKit doesn’t touch your schedule.
 - Removing the thermostat from this app also frees it for another one, if it’s switched on at that moment.
-- ecobee no longer gives new keys to people who want to connect through its website, so this uses HomeKit.
+- “ecobee Cloud” goes through your ecobee account instead. It also has comfort settings you made yourself, but it needs the internet and is slower.
 - This was tested against a simulated thermostat, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-24): Renamed from “ecobee”, now that there’s “ecobee Cloud” too.
 - 1.0.0 (2026-12-24): First version.
 */
 import { UserError } from '../server/core/errors.js';
 import { WrongPin } from '../server/lib/companion.js';
+import { bothTo, clamp } from '../server/lib/ecobee.js';
 import { Accessory, lookUpAccessory, setupCode } from '../server/lib/homekit.js';
 import { keepLink } from '../server/lib/link.js';
 import { homeHost } from '../server/lib/net.js';
@@ -52,7 +54,6 @@ const forget = (host) => { const a = asking.get(host); asking.delete(host); clea
 
 const TAKEN = 'This thermostat is already paired with another app, such as Apple’s Home app. Remove it there first, or choose Reset HomeKit in the thermostat’s settings. Then try again.';
 const round = (n) => Math.round(n * 10) / 10;
-const clamp = (n, c) => round(Math.min(c?.maxValue ?? 40, Math.max(c?.minValue ?? 0, n)));
 
 /** The thermostat says which port it uses. If it doesn't answer that question, use the one ecobee normally has. */
 async function reach({ host, findPort }, timeout = 4000) {
@@ -118,20 +119,8 @@ export function stateOf({ device, chars }, value) {
   };
 }
 
-/** The two temperatures for Auto after a change, never closer together than the thermostat allows. */
-export function bothTo({ heat, cool }, set, limits = {}) {
-  const gap = Math.min(GAP, Math.max(0, cool - heat));
-  if (set.target !== undefined) { const by = set.target - (heat + cool) / 2; return { heat: clamp(heat + by, limits.heat), cool: clamp(cool + by, limits.cool) }; }
-  let h = clamp(set.heatTo ?? heat, limits.heat);
-  let c = clamp(set.coolTo ?? cool, limits.cool);
-  if (c - h < gap - 0.05) {
-    if (set.coolTo === undefined) { c = clamp(h + gap, limits.cool); h = Math.min(h, round(c - gap)); } else { h = clamp(c - gap, limits.heat); c = Math.max(c, round(h + gap)); }
-  }
-  return { heat: h, cool: c };
-}
-
 export default {
-  type: 'ecobee', name: 'ecobee', category: 'climate', ports: [PORT],
+  type: 'ecobee', name: 'ecobee Local', category: 'climate', ports: [PORT],
   blurb: 'ecobee thermostats and their room sensors, directly over your Wi-Fi.',
   note: 'If the thermostat is in Apple’s Home app, remove it there first. It only accepts one app of that kind at a time.',
   fields: [{ key: 'host', label: 'Thermostat address', type: 'address', required: true }],
@@ -246,7 +235,7 @@ export default {
         if (set.target !== undefined || set.heatTo !== undefined || set.coolTo !== undefined) {
           const mode = MODES[now('mode')];
           if (mode === 'auto' && chars.heat && chars.cool) {
-            const { heat, cool } = bothTo({ heat: now('heat'), cool: now('cool') }, set, chars);
+            const { heat, cool } = bothTo({ heat: now('heat'), cool: now('cool') }, set, chars, Math.min(GAP, Math.max(0, now('cool') - now('heat'))));
             await write([['heat', heat], ['cool', cool]]);
           } else {
             const limits = mode === 'heat' ? chars.heat : mode === 'cool' ? chars.cool : chars.target;
