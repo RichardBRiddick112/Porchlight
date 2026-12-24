@@ -1,7 +1,7 @@
-import { UserError } from '../core/errors.js';
-import { getJson, homeHost } from '../lib/net.js';
-import { poller } from '../lib/poll.js';
-import { fromByte, hsToRgb, rgbToHs, toByte } from '../lib/color.js';
+import { UserError } from '../server/core/errors.js';
+import { getJson, homeHost } from '../server/lib/net.js';
+import { poller } from '../server/lib/poll.js';
+import { fromByte, hsToRgb, rgbToHs, toByte } from '../server/lib/color.js';
 
 const at = (c) => `http://${c.host}${c.port ? `:${c.port}` : ''}`;
 

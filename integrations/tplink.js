@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { UserError } from '../core/errors.js';
-import { homeHost, portOpen } from '../lib/net.js';
-import { poller } from '../lib/poll.js';
-import { KlapSession, legacyRequest, speaksKlap } from '../lib/tplink.js';
+import { UserError } from '../server/core/errors.js';
+import { homeHost, portOpen } from '../server/lib/net.js';
+import { poller } from '../server/lib/poll.js';
+import { KlapSession, legacyRequest, speaksKlap } from '../server/lib/tplink.js';
 
 // ---- original Kasa command set ("iot") ----
 const iot = {

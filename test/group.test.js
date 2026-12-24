@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Hub, emptyData } from '../server/core/hub.js';
-import demo from '../server/drivers/demo.js';
+import demo from '../integrations/demo.js';
 
 test('house-wide shades, locks and music', async () => {
   const hub = new Hub({ store: { data: emptyData(), save() {} }, drivers: { demo } });

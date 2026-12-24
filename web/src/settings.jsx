@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, Plus, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { DeviceSheet } from './device.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
@@ -167,6 +167,20 @@ function HistorySection({ home }) {
   return <ul class="log">{items.map((a) => <li key={a.id}><NoteIcon name={a.icon} /><span>{a.text}{a.by && <span class="muted"> by {a.by}</span>}</span><time>{ago(a.at, home.home)}</time></li>)}</ul>;
 }
 
+function IntegrationsSection({ home }) {
+  const [files, setFiles] = useState(null);
+  // "home" is new whenever something changed on the server, such as a file being added.
+  useEffect(() => { rpc('integration.list').then(setFiles, (e) => toast(e.message, 'bad')); }, [home]);
+  if (!files) return null;
+  return <>
+    <p>Each brand is one JavaScript file in the <strong>integrations</strong> folder, next to the file you start Porchlight with. Add, change or remove a file there and it takes effect within a few seconds. No restart needed.</p>
+    <p class="help">To make your own, copy <strong>_starter.js</strong> in that folder and follow the notes inside. A file can do anything the app can, so only add ones you trust.</p>
+    {files.length ? <ul class="list files">{files.map((f) => <li key={f.file}><span class="list-main"><span class="disc"><Puzzle size={22} aria-hidden="true" /></span><span><strong>{f.name}</strong><span class="muted">{f.file}{f.inUse > 0 && ', in use'}</span>
+      {f.problem && <span class="file-problem">{f.problem}{f.stillWorking && ' The last working version is still in use.'}</span>}</span>{f.problem && <span class="tag tag-bad">Has a mistake</span>}</span></li>)}</ul>
+      : <p class="notice">The integrations folder is empty, so no devices can connect. Copy it again from the Porchlight download.</p>}
+  </>;
+}
+
 function BackupSection() {
   const file = useRef();
   const [pending, setPending] = useState(null);
@@ -200,6 +214,7 @@ const SECTIONS = {
   people: ['People', 'Who can use this app', Users, PeopleSection, false],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
   history: ['History', 'What happened and when', History, HistorySection, false],
+  integrations: ['Integrations', 'The brands this app knows, and your own', Puzzle, IntegrationsSection, true],
   backup: ['Backup', 'Save or bring back your setup', DatabaseBackup, BackupSection, true],
 };
 

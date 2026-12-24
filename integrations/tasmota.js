@@ -1,7 +1,7 @@
-import { UserError } from '../core/errors.js';
-import { getJson, homeHost } from '../lib/net.js';
-import { poller } from '../lib/poll.js';
-import { kelvinToMired, miredToKelvin } from '../lib/color.js';
+import { UserError } from '../server/core/errors.js';
+import { getJson, homeHost } from '../server/lib/net.js';
+import { poller } from '../server/lib/poll.js';
+import { kelvinToMired, miredToKelvin } from '../server/lib/color.js';
 
 function send(config, command, timeout) {
   const q = new URLSearchParams({ ...(config.password ? { user: 'admin', password: config.password } : {}), cmnd: command });

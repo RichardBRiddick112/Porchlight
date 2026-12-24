@@ -1,7 +1,7 @@
 import net from 'node:net';
-import { UserError } from '../core/errors.js';
-import { keepLink } from '../lib/link.js';
-import { homeHost, unescapeXml, xmlValue } from '../lib/net.js';
+import { UserError } from '../server/core/errors.js';
+import { keepLink } from '../server/lib/link.js';
+import { homeHost, unescapeXml, xmlValue } from '../server/lib/net.js';
 
 const PORT = 60128;
 const INPUTS = { '01': 'Cable or satellite', 10: 'Blu-ray or DVD', '02': 'Game', 11: 'Streaming box', '05': 'PC', '03': 'AUX', 12: 'TV audio', 23: 'CD', 22: 'Phono', 24: 'FM radio', 25: 'AM radio', '2B': 'Network', '2E': 'Bluetooth' };

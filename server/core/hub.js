@@ -79,7 +79,7 @@ export class Hub {
     const driver = this.drivers[conn.type];
     const rt = { status: 'connecting', message: '', since: Date.now(), api: null, closed: false, lastSearch: 0 };
     this.runtime.set(conn.id, rt);
-    if (!driver) return this.setStatus(conn.id, 'error', 'This kind of device is no longer supported.');
+    if (!driver) return this.setStatus(conn.id, 'error', 'The integration for this device isn’t loaded. See Settings, Integrations.');
     const live = () => !rt.closed && this.runtime.get(conn.id) === rt;
     const ctx = {
       config: conn.config,
@@ -129,6 +129,19 @@ export class Hub {
     await this.close(id);
     this.open(conn);
     this.changed();
+  }
+
+  /** Swaps in new brand files while running. Only devices whose own file changed are reconnected. */
+  async setDrivers(drivers) {
+    const before = this.drivers;
+    this.drivers = drivers;
+    const types = [...new Set([...Object.keys(before), ...Object.keys(drivers)])].filter((t) => before[t] !== drivers[t]);
+    for (const t of types) {
+      if (!drivers[t]) this.note(`The ${before[t].name} integration was removed`, { icon: 'minus' });
+      else this.note(`The ${drivers[t].name} integration was ${before[t] ? 'updated' : 'added'}`, { icon: before[t] ? 'check' : 'plus' });
+    }
+    await Promise.all(this.data.connections.filter((c) => types.includes(c.type)).map((c) => this.reopen(c.id)));
+    this.emit({ type: 'data' });
   }
 
   async addConnection(type, input) {

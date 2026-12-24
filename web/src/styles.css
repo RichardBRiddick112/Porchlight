@@ -198,6 +198,8 @@ input::placeholder { color: color-mix(in oklab, var(--muted) 80%, transparent); 
 .list-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 0; background: none; text-align: left; border-radius: var(--r); }
 .list-main > span:nth-child(2) { flex: 1; min-width: 0; display: grid; }
 .disc-letter { font-weight: 700; font-size: 1.15rem; color: var(--ink); }
+.files .list-main { align-items: center; }
+.file-problem { color: var(--bad); overflow-wrap: anywhere; }
 .conn .list { margin-top: 12px; gap: 2px; }
 .conn .list > li { box-shadow: none; min-height: 64px; }
 .conn .list-main { padding-inline: 4px; }

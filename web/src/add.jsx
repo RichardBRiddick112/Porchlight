@@ -4,7 +4,7 @@ import { app, attempt, rpc } from './client.js';
 import { goTo } from './route.js';
 import { Button, Field, PageHead } from './ui.jsx';
 
-const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], hubs: ['Smart home hubs', Router], demo: ['Just looking?', Wand] };
+const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], hubs: ['Smart home hubs', Router], other: ['Other', Plug], demo: ['Just looking?', Wand] };
 const CategoryIcon = ({ category }) => { const I = CATEGORY[category]?.[1] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */
@@ -36,7 +36,7 @@ function Connect({ type, start, onDone, onBack }) {
       {(ask ?? type.pairing) && <div class="pairing"><strong>{(ask ?? type.pairing).title}</strong><p>{(ask ?? type.pairing).text}</p></div>}
       {!ask && type.note && <p class="muted">{type.note}</p>}
       {type.remembered?.length > 0 && <p class="muted">Your {type.name} sign-in is remembered from last time, so you can leave it empty.</p>}
-      {fields.map((f) => <Field key={f.key} label={f.label + (f.required || f.type === 'address' ? '' : ' (optional)')} help={f.type === 'address' ? 'Looks like 192.168.1.20. You can find it in the brand’s own app, or in your router’s list of devices.' : f.help}
+      {fields.map((f) => <Field key={f.key} label={f.label + (f.required || (f.type === 'address' && !f.help) ? '' : ' (optional)')} help={f.type === 'address' && !f.help ? 'Looks like 192.168.1.20. You can find it in the brand’s own app, or in your router’s list of devices.' : f.help}
         type={f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} inputMode={f.type === 'address' ? 'decimal' : f.type === 'code' ? 'numeric' : undefined} autoComplete={f.type === 'code' ? 'one-time-code' : 'off'} placeholder={f.placeholder} required={f.required}
         value={values[f.key] ?? ''} onInput={(e) => setValues({ ...values, [f.key]: e.currentTarget.value })} />)}
       {error && <p class="notice" role="alert">{error}</p>}
@@ -82,7 +82,7 @@ export function AddDevices({ onFinish, finishText = 'Done' }) {
   if (step.name === 'place') return <Place conn={step.conn} finishText={finishText} onFinish={onFinish} onMore={() => setStep({ name: 'find' })} />;
 
   const pick = (type, start) => setStep({ name: 'connect', type, start });
-  const groups = Object.keys(CATEGORY).map((c) => [c, types.filter((t) => t.category === c)]).filter(([, t]) => t.length);
+  const groups = Object.keys(CATEGORY).map((c) => [c, types.filter((t) => (CATEGORY[t.category] ? t.category : 'other') === c)]).filter(([, t]) => t.length);
   return <>
     <section class="card finder">
       <div class="row-line"><h2>Found in your home</h2>{search.state !== 'busy' && <Button tone="quiet" icon={RefreshCw} onClick={look}>Look again</Button>}</div>

@@ -1,8 +1,8 @@
 import mqtt from 'mqtt';
 import { randomUUID } from 'node:crypto';
-import { UserError } from '../core/errors.js';
-import { homeHost } from '../lib/net.js';
-import { fromByte, kelvinToMired, miredToKelvin, toByte, xyToHs } from '../lib/color.js';
+import { UserError } from '../server/core/errors.js';
+import { homeHost } from '../server/lib/net.js';
+import { fromByte, kelvinToMired, miredToKelvin, toByte, xyToHs } from '../server/lib/color.js';
 
 const open = (c, extra) => mqtt.connect({ protocol: 'mqtt', host: c.host, port: Number(c.port) || 1883, username: c.username || undefined, password: c.password || undefined, connectTimeout: 6000, reconnectPeriod: 5000, clientId: `porchlight_${randomUUID().slice(0, 8)}`, ...extra });
 const loginRefused = (e) => [4, 5, 134, 135].includes(e.code);

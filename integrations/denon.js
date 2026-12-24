@@ -1,7 +1,7 @@
 import net from 'node:net';
-import { UserError } from '../core/errors.js';
-import { keepLink } from '../lib/link.js';
-import { homeHost, request, xmlValue } from '../lib/net.js';
+import { UserError } from '../server/core/errors.js';
+import { keepLink } from '../server/lib/link.js';
+import { homeHost, request, xmlValue } from '../server/lib/net.js';
 
 const PORT = 23;
 // What each input is called unless its owner renamed it. The receiver sends its own list if it can.

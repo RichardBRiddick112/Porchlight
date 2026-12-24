@@ -1,7 +1,7 @@
-import { UserError } from '../core/errors.js';
-import { getJson, homeHost, wakeOnLan } from '../lib/net.js';
-import { openSocket } from '../lib/socket.js';
-import { poller } from '../lib/poll.js';
+import { UserError } from '../server/core/errors.js';
+import { getJson, homeHost, wakeOnLan } from '../server/lib/net.js';
+import { openSocket } from '../server/lib/socket.js';
+import { poller } from '../server/lib/poll.js';
 
 const KEY = { up: 'KEY_UP', down: 'KEY_DOWN', left: 'KEY_LEFT', right: 'KEY_RIGHT', select: 'KEY_ENTER', back: 'KEY_RETURN', home: 'KEY_HOME', volumeUp: 'KEY_VOLUP', volumeDown: 'KEY_VOLDOWN', mute: 'KEY_MUTE', channelUp: 'KEY_CHUP', channelDown: 'KEY_CHDOWN' };
 // The TV won't list its apps to other programs, so offer the common ones by their fixed ids.

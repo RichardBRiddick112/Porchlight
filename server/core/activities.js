@@ -64,7 +64,7 @@ export class Activities {
       if (roomId !== from.roomId) for (const d of this.list.find((a) => a.id === id)?.deviceIds ?? []) busy.add(d);
     }
     // Sources first and the TV and receiver last, the way you'd do it by hand.
-    return from.deviceIds.filter((id) => !busy.has(id) && this.hub.data.devices[id]?.caps.includes('on')).reverse()
+    return from.deviceIds.map((id) => this.hub.data.devices[id]).filter((d) => d && !busy.has(d.id) && d.caps.includes('on') && !d.meta.wakeOnly).map((d) => d.id).reverse()
       .map((deviceId) => ({ type: 'device', deviceId, set: { on: false } }));
   }
 

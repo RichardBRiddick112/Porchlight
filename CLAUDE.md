@@ -4,4 +4,4 @@ Self-hosted home control app. Node 24 server without a framework, Preact screens
 - `server/core` must stay free of Node imports, because the preview build runs it in the browser.
 - An activity (`core/activities.js`) is a list of steps; the guided setup only writes that list, so everything stays editable.
 - Automations and scenes may lock doors, never unlock them.
-- Test: `npm test`. New device brands need a simulated device in `test/fakes.js`.
+- Test: `npm test`. A brand is one file in `integrations`, loaded by `server/integrations.js`; it must clean up everything in `close()`, because it's reloaded while running. New device brands need a simulated device in `test/fakes.js`.

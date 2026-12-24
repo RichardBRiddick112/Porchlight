@@ -1,6 +1,6 @@
-import { UserError } from '../core/errors.js';
-import { homeHost, portOpen, wakeOnLan } from '../lib/net.js';
-import { openSocket } from '../lib/socket.js';
+import { UserError } from '../server/core/errors.js';
+import { homeHost, portOpen, wakeOnLan } from '../server/lib/net.js';
+import { openSocket } from '../server/lib/socket.js';
 
 const BUTTON = { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', select: 'ENTER', back: 'BACK', home: 'HOME', volumeUp: 'VOLUMEUP', volumeDown: 'VOLUMEDOWN', mute: 'MUTE', channelUp: 'CHANNELUP', channelDown: 'CHANNELDOWN' };
 const EXTRA = [['MENU', 'Settings menu'], ['QMENU', 'Quick menu'], ['EXIT', 'Exit'], ['INFO', 'Info'], ['GUIDE', 'Guide'], ['LIST', 'Channel list'], ['STOP', 'Stop'], ['REWIND', 'Rewind'], ['FASTFORWARD', 'Fast forward'], ['RED', 'Red'], ['GREEN', 'Green'], ['YELLOW', 'Yellow'], ['BLUE', 'Blue'], ...Array.from({ length: 10 }, (_, n) => [String(n), `Number ${n}`])].map(([id, name]) => ({ id, name }));

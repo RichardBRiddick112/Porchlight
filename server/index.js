@@ -10,7 +10,7 @@ import { UserError } from './core/errors.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
 import { homeHost, request } from './lib/net.js';
-import { drivers } from './drivers/index.js';
+import { Integrations } from './integrations.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
 
@@ -52,13 +52,14 @@ async function web({ method, url, body }) {
   } catch (e) { throw new UserError(e.status ? `${hostname} answered with an error (${e.status}).` : `${hostname} didn't answer.`); }
 }
 
-export function createServer({ dataDir, driverSet = drivers }) {
+/** @param options.integrations the brand files, already loaded with Integrations.open(). */
+export function createServer({ dataDir, integrations, checkEvery }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   accounts.applyReset(join(dataDir, 'password-reset.json'));
   const photo = join(dataDir, 'background.jpg');
   let discovery;
-  const hub = new Hub({ store, drivers: driverSet, log: debug, web, relocate: (c) => discovery.relocate(c) });
+  const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
 
   const api = createApi(hub, {
@@ -66,6 +67,7 @@ export function createServer({ dataDir, driverSet = drivers }) {
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });
 
+  const applyIntegrations = () => hub.setDrivers(integrations.drivers);
   const ownerOnly = (user) => { if (user.role !== 'owner') throw new UserError('Only the owner of this home can change that.', 'forbidden'); };
   const socketsOf = (test) => [...sockets.clients].filter((c) => test(c.userId));
 
@@ -88,6 +90,11 @@ export function createServer({ dataDir, driverSet = drivers }) {
       accounts.signOutEverywhere(target.id);
       for (const c of socketsOf((u) => u === target.id)) c.close();
       return { signInAgain: target.id === user.id };
+    },
+    'integration.list': async (_, user) => {
+      ownerOnly(user);
+      if (await integrations.scan()) await applyIntegrations();
+      return integrations.list(store.data.connections);
     },
     'photo.save': async ({ image }, user) => {
       ownerOnly(user);
@@ -214,9 +221,11 @@ export function createServer({ dataDir, driverSet = drivers }) {
   });
 
   hub.start();
+  const stopWatching = integrations.watch(applyIntegrations, checkEvery);
   return {
     server, hub, store, accounts,
     async close() {
+      stopWatching();
       clearInterval(beat);
       clearTimeout(pending);
       for (const ws of sockets.clients) ws.terminate();
@@ -228,9 +237,14 @@ export function createServer({ dataDir, driverSet = drivers }) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const app = createServer({ dataDir: process.env.DATA_DIR ?? './data' });
+  const integrations = await Integrations.open(process.env.INTEGRATIONS_DIR);
+  for (const f of integrations.list()) if (f.problem) log(`Integration ${f.file}: ${f.problem}`);
+  const app = createServer({ dataDir: process.env.DATA_DIR ?? './data', integrations });
   const port = Number(process.env.PORT) || 8300;
   app.server.listen(port, () => log(`Porchlight is running. Open http://localhost:${port}`));
+  app.server.on('error', (e) => { log(`Couldn't start: ${e.message}`); process.exit(1); });
+  // A mistake in one brand's file shouldn't switch off the whole home.
+  process.on('uncaughtException', (e) => log('Unexpected error:', e));
   process.on('unhandledRejection', (e) => log('Unhandled:', e));
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { setTimeout(() => process.exit(0), 5000).unref(); app.close().then(() => process.exit(0)); });
 }

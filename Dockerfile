@@ -4,6 +4,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY server ./server
+COPY integrations ./integrations
 COPY web ./web
 RUN npm run build && npm prune --omit=dev
 
@@ -13,6 +14,7 @@ ENV NODE_ENV=production DATA_DIR=/data PORT=8300 PORCHLIGHT_IN_DOCKER=1
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/server ./server
+COPY --from=build /app/integrations ./integrations
 COPY --from=build /app/web/dist ./web/dist
 RUN mkdir /data && chown node:node /data
 USER node

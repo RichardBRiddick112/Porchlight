@@ -9,8 +9,9 @@ import WebSocket from 'ws';
 const { Hub, emptyData } = await import('../server/core/hub.js');
 const { createApi } = await import('../server/core/api.js');
 const { localTime, sunTimes, inWindow } = await import('../server/core/time.js');
-const { default: demo } = await import('../server/drivers/demo.js');
+const { default: demo } = await import('../integrations/demo.js');
 const { createServer } = await import('../server/index.js');
+const { Integrations } = await import('../server/integrations.js');
 const { searchCities } = await import('../server/cities.js');
 const { cleanNetwork } = await import('../server/discovery.js');
 const { Store } = await import('../server/store.js');
@@ -202,7 +203,7 @@ test('a damaged settings file falls back to the last good copy', () => {
 
 test('the web server: accounts, permissions, live updates, backup and restore', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'pl-'));
-  const app = createServer({ dataDir: dir });
+  const app = createServer({ dataDir: dir, integrations: await Integrations.open() });
   await new Promise((r) => { app.server.listen(0, r); });
   const base = `http://127.0.0.1:${app.server.address().port}`;
   const call = async (name, args = {}, cookie = '', headers = {}) => {

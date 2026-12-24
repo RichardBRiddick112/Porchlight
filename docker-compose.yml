@@ -8,6 +8,8 @@ services:
       - "8300:8300"
     volumes:
       - porchlight-data:/data
+      # One file per brand. Files you add or change here take effect within seconds.
+      - ./integrations:/app/integrations:ro
     # If the device search can't work out your network, put any address from your Wi-Fi here:
     # environment:
     #   HOME_NETWORK: 192.168.1.20

@@ -1,0 +1,12 @@
+# Integrations
+
+One JavaScript file per brand. Porchlight checks this folder every few seconds, so files you add, change or remove take effect without a restart.
+
+- **Make your own:** copy `_starter.js`, take the underscore off the name, and follow the notes inside. For a real example, `wled.js` is short.
+- **Fix a brand:** edit its file and save. Only devices of that brand reconnect.
+- **Made a mistake?** Settings, Integrations shows what's wrong and the line. The last working version stays in use until you restart the app.
+- **Not loaded:** files starting with `_` or `.`. If you put shared code in one, save the files that use it again after changing it.
+- You can import from `../server/lib`, from Node itself, and the `ws` and `mqtt` packages. Other npm packages aren't available.
+- Keep a copy of files you changed before updating Porchlight. Unzipping a new version replaces the brands that came with it, but not files you added.
+
+**Only add files you trust.** They run as part of the app, so they can reach your home network and the keys to your devices.

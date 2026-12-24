@@ -1,5 +1,5 @@
 // A pretend home that runs entirely in the page, using the same hub code as the real app.
-import demo from '../../server/drivers/demo.js';
+import demo from '../../integrations/demo.js';
 import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
 import { UserError } from '../../server/core/errors.js';
@@ -54,6 +54,7 @@ const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
   snapshot: () => ({ ...hub.snapshot(), user, setupDone: true, problem: '' }),
   'user.list': () => people,
+  'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };
 const blocked = ['user.add', 'user.remove', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
 export async function rpc(name, args = {}) {

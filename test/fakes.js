@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import tls from 'node:tls';
 import { WebSocketServer } from 'ws';
 import { derive, FRAME, Frames, publicKey, rawPublic, readTags, seal, srp, unseal, writeTags } from '../server/lib/companion.js';
-import { unwrapper, wrap } from '../server/drivers/onkyo.js';
+import { unwrapper, wrap } from '../integrations/onkyo.js';
 import { decode, encode } from '../server/lib/cast-channel.js';
 import { scramble, unscramble } from '../server/lib/tplink.js';
 

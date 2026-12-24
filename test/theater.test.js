@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 const fakes = await import('./fakes.js');
 const { Hub, emptyData } = await import('../server/core/hub.js');
 const { createApi } = await import('../server/core/api.js');
-const { drivers } = await import('../server/drivers/index.js');
+const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { pack, unpack, Decimal } = await import('../server/lib/companion.js');
 const host = '127.0.0.1';
 const open = [];

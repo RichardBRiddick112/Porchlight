@@ -1,6 +1,6 @@
-import { UserError } from '../core/errors.js';
-import { escapeXml, homeHost, request, unescapeXml, xmlValue } from '../lib/net.js';
-import { poller } from '../lib/poll.js';
+import { UserError } from '../server/core/errors.js';
+import { escapeXml, homeHost, request, unescapeXml, xmlValue } from '../server/lib/net.js';
+import { poller } from '../server/lib/poll.js';
 
 const PORT = 1400;
 const SERVICES = {

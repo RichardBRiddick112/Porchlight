@@ -1,7 +1,7 @@
-import { UserError } from '../core/errors.js';
-import { Companion, lookUp, WrongPin } from '../lib/companion.js';
-import { keepLink } from '../lib/link.js';
-import { homeHost } from '../lib/net.js';
+import { UserError } from '../server/core/errors.js';
+import { Companion, lookUp, WrongPin } from '../server/lib/companion.js';
+import { keepLink } from '../server/lib/link.js';
+import { homeHost } from '../server/lib/net.js';
 
 const APP = 'Porchlight';
 const EXTRA = [['playPause', 'Play or pause'], ['play', 'Play'], ['pause', 'Pause'], ['next', 'Next'], ['previous', 'Previous'], ['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds'], ['guide', 'TV guide'], ['controlCenter', 'Control Center'], ['screensaver', 'Screen saver']].map(([id, name]) => ({ id, name }));

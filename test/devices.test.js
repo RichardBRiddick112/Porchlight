@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 
 const fakes = await import('./fakes.js');
 const { Hub, emptyData } = await import('../server/core/hub.js');
-const { drivers } = await import('../server/drivers/index.js');
+const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const host = '127.0.0.1';
 const open = [];
 after(async () => { for (const c of open) await c(); });

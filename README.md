@@ -29,6 +29,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Sonos | Play, pause, skip, volume | Nothing |
 | Google Cast | Play, pause, volume | Nothing |
+| Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
 ## Media zones
@@ -41,12 +42,18 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 
 Its button is now on the home screen. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
 
+## Add your own integrations
+
+Every brand is one JavaScript file in the `integrations` folder. Drop in a new file, or edit one, and the running app picks it up within seconds. Settings, Integrations lists them and points out mistakes. Start from `_starter.js`; the folder has [a short guide](integrations/README.md).
+
+Only add files you trust: they run as part of the app.
+
 ### Known limits
 
 - Each connection was tested against a simulated device, not the real hardware. Expect to find quirks in particular models.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Some recent LG TVs may refuse to pair.
-- Switching on a sleeping TV needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac.
+- Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac.
 - An Apple TV can be woken from Docker Desktop, and can switch the TV and receiver on with it if HDMI-CEC is enabled on all of them.
 - Switching inputs on Samsung TVs doesn't work on every model.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
@@ -67,7 +74,7 @@ Its button is now on the home screen. When you switch activities, only the devic
 `npm ci`, then `npm run build && npm start`. `npm test` runs the tests. `npm run dev` serves the screens with live reload next to a running server.
 
 - `server/core` holds the rules of the app and has no Node dependencies.
-- `server/drivers` has one file per brand. To add a brand, copy a short one such as `wled.js` and list it in `drivers/index.js`.
+- `integrations` has one file per brand. They load and reload while the app runs. See [its guide](integrations/README.md).
 - `web/src` holds the screens (Preact).
 - `test/fakes.js` holds the simulated devices.
 

@@ -88,7 +88,7 @@ function cleanStep(hub, a = {}) {
 const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
 
 export const publicDriver = (d) => ({
-  type: d.type, name: d.name, category: d.category, blurb: d.blurb, steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '',
+  type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '',
 });
 
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */

@@ -1,6 +1,6 @@
-import { UserError } from '../core/errors.js';
-import { getJson, homeHost } from '../lib/net.js';
-import { CastChannel } from '../lib/cast-channel.js';
+import { UserError } from '../server/core/errors.js';
+import { getJson, homeHost } from '../server/lib/net.js';
+import { CastChannel } from '../server/lib/cast-channel.js';
 
 const about = async ({ host, infoPort = 8008 }, timeout) => {
   const i = await getJson(`http://${host}:${infoPort}/setup/eureka_info?params=name,device_info`, { timeout }).catch(() => null);
