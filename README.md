@@ -18,7 +18,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 
 | Brand | What works | What you need |
 |---|---|---|
-| Philips Hue | Bulbs, strips, plugs, motion sensors | Press the button on the bridge |
+| Philips Hue | Bulbs, strips, plugs, motion and door sensors, Hue scenes | Press the button on the bridge |
 | TP-Link Kasa and Tapo | Plugs, strips, switches, dimmers, bulbs | Newer models ask for your TP-Link login |
 | Shelly | Relays, plugs, dimmers, blinds, temperature | Nothing, or its password |
 | WLED, Tasmota | Light strips, plugs, bulbs, fan controllers | Nothing |

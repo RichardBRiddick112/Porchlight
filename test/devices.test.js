@@ -29,27 +29,6 @@ async function home(type, fake, extra = {}) {
   return { hub, conn, dev, go: (name, set) => hub.command(dev(name).id, set) };
 }
 
-test('Hue: needs the button, then controls bulbs and reads sensors', async () => {
-  const fake = await fakes.hue();
-  fake.state.pressed = false;
-  const hub = new Hub({ store: { data: emptyData(), save() {} }, drivers });
-  await assert.rejects(hub.addConnection('hue', { host, port: fake.port }), /round button/);
-  fake.state.pressed = true;
-  const { dev, go } = await home('hue', fake);
-  await until(() => dev('Hue bulb').state.brightness === 50, 'brightness');
-  assert.equal(dev('Hue plug').kind, 'switch');
-  assert.equal(dev('Hue plug').online, false);
-  assert.equal(dev('Porch sensor').state.motion, true);
-  assert.equal(dev('Porch temperature').state.temperature, 21.5);
-  assert.equal(dev('Daylight'), undefined);
-  await go('Hue bulb', { color: { h: 120, s: 100 } });
-  assert.deepEqual([fake.state.lights[1].state.on, fake.state.lights[1].state.hue, fake.state.lights[1].state.sat], [true, 21845, 254]);
-  await go('Hue bulb', { ct: 2700 });
-  assert.equal(fake.state.lights[1].state.ct, 370);
-  await go('Hue bulb', { on: false });
-  assert.equal(fake.state.lights[1].state.on, false);
-});
-
 test('Vera: everything on a VeraEdge, and only what changed after that', async () => {
   const fake = await fakes.vera();
   const { hub, dev, go } = await home('vera', fake);

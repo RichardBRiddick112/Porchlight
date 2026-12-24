@@ -39,7 +39,7 @@ export async function hue(port = 0) {
     2: { name: 'Hue plug', type: 'On/Off plug-in unit', modelid: 'LOM', state: { on: true, reachable: false } },
   }, sensors: { 5: { name: 'Porch sensor', type: 'ZLLPresence', state: { presence: true }, config: { battery: 80, reachable: true } }, 6: { name: 'Porch temperature', type: 'ZLLTemperature', state: { temperature: 2150 }, config: {} }, 7: { name: 'Daylight', type: 'Daylight', state: {} } } };
   const w = await web(port, ({ req, path, parsed, json }) => {
-    if (path === '/api/config') return json({ name: 'Test bridge', bridgeid: 'HUE001' }) ?? true;
+    if (path === '/api/config') return json({ name: 'Test bridge', bridgeid: 'HUE001', swversion: '1041302' }) ?? true;
     if (path === '/api' && req.method === 'POST') return json([s.pressed ? { success: { username: s.user } } : { error: { type: 101, description: 'link button not pressed' } }]) ?? true;
     const m = new RegExp(`^/api/${s.user}/(lights|sensors)(?:/(\\d+)/state)?$`).exec(path);
     if (!m) return json([{ error: { type: 1, description: 'unauthorized user' } }]) ?? true;
@@ -47,6 +47,84 @@ export async function hue(port = 0) {
     return json(s[m[1]]) ?? true;
   });
   return { ...w, state: s };
+}
+
+/** A Hue Bridge with API v2: HTTPS, everything in one list, and news over a connection that stays open. */
+export async function hue2(port = 0) {
+  const dir = mkdtempSync(join(tmpdir(), 'hue-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'key', '-out', 'cert', '-days', '30', '-subj', '/CN=ecb5fafffe000001'], { cwd: dir, stdio: 'ignore' });
+  const ref = (rid, rtype) => ({ rid, rtype });
+  const device = (id, name, product_name, services, archetype = 'classic_bulb') => ({ id, type: 'device', metadata: { name, archetype }, product_data: { product_name, model_id: 'X', product_archetype: archetype }, services });
+  const link = (owner, status = 'connected') => ({ id: `zb-${owner}`, type: 'zigbee_connectivity', owner: ref(owner, 'device'), status });
+  const light = (id, n, owner, more = {}) => ({ id, id_v1: `/lights/${n}`, type: 'light', owner: ref(owner, 'device'), metadata: { name: 'old name' }, on: { on: false }, mode: 'normal', ...more });
+  const room = (id, name, devices, type = 'room') => ({ id, type, metadata: { name }, children: devices.map((d) => ref(d, 'device')), services: [] });
+  const scene = (id, name, group, type = 'scene') => ({ id, type, metadata: { name }, group: ref(group, 'room') });
+  const s = {
+    key: 'secret-hue-key', known: true, pressed: true, busy: 0, most: 0, now: 0, puts: [], lists: 0, listeners: new Set(),
+    all: [
+      { id: 'br', type: 'bridge', bridge_id: 'ecb5fafffe000001' },
+      device('d1', 'Hue bulb', 'Hue color lamp'), link('d1'),
+      light('l1', 1, 'd1', { dimming: { brightness: 50.2 }, color: { xy: { x: 0.17, y: 0.7 } }, color_temperature: { mirek: 366, mirek_valid: true, mirek_schema: { mirek_minimum: 153, mirek_maximum: 500 } } }),
+      device('d2', 'Hue plug', 'Hue smart plug', [], 'plug'), link('d2', 'connectivity_issue'), light('l2', 2, 'd2', { on: { on: true } }),
+      device('d3', 'White lamp', 'Hue white lamp'), light('l3', 3, 'd3', { dimming: { brightness: 100 } }),
+      device('d5', 'Porch sensor', 'Hue motion sensor'), link('d5'), { id: 'p5', type: 'device_power', owner: ref('d5', 'device'), power_state: { battery_state: 'normal', battery_level: 80 } },
+      { id: 'm5', id_v1: '/sensors/5', type: 'motion', owner: ref('d5', 'device'), enabled: true, motion: { motion: true, motion_valid: true, motion_report: { changed: 'x', motion: true } } },
+      { id: 't6', id_v1: '/sensors/6', type: 'temperature', owner: ref('d5', 'device'), enabled: true, temperature: { temperature: 21.46, temperature_valid: true } },
+      device('d8', 'Back door', 'Hue secure contact sensor'), { id: 'c8', type: 'contact', owner: ref('d8', 'device'), enabled: true, contact_report: { changed: 'x', state: 'no_contact' } },
+      { id: 'mc', type: 'motion_area_configuration', name: 'Sofa area', group: ref('r1', 'room') }, { id: 'ma', type: 'convenience_area_motion', owner: ref('mc', 'motion_area_configuration'), enabled: true },
+      device('d9', 'Dimmer switch', 'Hue dimmer switch'), { id: 'b9', type: 'button', owner: ref('d9', 'device') },
+      room('r1', 'Den', ['d1', 'd3']), room('z1', 'Evening', ['d1'], 'zone'),
+      scene('s2', 'Relax', 'r1'), scene('s1', 'Energize', 'r1'), scene('s3', 'Natural light', 'r1', 'smart_scene'), scene('s4', 'Movie', 'z1'),
+    ],
+  };
+  const tell = (type, data) => { for (const l of s.listeners) l.write(`id: 1:0\ndata: ${JSON.stringify([{ creationtime: 'x', id: 'e', type, data }])}\n\n`); };
+  const find = (id) => s.all.find((r) => r.id === id);
+  const server = https.createServer({ key: readFileSync(join(dir, 'key')), cert: readFileSync(join(dir, 'cert')) }, (req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    req.on('end', async () => {
+      const json = (data, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
+      if (req.url === '/api/config') return json({ name: 'New bridge', bridgeid: 'ECB5FAFFFE000001', swversion: '1967054020' });
+      if (req.url === '/api' && req.method === 'POST') return json([s.pressed ? { success: { username: s.key } } : { error: { type: 101 } }]);
+      if (s.old && req.url.endsWith('/lights')) return json({ 1: { name: 'Hue bulb', type: 'Dimmable light', state: { on: true, bri: 254 } } });
+      if (s.old && req.url.endsWith('/sensors')) return json({});
+      if (s.old) return json({}, 404);
+      if (!s.known || req.headers['hue-application-key'] !== s.key) return json({ errors: [{ description: 'unauthorized' }] }, 403);
+      if (req.url === '/eventstream/clip/v2') {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        res.write(': hi\n\n');
+        s.listeners.add(res);
+        res.on('close', () => s.listeners.delete(res));
+        return undefined;
+      }
+      s.now += 1;
+      s.most = Math.max(s.most, s.now);
+      await new Promise((r) => { setTimeout(r, 15); });
+      s.now -= 1;
+      if (s.busy > 0) { s.busy -= 1; return json({ errors: [] }, 429); }
+      const [, type, id] = /^\/clip\/v2\/resource(?:\/(\w+))?(?:\/(\w+))?$/.exec(req.url) ?? [];
+      if (req.method === 'GET') { if (!type) s.lists += 1; return json({ errors: [], data: s.all.filter((r) => !type || r.type === type) }); }
+      if (find(id)?.type !== type) return json({ errors: [{ description: 'Not Found' }] }, 404);
+      const set = JSON.parse(body);
+      s.puts.push([id, set]);
+      if (type === 'light') {
+        // The bulb can't make every color, and the bridge says which one it became.
+        const news = { ...set, ...(set.color ? { color: { xy: { x: 0.17, y: 0.69 } }, color_temperature: { mirek: null, mirek_valid: false } } : {}), ...(set.color_temperature ? { color_temperature: { ...set.color_temperature, mirek_valid: true } } : {}) };
+        s.change(id, news);
+      }
+      return json({ errors: [], data: [ref(id, type)] });
+    });
+  });
+  /** Changes something on the bridge and tells everyone who listens, with only the part that changed. */
+  s.change = (id, news) => {
+    const r = find(id);
+    for (const [k, v] of Object.entries(news)) r[k] = v && typeof v === 'object' && !Array.isArray(v) ? { ...r[k], ...v } : v;
+    tell('update', [{ id, type: r.type, owner: r.owner, ...news }]);
+  };
+  s.add = (...list) => { s.all.push(...list); tell('add', list); };
+  s.remove = (id) => { const r = find(id); s.all = s.all.filter((x) => x !== r); tell('delete', [{ id, type: r.type }]); };
+  s.make = { device, light };
+  return { port: await listen(server, port), state: s, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 export async function wled(port = 0) {

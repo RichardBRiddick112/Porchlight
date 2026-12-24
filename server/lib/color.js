@@ -25,6 +25,16 @@ export function xyToHs(x, y) {
   return rgbToHs(r, g, b);
 }
 
+/** The other way round. A lamp that can't make the exact color picks the nearest one itself. */
+export function hsToXy(color) {
+  const [r, g, b] = hsToRgb(color).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const X = r * 0.664511 + g * 0.154324 + b * 0.162028;
+  const Y = r * 0.283881 + g * 0.668433 + b * 0.047685;
+  const Z = r * 0.000088 + g * 0.07231 + b * 0.986039;
+  const four = (v) => Math.round(v / (X + Y + Z) * 10_000) / 10_000;
+  return { x: four(X), y: four(Y) };
+}
+
 export const miredToKelvin = (m) => Math.round(1e6 / m);
 export const kelvinToMired = (k) => Math.round(1e6 / k);
 export const fromByte = (v, max = 255) => Math.max(1, Math.round((v / max) * 100));
