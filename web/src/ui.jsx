@@ -1,0 +1,124 @@
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import {
+  Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Check, ChevronLeft, CircleAlert, Coffee, DoorOpen, Droplets, Fan, Film, Flame, House, Info, Lightbulb, Lock, LogOut, Minus, Moon,
+  Music, PartyPopper, PersonStanding, Plug, Plus, Power, Sofa, Sparkles, Speaker, Sun, Sunset, Thermometer, Trees, Tv, Utensils, WashingMachine, X,
+} from 'lucide-preact';
+
+export const ROOM_ICONS = { sofa: Sofa, utensils: Utensils, bed: Bed, door: DoorOpen, bath: Bath, baby: Baby, briefcase: Briefcase, car: Car, trees: Trees, washer: WashingMachine, armchair: Armchair, home: House };
+export const SCENE_ICONS = { sparkles: Sparkles, sun: Sun, moon: Moon, film: Film, utensils: Utensils, book: BookOpen, party: PartyPopper, coffee: Coffee, music: Music, sunset: Sunset, door: DoorOpen, sofa: Sofa };
+const KIND_ICONS = { light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer };
+const NOTE_ICONS = { ...KIND_ICONS, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, out: LogOut };
+
+export function KindIcon({ device, size = 22 }) {
+  const s = device.state;
+  const I = KIND_ICONS[device.kind] ?? (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : Thermometer);
+  return <I size={size} aria-hidden="true" />;
+}
+export const NoteIcon = ({ name }) => { const I = NOTE_ICONS[name] ?? Info; return <I size={18} aria-hidden="true" />; };
+
+export const Button = ({ tone = 'plain', icon: I, busy, children, class: c = '', ...rest }) => (
+  <button type="button" class={`btn btn-${tone} ${c}`} disabled={busy || rest.disabled} {...rest}>
+    {busy ? <span class="spinner" aria-hidden="true" /> : I && <I size={20} aria-hidden="true" />}{children}
+  </button>
+);
+
+export const Switch = ({ on, label, onChange, disabled }) => (
+  <button type="button" role="switch" aria-checked={Boolean(on)} aria-label={label} class="switch" disabled={disabled}
+    onClick={(e) => { e.stopPropagation(); onChange(!on); }}><span /></button>
+);
+
+/** A slider that follows the finger straight away and sends changes at a pace small devices can keep up with. */
+export function Slider({ value, min = 0, max = 100, step = 1, label, show, onChange, track, disabled }) {
+  const [held, setHeld] = useState(null);
+  const sent = useRef(0);
+  const timer = useRef();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const shown = held ?? value ?? min;
+  const send = (v) => { sent.current = Date.now(); onChange(v); };
+  return (
+    <label class="slider">
+      <span class="slider-top"><span>{label}</span><output>{show ? show(shown) : `${Math.round(shown)}%`}</output></span>
+      <input type="range" min={min} max={max} step={step} value={shown} disabled={disabled}
+        class={track ? 'has-track' : ''} style={{ '--fill': `${((shown - min) / (max - min)) * 100}%`, ...(track ? { '--track': track } : {}) }}
+        onInput={(e) => {
+          const v = Number(e.currentTarget.value);
+          setHeld(v);
+          clearTimeout(timer.current);
+          if (Date.now() - sent.current > 300) send(v); else timer.current = setTimeout(() => send(v), 300);
+        }}
+        onChange={(e) => { clearTimeout(timer.current); send(Number(e.currentTarget.value)); setTimeout(() => setHeld(null), 600); }} />
+    </label>
+  );
+}
+
+export function Field({ label, help, children, ...input }) {
+  const id = useId();
+  return (
+    <div class="field">
+      <label for={id}>{label}</label>
+      {children ? children(id) : <input id={id} aria-describedby={help ? `${id}-h` : undefined} {...input} />}
+      {help && <p class="help" id={`${id}-h`}>{help}</p>}
+    </div>
+  );
+}
+
+export function Choice({ label, options, value, onChange, small }) {
+  return (
+    <div class={`choice ${small ? 'choice-small' : ''}`} role="group" aria-label={label}>
+      {options.map((o) => (
+        <button type="button" key={o.value} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.icon && <o.icon size={18} aria-hidden="true" />}{o.name}</button>
+      ))}
+    </div>
+  );
+}
+
+export function IconPicker({ icons, value, onChange, label }) {
+  return (
+    <div class="icon-picker" role="group" aria-label={label}>
+      {Object.entries(icons).map(([name, I]) => <button type="button" key={name} aria-label={name} aria-pressed={name === value} onClick={() => onChange(name)}><I size={22} aria-hidden="true" /></button>)}
+    </div>
+  );
+}
+
+export function Sheet({ title, sub, onClose, children, footer, wide }) {
+  const ref = useRef();
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog ref={ref} class={`sheet ${wide ? 'sheet-wide' : ''}`} aria-label={title}
+      onCancel={(e) => { e.preventDefault(); close.current(); }} onMouseDown={(e) => { if (e.target === ref.current) close.current(); }}>
+      <div class="sheet-in">
+        <header><div><h2>{title}</h2>{sub && <p class="muted">{sub}</p>}</div>
+          <button type="button" class="round" aria-label="Close" onClick={onClose}><X size={22} aria-hidden="true" /></button></header>
+        <div class="sheet-body">{children}</div>
+        {footer && <footer>{footer}</footer>}
+      </div>
+    </dialog>
+  );
+}
+
+export function Confirm({ title, text, yes, onYes, onClose, danger = true }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Sheet title={title} onClose={onClose} footer={<>
+      <Button onClick={onClose}>Cancel</Button>
+      <Button tone={danger ? 'danger' : 'primary'} busy={busy} onClick={async () => { setBusy(true); await onYes(); onClose(); }}>{yes}</Button>
+    </>}><p>{text}</p></Sheet>
+  );
+}
+
+export const Empty = ({ icon: I, title, text, children }) => (
+  <div class="empty">{I && <I size={34} aria-hidden="true" />}<h2>{title}</h2><p>{text}</p>{children}</div>
+);
+
+export const PageHead = ({ title, text, back, children }) => (
+  <header class="page-head">
+    {back && <a class="back" href={back[0]}><ChevronLeft size={20} aria-hidden="true" />{back[1]}</a>}
+    <div class="page-title"><div><h1>{title}</h1>{text && <p class="muted">{text}</p>}</div>{children && <div class="page-actions">{children}</div>}</div>
+  </header>
+);

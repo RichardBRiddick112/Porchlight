@@ -1,0 +1,168 @@
+import { useState } from 'preact/hooks';
+import { Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, ShieldAlert, ShieldCheck, Thermometer, Tv } from 'lucide-preact';
+import { app, group } from './client.js';
+import { DeviceSheet, Tile } from './device.jsx';
+import { Backdrop } from './backdrop.jsx';
+import { Button, Confirm, Empty, PageHead, ROOM_ICONS } from './ui.jsx';
+import { isOn, temp } from './words.js';
+
+const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const ORDER = ['light', 'fan', 'switch', 'tv', 'media', 'climate', 'cover', 'lock', 'sensor'];
+const visible = (home) => home.devices.filter((d) => !d.hidden).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.order - b.order);
+const safety = (d) => d.kind === 'lock' || ['contact', 'leak', 'smoke', 'motion'].some((k) => d.state[k] !== undefined);
+
+/** The things a home does. Each one is a button in the bottom row and a page of its own. */
+export const SERVICES = {
+  music: { name: 'Music', icon: Music, has: (d) => d.kind === 'media', active: isOn },
+  lights: { name: 'Lighting', icon: Lightbulb, has: (d) => d.kind === 'light', active: isOn },
+  shades: { name: 'Shades', icon: Blinds, has: (d) => d.kind === 'cover', active: (d) => d.state.position > 0 },
+  security: { name: 'Security', icon: ShieldCheck, has: safety, active: (d) => d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
+  climate: { name: 'Climate', icon: Thermometer, has: (d) => d.kind === 'climate' || (d.kind === 'sensor' && d.state.temperature !== undefined), active: (d) => d.kind === 'climate' && d.state.mode !== 'off' },
+  tv: { name: 'TV', icon: Tv, has: (d) => d.kind === 'tv', active: isOn },
+  fans: { name: 'Fans', icon: Fan, has: (d) => d.kind === 'fan', active: isOn },
+  plugs: { name: 'Plugs', icon: Plug, has: (d) => d.kind === 'switch', active: isOn },
+};
+
+export function ServiceBar({ home, current }) {
+  const devices = visible(home);
+  const shown = Object.entries(SERVICES).filter(([, s]) => devices.some(s.has));
+  if (!shown.length) return null;
+  return <nav class="services" aria-label="What to control">{shown.map(([key, s]) => {
+    const on = devices.some((d) => s.has(d) && d.online && s.active(d));
+    return <a key={key} href={`#/see/${key}`} aria-current={current === key ? 'page' : undefined}><s.icon size={30} strokeWidth={1.35} aria-hidden="true" /><span>{on && <i aria-label="On" role="img" />}{s.name}</span></a>;
+  })}</nav>;
+}
+
+/** The home in one plain sentence, and anything urgent on its own. */
+function headline(home) {
+  const live = visible(home).filter((d) => d.online);
+  const urgent = live.filter((d) => d.state.leak || d.state.smoke).map((d) => `${d.state.smoke ? 'Smoke' : 'Water'} detected: ${d.name}`);
+  const on = [
+    live.some((d) => d.kind === 'media' && isOn(d)) && 'Music', live.some((d) => d.kind === 'light' && isOn(d)) && 'lighting',
+    live.some((d) => d.kind === 'tv' && isOn(d)) && 'TV', live.some((d) => d.kind === 'fan' && isOn(d)) && 'fans',
+  ].filter(Boolean);
+  const plural = on.length > 1 || on[0] === 'fans';
+  const text = on.length ? `${list(on)} ${plural ? 'are' : 'is'} on`.replace(/^./, (c) => c.toUpperCase()) : 'Everything is quiet';
+  return { urgent, text };
+}
+
+/** The big glass tiles: what matters most, readable from across the room. */
+function statusTiles(home) {
+  const live = visible(home).filter((d) => d.online);
+  const out = [];
+  const lights = live.filter((d) => d.kind === 'light');
+  if (lights.length) {
+    const on = lights.filter(isOn);
+    const rooms = new Set(on.map((d) => d.roomId).filter(Boolean)).size;
+    out.push({ to: 'lights', icon: on.length ? Lightbulb : LightbulbOff, title: on.length ? count(on.length, 'light') + ' on' : 'Lights off', text: on.length ? (rooms ? `In ${count(rooms, 'room')}` : 'Tap to see them') : 'In every room' });
+  }
+  const guard = live.filter(safety);
+  if (guard.length) {
+    const open = guard.filter((d) => d.state.contact === false || d.state.locked === false);
+    const doors = guard.some((d) => d.kind === 'lock' || d.state.contact !== undefined);
+    out.push({ to: 'security', alert: open.length > 0, icon: open.length ? ShieldAlert : ShieldCheck, title: open.length ? 'Check doors' : doors ? 'Home secure' : 'All clear', text: open.length ? open.map((d) => `${d.name} ${d.kind === 'lock' ? 'unlocked' : 'open'}`).join(', ') : doors ? 'Closed and locked' : 'Nothing to report' });
+  }
+  const heat = live.find((d) => d.kind === 'climate' && d.state.temperature !== undefined) ?? live.find((d) => d.state.temperature !== undefined);
+  if (heat) out.push({ to: 'climate', icon: Thermometer, title: `${temp(heat.state.temperature, home.home.units)} inside`, text: heat.state.target !== undefined ? `Set to ${temp(heat.state.target, home.home.units)}` : heat.name });
+  const playing = live.find((d) => d.kind === 'media' && isOn(d));
+  if (playing) out.push({ to: 'music', icon: Music, title: playing.state.title || 'Music playing', text: playing.name });
+  return out;
+}
+
+export function HomePage() {
+  const { home } = app;
+  const [openId, setOpen] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const owner = home.user.role === 'owner';
+  const devices = visible(home);
+  const favorites = devices.filter((d) => d.favorite);
+  const { urgent, text } = headline(home);
+  return <div class="front">
+    <Backdrop home={home} />
+    <div class={`front-main ${favorites.length ? 'has-more' : ''}`}>
+      <h1>{home.home.name}</h1>
+      <p class="front-line">{devices.length ? text : 'Nothing connected yet'}</p>
+      {urgent.map((u) => <p key={u} class="front-alarm" role="alert">{u}</p>)}
+      {!devices.length && (owner ? <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add your first device</a> : <p>Ask the owner of this home to add some devices.</p>)}
+      {devices.length > 0 && <>
+        <ul class="glass-tiles">{statusTiles(home).map((t) => <li key={t.to}><a href={`#/see/${t.to}`} class={t.alert ? 'is-alert' : ''}><t.icon size={34} strokeWidth={1.3} aria-hidden="true" /><strong>{t.title}</strong><span>{t.text}</span></a></li>)}</ul>
+        <Button class="btn-glass" icon={Power} onClick={() => setAsking(true)}>Turn everything off</Button>
+      </>}
+    </div>
+    {favorites.length > 0 && <section class="front-favorites" aria-label="Favorites"><h2>Favorites</h2><div class="tiles">{favorites.map((d) => <Tile key={d.id} device={d} onOpen={setOpen} />)}</div></section>}
+    {asking && <Confirm title="Turn everything off?" text="This switches off lights, fans, TVs and music. Plugs marked “leave alone” stay on." yes="Turn everything off" danger={false} onYes={() => group({ target: 'everything', on: false })} onClose={() => setAsking(false)} />}
+    {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
+  </div>;
+}
+
+/** Tiles under a heading for each room. */
+function ByRoom({ home, devices, onOpen }) {
+  const groups = [...home.rooms.map((r) => [r, devices.filter((d) => d.roomId === r.id)]), [{ id: 'none', name: 'Not in a room yet', icon: 'home' }, devices.filter((d) => !home.rooms.some((r) => r.id === d.roomId))]];
+  return groups.filter(([, ds]) => ds.length).map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return (
+    <section class="room" key={r.id}><header><h2><I size={22} aria-hidden="true" />{r.name}</h2></header><div class="tiles">{ds.map((d) => <Tile key={d.id} device={d} onOpen={onOpen} />)}</div></section>); });
+}
+
+function serviceActions(key, devices) {
+  const live = devices.filter((d) => d.online);
+  if (key === 'lights') return <><Button icon={LightbulbOff} disabled={!live.some(isOn)} onClick={() => group({ target: 'lights', on: false })}>All off</Button><Button icon={Lightbulb} disabled={live.every(isOn)} onClick={() => group({ target: 'lights', on: true })}>All on</Button></>;
+  if (key === 'shades') return <><Button onClick={() => group({ target: 'shades', on: true })}>Open all</Button><Button onClick={() => group({ target: 'shades', on: false })}>Close all</Button></>;
+  if (key === 'security' && live.some((d) => d.kind === 'lock')) return <Button icon={Lock} disabled={!live.some((d) => d.state.locked === false)} onClick={() => group({ target: 'locks', on: true })}>Lock all doors</Button>;
+  if (key === 'music') return <Button icon={Pause} disabled={!live.some(isOn)} onClick={() => group({ target: 'music', on: false })}>Pause all</Button>;
+  return null;
+}
+
+export function ServicePage({ name }) {
+  const { home } = app;
+  const [openId, setOpen] = useState(null);
+  const s = SERVICES[name];
+  const devices = visible(home).filter(s.has);
+  const on = devices.filter((d) => d.online && s.active(d)).length;
+  const line = { security: on ? 'Something is open or unlocked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${devices.length} on` : 'All off');
+  return <>
+    <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, devices)}</PageHead>
+    {devices.length ? <ByRoom home={home} devices={devices} onOpen={setOpen} /> : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
+    {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
+  </>;
+}
+
+const roomLine = (home, devices) => {
+  const lights = devices.filter((d) => d.kind === 'light' && d.online);
+  const warm = devices.find((d) => d.state.temperature !== undefined);
+  const others = devices.filter((d) => ['tv', 'media', 'fan'].includes(d.kind) && d.online && isOn(d)).map((d) => d.name);
+  return [lights.length && (lights.some(isOn) ? `${count(lights.filter(isOn).length, 'light')} on` : 'Lights off'), warm && temp(warm.state.temperature, home.home.units), ...others.slice(0, 2)].filter(Boolean).join(', ') || (devices.length ? count(devices.length, 'device') : 'No devices yet');
+};
+
+export function RoomsPage() {
+  const { home } = app;
+  const all = visible(home);
+  const loose = all.filter((d) => !home.rooms.some((r) => r.id === d.roomId));
+  const rooms = [...home.rooms, ...(loose.length ? [{ id: 'none', name: 'Not in a room yet', icon: 'home' }] : [])];
+  return <>
+    <PageHead title="Rooms">{home.user.role === 'owner' && <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add a device</a>}</PageHead>
+    <ul class="room-cards">{rooms.map((r) => {
+      const ds = r.id === 'none' ? loose : all.filter((d) => d.roomId === r.id);
+      const I = ROOM_ICONS[r.icon] ?? House;
+      const lit = ds.some((d) => d.kind === 'light' && d.online && isOn(d));
+      return <li key={r.id}><a href={`#/rooms/${r.id}`} class={lit ? 'is-lit' : ''}><I size={32} strokeWidth={1.35} aria-hidden="true" /><span><strong>{r.name}</strong><span>{roomLine(home, ds)}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>;
+    })}</ul>
+    {!rooms.length && <Empty icon={House} title="No rooms yet" text="Add rooms in Settings to keep your devices organized." />}
+  </>;
+}
+
+export function RoomPage({ id }) {
+  const { home } = app;
+  const [openId, setOpen] = useState(null);
+  const room = id === 'none' ? { id, name: 'Not in a room yet' } : home.rooms.find((r) => r.id === id);
+  if (!room) return <RoomsPage />;
+  const devices = visible(home).filter((d) => (id === 'none' ? !home.rooms.some((r) => r.id === d.roomId) : d.roomId === id));
+  const lights = devices.filter((d) => d.kind === 'light' && d.online);
+  const on = lights.some(isOn);
+  return <>
+    <PageHead title={room.name} text={roomLine(home, devices)} back={['#/rooms', 'Rooms']}>
+      {lights.length > 1 && id !== 'none' && <Button icon={on ? LightbulbOff : Lightbulb} onClick={() => group({ target: 'lights', roomId: id, on: !on })}>{on ? 'Lights off' : 'Lights on'}</Button>}
+    </PageHead>
+    {devices.length ? <div class="tiles">{devices.map((d) => <Tile key={d.id} device={d} onOpen={setOpen} />)}</div> : <Empty icon={Lightbulb} title="Nothing in this room yet" text="Open a device and choose “Name and room” to put it here." />}
+    {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
+  </>;
+}

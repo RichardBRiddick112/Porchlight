@@ -1,0 +1,20 @@
+services:
+  porchlight:
+    build: .
+    image: porchlight:latest
+    container_name: porchlight
+    restart: unless-stopped
+    ports:
+      - "8300:8300"
+    volumes:
+      - porchlight-data:/data
+    # If the device search can't work out your network, put any address from your Wi-Fi here:
+    # environment:
+    #   HOME_NETWORK: 192.168.1.20
+
+    # On a Linux computer (such as a Raspberry Pi), using the home network directly lets the app
+    # wake sleeping TVs. To do that, remove the "ports" lines above and uncomment this:
+    # network_mode: host
+
+volumes:
+  porchlight-data:

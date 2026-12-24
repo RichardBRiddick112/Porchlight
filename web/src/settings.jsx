@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, Palette, Plus, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { app, attempt, onActivity, rpc, start, toast } from './client.js';
+import { DeviceSheet } from './device.jsx';
+import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
+import { ago, status } from './words.js';
+import { theme, setTheme, motion, setMotion } from './theme.js';
+
+export function TownPicker({ value, onPick }) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState(null);
+  useEffect(() => {
+    if (query.trim().length < 2) { setResults(null); return undefined; }
+    let live = true;
+    const t = setTimeout(() => rpc('city.search', { query }).then((r) => live && setResults(r), () => {}), 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [query]);
+  return <div class="town">
+    <Field label="Your town or nearest city" help={value ? `Set to ${value}. Used for sunrise, sunset and the right time.` : 'Used for sunrise, sunset and the right time. It stays on this app and is never sent anywhere.'} value={query} placeholder={value || 'Start typing, like Portland'} autoComplete="off" onInput={(e) => setQuery(e.currentTarget.value)} />
+    {results && <ul class="results">{results.length ? results.map((c) => <li key={c.label + c.lat}><button type="button" onClick={() => { setQuery(''); onPick(c); }}>{c.label}</button></li>) : <li class="muted">No match. Try a bigger town nearby.</li>}</ul>}
+  </div>;
+}
+
+function HomeSection({ home }) {
+  const { home: h } = home;
+  const [name, setName] = useState(h.name);
+  const save = (patch, note = 'Saved') => attempt('home.update', patch, note);
+  return <div class="card stack">
+    <form class="inline-form" onSubmit={(e) => { e.preventDefault(); save({ name }); }}><Field label="Name of your home" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={60} required /><Button type="submit" disabled={name === h.name}>Save</Button></form>
+    <TownPicker value={h.city} onPick={(city) => save({ city }, `Town set to ${city.label}`)} />
+    <div class="row-line"><strong>Temperature</strong><Choice small label="Temperature" value={h.units} options={[{ value: 'F', name: '°F' }, { value: 'C', name: '°C' }]} onChange={(units) => save({ units })} /></div>
+    <div class="row-line"><strong>Clock</strong><Choice small label="Clock" value={h.clock} options={[{ value: '12', name: '2:30 PM' }, { value: '24', name: '14:30' }]} onChange={(clock) => save({ clock })} /></div>
+  </div>;
+}
+
+function RoomSheet({ room, onClose }) {
+  const [name, setName] = useState(room.name ?? '');
+  const [icon, setIcon] = useState(room.icon ?? 'home');
+  const [deleting, setDeleting] = useState(false);
+  const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon }, 'Room saved')) onClose(); };
+  return <Sheet title={room.id ? room.name : 'New room'} onClose={onClose}><form onSubmit={save}>
+    <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={30} placeholder="Living room" required />
+    <p class="label">Icon</p><IconPicker label="Icon" icons={ROOM_ICONS} value={icon} onChange={setIcon} />
+    <div class="form-end">{room.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary">Save room</Button></div></form>
+    {deleting && <Confirm title={`Delete ${room.name}?`} text="Its devices stay connected. They move to “Not in a room yet”." yes="Delete room" onYes={async () => { if (await attempt('room.delete', { id: room.id }, 'Room deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
+  </Sheet>;
+}
+
+function RoomsSection({ home }) {
+  const [editing, setEditing] = useState(null);
+  const move = (i, by) => { const ids = home.rooms.map((r) => r.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]]; attempt('room.order', { ids }); };
+  return <>
+    <ul class="list">{home.rooms.map((r, i) => { const I = ROOM_ICONS[r.icon] ?? House; const n = home.devices.filter((d) => d.roomId === r.id).length; return <li key={r.id}>
+      <button type="button" class="list-main" onClick={() => setEditing(r)}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{r.name}</strong><span class="muted">{n === 1 ? '1 device' : `${n} devices`}</span></span></button>
+      <button type="button" class="round" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={18} /></button><button type="button" class="round" aria-label={`Move ${r.name} down`} disabled={i === home.rooms.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button></li>; })}</ul>
+    <Button tone="primary" icon={Plus} onClick={() => setEditing({})}>Add a room</Button>
+    {editing && <RoomSheet room={editing} onClose={() => setEditing(null)} />}
+  </>;
+}
+
+function DevicesSection({ home }) {
+  const [open, setOpen] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  return <>
+    <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add a device</a>
+    {!home.connections.length && <Empty icon={Lightbulb} title="Nothing connected yet" text="Everything you add shows up here." />}
+    {home.connections.map((c) => { const ds = home.devices.filter((d) => d.connId === c.id); return <section key={c.id} class="card conn">
+      <div class="row-line"><div><h2>{c.name}</h2><p class={`state state-${c.status}`}>{c.status === 'ok' ? 'Working' : c.status === 'connecting' ? 'Connecting…' : 'Not working'}</p></div>
+        <div class="card-actions">{c.status === 'error' && <Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button>}<button type="button" class="round" aria-label={`Remove ${c.name}`} onClick={() => setRemoving(c)}><Trash2 size={18} /></button></div></div>
+      {c.message && <p class="notice">{c.message}</p>}
+      <ul class="list">{ds.map((d) => <li key={d.id}><button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet', d.hidden ? 'hidden' : status(d, home.home)].join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul>
+    </section>; })}
+    {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
+    {removing && <Confirm title={`Remove ${removing.name}?`} text="Its devices disappear from this app, along with their names and rooms. The devices themselves keep working." yes="Remove" onYes={() => attempt('connection.remove', { id: removing.id }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
+  </>;
+}
+
+function PasswordSheet({ person, self, onClose }) {
+  const [current, setCurrent] = useState('');
+  const [password, setPassword] = useState('');
+  const save = async (e) => {
+    e.preventDefault();
+    const r = await attempt('user.password', { id: person.id, current, password }, self ? 'Password changed. Please sign in again.' : `${person.name} can now sign in with the new password`);
+    if (r) { onClose(); if (r.signInAgain) start(); }
+  };
+  return <Sheet title={self ? 'Change your password' : `New password for ${person.name}`} onClose={onClose}><form onSubmit={save}>
+    {self && <Field label="Current password" type="password" autoComplete="current-password" value={current} onInput={(e) => setCurrent(e.currentTarget.value)} required />}
+    <Field label="New password" type="password" autoComplete="new-password" minLength={8} help="At least 8 characters." value={password} onInput={(e) => setPassword(e.currentTarget.value)} required />
+    <div class="form-end"><Button type="submit" tone="primary">Save password</Button></div></form></Sheet>;
+}
+
+function PeopleSection({ home }) {
+  const owner = home.user.role === 'owner';
+  const [people, setPeople] = useState(owner ? [] : [home.user]);
+  const [adding, setAdding] = useState(false);
+  const [changing, setChanging] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const [form, setForm] = useState({ name: '', password: '', role: 'member' });
+  const load = () => owner && rpc('user.list').then(setPeople, (e) => toast(e.message, 'bad'));
+  useEffect(() => { load(); }, []);
+  const add = async (e) => { e.preventDefault(); if (await attempt('user.add', form, `${form.name} can now sign in`)) { setAdding(false); setForm({ name: '', password: '', role: 'member' }); load(); } };
+  return <>
+    <ul class="list">{people.map((p) => <li key={p.id}><span class="list-main"><span class="disc disc-letter">{p.name[0]?.toUpperCase()}</span><span><strong>{p.name}{p.id === home.user.id && ' (you)'}</strong><span class="muted">{p.role === 'owner' ? 'Owner, can change settings' : 'Can control the home'}</span></span></span>
+      <Button onClick={() => setChanging(p)}>Password</Button>{owner && p.id !== home.user.id && <button type="button" class="round" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p)}><Trash2 size={18} /></button>}</li>)}</ul>
+    <div class="button-row">{owner && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>Add a person</Button>}<Button icon={LogOut} onClick={async () => { if (await attempt('sign-out')) start(); }}>Sign out</Button></div>
+    {adding && <Sheet title="Add a person" onClose={() => setAdding(false)}><form onSubmit={add}>
+      <Field label="Name" value={form.name} onInput={(e) => setForm({ ...form, name: e.currentTarget.value })} maxLength={40} autoComplete="off" required />
+      <Field label="Password" help="At least 8 characters. They can change it after signing in." type="password" autoComplete="new-password" minLength={8} value={form.password} onInput={(e) => setForm({ ...form, password: e.currentTarget.value })} required />
+      <p class="label">What can they do?</p><Choice label="What can they do?" value={form.role} options={[{ value: 'member', name: 'Control the home' }, { value: 'owner', name: 'Change settings too' }]} onChange={(role) => setForm({ ...form, role })} />
+      <div class="form-end"><Button type="submit" tone="primary">Add person</Button></div></form></Sheet>}
+    {changing && <PasswordSheet person={changing} self={changing.id === home.user.id} onClose={() => setChanging(null)} />}
+    {removing && <Confirm title={`Remove ${removing.name}?`} text="They’ll be signed out everywhere and can’t get back in." yes="Remove" onYes={async () => { await attempt('user.remove', { id: removing.id }, `${removing.name} removed`); load(); }} onClose={() => setRemoving(null)} />}
+  </>;
+}
+
+/** Shrinks a photo in the browser, so a 12-megapixel phone picture doesn't slow the home screen down. */
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
+
+function PhotoPicker({ home }) {
+  const file = useRef();
+  const [busy, setBusy] = useState(false);
+  const pick = async (e) => {
+    const f = e.currentTarget.files[0];
+    e.currentTarget.value = '';
+    if (!f) return;
+    setBusy(true);
+    let image;
+    try { image = await shrink(f); } catch { toast("That picture couldn't be opened. Try a JPEG or PNG.", 'bad'); }
+    if (image) await attempt('photo.save', { image }, 'Your photo is on the home screen');
+    setBusy(false);
+  };
+  return <div><p class="label">Home screen background</p><p class="help">Use a photo of your own home, or keep the drawn house, whose windows light up with your real lights.</p>
+    <div class="button-row"><Button icon={ImagePlus} busy={busy} onClick={() => file.current.click()}>{home.home.photo ? 'Change photo' : 'Use my own photo'}</Button>{home.home.photo ? <Button onClick={() => attempt('photo.remove', {}, 'Back to the drawn house')}>Use the drawn house</Button> : null}</div>
+    <input ref={file} type="file" accept="image/*" hidden onChange={pick} /></div>;
+}
+
+function LookSection({ home }) {
+  const [now, setNow] = useState(theme());
+  const [still, setStill] = useState(!motion());
+  return <div class="card stack">{home.user.role === 'owner' && <PhotoPicker home={home} />}<div><p class="label">Colors</p><Choice label="Colors" value={now} options={[{ value: 'night', name: 'Dark' }, { value: 'day', name: 'Light' }, { value: 'auto', name: 'Follow the sun' }]} onChange={(v) => { setTheme(v); setNow(v); }} />
+    <p class="help">“Follow the sun” is light in the day and dark after sunset. This is remembered on this device only.</p></div>
+    <div class="row-line"><div><strong>Reduce movement</strong><p class="help">Turns off animations like spinning fans.</p></div><Switch on={still} label="Reduce movement" onChange={(v) => { setMotion(!v); setStill(v); }} /></div></div>;
+}
+
+function ActivitySection({ home }) {
+  const [items, setItems] = useState(null);
+  useEffect(() => { const load = () => rpc('activity.list').then(setItems, () => {}); load(); return onActivity(load); }, []);
+  if (!items) return null;
+  if (!items.length) return <Empty icon={History} title="Nothing yet" text="When lights are switched or automations run, you’ll see it here." />;
+  return <ul class="log">{items.map((a) => <li key={a.id}><NoteIcon name={a.icon} /><span>{a.text}{a.by && <span class="muted"> by {a.by}</span>}</span><time>{ago(a.at, home.home)}</time></li>)}</ul>;
+}
+
+function BackupSection() {
+  const file = useRef();
+  const [pending, setPending] = useState(null);
+  const save = async () => {
+    const backup = await attempt('backup.save');
+    if (!backup) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' }));
+    a.download = `porchlight-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  const read = async (e) => {
+    const f = e.currentTarget.files[0];
+    e.currentTarget.value = '';
+    if (!f) return;
+    try { setPending(JSON.parse(await f.text())); } catch { toast("That file isn't a Porchlight backup.", 'bad'); }
+  };
+  return <div class="card stack">
+    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
+    <div><h2>Bring back a backup</h2><p>Use this after moving to a new computer, or if something went wrong.</p><Button onClick={() => file.current.click()}>Choose a backup file</Button><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div>
+    {pending && <Confirm title="Replace everything with this backup?" text="Your current rooms, devices, scenes, automations and people are replaced. You’ll sign in again with the name and password from the backup." yes="Replace everything" onYes={async () => { if (await attempt('backup.restore', { backup: pending }, 'Backup restored. Please sign in.')) start(); }} onClose={() => setPending(null)} />}
+  </div>;
+}
+
+const SECTIONS = {
+  devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
+  rooms: ['Rooms', 'Names, icons and order', LayoutGrid, RoomsSection, true],
+  home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
+  people: ['People', 'Who can use this app', Users, PeopleSection, false],
+  look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
+  activity: ['Activity', 'What happened and when', History, ActivitySection, false],
+  backup: ['Backup', 'Save or bring back your setup', DatabaseBackup, BackupSection, true],
+};
+
+export function SettingsPage({ section }) {
+  const { home } = app;
+  const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner');
+  const picked = mine.find(([k]) => k === section);
+  if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} /></div></>; }
+  const broken = home.connections.filter((c) => c.status === 'error').length;
+  return <><PageHead title="Settings" /><ul class="menu">{mine.map(([k, [title, text, I]]) => <li key={k}><a href={`#/settings/${k}`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{title}</strong><span class="muted">{text}</span></span>
+    {k === 'devices' && broken > 0 && <span class="tag tag-bad">{broken} not working</span>}<ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul></>;
+}

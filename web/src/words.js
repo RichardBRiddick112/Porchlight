@@ -1,0 +1,128 @@
+// Turns states and rules into the plain sentences people read.
+export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', sensor: 'Sensor' };
+
+export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
+export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
+export const temp = (c, units) => `${Math.round(toUnit(c, units) * (units === 'F' ? 1 : 2)) / (units === 'F' ? 1 : 2)}°`;
+
+export function clock(value, home) {
+  const [h, m] = typeof value === 'string' ? value.split(':').map(Number)
+    : new Intl.DateTimeFormat('en-US', { timeZone: home.tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(value).split(':').map(Number);
+  if (home.clock === '24') return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+export const localHour = (home) => Number(new Intl.DateTimeFormat('en-US', { timeZone: home.tz, hourCycle: 'h23', hour: '2-digit' }).format(new Date()));
+
+export function ago(at, home) {
+  const s = (Date.now() - at) / 1000;
+  if (s < 60) return 'Just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  const day = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: home.tz }).format(d);
+  if (day(at) === day(Date.now())) return clock(at, home);
+  if (day(at) === day(Date.now() - 86400000)) return `Yesterday, ${clock(at, home)}`;
+  return `${new Intl.DateTimeFormat('en-US', { timeZone: home.tz, month: 'short', day: 'numeric' }).format(at)}, ${clock(at, home)}`;
+}
+
+export const isOn = (d) => (d.kind === 'media' && !d.caps.includes('on') ? d.state.playback === 'playing' : Boolean(d.state.on));
+
+/** One short line about how a device is doing. */
+export function status(d, home) {
+  const s = d.state;
+  if (!d.online) return 'Not responding';
+  if (d.kind === 'sensor') {
+    const bits = [];
+    if (s.motion !== undefined) bits.push(s.motion ? 'Movement now' : 'No movement');
+    if (s.contact !== undefined) bits.push(s.contact ? 'Closed' : 'Open');
+    if (s.leak !== undefined) bits.push(s.leak ? 'Water detected' : 'Dry');
+    if (s.smoke !== undefined) bits.push(s.smoke ? 'Smoke detected' : 'All clear');
+    if (s.temperature !== undefined) bits.push(temp(s.temperature, home.units));
+    if (s.humidity !== undefined) bits.push(`${Math.round(s.humidity)}% humidity`);
+    return bits.join(', ') || 'Waiting for a reading';
+  }
+  if (d.kind === 'lock') return s.locked === undefined ? 'Waiting for a reading' : s.locked ? 'Locked' : 'Unlocked';
+  if (d.kind === 'cover') return s.position === undefined ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
+  if (d.kind === 'climate') return s.temperature === undefined ? (s.mode ?? 'Ready') : `${temp(s.temperature, home.units)} now`;
+  if (d.kind === 'tv' || d.kind === 'media') {
+    if (d.caps.includes('on') && !s.on) return 'Off';
+    if (s.title) return s.artist ? `${s.title}, ${s.artist}` : s.title;
+    const source = d.meta.sources?.find((x) => x.id === s.source)?.name ?? s.app;
+    return source || { playing: 'Playing', paused: 'Paused' }[s.playback] || (d.caps.includes('on') ? 'On' : 'Not playing');
+  }
+  if (!s.on) return 'Off';
+  if (d.kind === 'light' && s.brightness && d.caps.includes('brightness')) return `On, ${s.brightness}%`;
+  if (d.kind === 'fan' && s.speed && d.caps.includes('speed')) return speedName(s.speed, d.meta.speeds);
+  if (s.power > 1) return `On, using ${Math.round(s.power)} W`;
+  return 'On';
+}
+
+export function speedSteps(speeds) {
+  const n = speeds >= 2 && speeds <= 6 ? speeds : 3;
+  const names = { 2: ['Low', 'High'], 3: ['Low', 'Medium', 'High'], 4: ['Low', 'Medium', 'High', 'Max'] }[n] ?? Array.from({ length: n }, (_, i) => String(i + 1));
+  return names.map((name, i) => ({ name, value: Math.round((i + 1) / n * 100) }));
+}
+export const nearestStep = (value, speeds) => speedSteps(speeds).reduce((a, b) => (Math.abs(b.value - value) < Math.abs(a.value - value) ? b : a));
+const speedName = (value, speeds) => (Number.isNaN(Number(nearestStep(value, speeds).name)) ? nearestStep(value, speeds).name : `Speed ${nearestStep(value, speeds).name}`);
+
+export function colorName({ h, s }) {
+  if (s < 12) return 'white';
+  return [[15, 'red'], [40, 'orange'], [68, 'yellow'], [160, 'green'], [190, 'teal'], [220, 'sky blue'], [250, 'blue'], [290, 'purple'], [340, 'pink'], [361, 'red']].find(([max]) => h < max)[1];
+}
+
+/** "turn on Corner lamp at 60%" */
+export function setWords(d, set, home) {
+  const name = d?.name ?? 'a removed device';
+  if ('locked' in set) return `${set.locked ? 'lock' : 'unlock'} ${name}`;
+  if (set.move) return `${set.move} ${name}`;
+  if ('position' in set) return set.position === 0 ? `close ${name}` : set.position === 100 ? `open ${name}` : `open ${name} to ${set.position}%`;
+  if ('target' in set) return `set ${name} to ${temp(set.target, home.units)}`;
+  if (set.mode) return `set ${name} to ${set.mode}`;
+  if (set.on === false) return `turn off ${name}`;
+  if (set.playback) return `${set.playback} ${name}`;
+  if (set.source) return `open ${d?.meta?.sources?.find((x) => x.id === set.source)?.name ?? 'an app'} on ${name}`;
+  if ('volume' in set && !('on' in set)) return `set ${name} volume to ${set.volume}%`;
+  const extra = [set.brightness && `at ${set.brightness}%`, set.speed && `on ${speedName(set.speed, d?.meta?.speeds).toLowerCase()}`, set.color && `in ${colorName(set.color)}`].filter(Boolean).join(' ');
+  return `turn on ${name}${extra ? ` ${extra}` : ''}`;
+}
+
+export function actionWords(a, home) {
+  if (a.type === 'device') return setWords(home.devices.find((d) => d.id === a.deviceId), a.set, home.home);
+  if (a.type === 'scene') return `start the ${home.scenes.find((s) => s.id === a.sceneId)?.name ?? 'removed'} scene`;
+  if (a.type === 'wait') return `wait ${a.minutes} ${a.minutes === 1 ? 'minute' : 'minutes'}`;
+  const room = home.rooms.find((r) => r.id === a.roomId)?.name;
+  return `turn ${a.on ? 'on' : 'off'} ${a.target === 'lights' ? 'all the lights' : 'everything'}${a.roomId ? ` in ${room ?? 'a removed room'}` : ''}`;
+}
+
+export function daysWords(days) {
+  if (!days?.length || days.length === 7) return 'every day';
+  const key = days.join();
+  if (key === '1,2,3,4,5') return 'on weekdays';
+  if (key === '0,6') return 'at weekends';
+  return `on ${days.map((d) => DAYS[d]).join(', ')}`;
+}
+
+export const EVENTS = {
+  on: [['Turns on', true], ['Turns off', false]], motion: [['Sees movement', true], ['Stops seeing movement', false]],
+  contact: [['Opens', false], ['Closes', true]], locked: [['Is unlocked', false], ['Is locked', true]],
+  leak: [['Finds water', true]], smoke: [['Finds smoke', true]], playback: [['Starts playing', 'playing'], ['Is paused', 'paused']],
+};
+
+export function triggerWords(t, home) {
+  if (t.type === 'time') return `At ${clock(t.at, home.home)} ${daysWords(t.days)}`;
+  if (t.type === 'sunrise' || t.type === 'sunset') {
+    const o = t.offset ? `${Math.abs(t.offset)} minutes ${t.offset < 0 ? 'before' : 'after'} ${t.type}` : `At ${t.type}`;
+    return `${o} ${daysWords(t.days)}`;
+  }
+  const d = home.devices.find((x) => x.id === t.deviceId);
+  const name = d?.name ?? 'a removed device';
+  if (t.op !== 'is') return `When ${name} ${t.prop} goes ${t.op} ${t.prop === 'temperature' ? temp(t.value, home.home.units) : `${t.value}%`}`;
+  const event = EVENTS[t.prop]?.find((e) => e[1] === t.value)?.[0].toLowerCase() ?? 'changes';
+  return `When ${name} ${event}${t.minutes ? ` for ${t.minutes} minutes` : ''}`;
+}
+
+export function ruleWords(a, home) {
+  const c = a.condition ?? {};
+  const only = { dark: ', if it’s dark', light: ', if it’s light out', between: `, between ${clock(c.from ?? '0:0', home.home)} and ${clock(c.to ?? '0:0', home.home)}` }[c.type] ?? '';
+  return `${triggerWords(a.trigger, home)}${only}, ${a.actions.map((x) => actionWords(x, home)).join(', then ')}.`;
+}

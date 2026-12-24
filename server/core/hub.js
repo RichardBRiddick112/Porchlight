@@ -1,0 +1,340 @@
+// The heart of the app: it keeps every connection running and turns brand-specific devices into one simple list.
+// Nothing here depends on Node, so the same code also powers the in-browser preview.
+import { UserError } from './errors.js';
+import { captureState, cleanCommand, predict } from './commands.js';
+import { Automations } from './automations.js';
+import { isDark, sunTimes } from './time.js';
+
+export const newId = () => globalThis.crypto.randomUUID().slice(0, 8);
+const ACTIVITY_LIMIT = 400;
+const RELOCATE_AFTER = 2 * 60_000;
+const RELOCATE_EVERY = 15 * 60_000;
+
+export const emptyData = () => ({
+  version: 1,
+  setupDone: false,
+  home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
+  users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
+});
+
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+export class Hub {
+  constructor({ store, drivers, relocate = null, log = () => {} }) {
+    this.store = store;
+    this.drivers = drivers;
+    this.relocate = relocate;
+    this.log = log;
+    this.states = new Map(); // device id -> live state
+    this.online = new Map(); // device id -> boolean
+    this.runtime = new Map(); // connection id -> { status, message, api }
+    this.listeners = new Set();
+    this.automations = new Automations(this);
+  }
+
+  get data() { return this.store.data; }
+
+  start() {
+    for (const c of this.data.connections) this.open(c);
+    this.automations.start();
+  }
+
+  async stop() {
+    this.automations.stop();
+    await Promise.all([...this.runtime.keys()].map((id) => this.close(id)));
+  }
+
+  on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  emit(event) { for (const fn of this.listeners) { try { fn(event); } catch (e) { this.log('listener failed', e); } } }
+  /** Call after anything saved changes: writes to disk and refreshes every open screen. */
+  changed() { this.store.save(); this.emit({ type: 'data' }); }
+
+  note(text, { icon = 'info', by = '' } = {}) {
+    this.data.activity.unshift({ id: newId(), at: Date.now(), text, icon, by });
+    this.data.activity.length = Math.min(this.data.activity.length, ACTIVITY_LIMIT);
+    this.store.save();
+    this.emit({ type: 'activity' });
+  }
+
+  // ---- connections -------------------------------------------------------
+
+  setStatus(id, status, message = '') {
+    const rt = this.runtime.get(id);
+    if (!rt || (rt.status === status && rt.message === message)) return;
+    const was = rt.status;
+    Object.assign(rt, { status, message, since: Date.now() });
+    const conn = this.data.connections.find((c) => c.id === id);
+    if (status === 'error' && was === 'ok') this.note(`${conn?.name ?? 'A device'} stopped responding`, { icon: 'alert' });
+    if (status === 'ok' && was === 'error') this.note(`${conn?.name ?? 'A device'} is back`, { icon: 'check' });
+    this.emit({ type: 'data' });
+  }
+
+  open(conn) {
+    const driver = this.drivers[conn.type];
+    const rt = { status: 'connecting', message: '', since: Date.now(), api: null, closed: false, lastSearch: 0 };
+    this.runtime.set(conn.id, rt);
+    if (!driver) return this.setStatus(conn.id, 'error', 'This kind of device is no longer supported.');
+    const live = () => !rt.closed && this.runtime.get(conn.id) === rt;
+    const ctx = {
+      config: conn.config,
+      log: (...a) => this.log(`[${conn.type} ${conn.name}]`, ...a),
+      setDevices: (list) => live() && this.setDevices(conn, list),
+      setState: (nativeId, patch) => live() && this.setState(`${conn.id}:${nativeId}`, patch),
+      setOnline: (nativeId, on) => live() && this.setDeviceOnline(`${conn.id}:${nativeId}`, on),
+      ok: () => live() && this.setStatus(conn.id, 'ok'),
+      fail: (error) => {
+        if (!live()) return;
+        ctx.log(error?.message ?? error);
+        this.setStatus(conn.id, 'error', error instanceof UserError ? error.message
+          : `Can't reach ${conn.name}. Check that it's plugged in and on the same network as this app.`);
+        if (Date.now() - rt.since > RELOCATE_AFTER) this.findAgain(conn, rt);
+      },
+      saveConfig: (patch) => { if (live()) { Object.assign(conn.config, patch); this.store.save(); } },
+    };
+    try {
+      rt.api = driver.connect(ctx);
+    } catch (e) { ctx.fail(e); }
+  }
+
+  /** Home routers hand out new addresses now and then. If a device vanished, look for it at a new one. */
+  async findAgain(conn, rt) {
+    if (!this.relocate || !conn.uid || Date.now() - rt.lastSearch < RELOCATE_EVERY) return;
+    rt.lastSearch = Date.now();
+    try {
+      const host = await this.relocate(conn);
+      if (!host || host === conn.config.host || rt.closed) return;
+      conn.config.host = host;
+      this.note(`${conn.name} moved to a new network address and was reconnected`, { icon: 'check' });
+      await this.reopen(conn.id);
+    } catch (e) { this.log('relocate failed', e); }
+  }
+
+  async close(id) {
+    const rt = this.runtime.get(id);
+    if (!rt) return;
+    rt.closed = true;
+    this.runtime.delete(id);
+    try { await rt.api?.close?.(); } catch (e) { this.log('close failed', e); }
+  }
+
+  async reopen(id) {
+    const conn = this.data.connections.find((c) => c.id === id);
+    if (!conn) throw new UserError('That connection was already removed.', 'missing');
+    await this.close(id);
+    this.open(conn);
+    this.changed();
+  }
+
+  async addConnection(type, input) {
+    const driver = this.drivers[type];
+    if (!driver) throw new UserError("That kind of device isn't supported.");
+    const shared = this.data.shared[type] ?? {};
+    const config = { ...input };
+    for (const key of driver.share ?? []) if (!config[key] && shared[key]) config[key] = shared[key];
+    for (const f of driver.fields ?? []) {
+      if (typeof config[f.key] === 'string' && f.type !== 'password') config[f.key] = config[f.key].trim();
+      if (f.required && !config[f.key]) throw new UserError(`Please fill in "${f.label}".`);
+    }
+    let found;
+    try { found = await driver.setup(config); } catch (e) {
+      if (e instanceof UserError) throw e;
+      this.log(`setup failed for ${type}:`, e.message);
+      throw new UserError(`Couldn't connect to ${driver.name}. Check that it's switched on, then try again.`);
+    }
+    const existing = this.data.connections.find((c) => c.type === type && found.uid && c.uid === found.uid);
+    if (driver.share) this.data.shared[type] = Object.fromEntries(driver.share.map((k) => [k, found.config[k]]).filter(([, v]) => v));
+    if (existing) {
+      // Adding the same thing twice just refreshes it, so nobody ends up with doubles.
+      existing.config = found.config;
+      await this.reopen(existing.id);
+      return existing;
+    }
+    const conn = { id: newId(), type, name: found.name || driver.name, uid: found.uid ?? '', config: found.config };
+    this.data.connections.push(conn);
+    this.open(conn);
+    this.note(`${conn.name} was added`, { icon: 'plus' });
+    this.changed();
+    return conn;
+  }
+
+  async removeConnection(id) {
+    const conn = this.data.connections.find((c) => c.id === id);
+    if (!conn) return;
+    await this.close(id);
+    this.data.connections = this.data.connections.filter((c) => c.id !== id);
+    for (const d of Object.values(this.data.devices)) if (d.connId === id) this.dropDevice(d.id);
+    this.note(`${conn.name} was removed`, { icon: 'minus' });
+    this.changed();
+  }
+
+  // ---- devices -----------------------------------------------------------
+
+  dropDevice(id) {
+    delete this.data.devices[id];
+    this.states.delete(id);
+    this.online.delete(id);
+    for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
+  }
+
+  setDevices(conn, list) {
+    let dirty = false;
+    const ids = new Set(list.map((d) => `${conn.id}:${d.nativeId}`));
+    for (const d of Object.values(this.data.devices)) {
+      if (d.connId === conn.id && !ids.has(d.id)) { this.dropDevice(d.id); dirty = true; }
+    }
+    for (const d of list) {
+      const id = `${conn.id}:${d.nativeId}`;
+      const old = this.data.devices[id];
+      const next = {
+        // A plug is often a fridge or a router, so "everything off" leaves plugs alone until told otherwise.
+        name: d.name, roomId: null, favorite: false, hidden: false, keepOn: d.kind === 'switch', kindChoice: null, order: Object.keys(this.data.devices).length,
+        ...old,
+        id, connId: conn.id, nativeId: d.nativeId, factoryName: d.name, kind: d.kind, caps: d.caps, meta: d.meta ?? {}, model: d.model ?? '',
+      };
+      if (old && !old.renamed) next.name = d.name;
+      if (!old && d.roomHint) next.roomId = this.data.rooms.find((r) => r.name.toLowerCase() === d.roomHint.toLowerCase())?.id ?? null;
+      if (!same(old, next)) { this.data.devices[id] = next; dirty = true; }
+      if (!this.online.has(id)) this.online.set(id, true);
+    }
+    if (dirty) this.changed();
+  }
+
+  device(id) {
+    const d = this.data.devices[id];
+    if (!d) throw new UserError("That device isn't here any more.", 'missing');
+    return this.view(d);
+  }
+
+  /** The device as people see it: a plug that runs a lamp counts as a light. */
+  view(d) {
+    const rt = this.runtime.get(d.connId);
+    return {
+      ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
+      online: rt?.status === 'ok' && this.online.get(d.id) !== false,
+      state: this.states.get(d.id) ?? {},
+    };
+  }
+
+  devices() { return Object.values(this.data.devices).map((d) => this.view(d)); }
+
+  setDeviceOnline(id, on) {
+    if (this.online.get(id) === on) return;
+    this.online.set(id, on);
+    this.emitState(id);
+  }
+
+  emitState(id) {
+    const d = this.data.devices[id];
+    if (!d) return;
+    const v = this.view(d);
+    this.emit({ type: 'state', id, state: v.state, online: v.online });
+  }
+
+  setState(id, patch) {
+    if (!this.data.devices[id]) return;
+    const prev = this.states.get(id) ?? {};
+    const next = { ...prev };
+    const changed = [];
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined || same(prev[k], v)) continue;
+      next[k] = v;
+      changed.push(k);
+    }
+    if (!changed.length) return;
+    this.states.set(id, next);
+    this.emitState(id);
+    this.automations.onState(id, prev, next, changed);
+  }
+
+  async command(id, patch, by = '', { quiet = false } = {}) {
+    const device = this.device(id);
+    const clean = cleanCommand(device, patch);
+    const api = this.runtime.get(device.connId)?.api;
+    if (!api || !device.online) throw new UserError(`${device.name} isn't responding right now.`, 'offline');
+    const before = device.state;
+    const expected = predict(clean);
+    this.setState(id, expected);
+    try {
+      await api.command(device.nativeId, clean, device);
+    } catch (e) {
+      this.log(`command failed for ${device.name}:`, e.message);
+      const undo = {};
+      const now = this.states.get(id) ?? {};
+      for (const k of Object.keys(expected)) if (same(now[k], expected[k])) undo[k] = before[k] ?? null;
+      this.setState(id, undo);
+      throw e instanceof UserError ? e : new UserError(`${device.name} didn't respond. Check that it's switched on, then try again.`, 'offline');
+    }
+    const became = clean.on !== undefined && clean.on !== Boolean(before.on);
+    if (!quiet && became) this.note(`${device.name} turned ${clean.on ? 'on' : 'off'}`, { icon: device.kind, by });
+    if (!quiet && clean.locked !== undefined) this.note(`${device.name} ${clean.locked ? 'locked' : 'unlocked'}`, { icon: 'lock', by });
+  }
+
+  /** Runs one change per device. One device being unplugged never stops the others. */
+  async commandMany(items, by) {
+    const results = await Promise.allSettled(items.map((i) => this.command(i.deviceId, i.set, by, { quiet: true })));
+    const failed = items.filter((_, n) => results[n].status === 'rejected').map((i) => this.data.devices[i.deviceId]?.name).filter(Boolean);
+    return { done: results.length - failed.length, failed };
+  }
+
+  /**
+   * Changes lots of devices at once. target: lights, everything, shades (on = open), locks (always locks) or music (always pauses).
+   */
+  async group({ target, roomId, on }, by) {
+    const has = (d, c) => d.caps.includes(c);
+    const changes = {
+      lights: (d) => d.kind === 'light' && has(d, 'on') && Boolean(d.state.on) !== on && { on },
+      shades: (d) => d.kind === 'cover' && has(d, 'coverMove') && d.state.position !== (on ? 100 : 0) && { move: on ? 'open' : 'close' },
+      locks: (d) => d.kind === 'lock' && !d.state.locked && { locked: true },
+      music: (d) => has(d, 'playback') && d.state.playback === 'playing' && (!has(d, 'on') || d.state.on) && { playback: 'pause' },
+      everything: (d) => {
+        if (!['light', 'fan', 'tv', 'media', 'switch'].includes(d.kind) || (!on && d.keepOn)) return null;
+        if (has(d, 'on')) return Boolean(d.state.on) !== on && { on };
+        return !on && d.state.playback === 'playing' && has(d, 'playback') && { playback: 'pause' };
+      },
+    };
+    const change = Object.hasOwn(changes, target) && changes[target];
+    if (!change) throw new UserError("That can't be done all at once.");
+    const items = this.devices()
+      .filter((d) => !d.hidden && d.online && (!roomId || d.roomId === roomId))
+      .map((d) => ({ deviceId: d.id, set: change(d) }))
+      .filter((i) => i.set);
+    const result = await this.commandMany(items, by);
+    const where = roomId ? this.data.rooms.find((r) => r.id === roomId)?.name ?? 'Room' : 'Home';
+    const what = { lights: `lights turned ${on ? 'on' : 'off'}`, everything: `everything turned ${on ? 'on' : 'off'}`, shades: `shades ${on ? 'opened' : 'closed'}`, locks: 'doors locked', music: 'music paused' }[target];
+    if (items.length) this.note(`${where}: ${what}`, { icon: { shades: 'cover', locks: 'lock', music: 'media' }[target] ?? 'power', by });
+    return result;
+  }
+
+  async runScene(id, by) {
+    const scene = this.data.scenes.find((s) => s.id === id);
+    if (!scene) throw new UserError('That scene was deleted.', 'missing');
+    this.note(`"${scene.name}" scene started`, { icon: 'scene', by });
+    return this.commandMany(scene.items, by);
+  }
+
+  capture(deviceIds) {
+    return deviceIds.map((id) => {
+      const d = this.device(id);
+      const set = captureState(d, d.state);
+      return set && { deviceId: id, set };
+    }).filter(Boolean);
+  }
+
+  // ---- what the screen sees ---------------------------------------------
+
+  snapshot() {
+    const now = new Date();
+    const { home } = this.data;
+    const sun = sunTimes(now, home);
+    return {
+      home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
+      devices: this.devices(),
+      connections: this.data.connections.map((c) => {
+        const rt = this.runtime.get(c.id);
+        return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '' };
+      }),
+      sun: sun && { sunrise: +sun.sunrise, sunset: +sun.sunset },
+      dark: isDark(now, home),
+    };
+  }
+}

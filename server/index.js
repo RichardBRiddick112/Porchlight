@@ -1,0 +1,226 @@
+import http from 'node:http';
+import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
+import tzLookup from '@photostructure/tz-lookup';
+import { Accounts, publicUser } from './accounts.js';
+import { createApi } from './core/api.js';
+import { UserError } from './core/errors.js';
+import { emptyData, Hub } from './core/hub.js';
+import { cleanNetwork, createDiscovery } from './discovery.js';
+import { drivers } from './drivers/index.js';
+import { searchCities } from './cities.js';
+import { Store } from './store.js';
+
+const WEB = fileURLToPath(new URL('../web/dist', import.meta.url));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const COOKIE = 'porchlight';
+const HEADERS = {
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'",
+};
+
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+const debug = process.env.PORCHLIGHT_DEBUG === '1' ? log : () => {};
+const cookie = (req) => new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
+const address = (req) => (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+
+/** Requests that come from another website's page are refused, so a bad link can't switch things in your home. */
+function sameSite(req) {
+  if (!req.headers.origin) return true;
+  try { return new URL(req.headers.origin).host === req.headers.host; } catch { return false; }
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => { size += c.length; if (size > 5_000_000) { reject(new UserError('That file is too big.')); req.destroy(); } else chunks.push(c); });
+    req.on('error', reject);
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks)) : {}); } catch { reject(new UserError("That couldn't be read.")); } });
+  });
+}
+
+export function createServer({ dataDir, driverSet = drivers }) {
+  const store = new Store(dataDir);
+  const accounts = new Accounts(store);
+  accounts.applyReset(join(dataDir, 'password-reset.json'));
+  const photo = join(dataDir, 'background.jpg');
+  let discovery;
+  const hub = new Hub({ store, drivers: driverSet, log: debug, relocate: (c) => discovery.relocate(c) });
+  discovery = createDiscovery(hub);
+
+  const api = createApi(hub, {
+    cleanNetwork, searchCities, timeZone: (lat, lon) => tzLookup(lat, lon),
+    discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
+  });
+
+  const ownerOnly = (user) => { if (user.role !== 'owner') throw new UserError('Only the owner of this home can change that.', 'forbidden'); };
+  const socketsOf = (test) => [...sockets.clients].filter((c) => test(c.userId));
+
+  // Actions about people and backups, which only make sense on the server.
+  const local = {
+    'user.list': (_, user) => { ownerOnly(user); return accounts.users.map(publicUser); },
+    'user.add': async (args, user) => { ownerOnly(user); return publicUser(await accounts.create(args)); },
+    'user.remove': ({ id }, user) => {
+      ownerOnly(user);
+      if (id === user.id) throw new UserError("You can't remove yourself.");
+      accounts.remove(id);
+      for (const c of socketsOf((u) => u === id)) c.close();
+    },
+    'user.password': async ({ id, current, password }, user) => {
+      const target = accounts.users.find((u) => u.id === (id ?? user.id));
+      if (!target) throw new UserError('That person no longer has an account.', 'missing');
+      if (target.id !== user.id) ownerOnly(user);
+      else if (!(await accounts.check(user, current))) throw new UserError('Your current password isn’t right.');
+      target.password = await accounts.hash(password);
+      accounts.signOutEverywhere(target.id);
+      for (const c of socketsOf((u) => u === target.id)) c.close();
+      return { signInAgain: target.id === user.id };
+    },
+    'photo.save': async ({ image }, user) => {
+      ownerOnly(user);
+      // Always a JPEG that the settings screen has already shrunk, so check it really is one.
+      const bytes = Buffer.from(String(image ?? '').replace(/^data:image\/jpeg;base64,/, ''), 'base64');
+      if (bytes.length < 100 || bytes.length > 3_000_000 || bytes.readUIntBE(0, 3) !== 0xffd8ff) throw new UserError("That picture couldn't be used. Please try another one.");
+      await writeFile(`${photo}.tmp`, bytes);
+      await rename(`${photo}.tmp`, photo);
+      store.data.home.photo = Date.now();
+      hub.changed();
+    },
+    'photo.remove': async (_, user) => {
+      ownerOnly(user);
+      await rm(photo, { force: true });
+      store.data.home.photo = 0;
+      hub.changed();
+    },
+    'backup.save': (_, user) => {
+      ownerOnly(user);
+      const { sessions, ...rest } = store.data;
+      return { app: 'porchlight', savedAt: new Date().toISOString(), data: rest };
+    },
+    'backup.restore': async ({ backup }, user) => {
+      ownerOnly(user);
+      const d = backup?.data;
+      const lists = ['users', 'rooms', 'connections', 'scenes', 'automations', 'activity'];
+      if (backup?.app !== 'porchlight' || d?.version !== 1 || !lists.every((k) => Array.isArray(d[k])) || typeof d.devices !== 'object' || !d.users.some((u) => u.role === 'owner' && u.password)) {
+        throw new UserError("That file isn't a Porchlight backup.");
+      }
+      await hub.stop();
+      const base = emptyData();
+      store.data = { ...base, ...Object.fromEntries(Object.keys(base).filter((k) => k in d).map((k) => [k, d[k]])), home: { ...base.home, ...d.home, photo: 0 }, sessions: [] };
+      hub.states.clear();
+      hub.online.clear();
+      store.flush();
+      hub.start();
+      for (const c of sockets.clients) c.close();
+      return { signInAgain: true };
+    },
+  };
+
+  const setCookie = (res, token) => res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? 90 * 86400 : 0}`);
+
+  async function handleApi(req, res, name) {
+    if (req.method !== 'POST' || !sameSite(req) || !/^application\/json/.test(req.headers['content-type'] ?? '')) throw new UserError('Request refused.', 'forbidden');
+    const args = await readBody(req);
+    if (name === 'hello') {
+      const user = accounts.bySession(cookie(req));
+      return { needsOwner: !store.data.users.length, user: user && publicUser(user), homeName: store.data.users.length ? store.data.home.name : '' };
+    }
+    if (name === 'claim' || name === 'sign-in') {
+      const user = name === 'claim' ? await accounts.create({ ...args, role: 'owner' }, { first: true }) : await accounts.signIn(args, address(req));
+      setCookie(res, accounts.startSession(user));
+      return publicUser(user);
+    }
+    if (name === 'sign-out') { accounts.endSession(cookie(req)); setCookie(res, ''); return null; }
+    const user = accounts.bySession(cookie(req));
+    if (!user) throw new UserError('Please sign in again.', 'sign-in');
+    if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
+    if (Object.hasOwn(local, name)) return local[name](args, user);
+    return api.call(name, args, user, req);
+  }
+
+  async function handleFile(req, res, path) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
+    let file = normalize(join(WEB, path));
+    if (!file.startsWith(WEB + sep)) file = join(WEB, 'index.html');
+    if (!(await stat(file).catch(() => null))?.isFile()) {
+      if (extname(file)) { res.writeHead(404).end('Not found'); return; }
+      file = join(WEB, 'index.html');
+    }
+    const body = await readFile(file);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': file.includes(`${sep}assets${sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache' });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  }
+
+  const server = http.createServer(async (req, res) => {
+    for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
+    let path;
+    try { path = decodeURIComponent(new URL(req.url, 'http://home').pathname); } catch { res.writeHead(400).end(); return; }
+    if (path === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
+    const isApi = path.startsWith('/api/');
+    try {
+      if (path === '/photo.jpg') {
+        const picture = accounts.bySession(cookie(req)) && await readFile(photo).catch(() => null);
+        if (!picture) { res.writeHead(404).end(); return; }
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000' }).end(picture);
+        return;
+      }
+      if (!isApi) return await handleFile(req, res, path);
+      const result = await handleApi(req, res, path.slice(5));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(result ?? null));
+    } catch (e) {
+      const known = e instanceof UserError;
+      if (!known) log('Request failed:', path, e);
+      if (res.headersSent) { res.end(); return; }
+      res.writeHead(!known ? 500 : e.code === 'sign-in' ? 401 : e.code === 'forbidden' ? 403 : 400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: known ? e.message : 'Something went wrong. Please try again.', code: known ? e.code : 'failed' }));
+    }
+  });
+
+  // One live connection per open screen, so a light switched on the wall shows up everywhere at once.
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  server.on('upgrade', (req, socket, head) => {
+    const user = accounts.bySession(cookie(req));
+    if (req.url !== '/live' || !user || !sameSite(req)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+    sockets.handleUpgrade(req, socket, head, (ws) => {
+      ws.userId = user.id;
+      ws.alive = true;
+      ws.on('pong', () => { ws.alive = true; });
+      ws.on('error', () => {});
+    });
+  });
+  const beat = setInterval(() => {
+    for (const ws of sockets.clients) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } }
+  }, 30_000);
+  beat.unref();
+  let pending = null;
+  const broadcast = (message) => { const text = JSON.stringify(message); for (const ws of sockets.clients) if (ws.readyState === 1) ws.send(text); };
+  hub.on((event) => {
+    if (event.type !== 'data') return broadcast(event);
+    // A burst of changes only needs one refresh.
+    pending ??= setTimeout(() => { pending = null; broadcast({ type: 'data' }); }, 60);
+  });
+
+  hub.start();
+  return {
+    server, hub, store, accounts,
+    async close() {
+      clearInterval(beat);
+      clearTimeout(pending);
+      for (const ws of sockets.clients) ws.terminate();
+      await new Promise((r) => { server.close(r); server.closeAllConnections(); });
+      await hub.stop();
+      store.flush();
+    },
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const app = createServer({ dataDir: process.env.DATA_DIR ?? './data' });
+  const port = Number(process.env.PORT) || 8300;
+  app.server.listen(port, () => log(`Porchlight is running. Open http://localhost:${port}`));
+  process.on('unhandledRejection', (e) => log('Unhandled:', e));
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { setTimeout(() => process.exit(0), 5000).unref(); app.close().then(() => process.exit(0)); });
+}

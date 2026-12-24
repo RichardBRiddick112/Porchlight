@@ -1,0 +1,163 @@
+import { useState } from 'preact/hooks';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Star, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
+import { app, attempt, command } from './client.js';
+import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
+import { colorName, fromUnit, isOn, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+
+const glow = (d) => {
+  const { color, colorMode, ct } = d.state;
+  if (d.kind !== 'light') return undefined;
+  if (colorMode === 'color' && color && color.s > 12) return `hsl(${color.h} ${40 + color.s * 0.55}% 60%)`;
+  return ct > 4600 ? '#a9cdf0' : undefined;
+};
+const alarming = (d) => d.state.leak || d.state.smoke;
+
+function TileControl({ d, onUnlock }) {
+  const go = (set) => command(d, set);
+  if (!d.online) return null;
+  if (d.kind === 'lock') return <button type="button" class="pill" onClick={() => (d.state.locked ? onUnlock() : go({ locked: true }))}>{d.state.locked ? 'Unlock' : 'Lock'}</button>;
+  if (d.kind === 'cover') {
+    const closed = d.state.position === 0;
+    return <button type="button" class="pill" onClick={() => go({ move: closed ? 'open' : 'close' })}>{closed ? 'Open' : 'Close'}</button>;
+  }
+  if (d.kind === 'climate' && d.caps.includes('target')) return <span class="pill pill-static">{d.state.target === undefined ? '' : temp(d.state.target, app.home.home.units)}</span>;
+  if (d.caps.includes('on')) return <Switch on={d.state.on} label={`${d.name} on or off`} onChange={(on) => go({ on })} />;
+  if (d.caps.includes('playback')) {
+    const playing = d.state.playback === 'playing';
+    return <button type="button" class="round round-fill" aria-label={playing ? `Pause ${d.name}` : `Play ${d.name}`} onClick={() => go({ playback: playing ? 'pause' : 'play' })}>{playing ? <Pause size={20} /> : <Play size={20} />}</button>;
+  }
+  return null;
+}
+
+export function Tile({ device: d, onOpen }) {
+  const [asking, setAsking] = useState(false);
+  const on = d.online && isOn(d);
+  const level = on && (d.caps.includes('brightness') ? d.state.brightness : d.caps.includes('speed') ? d.state.speed : null);
+  return (
+    <article class={`tile ${on ? 'is-on' : ''} ${d.online ? '' : 'is-lost'} ${alarming(d) ? 'is-alarm' : ''} kind-${d.kind}`} style={on ? { '--glow': glow(d) } : undefined}>
+      <button type="button" class="tile-open" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}>
+        <span class="disc"><KindIcon device={d} /></span>
+        <span class="tile-text"><strong>{d.name}</strong><span>{status(d, app.home.home)}</span></span>
+      </button>
+      <TileControl d={d} onUnlock={() => setAsking(true)} />
+      {level ? <span class="level" aria-hidden="true"><i style={{ width: `${level}%` }} /></span> : null}
+      {asking && <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => command(d, { locked: false })} onClose={() => setAsking(false)} />}
+    </article>
+  );
+}
+
+const SWATCHES = [[0, 100], [18, 100], [38, 95], [55, 90], [120, 80], [175, 80], [205, 90], [235, 90], [275, 85], [320, 80]];
+
+function LightControls({ d, go }) {
+  const both = d.caps.includes('color') && d.caps.includes('ct');
+  const [tab, setTab] = useState(d.state.colorMode === 'white' || !d.caps.includes('color') ? 'white' : 'color');
+  const color = d.state.color ?? { h: 35, s: 60 };
+  const [min, max] = d.meta.ctRange ?? [2200, 6500];
+  return <>
+    {d.caps.includes('brightness') && <Slider label="Brightness" min={1} value={d.state.brightness ?? 100} onChange={(brightness) => go({ brightness })} />}
+    {both && <Choice label="Light type" options={[{ value: 'white', name: 'White' }, { value: 'color', name: 'Color' }]} value={tab} onChange={setTab} />}
+    {d.caps.includes('ct') && (!both || tab === 'white') && <Slider label="Warmth" min={min} max={max} step={50} value={d.state.ct ?? min} show={(v) => (v < 3000 ? 'Cozy' : v < 4300 ? 'Neutral' : 'Daylight')} track="linear-gradient(90deg,#ffb45e,#fff1dc,#cfe4ff)" onChange={(ct) => go({ ct })} />}
+    {d.caps.includes('color') && (!both || tab === 'color') && <>
+      <div class="swatches" role="group" aria-label="Colors">{SWATCHES.map(([h, s]) => <button type="button" key={h} style={{ background: `hsl(${h} ${s}% 58%)` }} aria-label={colorName({ h, s })} aria-pressed={Math.abs(color.h - h) < 4} onClick={() => go({ color: { h, s } })} />)}</div>
+      <Slider label="Color" max={359} value={color.h} show={() => ''} track="linear-gradient(90deg,#f33,#fc3,#3d5,#3cf,#35f,#c3f,#f33)" onChange={(h) => go({ color: { h, s: Math.max(color.s, 40) } })} />
+      <Slider label="Strength" value={color.s} track={`linear-gradient(90deg,#fff,hsl(${color.h} 95% 55%))`} onChange={(s) => go({ color: { h: color.h, s } })} />
+    </>}
+  </>;
+}
+
+function MediaControls({ d, go }) {
+  const has = (c) => d.caps.includes(c);
+  const playing = d.state.playback === 'playing';
+  const key = (name, label, I) => <button type="button" class="key" aria-label={label} onClick={() => go({ key: name })}><I size={22} aria-hidden="true" /></button>;
+  return <>
+    {(d.state.title || d.state.artist) && <p class="now-playing"><strong>{d.state.title}</strong><span>{d.state.artist}</span></p>}
+    {has('playback') && <div class="transport">
+      {has('skip') && <button type="button" class="key" aria-label="Previous" onClick={() => go({ playback: 'previous' })}><SkipBack size={22} /></button>}
+      <button type="button" class="key key-main" aria-label={playing ? 'Pause' : 'Play'} onClick={() => go({ playback: playing ? 'pause' : 'play' })}>{playing ? <Pause size={26} /> : <Play size={26} />}</button>
+      {has('skip') && <button type="button" class="key" aria-label="Next" onClick={() => go({ playback: 'next' })}><SkipForward size={22} /></button>}
+    </div>}
+    {has('volume') && <div class="with-button"><Slider label="Volume" value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
+      {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
+    {has('source') && d.meta.sources?.length > 0 && <Field label="Apps and inputs">{(id) => (
+      <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
+        {!d.meta.sources.some((s) => s.id === d.state.source) && <option value="">Choose one</option>}
+        {d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>)}</Field>}
+    {has('keys') && <div class="remote" role="group" aria-label="Remote control">
+      <div class="dpad">{key('up', 'Up', ArrowUp)}{key('left', 'Left', ArrowLeft)}<button type="button" class="key key-ok" onClick={() => go({ key: 'select' })}>OK</button>{key('right', 'Right', ArrowRight)}{key('down', 'Down', ArrowDown)}</div>
+      <div class="remote-row">{key('back', 'Back', Undo2)}{key('home', 'Home', House)}{!has('volume') && <>{key('volumeDown', 'Quieter', Volume1)}{key('volumeUp', 'Louder', Volume2)}{key('mute', 'Mute', VolumeX)}</>}</div>
+    </div>}
+  </>;
+}
+
+function Controls({ d, home }) {
+  const go = (set) => command(d, set);
+  const has = (c) => d.caps.includes(c);
+  const s = d.state;
+  const { units } = home.home;
+  const [asking, setAsking] = useState(false);
+  const nudge = (by) => go({ target: fromUnit(toUnit(s.target ?? 20, units) + by, units) });
+  return <div class="controls">
+    {has('on') && <div class="row-line big-power"><span>{s.on ? 'On' : 'Off'}</span><Switch on={s.on} label={`${d.name} on or off`} onChange={(on) => go({ on })} /></div>}
+    {(has('brightness') || has('color') || has('ct')) && <LightControls d={d} go={go} />}
+    {has('speed') && <Choice label="Fan speed" value={s.on ? nearestStep(s.speed ?? 0, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />}
+    {(d.kind === 'tv' || d.kind === 'media' || has('playback')) && <MediaControls d={d} go={go} />}
+    {has('coverMove') && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
+    {has('position') && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
+    {has('target') && <div class="dial"><button type="button" class="round round-fill" aria-label="Cooler" onClick={() => nudge(units === 'F' ? -1 : -0.5)}><Minus /></button>
+      <p><strong>{s.target === undefined ? '…' : temp(s.target, units)}</strong><span>Set to</span></p>
+      <button type="button" class="round round-fill" aria-label="Warmer" onClick={() => nudge(units === 'F' ? 1 : 0.5)}><Plus /></button></div>}
+    {has('mode') && <Choice label="Mode" value={s.mode} options={d.meta.modes.map((m) => ({ value: m, name: m.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))} onChange={(mode) => go({ mode })} />}
+    {has('locked') && <Button tone={s.locked ? 'plain' : 'primary'} icon={s.locked ? LockOpen : Lock} onClick={() => (s.locked ? setAsking(true) : go({ locked: true }))}>{s.locked ? 'Unlock the door' : 'Lock the door'}</Button>}
+    {!d.caps.length && <p class="reading">{status(d, home.home)}</p>}
+    {s.battery !== undefined && <p class={`muted ${s.battery < 20 ? 'warn' : ''}`}>Battery {Math.round(s.battery)}%{s.battery < 20 ? '. Time to change it soon.' : ''}</p>}
+    {asking && <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => go({ locked: false })} onClose={() => setAsking(false)} />}
+  </div>;
+}
+
+export function DeviceSettings({ d, home, onDone }) {
+  const [name, setName] = useState(d.name);
+  const [roomId, setRoom] = useState(d.roomId ?? '');
+  const [kind, setKind] = useState(d.kind);
+  const [keepOn, setKeep] = useState(d.keepOn);
+  const [hidden, setHidden] = useState(d.hidden);
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    // The kind goes first, because choosing it also resets what "everything off" does.
+    const ok = (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn }, 'Saved');
+    setBusy(false);
+    if (ok) onDone();
+  };
+  return <form onSubmit={save}>
+    <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={60} required />
+    <Field label="Room">{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}</Field>
+    {d.factoryKind === 'switch' && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
+      <select id={id} value={kind} onChange={(e) => { setKind(e.currentTarget.value); setKeep(e.currentTarget.value === 'switch'); }}><option value="switch">Something else</option><option value="light">A light or lamp</option><option value="fan">A fan</option><option value="media">A speaker or TV</option></select>)}</Field>}
+    {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}
+    <div class="row-line"><div><strong>Hide from the home screen</strong><p class="help">You can still find it in Settings, under Devices.</p></div><Switch on={hidden} label="Hide from the home screen" onChange={setHidden} /></div>
+    <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Save</Button></div>
+  </form>;
+}
+
+export function DeviceSheet({ id, home, onClose }) {
+  const [editing, setEditing] = useState(false);
+  const d = home.devices.find((x) => x.id === id);
+  if (!d) return null;
+  const room = home.rooms.find((r) => r.id === d.roomId)?.name;
+  const conn = home.connections.find((c) => c.id === d.connId);
+  return (
+    <Sheet title={d.name} sub={editing ? 'Change how this device appears' : [room, status(d, home.home)].filter(Boolean).join(', ')} onClose={onClose}
+      footer={editing ? null : <>
+        <Button icon={Star} aria-pressed={d.favorite} class={d.favorite ? 'starred' : ''} onClick={() => attempt('device.favorite', { id, favorite: !d.favorite })}>{d.favorite ? 'Favorite' : 'Add favorite'}</Button>
+        {home.user.role === 'owner' && <Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button>}
+      </>}>
+      {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
+        {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
+        <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>
+        <p class="fine">{KIND_NAMES[d.kind]}{d.model && `, ${d.model}`}</p>
+      </>}
+    </Sheet>
+  );
+}

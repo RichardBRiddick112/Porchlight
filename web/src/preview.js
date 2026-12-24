@@ -1,0 +1,60 @@
+// A pretend home that runs entirely in the page, using the same hub code as the real app.
+import demo from '../../server/drivers/demo.js';
+import { Hub, emptyData, newId } from '../../server/core/hub.js';
+import { createApi } from '../../server/core/api.js';
+import { UserError } from '../../server/core/errors.js';
+
+const CITIES = [['Chicago, IL, United States', 41.85, -87.65, 'America/Chicago'], ['New York City, NY, United States', 40.71, -74.01, 'America/New_York'], ['Los Angeles, CA, United States', 34.05, -118.24, 'America/Los_Angeles'], ['London, United Kingdom', 51.51, -0.13, 'Europe/London'], ['Sydney, Australia', -33.87, 151.21, 'Australia/Sydney']];
+
+const store = { data: emptyData(), save() {} };
+Object.assign(store.data, {
+  setupDone: true,
+  home: { ...store.data.home, name: 'Maple Street', city: CITIES[0][0], lat: CITIES[0][1], lon: CITIES[0][2], tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
+  rooms: [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Hallway', 'door']].map(([name, icon]) => ({ id: newId(), name, icon })),
+  connections: [{ id: 'demo', type: 'demo', name: 'Demo home', uid: 'demo', config: {} }],
+});
+const user = { id: 'you', name: 'Alex', role: 'owner' };
+const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
+
+const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, setup() { throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
+const hub = new Hub({ store, drivers: { ...stubs, demo } });
+const api = createApi(hub, {
+  cleanNetwork: (v) => v,
+  searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),
+  timeZone: (lat) => CITIES.find((c) => c[1] === lat)?.[3] ?? 'UTC',
+  discover: async () => {
+    await new Promise((r) => { setTimeout(r, 1800); });
+    return { networks: ['192.168.1'], found: [
+      { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Hue Bridge', config: { host: '192.168.1.12' }, ask: [], added: false },
+      { type: 'roku', brand: 'Roku', category: 'tv', name: 'Den TV', config: { host: '192.168.1.40' }, ask: [], added: false },
+      { type: 'sonos', brand: 'Sonos', category: 'media', name: 'Patio speaker', config: { host: '192.168.1.51' }, ask: [], added: false },
+    ] };
+  },
+});
+hub.start();
+const id = (n) => `demo:${n}`;
+const scene = (name, icon, items) => { const s = { id: newId(), name, icon, items: items.map(([d, set]) => ({ deviceId: id(d), set })) }; store.data.scenes.push(s); return s; };
+scene('Good morning', 'sun', [['counter', { on: true, brightness: 100 }], ['blinds', { position: 100 }], ['ceiling', { on: true, brightness: 70 }]]);
+scene('Movie night', 'film', [['ceiling', { on: false }], ['corner', { on: true, brightness: 20, color: { h: 265, s: 70 } }], ['blinds', { position: 0 }], ['tv', { on: true }]]);
+const night = scene('Bedtime', 'moon', [['ceiling', { on: false }], ['corner', { on: false }], ['counter', { on: false }], ['tv', { on: false }], ['bedside', { on: true, brightness: 25 }], ['lock', { locked: true }]]);
+const rule = (r) => store.data.automations.push({ id: newId(), enabled: true, condition: { type: 'always' }, lastRun: null, ...r });
+rule({ name: 'Lamp on at sunset', trigger: { type: 'sunset', offset: -15, days: [] }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, brightness: 60 } }] });
+rule({ name: 'Hallway light when someone walks by', trigger: { type: 'device', deviceId: id('motion'), prop: 'motion', op: 'is', value: true, minutes: 0 }, condition: { type: 'dark' }, actions: [{ type: 'device', deviceId: id('counter'), set: { on: true } }] });
+rule({ name: 'Weeknight bedtime', enabled: false, trigger: { type: 'time', at: '22:30', days: [0, 1, 2, 3, 4] }, actions: [{ type: 'scene', sceneId: night.id }] });
+for (const d of ['corner', 'tv', 'climate', 'lock']) store.data.devices[id(d)].favorite = true;
+
+const local = {
+  hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
+  snapshot: () => ({ ...hub.snapshot(), user, setupDone: true, problem: '' }),
+  'user.list': () => people,
+};
+const blocked = ['user.add', 'user.remove', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
+export async function rpc(name, args = {}) {
+  await new Promise((r) => { setTimeout(r, 40); });
+  if (blocked.includes(name)) throw new UserError('This is switched off in the preview.');
+  // Copy both ways, just like sending it over the network would.
+  const result = local[name] ? local[name]() : await api.call(name, structuredClone(args), user);
+  return result === undefined ? null : structuredClone(result);
+}
+let listening = false;
+export function live(fn) { if (!listening) { listening = true; hub.on((e) => setTimeout(() => fn(structuredClone(e)), 0)); } }

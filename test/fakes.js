@@ -1,0 +1,342 @@
+// Stand-ins for real devices, each speaking its brand's own protocol, so connections can be tested without the hardware.
+// Also runs on its own with the real port numbers: node test/fakes.js roku
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import http from 'node:http';
+import net from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import tls from 'node:tls';
+import { WebSocketServer } from 'ws';
+import { decode, encode } from '../server/lib/cast-channel.js';
+import { scramble, unscramble } from '../server/lib/tplink.js';
+
+const listen = (server, port) => new Promise((r) => { server.listen(port, () => r(server.address().port)); });
+async function web(port, handler) {
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const body = Buffer.concat(chunks);
+      const url = new URL(req.url, 'http://x');
+      const json = (data, status = 200, headers = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(data)); };
+      const send = (data, status = 200, headers = {}) => { res.writeHead(status, headers); res.end(data); };
+      const parsed = () => JSON.parse(body.toString() || '{}');
+      if (handler({ req, url, path: url.pathname, q: url.searchParams, body, parsed, json, send }) === undefined && !res.writableEnded) send('Not found', 404);
+    });
+  });
+  return { server, port: await listen(server, port), close: () => { server.closeAllConnections(); server.close(); } };
+}
+
+export async function hue(port = 0) {
+  const s = { pressed: false, user: 'secret-hue-key', lights: {
+    1: { name: 'Hue bulb', type: 'Extended color light', modelid: 'LCT', state: { on: false, bri: 127, hue: 0, sat: 254, ct: 366, colormode: 'ct', reachable: true }, capabilities: { control: { ct: { min: 153, max: 500 } } } },
+    2: { name: 'Hue plug', type: 'On/Off plug-in unit', modelid: 'LOM', state: { on: true, reachable: false } },
+  }, sensors: { 5: { name: 'Porch sensor', type: 'ZLLPresence', state: { presence: true }, config: { battery: 80, reachable: true } }, 6: { name: 'Porch temperature', type: 'ZLLTemperature', state: { temperature: 2150 }, config: {} }, 7: { name: 'Daylight', type: 'Daylight', state: {} } } };
+  const w = await web(port, ({ req, path, parsed, json }) => {
+    if (path === '/api/config') return json({ name: 'Test bridge', bridgeid: 'HUE001' }) ?? true;
+    if (path === '/api' && req.method === 'POST') return json([s.pressed ? { success: { username: s.user } } : { error: { type: 101, description: 'link button not pressed' } }]) ?? true;
+    const m = new RegExp(`^/api/${s.user}/(lights|sensors)(?:/(\\d+)/state)?$`).exec(path);
+    if (!m) return json([{ error: { type: 1, description: 'unauthorized user' } }]) ?? true;
+    if (m[2]) { const b = parsed(); Object.assign(s.lights[m[2]].state, b, b.hue !== undefined ? { colormode: 'hs' } : b.ct ? { colormode: 'ct' } : {}); return json([{ success: {} }]) ?? true; }
+    return json(s[m[1]]) ?? true;
+  });
+  return { ...w, state: s };
+}
+
+export async function wled(port = 0) {
+  const s = { on: true, bri: 128, seg: [{ col: [[255, 160, 0]] }] };
+  const info = { ver: '0.15.0', name: 'Shelf strip', mac: 'WLED001', brand: 'WLED', leds: { count: 30 } };
+  const w = await web(port, ({ req, path, parsed, json }) => {
+    if (path === '/json/info') return json(info) ?? true;
+    if (path === '/json') return json({ state: s, info }) ?? true;
+    if (path === '/json/state' && req.method === 'POST') { Object.assign(s, parsed()); return json({ success: true }) ?? true; }
+  });
+  return { ...w, state: s };
+}
+
+export async function shelly1(port = 0) {
+  const s = { relays: [{ ison: false }], meters: [{ power: 12.5 }], lights: [{ ison: true, brightness: 40 }] };
+  const w = await web(port, ({ path, q, json }) => {
+    if (path === '/shelly') return json({ type: 'SHSW-1', mac: 'SHELLY1', auth: false }) ?? true;
+    if (path === '/status') return json(s) ?? true;
+    if (path === '/settings') return json({ name: 'Old Shelly', relays: [{ name: 'Heater' }], lights: [{ name: null }] }) ?? true;
+    if (path === '/relay/0') { s.relays[0].ison = q.get('turn') === 'on'; return json(s.relays[0]) ?? true; }
+    if (path === '/light/0') { s.lights[0].ison = q.get('turn') === 'on'; if (q.get('brightness')) s.lights[0].brightness = Number(q.get('brightness')); return json(s.lights[0]) ?? true; }
+  });
+  return { ...w, state: s };
+}
+
+const sha = (x) => createHash('sha256').update(x).digest('hex');
+export async function shelly2(port = 0, { password } = {}) {
+  const s = { 'switch:0': { output: true, apower: 60 }, 'light:0': { output: false, brightness: 30 }, 'cover:0': { state: 'stopped', current_pos: 50, pos_control: true }, 'temperature:100': { tC: 19.5 }, 'humidity:100': { rh: 44 } };
+  const w = await web(port, ({ req, url, path, q, json }) => {
+    if (path === '/shelly') return json({ id: 'shellyplus', gen: 2, mac: 'SHELLY2', app: 'Plus2PM', name: 'New Shelly', auth_en: Boolean(password) }) ?? true;
+    if (password) {
+      const h = req.headers.authorization ?? '';
+      const f = (k) => new RegExp(`${k}="?([^",]+)`).exec(h)?.[1];
+      const good = h && f('response') === sha(`${sha(`admin:shellyplus:${password}`)}:${f('nonce')}:${f('nc')}:${f('cnonce')}:auth:${sha(`GET:${url.pathname}${url.search}`)}`);
+      if (!good) return json({}, 401, { 'WWW-Authenticate': 'Digest qop="auth", realm="shellyplus", nonce="abc123", algorithm=SHA-256' }) ?? true;
+    }
+    if (path === '/rpc/Shelly.GetStatus') return json(s) ?? true;
+    if (path === '/rpc/Shelly.GetConfig') return json({ sys: { device: { name: 'New Shelly' } }, 'switch:0': { name: 'Pump' }, 'light:0': { name: null }, 'cover:0': { name: 'Shade' } }) ?? true;
+    if (path === '/rpc/Switch.Set') { s['switch:0'].output = q.get('on') === 'true'; return json({}) ?? true; }
+    if (path === '/rpc/Light.Set') { s['light:0'].output = q.get('on') === 'true'; if (q.get('brightness')) s['light:0'].brightness = Number(q.get('brightness')); return json({}) ?? true; }
+    if (path === '/rpc/Cover.GoToPosition') { s['cover:0'].current_pos = Number(q.get('pos')); return json(null) ?? true; }
+    if (/^\/rpc\/Cover\.(Open|Close|Stop)$/.test(path)) { s['cover:0'].current_pos = path.endsWith('Open') ? 100 : path.endsWith('Close') ? 0 : 50; return json(null) ?? true; }
+  });
+  return { ...w, state: s };
+}
+
+export async function tasmota(port = 0) {
+  const s = { POWER1: 'OFF', POWER2: 'ON', Dimmer: 60, HSBColor: '120,100,60', CT: 300, FanSpeed: 0 };
+  const w = await web(port, ({ path, q, json }) => {
+    if (path !== '/cm') return undefined;
+    const [cmd, arg] = q.get('cmnd').split(' ');
+    if (cmd === 'Status') return json({ Status: { DeviceName: 'Bench', FriendlyName: ['Bench relay', 'Bench lamp'] }, StatusNET: { Mac: 'TASMOTA1' }, StatusSTS: s }) ?? true;
+    if (/^Power\d$/.test(cmd)) s[cmd.toUpperCase()] = arg;
+    else if (cmd === 'HSBColor1') s.HSBColor = `${arg},${s.HSBColor.split(',').slice(1)}`;
+    else if (cmd === 'HSBColor2') { const p = s.HSBColor.split(','); s.HSBColor = `${p[0]},${arg},${p[2]}`; } else s[cmd] = Number(arg);
+    return json({ [cmd]: arg }) ?? true;
+  });
+  return { ...w, state: s };
+}
+
+export async function bond(port = 0) {
+  const s = { locked: false, token: 'bond-token', dev: { a1: { power: 0, speed: 1, light: 0, brightness: 50 }, b2: { open: 1 } } };
+  const about = { a1: { name: 'Porch fan', type: 'CF', location: 'Living room', actions: ['SetSpeed', 'TurnOn', 'TurnOff', 'TurnLightOn', 'TurnLightOff', 'SetBrightness'] }, b2: { name: 'Shade', type: 'MS', actions: ['Open', 'Close', 'Hold'] } };
+  const w = await web(port, ({ req, path, parsed, json }) => {
+    if (path === '/v2/sys/version') return json({ bondid: 'BOND01' }) ?? true;
+    if (path === '/v2/token') return json(s.locked ? { locked: 1 } : { locked: 0, token: s.token }) ?? true;
+    if (req.headers['bond-token'] !== s.token) return json({}, 401) ?? true;
+    if (path === '/v2/devices') return json({ _: 'x', a1: { _: '1' }, b2: { _: '2' } }) ?? true;
+    const [, , , id, part, action] = path.split('/');
+    const d = s.dev[id];
+    if (!part) return json(about[id]) ?? true;
+    if (part === 'properties') return json({ max_speed: 6 }) ?? true;
+    if (part === 'state') return json(d) ?? true;
+    const { argument } = parsed();
+    if (action === 'SetSpeed') Object.assign(d, { speed: argument, power: 1 });
+    if (action === 'SetBrightness') Object.assign(d, { brightness: argument, light: 1 });
+    if (action === 'TurnOn') d.power = 1;
+    if (action === 'TurnOff') d.power = 0;
+    if (action === 'TurnLightOn') d.light = 1;
+    if (action === 'TurnLightOff') d.light = 0;
+    if (action === 'Open') d.open = 1;
+    if (action === 'Close') d.open = 0;
+    return json({}) ?? true;
+  });
+  return { ...w, state: s };
+}
+
+export async function roku(port = 0) {
+  const s = { on: true, app: '12', playing: 'pause', keys: [], limited: false };
+  const w = await web(port, ({ req, path, send }) => {
+    if (path === '/query/device-info') return send(`<device-info><serial-number>ROKU01</serial-number><model-name>TCL</model-name><user-device-name>Den &amp; Office TV</user-device-name><is-tv>true</is-tv><power-mode>${s.on ? 'PowerOn' : 'Ready'}</power-mode></device-info>`) ?? true;
+    if (path === '/query/apps') return send('<apps><app id="12" type="appl" version="1">Netflix</app><app id="tvinput.hdmi1" type="tvin">HDMI 1</app></apps>') ?? true;
+    if (path === '/query/active-app') return send(`<active-app><app id="${s.app}">x</app></active-app>`) ?? true;
+    if (path === '/query/media-player') return send(`<player error="false" state="${s.playing}"></player>`) ?? true;
+    if (req.method !== 'POST') return undefined;
+    if (s.limited) return send('', 403) ?? true;
+    const [, kind, what] = path.split('/');
+    if (kind === 'launch') s.app = what;
+    if (kind === 'keypress') { s.keys.push(what); if (what === 'PowerOff') s.on = false; if (what === 'PowerOn') s.on = true; if (what === 'Play') s.playing = s.playing === 'play' ? 'pause' : 'play'; }
+    return send('') ?? true;
+  });
+  return { ...w, state: s };
+}
+
+export async function sonos(port = 0) {
+  const s = { state: 'PAUSED_PLAYBACK', volume: 20, mute: 0, actions: [] };
+  const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const w = await web(port, ({ req, path, body, send }) => {
+    if (path === '/xml/device_description.xml') return send('<root><device><manufacturer>Sonos, Inc.</manufacturer><modelName>Sonos One</modelName><UDN>uuid:RINCON_1</UDN><roomName>Kitchen</roomName></device></root>') ?? true;
+    const action = /#(\w+)"/.exec(req.headers.soapaction ?? '')?.[1];
+    if (!action) return undefined;
+    const arg = (t) => new RegExp(`<${t}>([^<]*)`).exec(body)?.[1];
+    const reply = (inner) => send(`<s:Envelope><s:Body><u:${action}Response>${inner}</u:${action}Response></s:Body></s:Envelope>`) ?? true;
+    if (action === 'GetZoneGroupState') return reply(`<ZoneGroupState>${esc(`<ZoneGroupState><ZoneGroups><ZoneGroup Coordinator="RINCON_1" ID="1"><ZoneGroupMember UUID="RINCON_1" Location="http://${req.headers.host}/xml/device_description.xml" ZoneName="Kitchen"/></ZoneGroup></ZoneGroups></ZoneGroupState>`)}</ZoneGroupState>`);
+    if (action === 'GetTransportInfo') return reply(`<CurrentTransportState>${s.state}</CurrentTransportState>`);
+    if (action === 'GetPositionInfo') return reply(`<TrackMetaData>${esc('<DIDL-Lite><item><dc:title>Rock &amp; Roll</dc:title><dc:creator>The Fakes</dc:creator></item></DIDL-Lite>')}</TrackMetaData>`);
+    if (action === 'GetVolume') return reply(`<CurrentVolume>${s.volume}</CurrentVolume>`);
+    if (action === 'GetMute') return reply(`<CurrentMute>${s.mute}</CurrentMute>`);
+    s.actions.push(action);
+    if (action === 'SetVolume') s.volume = Number(arg('DesiredVolume'));
+    if (action === 'SetMute') s.mute = Number(arg('DesiredMute'));
+    if (action === 'Play') s.state = 'PLAYING';
+    if (action === 'Pause') s.state = 'PAUSED_PLAYBACK';
+    return reply('');
+  });
+  return { ...w, state: s };
+}
+
+export async function kasaOld(port = 0) {
+  const s = { system: { get_sysinfo: { deviceId: 'KASA01', mac: 'AA:BB', alias: 'Desk strip', model: 'HS300', children: [{ id: '00', alias: 'Lamp', state: 0 }, { id: '01', alias: 'Printer', state: 1 }] } } };
+  const server = net.createServer((sock) => {
+    let all = Buffer.alloc(0);
+    sock.on('error', () => {});
+    sock.on('data', (c) => {
+      all = Buffer.concat([all, c]);
+      if (all.length < 4 || all.length < 4 + all.readUInt32BE(0)) return;
+      const ask = JSON.parse(unscramble(all.subarray(4)));
+      let reply = s;
+      if (ask.system.set_relay_state) {
+        for (const child of s.system.get_sysinfo.children) if (ask.context.child_ids.includes(`KASA01${child.id}`)) child.state = ask.system.set_relay_state.state;
+        reply = { system: { set_relay_state: { err_code: 0 } } };
+      }
+      const out = scramble(Buffer.from(JSON.stringify(reply)));
+      const head = Buffer.alloc(4);
+      head.writeUInt32BE(out.length);
+      // Split on purpose: real replies don't arrive in one piece either.
+      sock.write(head);
+      setTimeout(() => sock.write(out.subarray(0, 20)), 5);
+      setTimeout(() => sock.write(out.subarray(20)), 10);
+    });
+  });
+  return { port: await listen(server, port), state: s, close: () => server.close() };
+}
+
+export async function tapo(port = 0, { email = 'alex@example.com', password = 'hunter22' } = {}) {
+  const h = (t, ...p) => createHash(t).update(Buffer.concat(p.map((x) => Buffer.from(x)))).digest();
+  const auth = h('sha256', h('sha1', email), h('sha1', password));
+  const s = { device_id: 'TAPO1', mac: 'CC:DD', model: 'L530', nickname: Buffer.from('Reading light').toString('base64'), device_on: false, brightness: 50, hue: 0, saturation: 100, color_temp: 2700, color_temp_range: [2500, 6500] };
+  let ses;
+  const w = await web(port, ({ req, path, q, body, send }) => {
+    if (path === '/app/handshake1') {
+      const remote = randomBytes(16);
+      ses = { local: body, remote };
+      return send(Buffer.concat([remote, h('sha256', body, remote, auth)]), 200, { 'Set-Cookie': 'TP_SESSIONID=abc;TIMEOUT=86400' }) ?? true;
+    }
+    if (!ses || req.headers.cookie !== 'TP_SESSIONID=abc') return send('', 403) ?? true;
+    const { local, remote } = ses;
+    if (path === '/app/handshake2') return send('', body.equals(h('sha256', remote, local, auth)) ? 200 : 403) ?? true;
+    if (path === '/app/request') {
+      const mix = (l) => h('sha256', l, local, remote, auth);
+      const seq = Buffer.alloc(4);
+      seq.writeInt32BE(Number(q.get('seq')));
+      if (!body.subarray(0, 32).equals(h('sha256', mix('ldk').subarray(0, 28), seq, body.subarray(32)))) return send('', 403) ?? true;
+      const iv = Buffer.concat([mix('iv').subarray(0, 12), seq]);
+      const key = mix('lsk').subarray(0, 16);
+      const d = createDecipheriv('aes-128-cbc', key, iv);
+      const ask = JSON.parse(Buffer.concat([d.update(body.subarray(32)), d.final()]));
+      if (ask.method === 'set_device_info') Object.assign(s, ask.params);
+      const c = createCipheriv('aes-128-cbc', key, iv);
+      const out = Buffer.concat([c.update(JSON.stringify({ error_code: 0, result: ask.method === 'get_device_info' ? s : {} })), c.final()]);
+      return send(Buffer.concat([h('sha256', mix('ldk').subarray(0, 28), seq, out), out])) ?? true;
+    }
+  });
+  return { ...w, state: s, drop: () => { ses = null; } };
+}
+
+export async function lg(port = 0) {
+  const s = { accept: true, volume: 15, muted: false, app: 'netflix', calls: [], buttons: [] };
+  const server = http.createServer();
+  const wss = new WebSocketServer({ server });
+  const subs = new Set();
+  let mine;
+  const tell = () => { for (const [ws, id] of subs) ws.send(JSON.stringify({ type: 'response', id, payload: { returnValue: true, volumeStatus: { volume: s.volume, muteStatus: s.muted } } })); };
+  wss.on('connection', (ws, req) => {
+    if (req.url === '/pointer') { ws.on('message', (m) => s.buttons.push(/name:(\w+)/.exec(m)[1])); return; }
+    let known = false;
+    ws.on('close', () => { for (const x of subs) if (x[0] === ws) subs.delete(x); });
+    ws.on('message', (raw) => {
+      const m = JSON.parse(raw);
+      const reply = (payload, type = 'response') => ws.send(JSON.stringify({ type, id: m.id, payload }));
+      if (m.type === 'hello') return reply({ deviceOS: 'webOS', deviceUUID: 'LG-UUID' }, 'hello');
+      if (m.type === 'register') {
+        if (m.payload['client-key'] !== 'lg-key') { reply({ pairingType: 'PROMPT' }); if (!s.accept) return ws.send(JSON.stringify({ type: 'error', id: m.id, error: '403 User denied access' })); }
+        known = true;
+        return reply({ 'client-key': 'lg-key' }, 'registered');
+      }
+      if (!known) return ws.send(JSON.stringify({ type: 'error', id: m.id, error: '401 insufficient permissions' }));
+      const uri = m.uri.replace('ssap://', '');
+      if (m.type === 'subscribe') { if (uri === 'audio/getVolume') { subs.add([ws, m.id]); tell(); } if (uri.endsWith('getForegroundAppInfo')) reply({ appId: s.app }); return; }
+      s.calls.push(uri);
+      if (uri === 'audio/setVolume') { s.volume = m.payload.volume; tell(); }
+      if (uri === 'audio/setMute') { s.muted = m.payload.mute; tell(); }
+      reply({ returnValue: true, ...(uri === 'system/getSystemInfo' ? { modelName: 'OLED55' } : uri.endsWith('/getinfo') ? { wiredInfo: { macAddress: '00:11:22:33:44:55' } } : uri.endsWith('listLaunchPoints') ? { launchPoints: [{ id: 'netflix', title: 'Netflix' }] } : uri.endsWith('getExternalInputList') ? { devices: [{ appId: 'com.webos.app.hdmi1', label: 'HDMI 1' }] } : uri.endsWith('getPointerInputSocket') ? { socketPath: `ws://127.0.0.1:${mine}/pointer` } : {}) });
+      if (uri === 'system/turnOff') setTimeout(() => ws.close(), 20);
+    });
+  });
+  mine = await listen(server, port);
+  return { port: mine, state: s, close: () => { for (const c of wss.clients) c.terminate(); server.close(); } };
+}
+
+export async function samsung(port = 0, infoPort = 0) {
+  const s = { power: 'on', sent: [] };
+  const info = await web(infoPort, ({ path, json }) => (path === '/api/v2/' ? json({ device: { type: 'Samsung SmartTV', name: '[TV] Samsung 7', modelName: 'QN55', wifiMac: '00:11:22:33:44:66', PowerState: s.power } }) ?? true : undefined));
+  const server = http.createServer();
+  const wss = new WebSocketServer({ server });
+  wss.on('connection', (ws, req) => {
+    s.asked = new URL(req.url, 'http://x').searchParams;
+    ws.send(JSON.stringify({ event: 'ms.channel.connect', data: { token: 'sam-token' } }));
+    ws.on('message', (m) => { const p = JSON.parse(m).params; s.sent.push(p.DataOfCmd ?? p.data.appId); if (p.DataOfCmd === 'KEY_POWER') s.power = s.power === 'on' ? 'standby' : 'on'; });
+  });
+  return { port: await listen(server, port), infoPort: info.port, state: s, close: () => { for (const c of wss.clients) c.terminate(); server.close(); info.close(); } };
+}
+
+export async function cast(port = 0, infoPort = 0) {
+  const dir = mkdtempSync(join(tmpdir(), 'cast-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k'), '-out', join(dir, 'c'), '-days', '2', '-subj', '/CN=cast'], { stdio: 'ignore' });
+  const s = { volume: { level: 0.3, muted: false }, player: 'PLAYING', got: [] };
+  const info = await web(infoPort, ({ json }) => json({ name: 'Bedroom speaker', device_info: { mac_address: 'CAST01', model_name: 'Nest Mini', capabilities: { display_supported: false } } }) ?? true);
+  const server = tls.createServer({ key: readFileSync(join(dir, 'k')), cert: readFileSync(join(dir, 'c')) }, (sock) => {
+    let buffer = Buffer.alloc(0);
+    const send = (namespace, source, data) => sock.write(encode({ source, destination: 'sender-0', namespace: `urn:x-cast:com.google.cast.${namespace}`, payload: JSON.stringify(data) }));
+    const receiver = () => send('receiver', 'receiver-0', { type: 'RECEIVER_STATUS', status: { volume: s.volume, applications: [{ displayName: 'Music', transportId: 'app-1', namespaces: [{ name: 'urn:x-cast:com.google.cast.media' }] }] } });
+    const media = () => send('media', 'app-1', { type: 'MEDIA_STATUS', status: [{ mediaSessionId: 7, playerState: s.player, media: { metadata: { title: 'Song', artist: 'Band' } } }] });
+    sock.on('error', () => {});
+    sock.on('data', (c) => {
+      buffer = Buffer.concat([buffer, c]);
+      while (buffer.length >= 4 && buffer.length >= 4 + buffer.readUInt32BE(0)) {
+        const size = buffer.readUInt32BE(0);
+        const m = decode(buffer.subarray(4, 4 + size));
+        buffer = buffer.subarray(4 + size);
+        const data = JSON.parse(m.payload);
+        s.got.push(data.type);
+        if (data.type === 'PING') send('tp.heartbeat', 'receiver-0', { type: 'PONG' });
+        if (data.type === 'SET_VOLUME') { Object.assign(s.volume, data.volume); receiver(); }
+        if (data.type === 'GET_STATUS') { if (m.destination === 'app-1') media(); else receiver(); }
+        if (data.type === 'PAUSE' || data.type === 'PLAY') { s.player = data.type === 'PAUSE' ? 'PAUSED' : 'PLAYING'; media(); }
+      }
+    });
+  });
+  return { port: await listen(server, port), infoPort: info.port, state: s, close: () => { server.close(); info.close(); } };
+}
+
+const f = (name, more = {}) => ({ name, property: name, ...more });
+export const zigbeeDevices = [
+  { type: 'Coordinator', ieee_address: '0x0', friendly_name: 'Coordinator' },
+  { type: 'Router', ieee_address: '0x1', friendly_name: 'lounge/lamp', definition: { vendor: 'IKEA', model: 'LED', exposes: [{ type: 'light', features: [f('state', { value_on: 'ON', value_off: 'OFF' }), f('brightness', { value_max: 254 }), f('color_temp', { value_min: 250, value_max: 454 }), { name: 'color_xy', property: 'color' }] }] } },
+  { type: 'EndDevice', ieee_address: '0x2', friendly_name: 'back door', definition: { vendor: 'Aqara', model: 'MCCGQ', exposes: [{ type: 'binary', ...f('contact') }, { type: 'numeric', ...f('battery') }] } },
+  { type: 'Router', ieee_address: '0x3', friendly_name: 'double plug', definition: { vendor: 'X', model: 'Y', exposes: [{ type: 'switch', endpoint: 'left', features: [{ name: 'state', property: 'state_left' }] }, { type: 'switch', endpoint: 'right', features: [{ name: 'state', property: 'state_right' }] }] } },
+  { type: 'EndDevice', ieee_address: '0x4', friendly_name: 'radiator', definition: { vendor: 'X', model: 'TRV', exposes: [{ type: 'climate', features: [f('occupied_heating_setpoint', { value_min: 5, value_max: 30 }), f('local_temperature'), f('system_mode', { values: ['off', 'heat'] })] }] } },
+  { type: 'EndDevice', ieee_address: '0x5', friendly_name: 'lock', definition: { vendor: 'X', model: 'L', exposes: [{ type: 'lock', features: [f('state', { value_on: 'LOCK', value_off: 'UNLOCK' })] }] } },
+];
+export async function zigbee(port = 0, { login } = {}) {
+  const { Aedes } = await import('aedes');
+  const broker = await Aedes.createBroker();
+  if (login) broker.authenticate = (_, u, p, done) => (u === login[0] && String(p) === login[1] ? done(null, true) : done(Object.assign(new Error('no'), { returnCode: 5 }), false));
+  const s = { sent: [] };
+  const say = (topic, data) => new Promise((r) => { broker.publish({ topic: `zigbee2mqtt/${topic}`, payload: typeof data === 'string' ? data : JSON.stringify(data), qos: 0, retain: true }, r); });
+  broker.on('publish', (p, client) => { if (client && p.topic.endsWith('/set')) { const name = p.topic.slice(12, -4); const data = JSON.parse(p.payload); s.sent.push([name, data]); say(name, data); } });
+  const server = net.createServer(broker.handle);
+  const at = await listen(server, port);
+  await say('bridge/devices', zigbeeDevices);
+  await say('lounge/lamp', { state: 'ON', brightness: 127, color_temp: 370, color_mode: 'color_temp' });
+  await say('back door', { contact: false, battery: 55 });
+  await say('radiator', { occupied_heating_setpoint: 20, local_temperature: 18.5, system_mode: 'heat' });
+  await say('double plug', { state_left: 'ON', state_right: 'OFF' });
+  await say('double plug/availability', { state: 'offline' });
+  await say('lock', { state: 'LOCK' });
+  return { port: at, state: s, say, close: () => { broker.close(); server.close(); } };
+}
+
+const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], cast: [8009, 8008], zigbee: [1883] };
+if (process.argv[1]?.endsWith('fakes.js')) {
+  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, cast, zigbee }[process.argv[2]];
+  const fake = await make(...REAL_PORTS[process.argv[2]]);
+  if (process.argv[2] === 'hue') fake.state.pressed = true;
+  console.log(process.argv[2], 'ready');
+}

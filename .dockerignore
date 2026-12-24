@@ -1,0 +1,7 @@
+node_modules
+web/dist
+web/dist-preview
+test
+data
+.git
+*.md

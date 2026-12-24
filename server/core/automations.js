@@ -1,0 +1,149 @@
+// "When this happens, do that." Kept deliberately small so every rule can be read as one plain sentence.
+import { inWindow, isDark, localTime, parseClock, sunTimes } from './time.js';
+
+const TICK = 10_000;
+const RUNAWAY = { runs: 10, within: 60_000 };
+
+export class Automations {
+  constructor(hub) {
+    this.hub = hub;
+    this.held = new Map(); // "no motion for 10 minutes" timers, by automation id
+    this.recent = new Map(); // automation id -> recent run times
+    this.last = null;
+    this.stopped = true;
+    this.waits = new Set();
+  }
+
+  get list() { return this.hub.data.automations; }
+
+  start() {
+    this.stopped = false;
+    this.last = null;
+    this.timer = setInterval(() => this.tick(new Date()), TICK);
+    this.timer.unref?.();
+  }
+
+  stop() {
+    this.stopped = true;
+    clearInterval(this.timer);
+    for (const t of this.held.values()) clearTimeout(t.timer);
+    this.held.clear();
+    for (const cancel of this.waits) cancel();
+  }
+
+  /** Forget half-finished timers when a rule is edited or deleted. */
+  reset(id) {
+    clearTimeout(this.held.get(id)?.timer);
+    this.held.delete(id);
+  }
+
+  /** The minute of the day a clock or sun trigger is due, or null if it isn't due that day. */
+  dueMinute(trigger, now) {
+    const { home } = this.hub.data;
+    if (trigger.type === 'time') return parseClock(trigger.at);
+    const sun = sunTimes(now, home);
+    if (!sun) return null;
+    const at = new Date(+sun[trigger.type] + (trigger.offset ?? 0) * 60_000);
+    return localTime(at, home.tz).minutes;
+  }
+
+  tick(now) {
+    const here = localTime(now, this.hub.data.home.tz);
+    const last = this.last;
+    this.last = { ...here, at: +now };
+    if (!last || (last.day === here.day && last.minutes === here.minutes)) return;
+    // Look at every minute since the last tick, so a rule isn't skipped when clocks jump forward in spring.
+    // After a long sleep, don't replay the hours that were missed.
+    let from = last.day === here.day ? last.minutes : -1;
+    if (+now - last.at > 5 * 60_000) from = here.minutes - 1;
+    for (const a of this.list) {
+      if (!a.enabled || !['time', 'sunrise', 'sunset'].includes(a.trigger.type)) continue;
+      if (a.trigger.days?.length && !a.trigger.days.includes(here.weekday)) continue;
+      const due = this.dueMinute(a.trigger, now);
+      if (due === null || due <= from || due > here.minutes) continue;
+      // In autumn the same hour happens twice. Once is enough.
+      const stamp = `${here.day} ${due}`;
+      if (a.lastDue === stamp) continue;
+      a.lastDue = stamp;
+      this.run(a, now);
+    }
+  }
+
+  matches(trigger, state) {
+    const value = state[trigger.prop];
+    if (value === undefined || value === null) return false;
+    if (trigger.op === 'above') return value > trigger.value;
+    if (trigger.op === 'below') return value < trigger.value;
+    return typeof trigger.value === 'boolean' ? Boolean(value) === trigger.value : value === trigger.value;
+  }
+
+  onState(deviceId, prev, next, changed) {
+    if (this.stopped) return;
+    for (const a of this.list) {
+      const t = a.trigger;
+      if (!a.enabled || t.type !== 'device' || t.deviceId !== deviceId || !changed.includes(t.prop)) continue;
+      const now = this.matches(t, next);
+      if (!now) { this.reset(a.id); continue; }
+      // The first report after a restart is not news, so it doesn't count as something happening.
+      if (prev[t.prop] === undefined || this.matches(t, prev)) continue;
+      if (!t.minutes) { this.run(a); continue; }
+      this.reset(a.id);
+      const timer = setTimeout(() => {
+        this.held.delete(a.id);
+        const current = this.hub.states.get(deviceId) ?? {};
+        if (this.list.includes(a) && a.enabled && this.matches(t, current)) this.run(a);
+      }, t.minutes * 60_000);
+      timer.unref?.();
+      this.held.set(a.id, { timer });
+    }
+  }
+
+  allowed(a, now) {
+    const c = a.condition ?? { type: 'always' };
+    const { home } = this.hub.data;
+    if (c.type === 'dark') return isDark(now, home);
+    if (c.type === 'light') return !isDark(now, home);
+    if (c.type === 'between') return inWindow(localTime(now, home.tz).minutes, parseClock(c.from), parseClock(c.to));
+    return true;
+  }
+
+  async run(a, now = new Date(), { force = false } = {}) {
+    if (!force && !this.allowed(a, now)) return;
+    const runs = (this.recent.get(a.id) ?? []).filter((t) => +now - t < RUNAWAY.within);
+    if (!force && runs.length >= RUNAWAY.runs) {
+      a.enabled = false;
+      this.hub.note(`"${a.name}" kept triggering itself, so it was switched off`, { icon: 'alert' });
+      this.hub.changed();
+      return;
+    }
+    this.recent.set(a.id, [...runs, +now]);
+    a.lastRun = +now;
+    this.hub.note(`"${a.name}" ran`, { icon: 'automation' });
+    this.hub.changed();
+    const failed = [];
+    for (const step of a.actions) {
+      if (this.stopped) return;
+      try {
+        const result = await this.step(step, a.name);
+        failed.push(...(result?.failed ?? []));
+      } catch (e) {
+        failed.push(this.hub.data.devices[step.deviceId]?.name ?? 'a step');
+        this.hub.log(`automation "${a.name}":`, e.message);
+      }
+    }
+    if (failed.length) this.hub.note(`"${a.name}" couldn't reach ${[...new Set(failed)].join(', ')}`, { icon: 'alert' });
+  }
+
+  step(step, by) {
+    if (step.type === 'device') return this.hub.command(step.deviceId, step.set, by, { quiet: true });
+    if (step.type === 'scene') return this.hub.runScene(step.sceneId, by);
+    if (step.type === 'group') return this.hub.group({ target: step.target, roomId: step.roomId, on: step.on }, by);
+    if (step.type === 'wait') {
+      return new Promise((resolve) => {
+        const done = () => { clearTimeout(timer); this.waits.delete(done); resolve(); };
+        const timer = setTimeout(done, step.minutes * 60_000);
+        this.waits.add(done);
+      });
+    }
+  }
+}
