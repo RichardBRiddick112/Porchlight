@@ -132,12 +132,13 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, hidden, keepOn, kind }) => {
+    'device.update': ({ id, name, roomId, hidden, keepOn, inBar, kind }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
       if (roomId !== undefined) d.roomId = roomId ? find(hub.data.rooms, roomId, 'room').id : null;
       if (hidden !== undefined) d.hidden = Boolean(hidden);
+      if (inBar !== undefined) d.inBar = Boolean(inBar);
       if (keepOn !== undefined) d.keepOn = Boolean(keepOn);
       if (kind !== undefined) {
         if (d.kind !== 'switch' || !['light', 'fan', 'media', 'switch'].includes(kind)) throw new UserError("That can't be changed for this device.");

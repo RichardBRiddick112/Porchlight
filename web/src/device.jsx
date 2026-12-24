@@ -143,12 +143,13 @@ export function DeviceSettings({ d, home, onDone }) {
   const [kind, setKind] = useState(d.kind);
   const [keepOn, setKeep] = useState(d.keepOn);
   const [hidden, setHidden] = useState(d.hidden);
+  const [inBar, setInBar] = useState(Boolean(d.inBar));
   const [busy, setBusy] = useState(false);
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
     // The kind goes first, because choosing it also resets what "everything off" does.
-    const ok = (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn }, 'Saved');
+    const ok = (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn, inBar }, 'Saved');
     setBusy(false);
     if (ok) onDone();
   };
@@ -158,6 +159,7 @@ export function DeviceSettings({ d, home, onDone }) {
     {d.factoryKind === 'switch' && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
       <select id={id} value={kind} onChange={(e) => { setKind(e.currentTarget.value); setKeep(e.currentTarget.value === 'switch'); }}><option value="switch">Something else</option><option value="light">A light or lamp</option><option value="fan">A fan</option><option value="media">A speaker or TV</option></select>)}</Field>}
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}
+    <ul class="ticks"><li><label><input type="checkbox" checked={inBar && !hidden} disabled={hidden} onChange={(e) => setInBar(e.currentTarget.checked)} /><span>Show on the bottom bar<span class="muted">Gives it a button of its own that opens its controls.</span></span></label></li></ul>
     <div class="row-line"><div><strong>Hide this device</strong><p class="help">You can still find it in Settings, under Devices.</p></div><Switch on={hidden} label="Hide this device" onChange={setHidden} /></div>
     <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Save</Button></div>
   </form>;

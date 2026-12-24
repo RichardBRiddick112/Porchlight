@@ -10,10 +10,10 @@ export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game:
 const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer };
 const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, out: LogOut };
 
-export function KindIcon({ device, size = 22 }) {
+export function KindIcon({ device, size = 22, ...rest }) {
   const s = device.state;
   const I = (device.meta?.box && MonitorPlay) || KIND_ICONS[device.kind] || (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : Thermometer);
-  return <I size={size} aria-hidden="true" />;
+  return <I size={size} aria-hidden="true" {...rest} />;
 }
 export const NoteIcon = ({ name }) => { const I = NOTE_ICONS[name] ?? Info; return <I size={18} aria-hidden="true" />; };
 

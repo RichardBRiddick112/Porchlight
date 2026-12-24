@@ -51,6 +51,9 @@ test('rows on a room page can be arranged, for one room or all of them', async (
   await call('room.rows', { id: den.id, rows: ['fans', 'lights'], everywhere: true });
   assert.deepEqual(hub.snapshot().home.rows, ['fans', 'lights']);
   assert.ok(hub.data.rooms.every((r) => !r.rows));
+  const tv = hub.devices().find((d) => d.kind === 'tv').id;
+  await call('device.update', { id: tv, inBar: true });
+  assert.equal(hub.snapshot().devices.find((d) => d.id === tv).inBar, true);
   await call('home.bar', { order: ['tv', 'lights', 'tv'] });
   await call('home.bar', { recent: true });
   assert.deepEqual(hub.snapshot().home.bar, { order: ['tv', 'lights'], recent: true }, 'each part is saved on its own');
