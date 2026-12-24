@@ -427,6 +427,11 @@ button.front-line svg { flex: none; opacity: .75; }
 .zone-setup .list-main { padding-inline: 0; }
 .what { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .what button { min-height: 108px; display: grid; place-items: center; align-content: center; gap: 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 16px; background: none; font-weight: 600; }
+.what button > span { display: grid; gap: 2px; font-weight: 600; }
+.what .muted { font-size: .88rem; font-weight: 400; }
+.cable { display: grid; gap: 14px; }
+.cable > .field { margin: 0; }
+.cable + .cable { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
 .what button:hover { border-color: var(--accent); }
 .steps { display: grid; gap: 10px; }
 .step { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: start; padding: 12px; border-radius: 15px; background: var(--sunk); }

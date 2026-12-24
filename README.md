@@ -37,7 +37,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 One button gets a room ready: “Watch Apple TV” turns on the TV and receiver, sets both to the right input and opens the Apple TV remote.
 
 1. Add your devices, then open Settings, Rooms and tick what belongs in each room.
-2. Open Settings, Media zones, choose *Add an activity*, and answer the questions: devices, inputs, which one changes the volume, whose remote to show.
+2. Open Settings, Media zones, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
 3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.

@@ -5,6 +5,7 @@
 //   controlId  whose remote the screen shows, volumeId whose volume it changes
 //   steps      what to do when it starts, in order. Any command any device has can be a step.
 //   endSteps   extra things to do when it ends
+//   endpoint   what it's about: { deviceId }, or { name, out } for something the app can't control. See web/src/endpoints.js
 import { UserError } from './errors.js';
 
 const WAKE_LIMIT = 25_000;
@@ -211,6 +212,8 @@ export class Activities {
       a.endSteps = keep(a.endSteps);
       if (a.controlId === deviceId) a.controlId = null;
       if (a.volumeId === deviceId) a.volumeId = null;
+      if (a.endpoint?.deviceId === deviceId) a.endpoint = null;
+      if (a.endpoint?.out?.to === deviceId) a.endpoint.out = null;
     }
   }
 }

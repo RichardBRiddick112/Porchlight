@@ -195,6 +195,7 @@ export class Hub {
     this.states.delete(id);
     this.online.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
+    for (const d of Object.values(this.data.devices)) if (d.out?.to === id) delete d.out;
     this.activities.forget(id);
   }
 

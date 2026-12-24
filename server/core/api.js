@@ -85,6 +85,21 @@ function cleanStep(hub, a = {}) {
   return step;
 }
 
+/** Where a device is plugged in: the next device and the input on that one, or null for nowhere. */
+function cleanOut(hub, out, id = null) {
+  if (!out) return null;
+  const to = hub.device(out.to);
+  if (to.id === id) throw new UserError("A device can't be plugged into itself.");
+  if (!to.caps.includes('source')) throw new UserError(`${to.name} has no inputs.`);
+  return { to: to.id, source: text(out.source, 'input', 200) };
+}
+/** What an activity is about: a device, or the name of something the app can't control. */
+function cleanEndpoint(hub, e) {
+  if (!e) return null;
+  if (e.deviceId) return { deviceId: hub.device(e.deviceId).id };
+  return { name: text(e.name, 'name', 30), out: cleanOut(hub, e.out) };
+}
+
 const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
 
 export const publicDriver = (d) => ({
@@ -132,12 +147,13 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, hidden, keepOn, inBar, kind }) => {
+    'device.update': ({ id, name, roomId, hidden, keepOn, inBar, out, kind }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
       if (roomId !== undefined) d.roomId = roomId ? find(hub.data.rooms, roomId, 'room').id : null;
       if (hidden !== undefined) d.hidden = Boolean(hidden);
+      if (out !== undefined) d.out = cleanOut(hub, out, id);
       if (inBar !== undefined) d.inBar = Boolean(inBar);
       if (keepOn !== undefined) d.keepOn = Boolean(keepOn);
       if (kind !== undefined) {
@@ -200,7 +216,7 @@ export function createApi(hub, services) {
       const a = {
         id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
         deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
-        steps: steps(input.steps), endSteps: steps(input.endSteps),
+        endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
       };
       if (!a.steps.length) throw new UserError('Choose at least one device or step for this activity.');
       if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];

@@ -1,15 +1,12 @@
-// Setting up an activity the way a universal remote does: what do you want to do, with which devices, on which input.
+// Setting up an activity: pick the thing you want to use, say what it's plugged into, and the rest follows from that.
 import { useState } from 'preact/hooks';
+import { Gamepad2, Zap } from 'lucide-preact';
 import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } from './ui.jsx';
 import { attempt } from './client.js';
+import { inputsOf, isEndpoint, looksFor, mediaEndpoints, wired, wiring } from './endpoints.js';
 import { StepList } from './steps.jsx';
 import { stepWords } from './words.js';
 
-const IDEAS = [
-  { name: 'Watch Apple TV', icon: 'apple', uses: /apple/i }, { name: 'Watch TV', icon: 'tv', uses: /cable|satellite|box/i }, { name: 'Watch Roku', icon: 'stream', uses: /roku/i },
-  { name: 'Play a game', icon: 'game', uses: /playstation|xbox|switch|console/i }, { name: 'Watch a disc', icon: 'disc', uses: /blu|dvd/i }, { name: 'Listen to music', icon: 'music', uses: /sonos|speaker/i, noTv: true },
-  { name: '', icon: 'zap', uses: /^$/, bare: true, title: 'Something else' },
-];
 const RANK = { tv: 0, receiver: 1, media: 2 };
 const byKind = (x, y) => (RANK[x.kind] ?? 3) - (RANK[y.kind] ?? 3);
 const PLAYERS = ['tv', 'receiver', 'media'];
@@ -35,12 +32,53 @@ function useInput(a, deviceId, source) {
   if (at >= 0) return { ...a, steps: a.steps.map((s, i) => (i === at ? step : s)) };
   return { ...a, steps: insert(a.steps, Math.max(lastOf(a.steps, isOnStep), lastOf(a.steps, isInputStep)) + 1, step) };
 }
-/** Picks the volume and remote people would expect: sound from the receiver if there is one, buttons for the thing being watched. */
-function guess(a, home, idea) {
-  const used = a.deviceIds.map((id) => home.devices.find((d) => d.id === id)).filter(Boolean);
-  const kind = (k) => used.find((d) => d.kind === k);
-  const matching = used.find((d) => idea?.uses.test(`${d.name} ${d.model}`));
-  return { ...a, volumeId: a.volumeId ?? (kind('receiver') ?? used.find((d) => d.caps.includes('volume')) ?? used.find(loud))?.id ?? null, controlId: a.controlId ?? (matching ?? used.find((d) => d.meta.box) ?? (idea?.icon === 'game' || idea?.icon === 'disc' ? null : kind('tv') ?? kind('media')))?.id ?? null };
+/** Uses exactly the devices on the way from the endpoint, each on the right input. Steps someone added by hand stay. */
+function useWiring(a, home, stops, before = []) {
+  const chain = stops.map((s) => s.device).filter(Boolean).sort(byKind);
+  let next = a;
+  for (const id of before) if (!chain.some((d) => d.id === id)) { const d = home.devices.find((x) => x.id === id); if (d) next = useDevice(next, d, false); }
+  for (const d of chain) if (!next.deviceIds.includes(d.id)) next = useDevice(next, d, true);
+  // From the TV back to the source, so the picture is ready first.
+  for (const s of [...stops].reverse()) if (s.out) next = useInput(next, s.out.to, s.out.source);
+  const endpoint = stops[0].device;
+  const receiver = chain.find((d) => d.kind === 'receiver' && loud(d));
+  const hears = receiver ?? stops.slice(1).map((s) => s.device).find(loud) ?? (endpoint && loud(endpoint) ? endpoint : null);
+  return { ...next, volumeId: next.volumeId ?? hears?.id ?? null, controlId: next.controlId ?? endpoint?.id ?? null };
+}
+
+/** Which thing it's about. A TV that other devices are plugged into comes last, since those are usually what you watch. */
+function PickEndpoint({ home, room, onPick, onBlank }) {
+  const [all, setAll] = useState(false);
+  const [name, setName] = useState(null);
+  const every = mediaEndpoints(home);
+  const here = every.filter((d) => d.roomId === room?.id);
+  const list = (all ? [...here, ...every.filter((d) => d.roomId !== room?.id)] : here).sort((x, y) => (y.roomId === room?.id) - (x.roomId === room?.id) || isEndpoint(home, y) - isEndpoint(home, x) || byKind(y, x));
+  if (name !== null) return <form onSubmit={(e) => { e.preventDefault(); onPick({ name: name.trim() }); }}>
+    <Field label="What is it?" help="Something without its own connection to this app, such as a game console, cable box or disc player." value={name} maxLength={30} onInput={(e) => setName(e.currentTarget.value)} placeholder="PlayStation" required />
+    <div class="form-end"><Button onClick={() => setName(null)}>Back</Button><Button type="submit" tone="primary" disabled={!name.trim()}>Next</Button></div></form>;
+  return <>
+    <div class="what">
+      {list.map((d) => <button type="button" key={d.id} onClick={() => onPick({ deviceId: d.id })}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}{!isEndpoint(home, d) && <span class="muted">Its own apps and channels</span>}</span></button>)}
+      <button type="button" onClick={() => setName('')}><Gamepad2 size={28} strokeWidth={1.5} aria-hidden="true" />Something not listed</button>
+      <button type="button" onClick={onBlank}><Zap size={28} strokeWidth={1.5} aria-hidden="true" />Start from scratch</button></div>
+    {!all && every.length > here.length && <Button tone="quiet" onClick={() => setAll(true)}>Show the whole home</Button>}
+  </>;
+}
+
+/** One question for each cable, starting at the endpoint. */
+function Wiring({ stops, onChange, opens, onOpens }) {
+  const ask = (s) => (s.device?.kind === 'tv' ? [`Where does the sound of ${s.name} come from?`, 'Its own speakers'] : s.device?.kind === 'receiver' ? [`What is ${s.name} plugged into?`, 'No TV, only sound'] : [`What is ${s.name} plugged into?`, 'Nothing, it works by itself']);
+  const rows = stops.filter((s) => s.options.length);
+  const tv = stops[0]?.device?.kind === 'tv' && stops[0].device.meta.sources?.length ? stops[0].device : null;
+  const [inputs, apps] = tv ? inputsOf(tv) : [[], []];
+  const option = (x) => <option key={x.id} value={x.id}>{x.name}</option>;
+  return <>
+    {tv && <Field label={`What should ${tv.name} show?`} help="If other devices are plugged into it, choose an app or channel here, so it doesn’t stay on one of those.">{(id) => <select id={id} value={opens} onChange={(e) => onOpens(e.currentTarget.value)}><option value="">Leave it as it is</option>{apps.map(option)}{apps.length ? <optgroup label="Inputs">{inputs.map(option)}</optgroup> : inputs.map(option)}</select>}</Field>}
+    {rows.map((s) => { const [label, none] = ask(s); const to = s.options.find((d) => d.id === s.out?.to); const [plugs, others] = to ? inputsOf(to) : [[], []]; return <div class="cable" key={s.key}>
+      <Field label={label}>{(id) => <select id={id} value={s.out?.to ?? ''} onChange={(e) => onChange(s.key, e.currentTarget.value ? { to: e.currentTarget.value, source: '' } : null)}><option value="">{none}</option>{s.options.map(option)}</select>}</Field>
+      {to && <Field label={`Which input on ${to.name}?`}>{(id) => <select id={id} value={s.out.source} required onChange={(e) => onChange(s.key, { to: to.id, source: e.currentTarget.value })}><option value="">Choose the input</option>{plugs.map(option)}{others.length > 0 && <optgroup label="Other">{others.map(option)}</optgroup>}</select>}</Field>}</div>; })}
+    <p class="help">{tv && !rows.length ? 'Its sound comes from its own speakers.' : rows.length ? 'You only say this once. The next activity already knows it.' : 'There’s no TV or receiver to connect it to, so it works by itself.'}</p>
+  </>;
 }
 
 function Devices({ a, set, home }) {
@@ -77,53 +115,73 @@ const Looks = ({ a, set }) => <><Field label="Name" value={a.name} maxLength={30
   <p class="label">Icon</p><IconPicker label="Icon" icons={ACTIVITY_ICONS} value={a.icon} onChange={(icon) => set({ ...a, icon })} /></>;
 
 export function ActivityEditor({ activity, home, onClose }) {
-  const [a, setA] = useState({ name: '', icon: 'tv', deviceIds: [], controlId: null, volumeId: null, steps: [], endSteps: [], ...activity });
+  const [a, setA] = useState({ name: '', icon: 'tv', deviceIds: [], controlId: null, volumeId: null, steps: [], endSteps: [], endpoint: null, ...activity });
   const [page, setPage] = useState(activity.id ? 'all' : 'what');
-  const [idea, setIdea] = useState(null);
+  const [cables, setCables] = useState({}); // answers from this visit, saved together with the activity
+  const [opens, setOpens] = useState(activity.steps?.find((s) => isInputStep(s) && s.deviceId === activity.endpoint?.deviceId)?.set.source ?? ''); // what a TV shows when it's the endpoint
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const room = home.rooms.find((r) => r.id === a.roomId);
   const ready = a.steps.length > 0 && [...a.steps, ...a.endSteps].every((s) => s.type);
+  const stops = a.endpoint ? wiring(home, a.endpoint, a.roomId, cables) : [];
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
-    const ok = await attempt('activity.save', a, `${a.name} is ready`);
+    let ok = true;
+    for (const s of stops) {
+      // A stop without choices was never asked about, so what's saved stays.
+      if (ok && s.device && s.options.length && JSON.stringify(s.device.out ?? null) !== JSON.stringify(s.out)) ok = await attempt('device.update', { id: s.device.id, out: s.out });
+    }
+    const endpoint = a.endpoint && !a.endpoint.deviceId ? { ...a.endpoint, out: stops[0].out } : a.endpoint;
+    ok = ok && await attempt('activity.save', { ...a, endpoint }, `${a.name} is ready`);
+    if (ok) await followUp();
     setBusy(false);
     if (ok) onClose();
   };
-  const choose = (i) => {
-    let next = { ...a, name: i.name, icon: i.icon, deviceIds: [], steps: [], endSteps: [], controlId: null, volumeId: null };
-    if (!i.bare) {
-      const here = home.devices.filter((d) => d.roomId === a.roomId && PLAYERS.includes(d.kind) && !d.hidden);
-      const wanted = here.filter((d) => (d.kind === 'tv' && !i.noTv) || d.kind === 'receiver' || i.uses.test(`${d.name} ${d.model}`)).sort(byKind);
-      for (const d of wanted) next = useDevice(next, d, true);
+  /** A receiver moved to another TV input moves there for every activity that goes through it. */
+  const followUp = async () => {
+    const moved = Object.fromEntries(stops.filter((s) => s.device && s.options.length).map((s) => [s.key, s.out]));
+    for (const other of home.activities) {
+      if (!other.endpoint || other.id === a.id) continue;
+      const [was, now] = [wiring(home, other.endpoint, other.roomId), wiring(home, other.endpoint, other.roomId, moved)];
+      const route = (list) => JSON.stringify(list.map((s) => [s.key, s.out]));
+      if (wired(now) && route(was) !== route(now)) await attempt('activity.save', useWiring(other, home, now, was.map((s) => s.key)));
     }
-    setIdea(i);
-    setA(next);
-    setPage(i.bare ? 'all' : 'devices');
   };
-  const wizard = {
-    devices: ['Which devices does it use?', <Devices a={a} set={setA} home={home} />, 'what', 'inputs'],
-    inputs: ['Which input is right?', <Inputs a={a} set={setA} home={home} />, 'devices', 'remotes'],
-    remotes: ['Volume and remote', <Remotes a={a} set={setA} home={home} />, 'inputs', 'check'],
-  }[page];
+  const pick = (endpoint) => {
+    const device = home.devices.find((d) => d.id === endpoint.deviceId);
+    setCables({});
+    setOpens('');
+    setA({ ...a, ...looksFor(device, device?.name ?? endpoint.name, room), endpoint, deviceIds: [], steps: [], endSteps: [], controlId: null, volumeId: null });
+    setPage('wiring');
+  };
+  const connect = (e) => {
+    e.preventDefault();
+    // A new activity starts clean each time, so going back and forth doesn't leave anything behind.
+    const next = activity.id ? useWiring(a, home, stops, wiring(home, a.endpoint, a.roomId).map((s) => s.key)) : useWiring({ ...a, deviceIds: [], steps: [], controlId: null, volumeId: null }, home, stops);
+    setA(stops[0].device?.kind === 'tv' ? useInput(next, stops[0].key, opens) : next);
+    setPage(activity.id ? 'all' : 'check');
+  };
 
-  if (page === 'what') return <Sheet wide title={`What do you want to do in ${room?.name ?? 'this room'}?`} onClose={onClose}>
-    <div class="what">{IDEAS.map((i) => { const I = ACTIVITY_ICONS[i.icon]; return <button type="button" key={i.icon} onClick={() => choose(i)}><I size={28} strokeWidth={1.5} aria-hidden="true" />{i.title ?? i.name}</button>; })}</div></Sheet>;
-  if (wizard) return <Sheet wide title={wizard[0]} sub={a.name} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); if (page === 'inputs') setA(guess(a, home, idea)); setPage(wizard[3]); }}>
-    {wizard[1]}<div class="form-end"><Button onClick={() => setPage(wizard[2])}>Back</Button><Button type="submit" tone="primary" disabled={page === 'devices' && !a.deviceIds.length}>Next</Button></div></form></Sheet>;
+  if (page === 'what') return <Sheet wide title={`What do you want to use in ${room?.name ?? 'this room'}?`} sub="Pick the thing itself. The TV and receiver come next." onClose={onClose}>
+    <PickEndpoint home={home} room={room} onPick={pick} onBlank={() => { setA({ ...a, name: '', icon: 'zap', endpoint: null }); setPage('all'); }} /></Sheet>;
+  if (page === 'wiring') return <Sheet wide title="How is it connected?" sub={a.name} onClose={onClose}><form onSubmit={connect}>
+    <Wiring stops={stops} onChange={(key, out) => setCables({ ...cables, [key]: out })} opens={opens} onOpens={setOpens} />
+    <div class="form-end"><Button onClick={() => setPage(activity.id ? 'all' : 'what')}>Back</Button><Button type="submit" tone="primary" disabled={!wired(stops)}>Next</Button></div></form></Sheet>;
   const checking = page === 'check';
   return <Sheet wide title={checking ? 'Ready to save' : activity.id ? `Change ${activity.name}` : 'New activity'} sub={room?.name} onClose={onClose}>
     <form onSubmit={save} class="rule">
       <section><Looks a={a} set={setA} /></section>
-      {!checking && <><section><h3>Devices it uses</h3><Devices a={a} set={setA} home={home} /></section>
-        {a.deviceIds.length > 0 && <><section><h3>Inputs</h3><Inputs a={a} set={setA} home={home} /></section>
-          <section><h3>Volume and remote</h3><Remotes a={a} set={setA} home={home} /></section></>}</>}
+      {!checking && <>
+        {a.endpoint && <section><h3>How it’s connected</h3><p>{[stops[0]?.name, ...stops.slice(1).map((s) => s.name)].filter(Boolean).join(' → ')}</p><Button onClick={() => setPage('wiring')}>Change the connection</Button></section>}
+        <section><h3>Devices it uses</h3><Devices a={a} set={setA} home={home} /></section>
+        {a.deviceIds.length > 0 && <section><h3>Inputs</h3><Inputs a={a} set={setA} home={home} /></section>}</>}
+      {a.deviceIds.length > 0 && <section><h3>Volume and remote</h3><Remotes a={a} set={setA} home={home} /></section>}
       <section><h3>What happens when it starts</h3>
         {checking ? <><ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol><Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>
           : <><p class="help">In this order. Add any command from any device, including lights and scenes. The play button tries a step right now.</p><StepList steps={a.steps} home={home} onChange={(steps) => setA({ ...a, steps })} empty="Nothing yet." /></>}</section>
       {!checking && <section><h3>What else happens when it ends</h3><p class="help">Devices the next activity doesn’t need are switched off by themselves.</p><StepList steps={a.endSteps} home={home} onChange={(endSteps) => setA({ ...a, endSteps })} empty="Nothing else." /></section>}
-      <div class="form-end">{activity.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}{checking && <Button onClick={() => setPage('remotes')}>Back</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready}>Save activity</Button></div>
+      <div class="form-end">{activity.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}{checking && <Button onClick={() => setPage('wiring')}>Back</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready}>Save activity</Button></div>
     </form>
     {deleting && <Confirm title={`Delete ${activity.name}?`} text="Its button disappears from the bar at the bottom. Your devices stay as they are." yes="Delete" onYes={async () => { if (await attempt('activity.delete', { id: activity.id }, 'Activity deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
   </Sheet>;

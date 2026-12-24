@@ -45,10 +45,19 @@ rule({ name: 'Weeknight bedtime', enabled: false, trigger: { type: 'time', at: '
 const on = (d) => ({ type: 'device', deviceId: id(d), set: { on: true } });
 const input = (d, source) => ({ type: 'device', deviceId: id(d), set: { source } });
 const activity = (a) => store.data.activities.push({ id: newId(), roomId: store.data.rooms[0].id, volumeId: id('receiver'), endSteps: [], ...a });
-activity({ name: 'Watch Apple TV', icon: 'apple', deviceIds: [id('tv'), id('receiver'), id('appletv')], controlId: id('appletv'), steps: [on('tv'), on('receiver'), on('appletv'), input('tv', 'hdmi1'), input('receiver', 'apple'), { type: 'device', deviceId: id('receiver'), set: { key: 'movie' } }] });
-activity({ name: 'Watch Apple TV', icon: 'apple', roomId: store.data.rooms[2].id, volumeId: id('bedtv'), deviceIds: [id('bedtv'), id('bedappletv')], controlId: id('bedappletv'), steps: [on('bedtv'), on('bedappletv'), input('bedtv', 'hdmi1')] });
-activity({ name: 'Play a game', icon: 'game', deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi2'), input('receiver', 'game')] });
-activity({ name: 'Watch TV', icon: 'tv', deviceIds: [id('tv'), id('receiver')], controlId: id('tv'), steps: [on('tv'), on('receiver'), input('receiver', 'tv')] });
+// What's plugged into what. The kitchen TV has nothing plugged in, so it's an endpoint by itself. The living room TV is one
+// because this household also wants its own apps.
+const plug = (d, to, source) => { store.data.devices[id(d)].out = { to: id(to), source }; };
+plug('appletv', 'receiver', 'apple');
+plug('receiver', 'tv', 'hdmi1');
+plug('bedappletv', 'bedtv', 'hdmi1');
+const kitchen = store.data.rooms[1].id;
+const bedroom = store.data.rooms[2].id;
+activity({ name: 'Watch Apple TV', icon: 'apple', endpoint: { deviceId: id('appletv') }, deviceIds: [id('tv'), id('receiver'), id('appletv')], controlId: id('appletv'), steps: [on('tv'), on('receiver'), on('appletv'), input('tv', 'hdmi1'), input('receiver', 'apple'), { type: 'device', deviceId: id('receiver'), set: { key: 'movie' } }] });
+activity({ name: 'Watch Apple TV', icon: 'apple', roomId: bedroom, endpoint: { deviceId: id('bedappletv') }, volumeId: id('bedtv'), deviceIds: [id('bedtv'), id('bedappletv')], controlId: id('bedappletv'), steps: [on('bedtv'), on('bedappletv'), input('bedtv', 'hdmi1')] });
+activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', out: { to: id('receiver'), source: 'game' } }, deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi1'), input('receiver', 'game')] });
+activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
+activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),

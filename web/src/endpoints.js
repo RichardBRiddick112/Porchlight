@@ -1,0 +1,88 @@
+// An endpoint is the thing you actually want to use: an Apple TV, a speaker, a console, a light. TVs and receivers are
+// usually only on the way there. A TV is an endpoint too when nothing is plugged into it, and otherwise if someone wants
+// it to be, for its own apps and channels.
+//
+// Each device remembers where it's plugged in, as `out: { to, source }`: the next device, and the input on that one.
+// Following those from an endpoint gives everything an activity has to switch on. For a TV, `out` is where its sound goes.
+import { shortActivity } from './words.js';
+
+const THING = 'thing'; // the key for something the app can't control, such as a games console
+const find = (home, id) => home.devices.find((d) => d.id === id);
+const isHub = (d) => (d.kind === 'tv' || d.kind === 'receiver') && d.caps.includes('source');
+const isPlayer = (d) => ['tv', 'receiver', 'media'].includes(d.kind);
+
+/** The names of what's plugged into a device, whether the app can control it or not. */
+export const pluggedInto = (home, id) => [
+  ...home.devices.filter((d) => d.out?.to === id).map((d) => d.name),
+  ...home.activities.filter((a) => a.endpoint?.out?.to === id).map((a) => a.endpoint.name),
+];
+
+/** Whether it's an endpoint without anyone saying so. */
+export function isEndpoint(home, d) {
+  if (d.kind === 'receiver') return false;
+  // A receiver that only plays the TV's sound isn't plugged into it, so it doesn't count here.
+  return d.kind !== 'tv' || !pluggedInto(home, d.id).length;
+}
+/** What an activity can be about, TVs that also show other devices included. Lights, shades and the like are endpoints too, but have pages of their own. */
+export const mediaEndpoints = (home) => home.devices.filter((d) => isPlayer(d) && !d.hidden && (d.kind === 'tv' || isEndpoint(home, d)));
+
+const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+/** Receivers often name their inputs after what's plugged in, so a matching name is a good first guess. */
+const matching = (to, name) => (to.meta.sources ?? []).find((s) => words(s.name).some((w) => words(name).includes(w)))?.id ?? '';
+
+/** Where a device goes when nobody has said so yet: through the receiver if the room has one, otherwise into the TV. */
+function guess(home, from, roomId, taken) {
+  const here = home.devices.filter((d) => isHub(d) && !d.hidden && d.roomId === roomId && !taken.includes(d.id));
+  const receiver = here.find((d) => d.kind === 'receiver');
+  const tv = here.find((d) => d.kind === 'tv');
+  if (from.kind === 'tv') return receiver ? { to: receiver.id, source: receiver.meta.sources?.find((s) => /\btv\b/i.test(s.name) && !/apple/i.test(s.name))?.id ?? '' } : null;
+  if (from.kind === 'media' && !from.meta.box) return null;
+  const to = from.kind === 'receiver' ? tv : receiver ?? tv;
+  return to ? { to: to.id, source: matching(to, from.name) } : null;
+}
+
+/**
+ * Follows the cables from an endpoint.
+ * @param endpoint `{ deviceId }`, or `{ name, out }` for something the app can't control
+ * @param changes answers given just now, by key, which win over what's saved
+ * @returns one entry for each stop: its key, the device (null for a thing), where it goes, and where it could go
+ */
+export function wiring(home, endpoint, roomId, changes = {}) {
+  const stops = [];
+  let key = endpoint.deviceId ?? THING;
+  while (key && !stops.some((s) => s.key === key)) {
+    const device = key === THING ? null : find(home, key);
+    if (key !== THING && !device) break;
+    const from = device ?? { kind: 'thing', name: endpoint.name ?? '', meta: {} };
+    const taken = [...stops.map((s) => s.key), key];
+    const saved = device ? device.out : endpoint.out;
+    let out = key in changes ? changes[key] : saved !== undefined ? saved : guess(home, from, roomId, taken);
+    // The sound of a TV can go to a receiver whose picture goes to that TV. That cable is known, so it isn't asked about or changed.
+    const loops = Boolean(out && taken.includes(out.to));
+    const options = loops ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && (device?.kind !== 'tv' || d.kind === 'receiver'));
+    if (out && !options.some((d) => d.id === out.to)) out = null;
+    stops.push({ key, device, name: from.name, out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
+    key = out?.to ?? null;
+  }
+  return stops;
+}
+export const wired = (stops) => stops.every((s) => !s.out || s.out.source);
+
+/** Splits a TV's list into real inputs and the apps that come with it. */
+export function inputsOf(d) {
+  const all = d.meta.sources ?? [];
+  if (d.kind !== 'tv') return [all, []];
+  const real = all.filter((s) => /hdmi|input|\bav\b|component|composite|display ?port|optical|antenna|tuner/i.test(`${s.name} ${s.id}`));
+  return real.length ? [real, all.filter((s) => !real.includes(s))] : [all, []];
+}
+
+const LOOKS = [[/apple/i, 'apple'], [/playstation|\bps ?[3-6]\b|xbox|nintendo|switch|console|steam|game/i, 'game'], [/blu|dvd|disc/i, 'disc'], [/roku|fire|shield|chromecast|google|stream/i, 'stream'], [/cable|satellite|antenna|\btv\b/i, 'tv']];
+/** The name and icon an activity starts out with. */
+export function looksFor(device, name, room) {
+  const icon = LOOKS.find(([re]) => re.test(`${name} ${device?.model ?? ''}`))?.[1];
+  if (device?.kind === 'tv') return { name: 'Watch TV', icon: 'tv' };
+  if (device && !device.meta.box) return { name: 'Listen to music', icon: 'music' };
+  // "Living Room Apple TV" is just "Apple TV" to someone in the living room.
+  const short = (room && name.toLowerCase().startsWith(`${room.name.toLowerCase()} `) ? name.slice(room.name.length + 1) : name).trim() || name;
+  return { name: (device ? `Watch ${short}` : shortActivity(short)).slice(0, 30), icon: icon ?? (device ? 'stream' : 'zap') };
+}

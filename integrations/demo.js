@@ -12,6 +12,7 @@ const DEVICES = [
   { id: 'counter', name: 'Counter lights', kind: 'light', room: 'Kitchen', caps: ['on', 'brightness'], state: { on: true, brightness: 100 } },
   { id: 'coffee', name: 'Coffee maker', kind: 'switch', room: 'Kitchen', caps: ['on'], state: { on: false, power: 0 } },
   { id: 'speaker', name: 'Kitchen speaker', kind: 'media', room: 'Kitchen', caps: ['playback', 'skip', 'volume', 'mute'], state: { playback: 'playing', volume: 30, muted: false, title: 'Morning Coffee', artist: 'The Demo Band' } },
+  { id: 'kitchentv', name: 'Kitchen TV', kind: 'tv', room: 'Kitchen', caps: ['on', 'volume', 'mute', 'playback', 'source', 'keys'], meta: { sources: APPS }, state: { on: false, volume: 18, muted: false, playback: 'paused', source: 'hdmi1' } },
   { id: 'leak', name: 'Under the sink', kind: 'sensor', room: 'Kitchen', caps: [], state: { leak: false, battery: 88 } },
   { id: 'bedside', name: 'Bedside lamp', kind: 'light', room: 'Bedroom', caps: ['on', 'brightness', 'ct'], meta: { ctRange: [2200, 5000] }, state: { on: false, brightness: 30, ct: 2400, colorMode: 'white' } },
   { id: 'bedfan', name: 'Bedroom fan', kind: 'fan', room: 'Bedroom', caps: ['on', 'speed'], meta: { speeds: 3 }, state: { on: true, speed: 33 } },

@@ -213,6 +213,47 @@ test('switching everything off by hand ends the activity, and removed devices dr
   assert.deepEqual([a.deviceIds.length, a.volumeId, a.steps.some((s) => s.deviceId === t.ids.avr)], [2, null, false]);
 });
 
+test('activities follow the cables from an endpoint', async () => {
+  const { isEndpoint, mediaEndpoints, looksFor, wired, wiring } = await import('../web/src/endpoints.js');
+  const own = await theater();
+  const { hub, call, ids, room } = own;
+  const home = () => hub.snapshot();
+  const route = (stops) => stops.map((s) => [s.key, s.out?.source ?? null]);
+  const source = (id, n) => hub.device(id).meta.sources[n].id;
+  assert.ok(isEndpoint(home(), hub.device(ids.tv)), 'nothing is plugged into the TV yet');
+  assert.ok(!isEndpoint(home(), hub.device(ids.avr)), 'a receiver is always on the way to something');
+
+  const box = { name: 'PlayStation' };
+  const asked = wiring(home(), box, room.id);
+  assert.equal(asked[0].out.to, ids.avr, 'the receiver is the first guess');
+  const cables = { thing: { to: ids.avr, source: source(ids.avr, 0) }, [ids.avr]: { to: ids.tv, source: '' } };
+  assert.ok(!wired(wiring(home(), box, room.id, cables)), 'every cable needs an input');
+  cables[ids.avr].source = source(ids.tv, 0);
+  assert.deepEqual(route(wiring(home(), box, room.id, cables)), [['thing', source(ids.avr, 0)], [ids.avr, source(ids.tv, 0)], [ids.tv, null]]);
+
+  await call('device.update', { id: ids.avr, out: cables[ids.avr] });
+  assert.ok(!isEndpoint(home(), hub.device(ids.tv)), 'the TV now shows something else');
+  assert.ok(mediaEndpoints(home()).some((d) => d.id === ids.tv), 'but it can still be chosen');
+  assert.ok(!mediaEndpoints(home()).some((d) => d.id === ids.avr));
+  assert.equal(wiring(home(), box, room.id)[1].out.source, source(ids.tv, 0), 'it is only asked once');
+
+  // Sound that goes back to a receiver on the way doesn't go round in circles.
+  await call('device.update', { id: ids.tv, out: { to: ids.avr, source: source(ids.avr, 0) } });
+  assert.equal(wiring(home(), box, room.id, cables).length, 3);
+  const fromTv = wiring(home(), { deviceId: ids.tv }, room.id);
+  assert.deepEqual(route(fromTv), [[ids.tv, source(ids.avr, 0)], [ids.avr, null]]);
+  assert.equal(fromTv[1].options.length, 0, 'the receiver keeps its cable to the TV, without a question');
+
+  const saved = await call('activity.save', { name: 'PlayStation', roomId: room.id, deviceIds: [ids.tv], endpoint: { name: 'PlayStation', out: cables.thing }, steps: [{ type: 'device', deviceId: ids.tv, set: { on: true } }] });
+  assert.deepEqual(saved.endpoint, { name: 'PlayStation', out: cables.thing });
+  await assert.rejects(call('device.update', { id: ids.tv, out: { to: ids.tv, source: 'x' } }), /itself/);
+  await assert.rejects(call('device.update', { id: ids.avr, out: { to: ids.tv, source: '' } }), /input/);
+  hub.dropDevice(ids.avr);
+  assert.equal(hub.data.devices[ids.tv].out, undefined);
+  assert.equal(saved.endpoint.out, null);
+  assert.deepEqual(looksFor({ kind: 'media', meta: { box: true }, model: '' }, 'Living Room Apple TV', { name: 'Living room' }), { name: 'Watch Apple TV', icon: 'apple' });
+});
+
 test('activity steps are checked before they are saved', async () => {
   const own = await theater();
   await assert.rejects(own.call('activity.save', { name: 'X', roomId: 'nope', steps: [] }), /room/);

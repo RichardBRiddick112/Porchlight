@@ -247,7 +247,7 @@ test('the web server: accounts, permissions, live updates, backup and restore', 
   assert.equal((await call('backup.restore', { backup }, alex)).status, 200);
   assert.equal((await call('snapshot', {}, alex)).status, 401);
   const again = await call('sign-in', { name: me.body.name, password: 'long enough' });
-  assert.equal((await call('snapshot', {}, again.cookie)).body.devices.length, 20);
+  assert.equal((await call('snapshot', {}, again.cookie)).body.devices.length, 21);
   for (let i = 0; i < 5; i++) await call('sign-in', { name: me.body.name, password: 'wrong' });
   assert.match((await call('sign-in', { name: me.body.name, password: 'long enough' })).body.error, /Too many/);
   for (const path of ['/../package.json', '/%2e%2e/%2e%2e/package.json', '/..%2f..%2fpackage.json']) assert.ok(!(await (await fetch(base + path)).text()).includes('"dependencies"'));
