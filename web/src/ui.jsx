@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import {
-  Apple, Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplets, Fan, Film, Flame, Gamepad2, House, Info, Lightbulb, Lock, LogOut, Minus, MonitorPlay, Moon,
+  Apple, Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Cable, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplets, Fan, Film, Flame, Gamepad2, House, Info, Lightbulb, Lock, LogOut, Minus, MonitorPlay, Moon,
   Music, PartyPopper, PersonStanding, Plug, Play, Plus, Power, Radio, RadioReceiver, Sofa, Sparkles, Speaker, Sun, Sunset, Thermometer, Trees, Tv, Utensils, WashingMachine, X, Zap,
 } from 'lucide-preact';
 
@@ -12,7 +12,7 @@ const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, 
 
 export function KindIcon({ device, size = 22, ...rest }) {
   const s = device.state;
-  const I = (device.meta?.box && MonitorPlay) || KIND_ICONS[device.kind] || (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : Thermometer);
+  const I = (device.meta?.box && MonitorPlay) || (device.meta?.hdmi && Cable) || KIND_ICONS[device.kind] || (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : Thermometer);
   return <I size={size} aria-hidden="true" {...rest} />;
 }
 export const NoteIcon = ({ name }) => { const I = NOTE_ICONS[name] ?? Info; return <I size={18} aria-hidden="true" />; };

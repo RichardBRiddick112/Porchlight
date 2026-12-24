@@ -1,6 +1,6 @@
 # Infrared codes
 
-The buttons of many remotes, so people can add a TV, receiver, box or player without teaching it. One folder per kind of device (`tv`, `projector`, `receiver`, `box`, `player`), and one file per model: `Manufacturer-Model.json`, such as `tv/Samsung-UN55JU7500.json`. New and changed files work right away, without a restart.
+The buttons of many remotes, so people can add a TV, receiver, box, player or HDMI switch without teaching it. One folder per kind of device (`tv`, `projector`, `receiver`, `box`, `player`, `hdmi`), and one file per model: `Manufacturer-Model.json`, such as `tv/Samsung-UN55JU7500.json`. New and changed files work right away, without a restart.
 
 ```json
 {
@@ -25,6 +25,7 @@ The buttons of many remotes, so people can add a TV, receiver, box or player wit
 - **version**: raise it with every change.
 - **buttons**: the names are in `server/core/remote.js` (`BUTTON_GROUPS`). Inputs start with `input:` and other buttons with `extra:`, followed by the name people see.
 - **A code** is a protocol, address and command in hexadecimal (`NEC 04 08`; the protocols are in `server/core/ir-codes.js`), or a recording: `frequency,repeat,offset,on,off,on,off…`, as in Global Caché's `sendir`. Two codes in a list, `["…", "…"]`, are sent in turn.
+- An HDMI switch (`hdmi`) needs at least its inputs. Other kinds need `power`, `on` or `volumeUp`, so there's something to test.
 - `on` and `off` are best: with only `power`, the app has to guess whether the device is on.
 
 `node --test test/remote.test.js` checks every file.

@@ -9,6 +9,8 @@ import { shortActivity } from './words.js';
 const THING = 'thing'; // the key for something the app can't control, such as a games console
 const find = (home, id) => home.devices.find((d) => d.id === id);
 const isHub = (d) => (d.kind === 'tv' || d.kind === 'receiver') && d.caps.includes('source');
+/** A receiver that plays sound. An HDMI switch only passes on what's plugged into it. */
+const isReceiver = (d) => d.kind === 'receiver' && !d.meta.hdmi;
 const isPlayer = (d) => ['tv', 'receiver', 'media'].includes(d.kind);
 
 /** The names of what's plugged into a device, whether the app can control it or not. */
@@ -31,7 +33,8 @@ const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length 
 const matching = (to, name) => (to.meta.sources ?? []).find((s) => words(s.name).some((w) => words(name).includes(w)))?.id ?? '';
 
 // A receiver with zones is several devices here, but one box: what's plugged into it can play in every zone, on the same input.
-const sameBox = (a, b) => a.connId === b.connId && a.kind === 'receiver' && b.kind === 'receiver';
+// Devices with a remote (`meta.keys`) only share the adapter that sends their codes, so those are boxes of their own.
+const sameBox = (a, b) => a.connId === b.connId && [a, b].every((d) => d.kind === 'receiver' && !d.meta.keys);
 /** The zone of a receiver that serves this room, if there is one. */
 const zoneIn = (home, d, roomId) => (d?.kind !== 'receiver' || d.roomId === roomId ? d : home.devices.find((x) => sameBox(x, d) && x.roomId === roomId && !x.hidden && x.caps.includes('source')) ?? d);
 /** Whether two answers mean the same cable, whichever zone was named. */
@@ -44,11 +47,11 @@ export function sameCable(home, a, b) {
 /** Where a device goes when nobody has said so yet: through the receiver if the room has one, otherwise into the TV. */
 function guess(home, from, roomId, taken) {
   const here = home.devices.filter((d) => isHub(d) && !d.hidden && d.roomId === roomId && !taken.includes(d.id));
-  const receiver = here.find((d) => d.kind === 'receiver');
+  const receiver = here.find(isReceiver);
   const tv = here.find((d) => d.kind === 'tv');
   if (from.kind === 'tv') return receiver ? { to: receiver.id, source: receiver.meta.sources?.find((s) => /\btv\b/i.test(s.name) && !/apple/i.test(s.name))?.id ?? '' } : null;
   if (from.kind === 'media' && !from.meta.box) return null;
-  const to = from.kind === 'receiver' ? tv : receiver ?? tv;
+  const to = isReceiver(from) ? tv : receiver ?? tv;
   return to ? { to: to.id, source: matching(to, from.name) } : null;
 }
 
@@ -71,7 +74,7 @@ export function wiring(home, endpoint, roomId, changes = {}) {
     if (out) out = { ...out, to: zoneIn(home, find(home, out.to), roomId)?.id ?? out.to };
     // The sound of a TV can go to a receiver whose picture goes to that TV. That cable is known, so it isn't asked about or changed.
     const loops = Boolean(out && taken.includes(out.to));
-    const options = loops ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || d.kind === 'receiver'));
+    const options = loops ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || isReceiver(d)));
     if (out && !options.some((d) => d.id === out.to)) out = null;
     stops.push({ key, device, name: from.name, out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
     key = out?.to ?? null;

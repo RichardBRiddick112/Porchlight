@@ -67,7 +67,7 @@ function PickEndpoint({ home, room, onPick, onBlank }) {
 
 /** One question for each cable, starting at the endpoint. */
 function Wiring({ stops, onChange, opens, onOpens }) {
-  const ask = (s) => (s.device?.kind === 'tv' ? [`Where does the sound of ${s.name} come from?`, 'Its own speakers'] : s.device?.kind === 'receiver' ? [`What is ${s.name} plugged into?`, 'No TV, only sound'] : [`What is ${s.name} plugged into?`, 'Nothing, it works by itself']);
+  const ask = (s) => (s.device?.kind === 'tv' ? [`Where does the sound of ${s.name} come from?`, 'Its own speakers'] : s.device?.meta.hdmi ? [`What is ${s.name} plugged into?`, 'Nothing yet'] : s.device?.kind === 'receiver' ? [`What is ${s.name} plugged into?`, 'No TV, only sound'] : [`What is ${s.name} plugged into?`, 'Nothing, it works by itself']);
   const rows = stops.filter((s) => s.options.length);
   const tv = stops[0]?.device?.kind === 'tv' && stops[0].device.meta.sources?.length ? stops[0].device : null;
   const [inputs, apps] = tv ? inputsOf(tv) : [[], []];

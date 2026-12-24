@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { UserError } from './core/errors.js';
 
 const FOLDER = process.env.IR_CODES_DIR ?? fileURLToPath(new URL('../ir-codes', import.meta.url));
-const FOLDERS = { tv: ['tv', 'projector'], receiver: ['receiver'], box: ['box'], player: ['player'] };
+const FOLDERS = { tv: ['tv', 'projector'], receiver: ['receiver'], box: ['box'], player: ['player'], hdmi: ['hdmi'] };
 const list = async (kind) => (await Promise.all(FOLDERS[kind].map(async (folder) => (await readdir(join(FOLDER, folder)).catch(() => [])).filter((f) => /^[^-]+-.+\.json$/.test(f)).map((f) => ({ file: `${folder}/${f.slice(0, -5)}`, brand: f.slice(0, f.indexOf('-')) }))))).flat();
 
 export const codes = {

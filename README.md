@@ -31,7 +31,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Sonos | Play, pause, skip, volume | Nothing |
 | Google Cast | Play, pause, volume | Nothing |
-| Global Caché iTach, Flex, Global Connect | Anything with an infrared remote, an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
+| Global Caché iTach, Flex, Global Connect | Anything with an infrared remote (TVs, receivers, cable boxes, HDMI switches), an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 

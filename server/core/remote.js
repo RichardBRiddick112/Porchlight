@@ -7,6 +7,7 @@ import { expand, isShort } from './ir-codes.js';
 
 export const REMOTE_KINDS = [
   { value: 'tv', name: 'TV or projector' }, { value: 'receiver', name: 'AV receiver or amplifier' }, { value: 'box', name: 'Cable or streaming box' }, { value: 'player', name: 'Disc player or other' },
+  { value: 'hdmi', name: 'HDMI switch' },
 ];
 export const RELAY_KINDS = [
   { value: 'cover', name: 'Opens and closes (screen, shades)', relay: true }, { value: 'press', name: 'One button (garage door, gate)', relay: true }, { value: 'switch', name: 'On and off (fireplace, amplifier trigger)', relay: true },
@@ -117,6 +118,8 @@ export function cleanButton(part, { id, name, own, code }, makeId) {
   return { id: old?.id ?? `${own === 'input' ? 'input' : 'extra'}-${makeId()}`, name: label, code: clean, ...(alt ? { alt } : {}) };
 }
 
+/** The buttons that show whether a device listens to a set of codes. A set without any of them is tested with its inputs. */
+export const TESTS = ['power', 'on', 'off', 'volumeUp', 'mute'];
 /**
  * The order to try a brand's code files in when the model isn't known: the codes most remotes share first, and
  * each combination of power, volume and mute only once, because that's what people can see and hear.
@@ -125,7 +128,7 @@ export function orderToTry(sets) {
   const size = (s) => Object.keys(s.buttons).length;
   const seen = new Map();
   for (const s of sets) {
-    const key = JSON.stringify(['power', 'volumeUp', 'mute'].map((b) => s.buttons[b] ?? s.buttons.off));
+    const key = JSON.stringify(TESTS.some((b) => s.buttons[b]) ? ['power', 'volumeUp', 'mute'].map((b) => s.buttons[b] ?? s.buttons.off) : s.buttons);
     const best = seen.get(key);
     seen.set(key, { set: !best || size(s) > size(best.set) ? s : best.set, alike: Math.max(best?.alike ?? 0, s.alike ?? 1) });
   }
@@ -173,11 +176,13 @@ export function remoteDevice(part) {
     ...(power ? ['on'] : []), ...(keys.length ? ['keys'] : []), ...(inputs.length ? ['source'] : []),
     ...(playback ? ['playback', ...(has('next') && has('previous') ? ['skip'] : [])] : []), ...(part.link === 'serial' || digits ? ['raw'] : []),
   ];
+  // An HDMI switch works like a receiver without sound of its own: things are plugged into it, and it goes to a TV or receiver.
+  const hdmi = part.kind === 'hdmi';
   const box = part.kind === 'box' || part.kind === 'player';
   return {
-    nativeId: part.id, name: part.name, kind: box ? 'media' : part.kind, caps, model: part.link === 'ir' ? 'Infrared' : 'RS-232',
+    nativeId: part.id, name: part.name, kind: box ? 'media' : hdmi ? 'receiver' : part.kind, caps, model: part.link === 'ir' ? 'Infrared' : 'RS-232',
     meta: {
-      keys, ...(inputs.length ? { sources: inputs } : {}), extraKeys, ...(box ? { box: true } : {}), ...(toggle ? { toggle: true } : {}),
+      keys, ...(inputs.length ? { sources: inputs } : {}), extraKeys, ...(box ? { box: true } : {}), ...(hdmi ? { hdmi: true } : {}), ...(toggle ? { toggle: true } : {}),
       // Nobody hears back from a remote control, so an activity shouldn't trust "already on".
       ...(part.serial?.query ? {} : { assumed: true }),
       ...(caps.includes('raw') ? { rawHelp: part.link === 'serial' ? 'What to send, such as PWON. The end of the line is added for you.' : 'A channel number, such as 502.' } : {}),

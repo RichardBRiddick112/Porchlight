@@ -1,5 +1,6 @@
 process.env.PORCHLIGHT_ALLOW_LOOPBACK = '1';
 import assert from 'node:assert/strict';
+import { wiring } from '../web/src/endpoints.js';
 import { readdirSync } from 'node:fs';
 import { after, test } from 'node:test';
 
@@ -233,8 +234,8 @@ test('short codes become what the remote really sends', () => {
 
 test('every file of the code library can be used', async () => {
   let n = 0;
-  for (const folder of ['tv', 'projector', 'receiver', 'box', 'player']) for (const f of readdirSync(new URL(`../ir-codes/${folder}`, import.meta.url))) assert.match(f, /^[^-]+-.+\.json$/, `${folder}/${f} is named Manufacturer-Model.json`);
-  for (const kind of ['tv', 'receiver', 'box', 'player']) {
+  for (const folder of ['tv', 'projector', 'receiver', 'box', 'player', 'hdmi']) for (const f of readdirSync(new URL(`../ir-codes/${folder}`, import.meta.url))) assert.match(f, /^[^-]+-.+\.json$/, `${folder}/${f} is named Manufacturer-Model.json`);
+  for (const kind of ['tv', 'receiver', 'box', 'player', 'hdmi']) {
     for (const brand of await codes.brands(kind)) {
       const sets = await codes.sets(kind, brand);
       assert.ok(sets.length, brand);
@@ -242,7 +243,7 @@ test('every file of the code library can be used', async () => {
       for (const set of sets) {
         const buttons = libraryButtons(set, [], () => String(n++));
         assert.equal(buttons.length, Object.keys(set.buttons).length, `${set.file}: every button has a name the app knows`);
-        assert.ok(buttons.some((b) => ['power', 'on', 'volumeUp'].includes(b.id)), `${set.file} has something to test`);
+        assert.ok(buttons.some((b) => ['power', 'on', 'volumeUp'].includes(b.id) || (kind === 'hdmi' && b.id.startsWith('input-'))), `${set.file} has something to test`);
         assert.match(set.version, /^\d+\.\d+\.\d+$/, set.file);
         assert.ok(set.source && set.manufacturer.replaceAll('-', ' ').toLowerCase() === brand.toLowerCase(), set.file);
         // The name of the file says what's in it.
@@ -255,6 +256,30 @@ test('every file of the code library can be used', async () => {
   const samsung = await codes.sets('tv', 'Samsung');
   const order = orderToTry(samsung);
   assert.ok(order.length < samsung.length / 2 && order[0].buttons.volumeUp === 'Samsung32 07 07', 'the usual codes first, and nothing twice');
+});
+
+test('an HDMI switch: only inputs, and things are plugged into it', async () => {
+  const { fake, hub, call, id, room, dev, go } = await home();
+  const pick = { kind: 'hdmi', brand: 'Binary', file: 'hdmi/Binary-B-260-SWTCH-4x1' };
+  const { models } = await call('codes.sets', pick);
+  assert.deepEqual([models[0].model, models[0].has, models[0].inputs], ['B-260-SWTCH-4x1', [], ['Input 1', 'Input 2', 'Input 3', 'Input 4']]);
+  await call('codes.try', { id, output: '1:3', ...pick, button: 'input:Input 4' });
+  assert.deepEqual(fake.state.got.splice(0), [['1:3', expand('NEC 02 0C')[0].slice(13)]]);
+  const save = (part) => call('part.save', { id, parts: [{ roomId: room.id, link: 'ir', ...part }] });
+  const sw = (await save({ kind: 'hdmi', name: 'Rack switch', output: '1:3', codes: pick })).id;
+  const tv = (await save({ kind: 'tv', name: 'Den TV', output: '1:1', codes: { kind: 'tv', brand: 'LG', file: 'tv/LG-AKB76040302' } })).id;
+  const avr = (await save({ kind: 'receiver', name: 'Amp', output: '1:2', codes: { kind: 'receiver', brand: 'Denon', file: 'receiver/Denon-AVR-X2200W' } })).id;
+  assert.deepEqual([dev(sw).kind, dev(sw).meta.hdmi, dev(sw).caps, dev(sw).meta.extraKeys.map((k) => k.name)], ['receiver', true, ['source'], ['Next input', 'Previous input']]);
+  const [one] = dev(sw).meta.sources;
+  await go(sw, { source: one.id });
+  assert.deepEqual([fake.state.got[0], dev(sw).state.source], [['1:3', expand('NEC 02 04')[0].slice(13)], one.id]);
+
+  const box = { name: 'Cable box', out: { to: dev(sw).id, source: one.id } };
+  const stops = (e) => wiring(hub.snapshot(), e, room.id).map((s) => s.device?.name ?? s.name);
+  assert.deepEqual(stops(box), ['Cable box', 'Rack switch', 'Amp', 'Den TV']);
+  assert.deepEqual(stops({ name: 'Console' }), ['Console', 'Amp', 'Den TV'], 'nobody said the console is on the switch');
+  assert.ok(!wiring(hub.snapshot(), { deviceId: dev(tv).id }, room.id)[0].options.some((d) => d.nativeId === sw), 'a TV never sends its sound to a switch');
+  assert.ok(dev(avr));
 });
 
 test('adding a TV with codes from the library', async () => {

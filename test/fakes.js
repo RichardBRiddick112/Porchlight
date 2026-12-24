@@ -488,7 +488,7 @@ export async function appletv(port = 0, findPort = 0, { pin = '4821' } = {}) {
 }
 
 /** A Denon receiver that needs a second to wake, and ignores an input change if asked too soon. */
-export async function denon(port = 0, { deaf = 0 } = {}) {
+export async function denon(port = 0, { deaf = 0, x4700 = false, hears = 'AUX2' } = {}) {
   const s = { on: false, volume: '455', muted: false, source: 'TV', got: [], deaf, z2: { on: false, volume: '40', muted: false, source: 'CD' } };
   const clients = new Set();
   const say = (l) => { for (const c of clients) c.write(`${l}\r`); };
@@ -511,9 +511,12 @@ export async function denon(port = 0, { deaf = 0 } = {}) {
         else if (/^Z2\d+$/.test(l)) { s.z2.volume = l.slice(2); say(l); } else if (/^Z2/.test(l)) { s.z2.source = l.slice(2); say(l); } else if (/^Z3/.test(l)) continue;
         else if (l === 'MV?') { say(`MV${s.volume}`); say('MVMAX 80'); } else if (l === 'MU?') say(`MU${s.muted ? 'ON' : 'OFF'}`);
         else if (l === 'SI?') say(`SI${s.source}`);
-        else if (l === 'SSFUN ?') { for (const x of ['MPLAY Apple TV', 'GAME PlayStation', 'TV TV Audio', 'CD CD']) say(`SSFUN${x}`); say('SSFUN END'); }
+        else if (l === 'SSFUN ?') { for (const x of ['MPLAY Apple TV', 'GAME PlayStation', 'TV TV Audio', 'CD CD', ...(x4700 ? ['AUX1 AUX', 'AUX2 8K              '] : [])]) say(`SSFUN${x}`); say('SSFUN END'); }
+        else if (x4700 && l === 'VSMONI ?') say('VSMONIAUTO');
+        else if (x4700 && l === 'ECO?') say('ECOAUTO');
         else if (l === 'SSSOD ?') { say('SSSODCD DEL'); say('SSSOD END'); }
         else if (/^MV\d+$/.test(l)) { s.volume = l.slice(2); say(l); } else if (/^MU(ON|OFF)$/.test(l)) { s.muted = l === 'MUON'; say(l); }
+        else if (x4700 && ['SI8K', 'SIAUX2'].includes(l) && l !== `SI${hears}`) continue;
         else if (/^SI/.test(l)) { if (s.deaf-- > 0) continue; s.source = l.slice(2); say(l); }
       }
     });

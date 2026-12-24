@@ -191,7 +191,7 @@ export function DeviceSheet({ id, home, onClose }) {
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>
-        <p class="fine">{d.meta.box ? 'Streaming box' : KIND_NAMES[d.kind]}{d.model && `, ${d.model}`}</p>
+        <p class="fine">{d.meta.box ? 'Streaming box' : d.meta.hdmi ? 'HDMI switch' : KIND_NAMES[d.kind]}{d.model && `, ${d.model}`}</p>
       </>}
     </Sheet>
   );

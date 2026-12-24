@@ -19,7 +19,7 @@ function BrandSelect({ kind, value, onChange, none }) {
   const [brands, setBrands] = useState([]);
   useEffect(() => { rpc('codes.brands', { kind }).then(setBrands, () => setBrands([])); }, [kind]);
   const option = (b) => <option key={b} value={b}>{b}</option>;
-  const popular = POPULAR[kind].filter((b) => brands.includes(b));
+  const popular = (POPULAR[kind] ?? []).filter((b) => brands.includes(b));
   return <Field label="Brand" help={none && value === NONE ? 'You teach it the buttons from its own remote.' : undefined}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.currentTarget.value)} required>
     <option value="">Choose one</option>
     {none && <option value={NONE}>Not in this list</option>}
@@ -52,6 +52,7 @@ function FindCodes({ c, target, brand, model, onUse, onTeach, onClose }) {
   useEffect(() => { rpc('codes.sets', { kind, brand }).then(({ models, order }) => { const own = models.find((m) => m.file === model); setSets(own ? [own, ...order.filter((s) => s.file !== own.file)] : order); }, (e) => { toast(e.message, 'bad'); onClose(); }); }, []);
   if (!sets) return null;
   const set = sets[at];
+  const inputs = set && !set.has.length ? set.inputs : []; // an HDMI switch has nothing else to test
   const main = ['power', 'off', 'volumeUp', 'mute', 'on'].find((b) => set?.has.includes(b));
   const others = ['volumeUp', 'mute'].filter((b) => b !== main && set?.has.includes(b));
   const test = async (button) => {
@@ -67,10 +68,11 @@ function FindCodes({ c, target, brand, model, onUse, onTeach, onClose }) {
     <div class="form-end"><Button onClick={() => go(0)}>Start again</Button><Button tone="primary" onClick={onTeach}>Teach it from its remote</Button></div>
   </Sheet>;
   return <Sheet title="Find the right codes" sub={`${brand}, ${name}`} onClose={onClose}>
-    <p>{main === 'power' || main === 'off' ? 'Turn it on with its own remote first. Then choose Test and see if it turns off.' : 'Turn it on and play some sound first. Then choose Test and see if it reacts.'}</p>
+    <p>{inputs.length ? 'Turn on the TV and something that’s plugged in. Then choose the input it’s on, and see if the picture appears.' : main === 'power' || main === 'off' ? 'Turn it on with its own remote first. Then choose Test and see if it turns off.' : 'Turn it on and play some sound first. Then choose Test and see if it reacts.'}</p>
     <div class="code-set"><strong>{set.file === model ? `Codes for ${set.model}` : `Codes ${at + 1} of ${sets.length}`}</strong><span class="muted">{[set.file !== model && set.model && `As used by ${set.model}`, `${set.count} buttons`].filter(Boolean).join(', ')}</span>{set.notes && <span class="muted">{set.notes}</span>}
-      <div class="button-row"><Button tone={sent ? 'plain' : 'primary'} icon={Play} busy={busy === main} disabled={Boolean(busy)} onClick={() => test(main)}>{sent ? 'Test again' : `Test ${buttonName({ id: main }).toLowerCase().replace(' (one button for both)', '')}`}</Button>
-        {others.map((b) => <Button key={b} busy={busy === b} disabled={Boolean(busy)} onClick={() => test(b)}>{buttonName({ id: b })}</Button>)}</div></div>
+      {inputs.length > 0 && <div class="button-row">{inputs.map((name) => <Button key={name} icon={Play} busy={busy === `input:${name}`} disabled={Boolean(busy)} onClick={() => test(`input:${name}`)}>{name}</Button>)}</div>}
+      {main && <div class="button-row"><Button tone={sent ? 'plain' : 'primary'} icon={Play} busy={busy === main} disabled={Boolean(busy)} onClick={() => test(main)}>{sent ? 'Test again' : `Test ${buttonName({ id: main }).toLowerCase().replace(' (one button for both)', '')}`}</Button>
+        {others.map((b) => <Button key={b} busy={busy === b} disabled={Boolean(busy)} onClick={() => test(b)}>{buttonName({ id: b })}</Button>)}</div>}</div>
     {problem && <p class="notice" role="alert">{problem}</p>}
     {sent && <p class="good-line" role="status">Did it react?</p>}
     <div class="form-end"><Button disabled={Boolean(busy)} onClick={() => go(at + 1)}>{sent ? 'No, try the next' : 'Skip'}</Button><Button tone={sent ? 'primary' : 'plain'} disabled={!sent || Boolean(busy)} busy={busy === 'use'} onClick={use}>Yes, use these</Button></div>

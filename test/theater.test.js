@@ -84,6 +84,25 @@ test('Denon: names from the receiver, half steps, and any command', async () => 
   assert.deepEqual(fake.state.got, ['MV80', 'MSMOVIE', 'MSDOLBY DIGITAL']);
 });
 
+test('Denon AVR-X4700H: the 8K input by either name, and only the buttons it has', async () => {
+  for (const hears of ['AUX2', '8K']) {
+    const fake = await fakes.denon(0, { x4700: true, hears });
+    const { hub } = makeHome();
+    const c = await add(hub, 'denon', fake);
+    const r = () => hub.devices().find((d) => d.connId === c.id);
+    await until(() => r()?.meta.extraKeys.some((k) => k.id === 'ECOAUTO') && r().meta.sources.some((s) => s.name === '8K'), 'what it has');
+    assert.deepEqual(r().meta.sources.find((s) => s.name === '8K'), { id: 'AUX2', name: '8K' });
+    assert.ok(r().meta.extraKeys.some((k) => k.name === 'HDMI output 2'));
+    assert.ok(!r().meta.extraKeys.some((k) => k.id.startsWith('PSDYNVOL')), 'this one never answered about night listening');
+    await hub.command(r().id, { source: 'AUX2' });
+    await until(() => r().state.source === 'AUX2', 'the 8K input');
+    assert.equal(fake.state.source, hears);
+    await hub.command(r().id, { source: 'GAME' });
+    await until(() => fake.state.source === 'GAME', 'another input');
+    assert.deepEqual(fake.state.got.filter((l) => l.startsWith('SI')), hears === 'AUX2' ? ['SIAUX2', 'SIGAME'] : ['SIAUX2', 'SI8K', 'SIGAME']);
+  }
+});
+
 test('Yamaha: scaled volume, named inputs, sound modes', async () => {
   const fake = await fakes.yamaha();
   const { hub, dev } = makeHome();

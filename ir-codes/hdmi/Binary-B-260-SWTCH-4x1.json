@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Binary",
+  "model": "B-260-SWTCH-4x1",
+  "version": "1.0.0",
+  "source": "Binary's installation manual for the B-260-SWTCH-4X1, IR codes (NEC, 38 kHz). All six match a second source",
+  "notes": "This switch can’t receive infrared by itself. Run a mono 3.5 mm cable from the adapter to its IR EXT port and set its IR Receiver PWR switch to OFF, or connect an infrared receiver there. It skips inputs where nothing is switched on. Not tried on a real switch yet.",
+  "buttons": {
+    "input:Input 1": "NEC 02 04",
+    "input:Input 2": "NEC 02 05",
+    "input:Input 3": "NEC 02 06",
+    "input:Input 4": "NEC 02 0C",
+    "extra:Next input": "NEC 02 0A",
+    "extra:Previous input": "NEC 02 08"
+  }
+}

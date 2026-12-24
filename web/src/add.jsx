@@ -121,7 +121,7 @@ export function AddDevices({ onFinish, finishText = 'Done' }) {
       </>}
     </section>
     <section class="brands"><h2>Or choose what you have</h2>
-      <div><h3>With a remote control</h3><ul><li><button type="button" onClick={() => setStep({ name: 'remote' })}><span class="disc"><CategoryIcon category="tv" /></span><span><strong>TV, receiver or cable box</strong><span class="muted">Any brand with an infrared remote, through an adapter such as Global Caché.</span></span><ChevronRight size={20} aria-hidden="true" /></button></li></ul></div>
+      <div><h3>With a remote control</h3><ul><li><button type="button" onClick={() => setStep({ name: 'remote' })}><span class="disc"><CategoryIcon category="tv" /></span><span><strong>TV, receiver, cable box or HDMI switch</strong><span class="muted">Any brand with an infrared remote, through an adapter such as Global Caché.</span></span><ChevronRight size={20} aria-hidden="true" /></button></li></ul></div>
       {groups.map(([c, ts]) => <div key={c}><h3>{CATEGORY[c][0]}</h3><ul>{ts.map((t) => <li key={t.type}><button type="button" onClick={() => pick(t)}><span class="disc"><CategoryIcon category={c} /></span><span><strong>{t.name}</strong><span class="muted">{t.blurb}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></div>)}
     </section>
   </>;

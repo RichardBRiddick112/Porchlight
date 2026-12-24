@@ -2,7 +2,7 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
-import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS } from './remote.js';
+import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 
 const text = (value, what, max = 60) => {
@@ -377,14 +377,14 @@ export function createApi(hub, services) {
     /** `models` are the files with a model number. `order` is what to try, one after the other, when it isn't one of those. */
     'codes.sets': async ({ kind, brand }) => {
       const sets = await codesFor(services.codes, kind).sets(kind, brand);
-      const show = ({ file, model, notes, buttons }) => ({ file, model: model ?? null, notes, count: Object.keys(buttons).length, has: ['power', 'on', 'off', 'volumeUp', 'mute'].filter((b) => buttons[b]) });
+      const show = ({ file, model, notes, buttons }) => ({ file, model: model ?? null, notes, count: Object.keys(buttons).length, has: TESTS.filter((b) => buttons[b]), inputs: Object.keys(buttons).filter((b) => b.startsWith('input:')).map((b) => b.slice(6)) });
       return { models: sets.filter((s) => s.model).map(show).sort((a, b) => a.model.localeCompare(b.model, 'en', { numeric: true, sensitivity: 'base' })), order: orderToTry(sets).map(show) };
     },
     /** Sends one button of a set through an output, to find out which set a device listens to. */
     'codes.try': async ({ id, output, repeat, kind, brand, file, button }) => {
       const api = adapter(hub, id);
       const part = { name: 'Test', kind, ...cleanRemote({ kind, link: 'ir', output, repeat, buttons: [] }) };
-      const found = libraryButtons(await codeSet(services.codes, { kind, brand, file }), [], newId).find((b) => b.id === button);
+      const found = libraryButtons(await codeSet(services.codes, { kind, brand, file }), [], newId).find((b) => b.id === button || (b.id.startsWith('input-') && `input:${b.name}` === button));
       if (!found) throw new UserError('This set of codes doesn’t have that button.');
       return api.send(part, found.code);
     },
