@@ -1,6 +1,8 @@
 // Turns states and rules into the plain sentences people read.
+import { isGarage } from '../../server/core/garage.js';
+
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', sensor: 'Sensor', camera: 'Camera' };
+export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera' };
 
 export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
 export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
@@ -28,7 +30,7 @@ export function ago(at, home) {
 }
 
 /** Where a device is listed. The light on a ceiling fan can sit with the fans instead of the lights. */
-export const listedAs = (d) => (d.kind === 'light' && d.section === 'fans' ? 'fan' : d.kind);
+export const listedAs = (d) => (isGarage(d) ? 'garage' : d.kind === 'light' && d.section === 'fans' ? 'fan' : d.kind);
 export const isOn = (d) => (d.kind === 'media' && !d.caps.includes('on') ? d.state.playback === 'playing' : Boolean(d.state.on));
 
 /** What a camera can notice, most telling first. */
@@ -50,7 +52,7 @@ export function status(d, home) {
   }
   if (d.kind === 'camera') return SEEN.find(([k]) => s[k])?.[1] ?? 'Live';
   if (d.kind === 'lock') return s.locked === undefined ? 'Waiting for a reading' : s.locked ? 'Locked' : 'Unlocked';
-  if (d.kind === 'cover') return s.position === undefined ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
+  if (d.kind === 'cover') return s.position == null ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
   if (d.kind === 'climate') return s.temperature === undefined ? (s.mode ?? 'Ready') : `${temp(s.temperature, home.units)} now`;
   if (['tv', 'media', 'receiver'].includes(d.kind)) {
     if (d.caps.includes('on') && !s.on) return 'Off';

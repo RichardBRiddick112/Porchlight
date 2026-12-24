@@ -1,6 +1,6 @@
 /*
 Vera
-Version 1.0.0
+Version 1.0.1
 
 For Vera Z-Wave hubs, such as the VeraEdge, VeraPlus, VeraSecure and VeraLite. Everything you added to the Vera shows up here.
 
@@ -15,7 +15,7 @@ For Vera Z-Wave hubs, such as the VeraEdge, VeraPlus, VeraSecure and VeraLite. E
 - It works with lights, dimmers, color bulbs, plugs, fan controllers, shades, locks, thermostats, garage doors, and sensors for doors, motion, water, smoke, temperature and humidity.
 - A dimmer with “fan” in its name is shown as a fan. Change the name on the Vera if that’s wrong.
 - Your Vera scenes are in one device called “Vera scenes”, with a button for each. Activities, scenes and automations here can use those buttons too.
-- Garage doors are left alone when you open or close all shades.
+- Garage doors are left alone when you open or close all shades, and they can have a Garage activity. The app shows what the door reports, so it says “Closed” only once it is.
 - Sirens, cameras and carbon monoxide alarms aren’t shown. Keep using the Vera for those.
 - With “Secure your Vera” off, any device on your home network can control the Vera. Keep guests on a separate Wi-Fi network.
 - A Vera that was changed to the newer Ezlo Linux software works in another way and isn’t supported yet.
@@ -23,6 +23,7 @@ For Vera Z-Wave hubs, such as the VeraEdge, VeraPlus, VeraSecure and VeraLite. E
 - This was tested against a simulated Vera, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-24): Explained the Garage activity in these notes.
 - 1.0.0 (2026-12-24): First version.
 */
 import { UserError } from '../server/core/errors.js';

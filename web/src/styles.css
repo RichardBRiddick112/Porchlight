@@ -572,6 +572,25 @@ button.front-line svg { flex: none; opacity: .75; }
 .camera-wall-fill { flex: 1; min-height: 0; margin: 0; grid-auto-rows: minmax(0, 1fr); }
 .zone-live > .zone-cameras { padding: 0; }
 .zone-watch { max-width: 1200px; }
+/* Garage doors: one door gets the whole page, several share it, and under a camera they're as small as they can be. */
+.zone-watch > .garage:not(.is-slim) { width: 100%; max-width: 760px; margin-inline: auto; }
+.zone-live > .garage.is-slim { flex: none; }
+.garage > p { margin: 0; text-align: center; }
+.garage-doors { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; align-content: center; }
+.garage-door { min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 14px; }
+.garage-door h2, .garage-door p { margin: 0; }
+.garage-door h2 { font-size: 1.1rem; }
+.garage-door p { color: var(--muted); }
+.garage-door.is-open p { color: inherit; font-weight: 600; }
+.garage-door.is-open .disc { background: var(--accent); color: var(--on-accent); }
+.garage-door > fieldset { grid-column: 1 / -1; }
+.garage-door > fieldset > .btn { width: 100%; }
+.is-one .garage-door { grid-template-columns: minmax(0, 420px); justify-content: center; justify-items: center; text-align: center; gap: 18px; }
+.is-one .garage-door > fieldset { width: 100%; }
+.is-one .garage-door .disc { width: clamp(90px, 22vh, 170px); height: clamp(90px, 22vh, 170px); border-radius: 50%; }
+.is-one .garage-door .disc svg { width: 55%; height: 55%; }
+.is-one .garage-door p { font-size: 1.5rem; }
+.is-one .garage-door .btn { min-height: 60px; }
 .upright { display: none; }
 .sideways #app > .upright { display: grid; }
 .upright > div { display: grid; justify-items: center; gap: 14px; text-align: center; }

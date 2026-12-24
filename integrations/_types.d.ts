@@ -38,7 +38,10 @@ export interface Meta {
   toggle?: boolean;
   /** Which of the usual buttons work, if not all of them. Only with the `keys` cap. */
   keys?: string[];
-  /** A garage door: left out of "all shades", and of scenes made from how things are now. */
+  /**
+   * A garage door: a `cover`, or a `switch` with one button in `extraKeys`. It's listed under Security, asks before it opens, and
+   * automations and scenes can't open it. Report `position` (0 is closed) whenever it changes, because the app doesn't guess it.
+   */
   garage?: boolean;
   /** The device can't say whether it's on, so activities send the command either way. */
   assumed?: boolean;

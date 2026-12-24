@@ -138,7 +138,7 @@ export function EquipmentParts({ c, home }) {
   return <>
     {c.parts && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>{remote ? `Add a ${word}` : `Add ${word}s`}</Button>}
     {parts.length ? <ul class={`list parts-list ${remote ? 'remote-list' : ''}`}>{parts.map((d) => <li key={d.id}>
-      <button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[kind(d), buttonCount(d), d.hidden ? 'hidden' : !kind(d) && status(d, home.home), listedAs(d) !== d.kind && 'under Fans'].filter(Boolean).join(', ')}</span></span></button>
+      <button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[kind(d), buttonCount(d), d.hidden ? 'hidden' : !kind(d) && status(d, home.home), { fan: d.kind === 'light' && 'under Fans', garage: d.section === 'garage' && 'garage door' }[listedAs(d)]].filter(Boolean).join(', ')}</span></span></button>
       <RoomSelect home={home} label={`Room for ${d.name}`} value={d.roomId} onChange={(roomId) => attempt('device.update', { id: d.id, roomId: roomId || null }, `${d.name} moved`)} />
       {remote && (onRelay(d) ? <Button icon={Settings2} aria-label={`Settings of ${d.name}`} onClick={() => setRelay(d.nativeId)}>Settings</Button> : <Button icon={Grid3x3} aria-label={`Buttons of ${d.name}`} onClick={() => setButtons(d.nativeId)}>Buttons</Button>)}
       {c.added.some((p) => p.id === d.nativeId) && <button type="button" class="round" aria-label={`Remove ${d.name}`} onClick={() => setRemoving(d)}><Trash2 size={18} /></button>}</li>)}</ul>

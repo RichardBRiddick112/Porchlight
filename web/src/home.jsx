@@ -1,11 +1,12 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv, Cctv } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
+import { isGarage } from '../../server/core/garage.js';
 import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
 import { DeviceSheet, QuickRow, Tile } from './device.jsx';
 import { goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
-import { SERVICES, isMusic, isScreen, safety, visible } from './bar.jsx';
+import { SERVICES, isMusic, isOpenGarage, isScreen, safety, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
 import { Button, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { isOn, listedAs, shortActivity, temp } from './words.js';
@@ -30,6 +31,8 @@ function headline(home) {
   return { urgent, text, busy: on.length > 0 };
 }
 
+const unseen = (d) => isGarage(d) && d.state.position == null;
+
 /** The big glass tiles: what matters most, readable from across the room. */
 function statusTiles(home) {
   const live = visible(home).filter((d) => d.online);
@@ -40,10 +43,11 @@ function statusTiles(home) {
     const rooms = new Set(on.map((d) => d.roomId).filter(Boolean)).size;
     out.push({ to: 'lights', icon: on.length ? Lightbulb : LightbulbOff, title: on.length ? count(on.length, 'light') + ' on' : 'Lights off', text: on.length ? (rooms ? `In ${count(rooms, 'room')}` : 'Tap to see them') : 'In every room' });
   }
-  const guard = live.filter(safety);
+  // A garage door that can't say whether it's open is no reason to call the home secure.
+  const guard = live.filter((d) => safety(d) && !unseen(d));
   if (guard.length) {
-    const open = guard.filter((d) => d.state.contact === false || d.state.locked === false);
-    const doors = guard.some((d) => d.kind === 'lock' || d.state.contact !== undefined);
+    const open = guard.filter((d) => isOpenGarage(d) || d.state.contact === false || d.state.locked === false);
+    const doors = guard.some((d) => d.kind === 'lock' || isGarage(d) || d.state.contact !== undefined);
     out.push({ to: 'security', alert: open.length > 0, icon: open.length ? ShieldAlert : ShieldCheck, title: open.length ? 'Check doors' : doors ? 'Home secure' : 'All clear', text: open.length ? open.map((d) => `${d.name} ${d.kind === 'lock' ? 'unlocked' : 'open'}`).join(', ') : doors ? 'Closed and locked' : 'Nothing to report' });
   }
   const heat = live.find((d) => d.kind === 'climate' && d.state.temperature !== undefined) ?? live.find((d) => d.state.temperature !== undefined);
@@ -130,7 +134,7 @@ function ByRoom({ home, devices, onOpen }) {
 /** The rows on a room's page. Every kind of device belongs to exactly one. */
 const TYPES = {
   lights: ['Lights', Lightbulb, ['light']], fans: ['Fans', Fan, ['fan']], media: ['Media players', Tv, ['tv', 'receiver', 'media']], climate: ['Climate', Thermometer, ['climate']],
-  shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], cameras: ['Cameras', Cctv, ['camera']], sensors: ['Sensors', Radar, ['sensor']],
+  shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], garage: ['Garage doors', Warehouse, ['garage']], cameras: ['Cameras', Cctv, ['camera']], sensors: ['Sensors', Radar, ['sensor']],
 };
 /** The order this room uses. Kinds that aren't in a saved order go last. */
 const rowOrder = (home, room) => [...new Set([...(room.rows ?? home.home.rows ?? []).filter((k) => TYPES[k]), ...Object.keys(TYPES)])];
@@ -176,7 +180,7 @@ export function ServicePage({ name }) {
   // Cameras are pictures at the top, so they aren't in the list too.
   const [eyes, devices] = [all.filter((d) => d.kind === 'camera'), all.filter((d) => d.kind !== 'camera')];
   const on = devices.filter((d) => d.online && s.active(d)).length;
-  const line = { security: on ? 'Something is open or unlocked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${devices.length} on` : 'All off');
+  const line = { security: on ? 'Something is open or unlocked.' : devices.some(unseen) ? 'Everything the app can check is closed and locked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${devices.length} on` : 'All off');
   return <>
     <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, devices)}</PageHead>
     {eyes.length > 0 && <CameraWall home={home} cameras={eyes} onOpen={setOpen} />}

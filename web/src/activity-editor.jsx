@@ -2,15 +2,18 @@
 import { useState } from 'preact/hooks';
 import { Gamepad2, Zap } from 'lucide-preact';
 import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } from './ui.jsx';
+import { isGarage } from '../../server/core/garage.js';
 import { attempt } from './client.js';
-import { cameraActivity, cameras, inputsOf, isCamera, isDoorbell, isEndpoint, looksFor, onlyLooks, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
+import { cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, isShown, looksFor, onlyLooks, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { StepList } from './steps.jsx';
 import { canPress, stepWords } from './words.js';
 
 const RANK = { tv: 0, receiver: 1, media: 2 };
 const byKind = (x, y) => (RANK[x.kind] ?? 3) - (RANK[y.kind] ?? 3);
 const PLAYERS = ['tv', 'receiver', 'media'];
-const showsCamera = (home, a) => home.devices.some((d) => isCamera(d) && a.deviceIds.includes(d.id));
+const uses = (home, a, is) => home.devices.some((d) => is(d) && a.deviceIds.includes(d.id));
+/** A sensor that knows whether a door is open. */
+const tells = (d) => d.kind === 'sensor' && d.state.contact !== undefined;
 const isOnStep = (s) => s.type === 'device' && s.set?.on === true && Object.keys(s.set).length === 1;
 const isInputStep = (s) => s.type === 'device' && 'source' in (s.set ?? {});
 const lastOf = (steps, test) => steps.reduce((at, s, i) => (test(s) ? i : at), -1);
@@ -48,8 +51,9 @@ function useWiring(a, home, stops, before = []) {
 }
 
 /** Which thing it's about. A TV that other devices are plugged into comes last, since those are usually what you watch. */
-function PickEndpoint({ home, room, onPick, onCameras, onBlank }) {
+function PickEndpoint({ home, room, onPick, onShow, onBlank }) {
   const eyes = cameras(home);
+  const doors = garageDoors(home);
   const guards = eyes.filter((d) => !isDoorbell(d));
   const [all, setAll] = useState(false);
   const [name, setName] = useState(null);
@@ -62,8 +66,10 @@ function PickEndpoint({ home, room, onPick, onCameras, onBlank }) {
   return <>
     <div class="what">
       {list.map((d) => <button type="button" key={d.id} onClick={() => onPick({ deviceId: d.id })}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}{!isEndpoint(home, d) && <span class="muted">Its own apps and channels</span>}</span></button>)}
-      {eyes.map((d) => <button type="button" key={d.id} onClick={() => onCameras([d])}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}</span></button>)}
-      {guards.length > 1 && <button type="button" onClick={() => onCameras(guards)}><KindIcon device={guards[0]} size={28} strokeWidth={1.5} />All cameras</button>}
+      {eyes.map((d) => <button type="button" key={d.id} onClick={() => onShow(cameraActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}</span></button>)}
+      {guards.length > 1 && <button type="button" onClick={() => onShow(cameraActivity(guards, room.id))}><KindIcon device={guards[0]} size={28} strokeWidth={1.5} />All cameras</button>}
+      {doors.map((d) => <button type="button" key={d.id} onClick={() => onShow(garageActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}</span></button>)}
+      {doors.length > 1 && <button type="button" onClick={() => onShow(garageActivity(doors, room.id))}><KindIcon device={doors[0]} size={28} strokeWidth={1.5} />All garage doors</button>}
       <button type="button" onClick={() => setName('')}><Gamepad2 size={28} strokeWidth={1.5} aria-hidden="true" />Something not listed</button>
       <button type="button" onClick={onBlank}><Zap size={28} strokeWidth={1.5} aria-hidden="true" />Start from scratch</button></div>
     {!all && every.length > here.length && <Button tone="quiet" onClick={() => setAll(true)}>Show the whole home</Button>}
@@ -86,16 +92,16 @@ function Wiring({ stops, onChange, opens, onOpens }) {
   </>;
 }
 
-function Devices({ a, set, home }) {
+function Devices({ a, set, home, brief }) {
   const [all, setAll] = useState(false);
   const here = (d) => d.roomId === a.roomId;
-  const likely = (d) => a.deviceIds.includes(d.id) || (isCamera(d) && showsCamera(home, a)) || (PLAYERS.includes(d.kind) && here(d));
-  const list = home.devices.filter((d) => (all ? d.kind !== 'sensor' && d.kind !== 'lock' : likely(d))).sort((x, y) => here(y) - here(x) || byKind(x, y));
+  const likely = (d) => a.deviceIds.includes(d.id) || (isShown(d) && uses(home, a, isShown)) || (tells(d) && uses(home, a, isGarage)) || (PLAYERS.includes(d.kind) && here(d));
+  const list = home.devices.filter((d) => (brief ? isShown(d) || tells(d) : likely(d) || (all && d.kind !== 'sensor' && d.kind !== 'lock'))).sort((x, y) => here(y) - here(x) || byKind(x, y));
   return <>
     {list.length ? <ul class="ticks">{list.map((d) => <li key={d.id}><label><input type="checkbox" checked={a.deviceIds.includes(d.id)} onChange={(e) => set(useDevice(a, d, e.currentTarget.checked))} /><KindIcon device={d} /><span>{d.name}<span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span></span></label></li>)}</ul>
       : <p class="muted">There’s no TV, receiver or player in this room yet.</p>}
-    {!all && <Button tone="quiet" onClick={() => setAll(true)}>Show devices from the whole home</Button>}
-    <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>
+    {!all && !brief && <Button tone="quiet" onClick={() => setAll(true)}>Show devices from the whole home</Button>}
+    {brief ? <p class="help">Tick a camera to see the picture above the door. A door sensor tells if a door with only one button is open.</p> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
   </>;
 }
 
@@ -127,7 +133,7 @@ export function ActivityEditor({ activity, home, onClose }) {
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const room = home.rooms.find((r) => r.id === a.roomId);
-  const ready = (a.steps.length > 0 || showsCamera(home, a)) && [...a.steps, ...a.endSteps].every((s) => s.type);
+  const ready = (a.steps.length > 0 || uses(home, a, isShown)) && [...a.steps, ...a.endSteps].every((s) => s.type);
   const stops = a.endpoint ? wiring(home, a.endpoint, a.roomId, cables) : [];
   const save = async (e) => {
     e.preventDefault();
@@ -169,7 +175,7 @@ export function ActivityEditor({ activity, home, onClose }) {
   };
 
   if (page === 'what') return <Sheet wide title={`What do you want to use in ${room?.name ?? 'this room'}?`} sub="Pick the thing itself. The TV and receiver come next." onClose={onClose}>
-    <PickEndpoint home={home} room={room} onPick={pick} onCameras={(list) => { setA({ ...a, ...cameraActivity(list, a.roomId) }); setPage('check'); }} onBlank={() => { setA({ ...a, name: '', icon: 'zap', endpoint: null }); setPage('all'); }} /></Sheet>;
+    <PickEndpoint home={home} room={room} onPick={pick} onShow={(next) => { setA({ ...a, ...next }); setPage('check'); }} onBlank={() => { setA({ ...a, name: '', icon: 'zap', endpoint: null }); setPage('all'); }} /></Sheet>;
   if (page === 'wiring') return <Sheet wide title="How is it connected?" sub={a.name} onClose={onClose}><form onSubmit={connect}>
     <Wiring stops={stops} onChange={(key, out) => setCables({ ...cables, [key]: out })} opens={opens} onOpens={setOpens} />
     <div class="form-end"><Button onClick={() => setPage(activity.id ? 'all' : 'what')}>Back</Button><Button type="submit" tone="primary" disabled={!wired(stops)}>Next</Button></div></form></Sheet>;
@@ -178,15 +184,16 @@ export function ActivityEditor({ activity, home, onClose }) {
     <form onSubmit={save} class="rule">
       <section><Looks a={a} set={setA} /></section>
       {!checking && <>
-        {a.endpoint && !isCamera(stops[0]?.device ?? {}) && <section><h3>How it’s connected</h3><p>{[stops[0]?.name, ...stops.slice(1).map((s) => s.name)].filter(Boolean).join(' → ')}</p><Button onClick={() => setPage('wiring')}>Change the connection</Button></section>}
+        {a.endpoint && !isShown(stops[0]?.device) && <section><h3>How it’s connected</h3><p>{[stops[0]?.name, ...stops.slice(1).map((s) => s.name)].filter(Boolean).join(' → ')}</p><Button onClick={() => setPage('wiring')}>Change the connection</Button></section>}
         <section><h3>Devices it uses</h3><Devices a={a} set={setA} home={home} /></section>
         {a.deviceIds.length > 0 && <section><h3>Inputs</h3><Inputs a={a} set={setA} home={home} /></section>}</>}
-      {a.deviceIds.some((id) => !isCamera(home.devices.find((d) => d.id === id) ?? {})) && <section><h3>Volume and remote</h3><Remotes a={a} set={setA} home={home} /></section>}
+      {a.deviceIds.length > 0 && !onlyLooks(home, a) && <section><h3>Volume and remote</h3><Remotes a={a} set={setA} home={home} /></section>}
+      {checking && uses(home, a, isGarage) && <section><h3>Show with it</h3><Devices a={a} set={setA} home={home} brief /></section>}
       <section><h3>What happens when it starts</h3>
-        {checking ? <>{a.steps.length ? <ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol> : <p>It shows the live picture. What’s playing in the room stays on.</p>}<Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>
+        {checking ? <>{a.steps.length ? <ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol> : <p>{uses(home, a, isGarage) ? 'It shows if the door is open, with buttons to open and close it.' : 'It shows the live picture.'} What’s playing in the room stays on.</p>}<Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>
           : <><p class="help">In this order. Add any command from any device, including lights and scenes. The play button tries a step right now.</p><StepList steps={a.steps} home={home} onChange={(steps) => setA({ ...a, steps })} empty="Nothing yet." /></>}</section>
       {!checking && !onlyLooks(home, a) && <section><h3>What else happens when it ends</h3><p class="help">Devices the next activity doesn’t need are switched off by themselves.</p><StepList steps={a.endSteps} home={home} onChange={(endSteps) => setA({ ...a, endSteps })} empty="Nothing else." /></section>}
-      <div class="form-end">{activity.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}{checking && <Button onClick={() => setPage(a.endpoint && isCamera(stops[0]?.device ?? {}) ? 'what' : 'wiring')}>Back</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready}>Save activity</Button></div>
+      <div class="form-end">{activity.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}{checking && <Button onClick={() => setPage(a.endpoint && isShown(stops[0]?.device) ? 'what' : 'wiring')}>Back</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready}>Save activity</Button></div>
     </form>
     {deleting && <Confirm title={`Delete ${activity.name}?`} text="Its button disappears from the bar at the bottom. Your devices stay as they are." yes="Delete" onYes={async () => { if (await attempt('activity.delete', { id: activity.id }, 'Activity deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
   </Sheet>;

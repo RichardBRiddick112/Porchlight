@@ -61,7 +61,7 @@ export async function refresh() {
 
 /** Sends a change to a device and shows it at once, before the device confirms. */
 export async function command(device, set) {
-  try { await rpc('device.command', { id: device.id, set }); } catch (e) { toast(e.message, 'bad'); }
+  try { await rpc('device.command', { id: device.id, set }); return true; } catch (e) { toast(e.message, 'bad'); return false; }
 }
 
 export async function group(args) {

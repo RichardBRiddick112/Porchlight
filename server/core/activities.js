@@ -6,6 +6,7 @@
 //   steps      what to do when it starts, in order. Any command any device has can be a step.
 //   endSteps   extra things to do when it ends
 //   endpoint   what it's about: { deviceId }, or { name, out } for something the app can't control. See web/src/endpoints.js
+import { standsAlone } from './garage.js';
 import { UserError } from './errors.js';
 
 const WAKE_LIMIT = 25_000;
@@ -63,8 +64,8 @@ export class Activities {
     return this.run(roomId, a.id, 'ending', [...a.endSteps, ...this.offSteps(a, null)]);
   }
 
-  /** Only shows cameras. The screen has a page for that, and it isn't something that's on in a room. */
-  onlyLooks(a) { return a.deviceIds.length > 0 && a.deviceIds.every((id) => this.hub.data.devices[id]?.kind === 'camera'); }
+  /** Only shows cameras or garage doors. The screen has a page for that, and it isn't something that's on in a room. */
+  onlyLooks(a) { return standsAlone(a.deviceIds.map((id) => this.hub.data.devices[id])); }
 
   /** Switches off what `from` used, except anything `to` or another room still needs. */
   offSteps(from, to) {

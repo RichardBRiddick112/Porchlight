@@ -5,6 +5,7 @@
 // A device can offer more buttons than the usual ones in meta.extraKeys, and take its brand's own codes if it has "raw".
 // Temperatures are always stored in Celsius. Percentages are 0-100. Color is { h: 0-360, s: 0-100 }.
 import { UserError } from './errors.js';
+import { isGarage } from './garage.js';
 
 export const KEYS = ['up', 'down', 'left', 'right', 'select', 'back', 'home', 'volumeUp', 'volumeDown', 'mute', 'channelUp', 'channelDown'];
 const PLAYBACK = ['play', 'pause', 'next', 'previous'];
@@ -114,8 +115,9 @@ export function captureState(device, state) {
     if (has('speed') && state.speed) set.speed = state.speed;
     if (state.colorMode === 'color' && has('color') && state.color) set.color = state.color;
     else if (has('ct') && state.ct) set.ct = state.ct;
-  } else if (device.kind === 'cover' && has('position') && state.position !== undefined) set.position = state.position;
-  else if (device.kind === 'cover' && has('coverMove') && !device.meta?.garage) set.move = state.position === 0 ? 'close' : 'open';
+  } else if (isGarage(device)) return null;
+  else if (device.kind === 'cover' && has('position') && state.position !== undefined) set.position = state.position;
+  else if (device.kind === 'cover' && has('coverMove')) set.move = state.position === 0 ? 'close' : 'open';
   else if (device.kind === 'climate' && state.target !== undefined) set.target = state.target;
   else if (['tv', 'media', 'receiver'].includes(device.kind) && has('on') && state.on !== undefined) set.on = Boolean(state.on);
   else if (device.kind === 'media' && has('volume') && state.volume !== undefined) set.volume = state.volume;

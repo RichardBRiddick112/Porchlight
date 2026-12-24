@@ -2,6 +2,7 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
+import { isGarage, opensGarage } from './garage.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 
@@ -55,6 +56,7 @@ function cleanAction(hub, a = {}) {
     const d = hub.device(a.deviceId);
     const set = cleanCommand(d, a.set);
     if (set.locked === false) throw new UserError("For safety, automations can lock doors but can't unlock them.");
+    if (opensGarage(d, set)) throw new UserError(`For safety, ${d.name} can only be opened by hand, not by an automation or a step.`);
     return { type: 'device', deviceId: d.id, set };
   }
   if (a.type === 'scene') return { type: 'scene', sceneId: find(hub.data.scenes, a.sceneId, 'scene').id };
@@ -196,7 +198,12 @@ export function createApi(hub, services) {
       if (roomId !== undefined) d.roomId = roomId ? find(hub.data.rooms, roomId, 'room').id : null;
       if (hidden !== undefined) d.hidden = Boolean(hidden);
       if (out !== undefined) d.out = cleanOut(hub, out, id);
-      if (section !== undefined) d.section = section === 'fans' ? 'fans' : null;
+      if (section !== undefined) {
+        const next = (section === 'fans' && d.kind !== 'cover') || (section === 'garage' && d.kind === 'cover') ? section : null;
+        // Until now the app only guessed where it is, unless it can be sent to an exact position.
+        if (next === 'garage' && d.section !== 'garage' && !d.caps.includes('position')) hub.setState(id, { position: null });
+        d.section = next;
+      }
       if (inBar !== undefined) d.inBar = Boolean(inBar);
       if (keepOn !== undefined) d.keepOn = Boolean(keepOn);
       if (kind !== undefined) {
@@ -248,6 +255,7 @@ export function createApi(hub, services) {
       const scene = { id: id ?? newId(), name: text(name, 'name', 30), icon: String(icon ?? 'sparkles').slice(0, 20), items: deviceIds ? hub.capture(deviceIds) : kept };
       if (!scene.items.length) throw new UserError('Choose at least one device for this scene.');
       if (scene.items.some((i) => i.set.locked === false)) throw new UserError("For safety, scenes can't unlock doors.");
+      if (scene.items.some((i) => opensGarage(hub.device(i.deviceId), i.set))) throw new UserError("For safety, scenes can't open garage doors.");
       upsert(hub.data.scenes, scene);
       hub.changed();
       return scene;
@@ -261,7 +269,7 @@ export function createApi(hub, services) {
         deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
         endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
       };
-      if (!a.steps.length && !a.deviceIds.some((id) => hub.device(id).kind === 'camera')) throw new UserError('Choose at least one device or step for this activity.');
+      if (!a.steps.length && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
       if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];
       upsert(hub.data.activities, a);
       hub.changed();

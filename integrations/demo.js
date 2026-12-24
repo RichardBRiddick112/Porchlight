@@ -1,6 +1,6 @@
 /*
 Demo home
-Version 1.0.0
+Version 1.1.0
 
 A pretend home, for trying the app out before connecting anything real.
 
@@ -12,6 +12,7 @@ A pretend home, for trying the app out before connecting anything real.
 - Remove it in Settings, Devices, under “By connection”.
 
 ## Version history
+- 1.1.0 (2026-12-24): Added a garage door.
 - 1.0.0 (2026-12-23): First version.
 */
 const APPS = [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'hdmi2', name: 'HDMI 2' }, { id: 'netflix', name: 'Netflix' }, { id: 'youtube', name: 'YouTube' }, { id: 'prime', name: 'Prime Video' }];
@@ -36,6 +37,7 @@ const DEVICES = [
   { id: 'bedappletv', name: 'Bedroom Apple TV', kind: 'media', room: 'Bedroom', caps: ['on', 'source', 'keys'], meta: { box: true, toggle: true, sources: [['tvapp', 'TV'], ['netflix', 'Netflix'], ['music', 'Music'], ['photos', 'Photos']].map(([id, name]) => ({ id, name })), extraKeys: [['playPause', 'Play or pause'], ['next', 'Next'], ['previous', 'Previous'], ['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds'], ['controlCenter', 'Control Center']].map(([id, name]) => ({ id, name })) }, state: { on: false } },
   { id: 'climate', name: 'Thermostat', kind: 'climate', room: 'Hallway', caps: ['target', 'mode'], meta: { min: 7, max: 30, modes: ['off', 'heat', 'cool', 'auto'] }, state: { target: 21, temperature: 20.4, mode: 'heat' } },
   { id: 'bedclimate', name: 'Bedroom thermostat', kind: 'climate', room: 'Bedroom', caps: ['target', 'mode'], meta: { min: 7, max: 30, modes: ['off', 'heat', 'cool', 'auto'] }, state: { target: 19, temperature: 18.6, mode: 'heat' } },
+  { id: 'garage', name: 'Garage door', kind: 'cover', room: 'Garage', caps: ['coverMove'], meta: { garage: true }, state: { position: 0 } },
   { id: 'door', name: 'Front door', kind: 'sensor', room: 'Hallway', caps: [], state: { contact: true, battery: 91 } },
   { id: 'lock', name: 'Front door lock', kind: 'lock', room: 'Hallway', caps: ['locked'], state: { locked: true, battery: 74 } },
   { id: 'motion', name: 'Hallway motion', kind: 'sensor', room: 'Hallway', caps: [], state: { motion: false, temperature: 20.1, battery: 63 } },
@@ -53,7 +55,9 @@ export default {
     const later = (ms, fn) => {
       const t = setTimeout(() => { timers.delete(t); fn(); }, ms);
       timers.add(t);
+      return t;
     };
+    let door = null;
     const set = (id, patch) => { Object.assign(state[id], patch); ctx.setState(id, patch); };
 
     ctx.setDevices(DEVICES.map((d) => ({ nativeId: d.id, name: d.name, kind: d.kind, caps: d.caps, roomHint: d.room, meta: d.meta, model: 'Demo' })));
@@ -71,7 +75,8 @@ export default {
         if (playback === 'next' || playback === 'previous') set(id, { title: state[id].title === 'Morning Coffee' ? 'Sunday Slow' : 'Morning Coffee', playback: 'playing' });
         else if (playback) set(id, { playback: playback === 'play' ? 'playing' : 'paused' });
         if (source) set(id, { source, on: true });
-        if (move && move !== 'stop') set(id, { position: move === 'open' ? 100 : 0 });
+        // A garage door takes a while, and can be stopped on the way.
+        if (id === 'garage' && move) { clearTimeout(door); if (move === 'stop') set(id, { position: 50 }); else door = later(5000, () => set(id, { position: move === 'open' ? 100 : 0 })); } else if (move && move !== 'stop') set(id, { position: move === 'open' ? 100 : 0 });
         if (key === 'volumeUp' || key === 'volumeDown') set(id, { volume: Math.max(0, Math.min(100, state[id].volume + (key === 'volumeUp' ? 2 : -2))) });
         if (key === 'mute') set(id, { muted: !state[id].muted });
         set(id, rest);

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Bot, Clock, Moon, PersonStanding, Play, Plus, Sunset, Trash2 } from 'lucide-preact';
+import { isGarage } from '../../server/core/garage.js';
 import { app, attempt } from './client.js';
 import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet, Switch } from './ui.jsx';
 import { ago, DAYS, EVENTS, fromUnit, ruleWords, speedSteps, toUnit } from './words.js';
@@ -64,8 +65,9 @@ function choicesFor(d, units) {
   if (has('brightness')) for (const b of [10, 25, 50, 75, 100]) out.push([`On at ${b}%`, { on: true, brightness: b }]);
   if (has('speed')) for (const s of speedSteps(d.meta.speeds)) out.push([`On, ${s.name.toLowerCase()}`, { on: true, speed: s.value }]);
   if (has('color')) for (const [n, h] of [['red', 0], ['green', 120], ['blue', 232], ['purple', 275]]) out.push([`On, ${n}`, { on: true, color: { h, s: 90 } }]);
-  if (has('coverMove')) out.push(['Open', { move: 'open' }], ['Close', { move: 'close' }]);
-  if (has('position')) out.push(['Half open', { position: 50 }]);
+  if (has('coverMove') && !isGarage(d)) out.push(['Open', { move: 'open' }]);
+  if (has('coverMove')) out.push(['Close', { move: 'close' }]);
+  if (has('position') && !isGarage(d)) out.push(['Half open', { position: 50 }]);
   if (has('locked')) out.push(['Lock', { locked: true }]);
   if (has('playback')) out.push(['Play', { playback: 'play' }], ['Pause', { playback: 'pause' }]);
   if (has('volume')) for (const v of [10, 25, 40]) out.push([`Volume ${v}%`, { volume: v }]);

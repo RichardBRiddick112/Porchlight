@@ -12,7 +12,7 @@ const store = { data: emptyData(), save() {} };
 Object.assign(store.data, {
   setupDone: true,
   home: { ...store.data.home, name: 'Maple Street', city: CITIES[0][0], lat: CITIES[0][1], lon: CITIES[0][2], tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
-  rooms: [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Hallway', 'door']].map(([name, icon]) => ({ id: newId(), name, icon })),
+  rooms: [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Hallway', 'door'], ['Garage', 'car']].map(([name, icon]) => ({ id: newId(), name, icon })),
   connections: [{ id: 'demo', type: 'demo', name: 'Demo home', uid: 'demo', config: {} }],
 });
 const roomId = (name) => store.data.rooms.find((r) => r.name === name).id;
@@ -34,6 +34,7 @@ const PRETEND = [
   ['eye1', 'hikvision', 'Front door', [], { host: '192.168.1.64', user: 'admin', password: 'pretend' }],
   ['bell', '2n', 'Side gate', [], { host: '192.168.1.66', user: 'porchlight', password: 'pretend' }],
   ['eye2', 'onvif', 'Backyard', [], { host: '192.168.1.65', user: 'viewer', password: 'pretend', port: '80' }],
+  ['vera', 'vera', 'Vera', ['garage'], { host: '192.168.1.17' }],
   ['zigbee', 'smlight', 'Zigbee', ['leak', 'door', 'lock', 'motion'], {}],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
@@ -129,6 +130,7 @@ store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name ===
 activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
 store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roomId = store.data.devices['eye1:main'].roomId;
 activity({ name: 'Entry', icon: 'entry', roomId: store.data.devices['bell:main'].roomId, endpoint: { deviceId: 'bell:main' }, volumeId: null, deviceIds: ['bell:main'], controlId: 'bell:main', steps: [] });
+activity({ name: 'Garage', icon: 'garage', roomId: roomId('Garage'), endpoint: { deviceId: id('garage') }, volumeId: null, deviceIds: [id('garage')], controlId: id('garage'), steps: [] });
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),

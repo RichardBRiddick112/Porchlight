@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen } from 'lucide-preact';
+import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Warehouse } from 'lucide-preact';
+import { isGarage } from '../../server/core/garage.js';
 import { app, attempt, rpc } from './client.js';
 import { DeviceFields } from './fields.jsx';
 import { EquipmentParts } from './equipment.jsx';
-import { cameraActivity, isDoorbell } from './endpoints.js';
+import { cameraActivity, garageActivity, isDoorbell } from './endpoints.js';
 import { NetworkDevices } from './network.jsx';
 import { NotesButton } from './notes.jsx';
 import { RemoteButtons, RemoteSettings } from './remote.jsx';
@@ -50,6 +51,14 @@ function Connect({ type, start, onDone, onBack }) {
   );
 }
 
+/** One tap for a button in the bar that opens and closes the garage. */
+function MakeGarageActivity({ doors, home }) {
+  if (home.activities.some((a) => a.deviceIds.some((id) => doors.some((d) => d.id === id)))) return <p class="help">Your garage has an activity, so its button is in the bar at the bottom.</p>;
+  const roomId = doors.find((d) => d.roomId)?.roomId;
+  return <><Button tone="primary" icon={Warehouse} disabled={!roomId} onClick={() => attempt('activity.save', garageActivity(doors, roomId), 'The activity is ready')}>Make a Garage activity</Button>
+    <p class="help">{roomId ? 'This puts a Garage button in the bar at the bottom that shows if the door is open, and opens and closes it.' : 'Choose a room first. Then a button in the bar at the bottom can open and close the garage door.'}</p></>;
+}
+
 /** One tap for the thing most people want from a camera: a button in the bar that shows it. */
 function MakeCameraActivity({ d, home }) {
   const bell = isDoorbell(d);
@@ -76,6 +85,7 @@ function Place({ conn, onMore, onFinish, finishText }) {
       <ul class="place">{devices.map((d) => <li key={d.id}><label for={`p-${d.id}`}>{d.name}</label>
         <select id={`p-${d.id}`} value={d.roomId ?? ''} onChange={(e) => attempt('device.update', { id: d.id, roomId: e.currentTarget.value || null })}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></li>)}</ul>
       {devices.filter((d) => d.kind === 'camera').map((d) => <MakeCameraActivity key={d.id} d={d} home={home} />)}
+      {devices.some(isGarage) && <MakeGarageActivity doors={devices.filter(isGarage)} home={home} />}
       {c?.parts && <p class="help">{`Does it serve more than one room? `}<button type="button" class="link" onClick={() => attempt('connection.share', { id: conn.id, shared: true })}>{`Set up its ${c.parts.word}s`}</button></p>}
       {end}
     </div>

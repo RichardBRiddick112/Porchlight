@@ -4,6 +4,7 @@
 //
 // Each device remembers where it's plugged in, as `out: { to, source }`: the next device, and the input on that one.
 // Following those from an endpoint gives everything an activity has to switch on. For a TV, `out` is where its sound goes.
+import { isGarage, standsAlone } from '../../server/core/garage.js';
 import { shortActivity } from './words.js';
 
 const THING = 'thing'; // the key for something the app can't control, such as a games console
@@ -28,15 +29,20 @@ export function isEndpoint(home, d) {
 export const isCamera = (d) => d.kind === 'camera';
 /** A camera with a bell button, such as an intercom. It says so itself, or it has told that it can ring. */
 export const isDoorbell = (d) => isCamera(d) && (Boolean(d.meta.doorbell) || d.state.visitor !== undefined);
-/** Whether an activity only shows cameras, which doesn't change what's on in the room. */
-export const onlyLooks = (home, a) => a.deviceIds.length > 0 && a.deviceIds.every((id) => find(home, id)?.kind === 'camera');
+/** What has a page of its own to look at, and nothing to plug in or switch on. */
+export const isShown = (d) => Boolean(d) && (isCamera(d) || isGarage(d));
+/** Whether an activity only shows cameras or garage doors, which doesn't change what's on in the room. */
+export const onlyLooks = (home, a) => standsAlone(a.deviceIds.map((id) => find(home, id)));
 /** An activity that shows cameras, or who's at the door. It has nothing to switch on. */
 export const cameraActivity = (cameras, roomId) => ({ ...(cameras.every(isDoorbell) ? { name: 'Entry', icon: 'entry' } : { name: 'Security camera', icon: 'camera' }), roomId, endpoint: { deviceId: cameras[0].id }, deviceIds: cameras.map((d) => d.id), controlId: cameras[0].id, volumeId: null, steps: [], endSteps: [] });
+/** An activity that shows whether the garage doors are open, and opens and closes them. */
+export const garageActivity = (doors, roomId) => ({ ...cameraActivity(doors, roomId), name: 'Garage', icon: 'garage' });
 
 /** What an activity can be about, TVs that also show other devices included. Lights, shades and the like are endpoints too, but have pages of their own. */
 export const mediaEndpoints = (home) => home.devices.filter((d) => isPlayer(d) && !d.hidden && (d.kind === 'tv' || isEndpoint(home, d)));
 /** Cameras can be seen from any room, so all of them are on offer. */
 export const cameras = (home) => home.devices.filter((d) => isCamera(d) && !d.hidden);
+export const garageDoors = (home) => home.devices.filter((d) => isGarage(d) && !d.hidden);
 
 const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
 /** Receivers often name their inputs after what's plugged in, so a matching name is a good first guess. */
@@ -60,7 +66,7 @@ function guess(home, from, roomId, taken) {
   const receiver = here.find(isReceiver);
   const tv = here.find((d) => d.kind === 'tv');
   if (from.kind === 'tv') return receiver ? { to: receiver.id, source: receiver.meta.sources?.find((s) => /\btv\b/i.test(s.name) && !/apple/i.test(s.name))?.id ?? '' } : null;
-  if (isCamera(from) || (from.kind === 'media' && !from.meta.box)) return null;
+  if (isShown(from) || (from.kind === 'media' && !from.meta.box)) return null;
   const to = isReceiver(from) ? tv : receiver ?? tv;
   return to ? { to: to.id, source: matching(to, from.name) } : null;
 }
@@ -84,7 +90,7 @@ export function wiring(home, endpoint, roomId, changes = {}) {
     if (out) out = { ...out, to: zoneIn(home, find(home, out.to), roomId)?.id ?? out.to };
     // The sound of a TV can go to a receiver whose picture goes to that TV. That cable is known, so it isn't asked about or changed.
     const loops = Boolean(out && taken.includes(out.to));
-    const options = loops || (device && isCamera(device)) ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || isReceiver(d)));
+    const options = loops || isShown(device) ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || isReceiver(d)));
     if (out && !options.some((d) => d.id === out.to)) out = null;
     stops.push({ key, device, name: from.name, out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
     key = out?.to ?? null;

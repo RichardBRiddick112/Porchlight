@@ -1,6 +1,7 @@
 // The bar along the bottom: activities and the things a home does, in the order the household likes.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Blinds, Fan, Lightbulb, Music, Plug, ShieldCheck, Thermometer } from 'lucide-preact';
+import { isGarage } from '../../server/core/garage.js';
 import { attempt } from './client.js';
 import { recent, used } from './recent.js';
 import { DeviceSheet } from './device.jsx';
@@ -8,22 +9,24 @@ import { Empty, KindIcon } from './ui.jsx';
 import { isOn, listedAs, shortActivity, temp } from './words.js';
 import { ActivityIcon, RoomPicker, openActivity, sameActivities } from './zones.jsx';
 
-const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'lock', 'camera', 'sensor'];
+const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'garage', 'lock', 'camera', 'sensor'];
 export const visible = (home) => home.devices.filter((d) => !d.hidden).sort((a, b) => ORDER.indexOf(listedAs(a)) - ORDER.indexOf(listedAs(b)) || ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind) || a.order - b.order);
 /** Streaming boxes belong with the TV, not with the speakers. */
 export const isMusic = (d) => d.kind === 'media' && !d.meta.box;
 export const isScreen = (d) => d.kind === 'tv' || d.kind === 'receiver' || Boolean(d.meta.box);
-export const safety = (d) => d.kind === 'lock' || (d.kind !== 'camera' && ['contact', 'leak', 'smoke', 'motion'].some((k) => d.state[k] !== undefined));
+export const safety = (d) => d.kind === 'lock' || isGarage(d) || (d.kind !== 'camera' && ['contact', 'leak', 'smoke', 'motion'].some((k) => d.state[k] !== undefined));
+
+export const isOpenGarage = (d) => isGarage(d) && d.state.position > 0;
 
 /** The things a home does. Each one is a button in the bar and a page of its own. */
 export const SERVICES = {
   music: { name: 'Music', icon: Music, has: isMusic, active: isOn },
   lights: { name: 'Lighting', icon: Lightbulb, has: (d) => listedAs(d) === 'light', active: isOn },
-  shades: { name: 'Shades', icon: Blinds, has: (d) => d.kind === 'cover', active: (d) => d.state.position > 0 },
-  security: { name: 'Security', icon: ShieldCheck, has: (d) => safety(d) || d.kind === 'camera', active: (d) => d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
+  shades: { name: 'Shades', icon: Blinds, has: (d) => listedAs(d) === 'cover', active: (d) => d.state.position > 0 },
+  security: { name: 'Security', icon: ShieldCheck, has: (d) => safety(d) || d.kind === 'camera', active: (d) => isOpenGarage(d) || d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
   climate: { name: 'Climate', icon: Thermometer, has: (d) => d.kind === 'climate' || (d.kind === 'sensor' && d.state.temperature !== undefined), active: (d) => d.kind === 'climate' && d.state.mode !== 'off' },
   fans: { name: 'Fans', icon: Fan, has: (d) => listedAs(d) === 'fan', active: isOn },
-  plugs: { name: 'Plugs', icon: Plug, has: (d) => d.kind === 'switch', active: isOn },
+  plugs: { name: 'Plugs', icon: Plug, has: (d) => listedAs(d) === 'switch', active: isOn },
 };
 // "TV" alone could be the TV itself, which can have a button of its own.
 const TAKEN = [...Object.values(SERVICES).map((s) => s.name.toLowerCase()), 'tv'];
@@ -35,11 +38,14 @@ function barName(group) {
   return TAKEN.includes(short.toLowerCase()) ? name : short.replace(/^./, (c) => c.toUpperCase());
 }
 
+/** Whether a garage door of an activity is open, or a sensor that belongs to it says so. */
+const garageOpen = (used) => used.some(isGarage) && used.some((d) => d.online && (isOpenGarage(d) || (d.kind === 'sensor' && d.state.contact === false)));
+
 /** Every button, in the arranged order. `keys` are the names it's saved under: one for each room's version of an activity. */
 function arranged(home) {
   const devices = visible(home);
   const items = [
-    ...sameActivities(home).map((group) => ({ keys: group.map(({ a }) => `activity:${a.id}`), name: barName(group), group, on: group.some(({ a, room }) => home.current[room.id] === a.id), rings: group.some(({ a }) => devices.some((d) => a.deviceIds.includes(d.id) && d.online && d.state.visitor)) })),
+    ...sameActivities(home).map((group) => ({ keys: group.map(({ a }) => `activity:${a.id}`), name: barName(group), group, on: group.some(({ a, room }) => home.current[room.id] === a.id), rings: group.some(({ a }) => devices.some((d) => a.deviceIds.includes(d.id) && d.online && d.state.visitor)), open: group.some(({ a }) => garageOpen(devices.filter((d) => a.deviceIds.includes(d.id)))) })),
     ...Object.entries(SERVICES).filter(([, s]) => devices.some(s.has)).map(([key, s]) => ({ keys: [key], name: s.name, service: key, on: devices.some((d) => s.has(d) && d.online && s.active(d)) })),
     // Single devices are only here when someone ticked that in their settings.
     ...devices.filter((d) => d.inBar).map((d) => ({ keys: [`device:${d.id}`], name: d.name, device: d, on: d.online && isOn(d) })),
@@ -92,7 +98,7 @@ export function BottomBar({ home, service, zone, watching }) {
   return <>
     <nav class="services" aria-label="Activities and controls" ref={bar} onWheel={wheel}>{items.map((x) => {
       const showTemp = x.service === 'climate' && warm.length > 0;
-      const inside = showTemp ? <ClimateFace list={warm} on={x.on} /> : <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{(x.on || x.rings) && <i aria-label={x.rings ? 'Someone is at the door' : 'On'} role="img" />}<b>{x.name}</b></span></>;
+      const inside = showTemp ? <ClimateFace list={warm} on={x.on} /> : <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{(x.on || x.rings || x.open) && <i aria-label={x.rings ? 'Someone is at the door' : x.open ? 'Open' : 'On'} role="img" />}<b>{x.name}</b></span></>;
       if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-label={showTemp ? `Climate, ${warm.map((r) => `${r.name} ${r.temp}`).join(', ')}` : undefined} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
       if (x.device) return <button type="button" key={x.keys[0]} aria-haspopup="dialog" onClick={() => { used(x.keys[0]); setOpen(x.device.id); }}>{inside}</button>;
       const here = x.group.some(({ a, room }) => a.id === watching || room.id === zone && home.current[zone] === a.id);

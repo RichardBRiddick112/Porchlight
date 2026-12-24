@@ -3,6 +3,7 @@
 import { UserError } from './errors.js';
 import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
+import { isGarage } from './garage.js';
 import { Automations } from './automations.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -439,6 +440,8 @@ export class Hub {
     if (!api || !device.online) throw new UserError(`${device.name} isn't responding right now.`, 'offline');
     const before = device.state;
     const expected = predict(clean);
+    // A garage door takes its time and can be stopped by something in the way, so only the door itself says it's closed.
+    if (isGarage(device)) delete expected.position;
     this.setState(id, expected);
     try {
       await api.command(device.nativeId, clean, device);
@@ -453,6 +456,7 @@ export class Hub {
     const became = clean.on !== undefined && clean.on !== Boolean(before.on);
     if (!quiet && became) this.note(`${device.name} turned ${clean.on ? 'on' : 'off'}`, { icon: device.kind, by });
     if (!quiet && clean.locked !== undefined) this.note(`${device.name} ${clean.locked ? 'locked' : 'unlocked'}`, { icon: 'lock', by });
+    if (!quiet && isGarage(device)) this.note(clean.key ? `${device.name}: button pressed` : `${device.name} told to ${clean.move ?? 'move'}`, { icon: 'garage', by });
   }
 
   /** Runs one change per device. One device being unplugged never stops the others. */
@@ -471,7 +475,7 @@ export class Hub {
       // A light someone moved to the Fans section isn't one of "all lights".
       lights: (d) => d.kind === 'light' && d.section !== 'fans' && has(d, 'on') && Boolean(d.state.on) !== on && { on },
       // A garage door isn't one of "all shades", and never opens along with them.
-      shades: (d) => d.kind === 'cover' && !d.meta.garage && has(d, 'coverMove') && d.state.position !== (on ? 100 : 0) && { move: on ? 'open' : 'close' },
+      shades: (d) => d.kind === 'cover' && !isGarage(d) && has(d, 'coverMove') && d.state.position !== (on ? 100 : 0) && { move: on ? 'open' : 'close' },
       locks: (d) => d.kind === 'lock' && !d.state.locked && { locked: true },
       music: (d) => has(d, 'playback') && d.state.playback === 'playing' && (!has(d, 'on') || d.state.on) && { playback: 'pause' },
       everything: (d) => {

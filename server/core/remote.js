@@ -158,7 +158,7 @@ export function remoteDevice(part) {
     const about = { nativeId: part.id, name: part.name, model: 'Contact closure' };
     if (part.kind === 'switch') return { ...about, kind: 'switch', caps: ['on'], meta: {} };
     // One contact for everything can't say which way a door goes, so it's never part of "close all shades".
-    if (part.kind === 'press') return { ...about, kind: 'switch', caps: [], meta: { extraKeys: [{ id: 'press', name: 'Press' }] } };
+    if (part.kind === 'press') return { ...about, kind: 'switch', caps: [], meta: { garage: true, extraKeys: [{ id: 'press', name: 'Press' }] } };
     return { ...about, kind: 'cover', caps: ['coverMove'], meta: {} };
   }
   const buttons = part.buttons ?? [];

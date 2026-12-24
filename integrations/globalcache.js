@@ -1,6 +1,6 @@
 /*
 Global Caché
-Version 1.2.0
+Version 1.2.1
 
 Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-232, and screens, shades, gates and garage doors by contact closure, through a Global Caché iTach, iTach Flex or Global Connect adapter.
 
@@ -32,7 +32,9 @@ Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-
 - A relay joins two wires, just like pressing a wall button. It suits equipment with a “dry contact” or “trigger” input.
 - Only low voltage: the iTach’s relays are rated for 24 volts and 0.5 amps. Never connect them to wall power.
 - “Opens and closes” uses one relay for each direction, and one more for Stop if your equipment has that. Set how long each press lasts. Most equipment wants a short press.
-- “One button” is for a garage door or gate where each press opens, stops or closes it. The app can’t see which, so make sure nobody is in the way.
+- “One button” is for a garage door or gate where each press opens, stops or closes it. The app can’t see which, so it asks before it presses, and automations and scenes can’t press it. Make sure nobody is in the way.
+- To see whether that door is open, add a door sensor of any brand to the Garage activity.
+- A garage door that uses “Opens and closes” is a shade until you say otherwise: open it, choose “Name and room”, and pick “A garage door or gate”.
 - “On and off” keeps the relay closed while it’s on. After a power cut, the adapter starts with every relay off.
 
 ## Good to know
@@ -52,6 +54,7 @@ Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-
 From Global Caché’s Unified TCP API. Commands are lines on TCP port 4998: “getdevices” lists the outputs, “sendir” sends a code and is answered with “completeir”, and “get_IRL” starts learning on a connection of its own. “setstate” opens or closes a relay and “getstate” asks how it is, both answered with “state”. Presses are timed by Porchlight, and let go again if the connection was lost in between. Whatever is sent to port 4999 goes straight out of the serial port. Further serial ports are expected on 5000, 5001 and so on, which Global Caché only documents for a second port. The device’s settings have a field to change that.
 
 ## Version history
+- 1.2.1 (2026-12-24): A “One button” door or gate is listed under Security and fits in a Garage activity. Works with app version 1.24.0 or later.
 - 1.2.0 (2026-12-24): Choose your model, when it’s listed.
 - 1.1.0 (2026-12-24): Choose a brand and test its codes. Alternate codes for remotes that change with every press.
 - 1.0.0 (2026-12-24): First version.

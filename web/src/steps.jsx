@@ -1,5 +1,6 @@
 // The list of steps inside an activity. Every command a device has can be picked here, plus custom codes, waits and web requests.
 import { ArrowDown, ArrowUp, Play, Plus, Trash2 } from 'lucide-preact';
+import { isGarage } from '../../server/core/garage.js';
 import { attempt } from './client.js';
 import { Button } from './ui.jsx';
 import { canPress, colorName, fromUnit, KEY_NAMES, speedSteps, toUnit } from './words.js';
@@ -18,11 +19,12 @@ export function commandsFor(d) {
   add('Playing', [has('playback') && cmd('playback:play', 'Play', { playback: 'play' }), has('playback') && cmd('playback:pause', 'Pause', { playback: 'pause' }), has('skip') && cmd('playback:next', 'Next', { playback: 'next' }), has('skip') && cmd('playback:previous', 'Previous', { playback: 'previous' })]);
   add('Light', [has('brightness') && cmd('brightness', 'Set the brightness to…', { brightness: 30 }, { min: 1, max: 100, unit: '%' }), ...(has('color') ? [0, 30, 120, 200, 232, 275].map((h) => cmd(`color:${h}`, `Turn ${colorName({ h, s: 90 })}`, { color: { h, s: 90 } })) : []), has('ct') && cmd('ct:2700', 'Cozy white', { ct: 2700 }), has('ct') && cmd('ct:4000', 'Neutral white', { ct: 4000 })]);
   add('Fan', has('speed') ? speedSteps(d.meta.speeds).map((s) => cmd(`speed:${s.value}`, `Speed: ${s.name}`, { speed: s.value })) : []);
-  add('Blinds', [has('coverMove') && cmd('move:open', 'Open', { move: 'open' }), has('coverMove') && cmd('move:close', 'Close', { move: 'close' }), has('coverMove') && cmd('move:stop', 'Stop', { move: 'stop' }), has('position') && cmd('position', 'Open to…', { position: 50 }, { min: 0, max: 100, unit: '%' })]);
+  const garage = isGarage(d); // opens by hand only
+  add(garage ? 'Garage door' : 'Blinds', [has('coverMove') && !garage && cmd('move:open', 'Open', { move: 'open' }), has('coverMove') && cmd('move:close', 'Close', { move: 'close' }), has('coverMove') && cmd('move:stop', 'Stop', { move: 'stop' }), has('position') && !garage && cmd('position', 'Open to…', { position: 50 }, { min: 0, max: 100, unit: '%' })]);
   add('Lock', [has('locked') && cmd('locked:true', 'Lock', { locked: true })]);
   add('Climate', [has('target') && cmd('target', 'Set the temperature to…', { target: 21 }, { temp: true }), ...(has('mode') ? (d.meta.modes ?? []).map((m) => cmd(`mode:${m}`, `Mode: ${m}`, { mode: m })) : [])]);
   add('Remote buttons', has('keys') ? Object.entries(KEY_NAMES).filter(([k]) => canPress(d, k)).map(([k, name]) => cmd(`key:${k}`, `Press ${name}`, { key: k })) : []);
-  add('More buttons', (d.meta.extraKeys ?? []).map((k) => cmd(`key:${k.id}`, k.name, { key: k.id })));
+  add('More buttons', garage ? [] : (d.meta.extraKeys ?? []).map((k) => cmd(`key:${k.id}`, k.name, { key: k.id })));
   add('Anything else', [has('raw') && cmd('raw', 'Send a custom code…', { raw: '' })]);
   return groups;
 }

@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
+import { isGarage } from '../../server/core/garage.js';
+import { GarageButtons, GaragePill } from './garage.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
@@ -19,6 +21,7 @@ function TileControl({ d, onUnlock }) {
   const go = (set) => command(d, set);
   if (!d.online) return null;
   if (d.kind === 'lock') return <button type="button" class="pill" onClick={() => (d.state.locked ? onUnlock() : go({ locked: true }))}>{d.state.locked ? 'Unlock' : 'Lock'}</button>;
+  if (isGarage(d)) return <GaragePill d={d} />;
   if (d.kind === 'cover') {
     const closed = d.state.position === 0;
     return <button type="button" class="pill" onClick={() => go({ move: closed ? 'open' : 'close' })}>{closed ? 'Open' : 'Close'}</button>;
@@ -130,9 +133,10 @@ function Controls({ d, home }) {
     {(has('brightness') || has('color') || has('ct')) && <LightControls d={d} go={go} />}
     {has('speed') && <Choice label="Fan speed" value={s.on ? nearestStep(s.speed ?? 0, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />}
     {(['tv', 'media', 'receiver'].includes(d.kind) || has('playback')) && <MediaControls d={d} go={go} />}
-    {d.kind === 'switch' && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
-    {has('coverMove') && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
-    {has('position') && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
+    {isGarage(d) && <GarageButtons d={d} />}
+    {d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
+    {has('coverMove') && !isGarage(d) && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
+    {has('position') && !isGarage(d) && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
     {has('target') && <div class="dial"><button type="button" class="round round-fill" aria-label="Cooler" onClick={() => nudge(units === 'F' ? -1 : -0.5)}><Minus /></button>
       <p><strong>{s.target === undefined ? '…' : temp(s.target, units)}</strong><span>Set to</span></p>
       <button type="button" class="round round-fill" aria-label="Warmer" onClick={() => nudge(units === 'F' ? 1 : 0.5)}><Plus /></button></div>}
@@ -151,7 +155,7 @@ export function DeviceSettings({ d, home, onDone }) {
   const [kind, setKind] = useState(d.kind);
   const [keepOn, setKeep] = useState(d.keepOn);
   const [hidden, setHidden] = useState(d.hidden);
-  const [section, setSection] = useState(d.section ?? 'lights');
+  const [section, setSection] = useState(d.section ?? (d.kind === 'cover' ? 'shades' : 'lights'));
   const [inBar, setInBar] = useState(Boolean(d.inBar));
   // A load of shared equipment, such as a Lutron dimmer, can turn out to be something else.
   const conn = home.connections.find((c) => c.id === d.connId);
@@ -162,7 +166,7 @@ export function DeviceSettings({ d, home, onDone }) {
     e.preventDefault();
     setBusy(true);
     // The kind goes first, because choosing it also resets what "everything off" does.
-    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: roomId || null }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn, inBar, ...(kind === 'light' ? { section } : {}) }, 'Saved');
+    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: roomId || null }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn, inBar, ...(['light', 'cover'].includes(kind) ? { section } : {}) }, 'Saved');
     setBusy(false);
     if (ok) onDone();
   };
@@ -170,7 +174,9 @@ export function DeviceSettings({ d, home, onDone }) {
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={60} required />
     <Field label="Room">{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}</Field>
     {added && <Field label="What is it?">{(id) => <select id={id} value={load} onChange={(e) => setLoad(e.currentTarget.value)}>{conn.parts.kinds.map((k) => <option key={k.value} value={k.value}>{k.name}</option>)}</select>}</Field>}
-    {d.factoryKind === 'switch' && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
+    {d.kind === 'cover' && !d.meta.garage && <Field label="What does it open?" help="A garage door is listed under Security, asks before it opens, and stays out of “all shades”.">{(id) => (
+      <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="shades">Blinds, shades or a screen</option><option value="garage">A garage door or gate</option></select>)}</Field>}
+    {d.factoryKind === 'switch' && !d.meta.garage && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
       <select id={id} value={kind} onChange={(e) => { setKind(e.currentTarget.value); setKeep(e.currentTarget.value === 'switch'); }}><option value="switch">Something else</option><option value="light">A light or lamp</option><option value="fan">A fan</option><option value="media">A speaker or TV</option></select>)}</Field>}
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}
     {kind === 'light' && (d.section === 'fans' || home.devices.some((x) => x.kind === 'fan')) && <Field label="Show this light under" help="For the light on a ceiling fan. Under Fans, it isn’t switched by the “all lights” buttons.">{(id) => (
@@ -193,7 +199,7 @@ export function DeviceSheet({ id, home, onClose }) {
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>
-        <p class="fine">{d.meta.box ? 'Streaming box' : d.meta.hdmi ? 'HDMI switch' : KIND_NAMES[d.kind]}{d.model && `, ${d.model}`}</p>
+        <p class="fine">{d.meta.box ? 'Streaming box' : d.meta.hdmi ? 'HDMI switch' : KIND_NAMES[isGarage(d) ? 'garage' : d.kind]}{d.model && `, ${d.model}`}</p>
       </>}
     </Sheet>
   );
