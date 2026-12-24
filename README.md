@@ -67,9 +67,9 @@ Only add files you trust: they run as part of the app.
 - Each connection was tested against a simulated device, not the real hardware. Expect to find quirks in particular models.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Some recent LG TVs may refuse to pair.
-- Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac.
+- Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac. A Samsung TV with IP Remote doesn't need it.
 - An Apple TV can be woken from Docker Desktop, and can switch the TV and receiver on with it if HDMI-CEC is enabled on all of them.
-- Switching inputs on Samsung TVs doesn't work on every model.
+- Samsung TVs from 2024 on, such as the QN900F, need “IP Remote” turned on in the TV's Expert Settings, under Network. Older ones without it don't always switch inputs.
 - Lutron doesn't publish how RadioRA 3 is controlled, so one of its updates could break it. Caséta isn't supported.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.

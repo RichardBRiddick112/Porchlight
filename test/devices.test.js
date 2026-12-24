@@ -212,6 +212,56 @@ test('Samsung: pairing key is kept, buttons and apps work', async () => {
   assert.equal(fake.state.asked.get('token'), 'sam-token');
 });
 
+test('Samsung with IP Remote: exact inputs, volume, apps, and pairing again', async () => {
+  const fake = await fakes.samsungIp();
+  const s = fake.state;
+  const closed = { port: 1, infoPort: 1, ipPort: fake.ipPort }; // newer TVs don't have the older ports
+  s.allow = false;
+  const nobody = new Hub({ store: { data: emptyData(), save() {} }, drivers });
+  await assert.rejects(nobody.addConnection('samsung', { host, ...closed }), /didn’t allow/);
+  await assert.rejects(nobody.addConnection('samsung', { host, ...closed, ipPort: 1 }), /IP Remote/);
+  s.allow = true;
+  const { hub, conn, dev, go } = await home('samsung', fake, closed);
+  const tv = () => dev('Samsung TV').state;
+  assert.equal(conn.config.token, 'tv-token-1');
+  await until(() => tv().volume === 12, 'volume');
+  assert.deepEqual(tv(), { on: true, muted: false, source: 'HDMI1', volume: 12 });
+
+  await go('Samsung TV', { source: 'HDMI2' });
+  await go('Samsung TV', { volume: 0 });
+  await go('Samsung TV', { muted: true });
+  for (const key of ['up', 'home', 'volumeUp', 'channelDown', 'pictureModeControl pictureMode=Movie']) await go('Samsung TV', { key });
+  await go('Samsung TV', { playback: 'pause' });
+  await go('Samsung TV', { raw: 'ambient' });
+  await go('Samsung TV', { raw: 'backlightControl backlight=30' });
+  await assert.rejects(go('Samsung TV', { raw: 'what is this?' }), /name of a button/);
+  assert.deepEqual(s.got, [['inputSourceControl', 'HDMI2'], ['directVolumeControl', 0], ['muteControl', 'muteOn'], ['remoteKeyControl', 'cursorUp'], ['remoteKeyControl', 'firstScreen'], ['volumeUpDnControl', 'volumeUp'],
+    ['channelUpDnControl', 'channelDn'], ['pictureModeControl', 'Movie'], ['remoteKeyControl', 'pause'], ['remoteKeyControl', 'ambient'], ['backlightControl', 30]]);
+  await until(() => tv().volume === 0 && tv().muted, 'the new volume');
+  await assert.rejects(go('Samsung TV', { source: 'HDMI4' }), /plugged in/);
+  assert.equal(tv().source, 'HDMI2');
+
+  await go('Samsung TV', { source: 'netflix' });
+  s.volume = 5;
+  await until(() => tv().volume === 5, 'another look');
+  assert.equal(tv().source, 'netflix', 'an open app stays chosen');
+  s.tv.inputSource = 'HDMI3';
+  await until(() => tv().source === 'HDMI3', 'a change with the TV remote', 8000);
+  s.apps = false;
+  await assert.rejects(go('Samsung TV', { source: 'hulu' }), /open that one/);
+
+  await go('Samsung TV', { on: false });
+  assert.equal(s.tv.power, 'powerOff');
+  await go('Samsung TV', { on: true, source: 'HDMI1' });
+  assert.deepEqual([s.tv.power, s.tv.inputSource], ['powerOn', 'HDMI1']);
+
+  s.token = 'someone-else';
+  await assert.rejects(go('Samsung TV', { volume: 9 }), /Pair again/);
+  await hub.configure(conn.id, { pair: true, homeHost: async (h) => h });
+  assert.equal(conn.config.token, 'tv-token-2');
+  await until(() => dev('Samsung TV').online, 'working again');
+});
+
 test('Google Cast: volume and pause', async () => {
   const fake = await fakes.cast();
   const { dev, go } = await home('cast', fake);

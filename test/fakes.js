@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import dgram from 'node:dgram';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -277,6 +278,40 @@ export async function samsung(port = 0, infoPort = 0) {
     ws.on('message', (m) => { const p = JSON.parse(m).params; s.sent.push(p.DataOfCmd ?? p.data.appId); if (p.DataOfCmd === 'KEY_POWER') s.power = s.power === 'on' ? 'standby' : 'on'; });
   });
   return { port: await listen(server, port), infoPort: info.port, state: s, close: () => { for (const c of wss.clients) c.terminate(); server.close(); info.close(); } };
+}
+
+/** A newer Samsung TV with “IP Remote” on: JSON-RPC over HTTPS, and none of the older ports. */
+export async function samsungIp(port = 0) {
+  const s = { tv: { power: 'powerOn', mute: 'muteOff', inputSource: 'HDMI1', pictureMode: 'Standard' }, volume: 12, tokens: 0, token: null, allow: true, apps: true, got: [] };
+  const dir = mkdtempSync(join(tmpdir(), 'tv-'));
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'key', '-out', 'cert', '-days', '30', '-subj', '/CN=Samsung IP Control G2'], { cwd: dir, stdio: 'ignore' });
+  const server = https.createServer({ key: readFileSync(join(dir, 'key')), cert: readFileSync(join(dir, 'cert')) }, (req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    req.on('end', () => {
+      const { method, params: { AccessToken, ...p } = {}, id } = JSON.parse(body);
+      const end = (data) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
+      const ok = (result) => end({ jsonrpc: '2.0', id, result });
+      const no = (code, message) => end({ jsonrpc: '2.0', id, error: { code, message } });
+      if (req.headers.accept !== 'application/json') return res.writeHead(400).end();
+      if (method === 'createAccessToken') {
+        if (!s.allow) return no(-32010, 'Unauthorized access');
+        s.tokens += 1;
+        s.token = `tv-token-${s.tokens}`;
+        return ok({ AccessToken: s.token });
+      }
+      if (!AccessToken || AccessToken !== s.token) return end({ code: -32700, message: 'Parse error' });
+      if (method === 'getTVStates') return ok(s.tv);
+      if (method === 'getVideoStates') return ok({ volume: s.volume });
+      s.got.push([method, ...Object.values(p)]);
+      if (method === 'directAccessControl' && !s.apps) return no(-32601, 'Not supported');
+      if (method === 'inputSourceControl' && p.inputSource === 'HDMI4') return no(-32000, 'Not connected');
+      if (method === 'directVolumeControl') s.volume = p.volume;
+      for (const k of ['power', 'mute', 'inputSource', 'pictureMode']) if (k in p) s.tv[k] = p[k];
+      return ok(p);
+    });
+  });
+  return { ipPort: await listen(server, port), state: s, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
 export async function cast(port = 0, infoPort = 0) {
@@ -579,9 +614,9 @@ export async function onkyo(port = 0) {
   return { port: await listen(server, port), state: s, close: () => server.close() };
 }
 
-const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], cast: [8009, 8008], zigbee: [1883], denon: [23], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
+const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], samsungIp: [1516], cast: [8009, 8008], zigbee: [1883], denon: [23], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
 if (process.argv[1]?.endsWith('fakes.js')) {
-  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, cast, zigbee, denon, yamaha, onkyo, appletv }[process.argv[2]];
+  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, samsungIp, cast, zigbee, denon, yamaha, onkyo, appletv }[process.argv[2]];
   const fake = await make(...REAL_PORTS[process.argv[2]]);
   if (process.argv[2] === 'hue') fake.state.pressed = true;
   console.log(process.argv[2], 'ready');
