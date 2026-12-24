@@ -11,6 +11,7 @@ import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
 import { homeHost, request } from './lib/net.js';
 import { Integrations } from './integrations.js';
+import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
 
@@ -63,6 +64,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
   discovery = createDiscovery(hub);
 
   const api = createApi(hub, {
+    codes,
     cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });

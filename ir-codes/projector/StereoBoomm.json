@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NECext 57B8 F30C", "volumeUp": "NECext 57B8 E01F", "volumeDown": "NECext 57B8 E11E", "mute": "NECext 57B8 F20D", "up": "NECext 57B8 EF10", "down": "NECext 57B8 EB14", "left": "NECext 57B8 EE11", "right": "NECext 57B8 EC13", "select": "NECext 57B8 ED12", "home": "NECext 57B8 E916", "play": "NECext 57B8 E718", "fastForward": "NECext 57B8 E21D", "extra:Input button": "NECext 57B8 F10E", "extra:Exit": "NECext 57B8 E817"} }
+]

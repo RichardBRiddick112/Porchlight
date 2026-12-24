@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NEC 60 03", "volumeUp": "NEC 60 0C", "volumeDown": "NEC 60 0D", "up": "NEC 60 1C", "down": "NEC 60 19", "left": "NEC 60 1B", "right": "NEC 60 1E", "select": "NEC 60 0E", "back": "NEC 60 14", "home": "NEC 60 1F", "channelUp": "NEC 60 51", "channelDown": "NEC 60 49", "digit0": "NEC 60 04", "digit1": "NEC 60 45", "digit2": "NEC 60 10", "digit3": "NEC 60 11", "digit4": "NEC 60 0B", "digit5": "NEC 60 08", "digit6": "NEC 60 09", "digit7": "NEC 60 47", "digit8": "NEC 60 4B", "digit9": "NEC 60 4F", "extra:Input button": "NEC 60 1A", "extra:Last channel": "NEC 60 14"} }
+]

@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NEC 08 D7", "volumeUp": "NEC 08 D3", "volumeDown": "NEC 08 D1", "up": "NEC 08 D9", "down": "NEC 08 DB", "left": "NEC 08 D5", "right": "NEC 08 DD", "select": "NEC 08 DA", "back": "NEC 08 C1", "home": "NEC 08 DE", "extra:Menu": "NEC 08 C2"} }
+]

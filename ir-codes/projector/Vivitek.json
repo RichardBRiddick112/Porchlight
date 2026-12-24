@@ -1,0 +1,5 @@
+[
+  { "buttons": {"power": "NEC 31 81", "volumeUp": "NEC 31 8C", "volumeDown": "NEC 31 8F", "mute": "NEC 31 89", "up": "NEC 31 C1", "down": "NEC 31 C2", "left": "NEC 31 C3", "right": "NEC 31 C4", "select": "NEC 31 C5", "back": "NEC 31 CD", "home": "NEC 31 87", "enter": "NEC 31 CA", "input:Video": "NEC 31 83", "extra:List": "NEC 31 87", "extra:Freeze": "NEC 31 8E", "extra:Page up": "NEC 31 CB", "extra:Page down": "NEC 31 CC"} },
+  { "buttons": {"power": "NEC 60 03", "volumeUp": "NEC 60 0C", "volumeDown": "NEC 60 0D", "up": "NEC 60 1C", "down": "NEC 60 21", "left": "NEC 60 1B", "right": "NEC 60 1E", "select": "NEC 60 1F", "back": "NEC 60 0E", "home": "NEC 60 1F", "input:Computer": "NEC 60 17", "extra:Exit": "NEC 60 20", "extra:Input button": "NEC 60 00", "extra:Menu": "NEC 60 1F"} },
+  { "buttons": {"power": "NEC 30 18", "left": "NEC 30 00", "right": "NEC 30 02", "home": "NEC 30 20", "extra:Exit": "NEC 30 0A", "extra:Page up": "NEC 30 02", "extra:Input button": "NEC 30 08", "extra:Page down": "NEC 30 00", "extra:Menu": "NEC 30 20"} }
+]

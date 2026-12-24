@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NEC 38 1C", "volumeUp": "NEC 38 16", "volumeDown": "NEC 38 17", "mute": "NEC 38 15", "up": "NEC 38 36", "down": "NEC 38 37", "left": "NEC 38 39", "right": "NEC 38 38", "select": "NEC 38 1F", "back": "NEC 38 EA", "home": "NEC 38 4D", "channelUp": "NEC 38 0C", "channelDown": "NEC 38 0D", "extra:Exit": "NEC 38 6A", "extra:Menu": "NEC 38 1A"} }
+]

@@ -1,0 +1,4 @@
+[
+  { "buttons": {"power": "RC5 19 0C", "up": "RC5X 19 16", "down": "RC5X 19 15", "left": "RC5X 19 11", "right": "RC5X 19 10", "select": "RC5X 19 03", "play": "RC5 19 35", "pause": "RC5 19 30", "stop": "RC5 19 36", "fastForward": "RC5 19 34", "extra:Exit": "RC5X 19 08", "extra:Page up": "RC5 19 21", "extra:Page down": "RC5 19 20", "extra:Last channel": "RC5 19 32"} },
+  { "buttons": {"power": "RC5 19 0C", "up": "RC5X 19 16", "down": "RC5X 19 15", "left": "RC5X 19 11", "right": "RC5X 19 10", "select": "RC5X 19 17", "home": "RC5X 19 03", "play": "RC5 19 35", "pause": "RC5 19 30", "stop": "RC5 19 36", "next": "RC5 19 20", "rewind": "RC5 19 32", "fastForward": "RC5 19 34"} }
+]

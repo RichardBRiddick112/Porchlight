@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "RC5 00 0C", "volumeUp": "RC5 00 10", "volumeDown": "RC5 00 11", "mute": "RC5 00 0D", "up": "RC5 00 20", "down": "RC5 00 21", "home": "RC5 00 29", "digit0": "RC5 00 00", "digit1": "RC5 00 01", "digit2": "RC5 00 02", "digit3": "RC5 00 03", "digit4": "RC5 00 04", "digit5": "RC5 00 05", "digit6": "RC5 00 06", "digit7": "RC5 00 07", "digit8": "RC5 00 08", "digit9": "RC5 00 09", "enter": "RC5 00 30", "play": "RC5 00 32", "stop": "RC5 00 36", "rewind": "RC5 00 34", "fastForward": "RC5 00 37", "extra:Input button": "RC5 00 38", "extra:Last channel": "RC5 00 22"} }
+]

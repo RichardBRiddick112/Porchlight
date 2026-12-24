@@ -537,6 +537,7 @@ button.front-line svg { flex: none; opacity: .75; }
   .remote-list > li { flex-wrap: wrap; padding-left: 16px; padding-bottom: 12px; }
   .remote-list .list-main { flex: 1 0 100%; padding-left: 0; }
   .remote-list select { flex: 1; }
+  .remote-list .btn { padding-inline: 12px; }
   .parts-list .list-main { padding-right: 4px; }
   .menu a { min-height: 60px; padding-block: 8px; }
 }
@@ -554,6 +555,8 @@ button.front-line svg { flex: none; opacity: .75; }
   .sheet-in > footer:has(> .btn-quiet ~ .btn-quiet) { gap: 4px; }
   .sheet-in > footer:has(> .btn-quiet ~ .btn-quiet) > .btn > svg { display: none; }
 }
+.code-set { display: grid; gap: 6px; padding: 16px; border: 1.5px solid var(--sunk); border-radius: 15px; margin: 14px 0; }
+.code-set .button-row { margin-top: 8px; }
 /* Teaching buttons to a device behind an infrared or serial adapter. */
 .button-group { display: grid; gap: 10px; margin-bottom: 20px; }
 .button-group h3 { margin: 0; font-size: 1rem; }

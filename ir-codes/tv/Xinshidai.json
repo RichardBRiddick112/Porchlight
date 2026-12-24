@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "SIRC 01 15", "volumeUp": "SIRC 01 12", "volumeDown": "SIRC 01 13", "mute": "SIRC 01 14", "up": "SIRC 01 33", "down": "SIRC 01 34", "left": "SIRC 01 75", "right": "SIRC 01 74", "select": "SIRC 01 16", "back": "SIRC 01 7C", "home": "SIRC 01 60", "channelUp": "SIRC 01 10", "channelDown": "SIRC 01 11", "digit0": "SIRC 01 09", "digit1": "SIRC 01 00", "digit2": "SIRC 01 01", "digit3": "SIRC 01 02", "digit4": "SIRC 01 03", "digit5": "SIRC 01 04", "digit6": "SIRC 01 05", "digit7": "SIRC 01 06", "digit8": "SIRC 01 07", "digit9": "SIRC 01 08", "extra:Exit": "SIRC 01 16", "extra:Display": "SIRC 01 3A"} }
+]

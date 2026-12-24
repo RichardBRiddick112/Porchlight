@@ -143,7 +143,7 @@ export function EquipmentParts({ c, home }) {
       {remote && (onRelay(d) ? <Button icon={Settings2} aria-label={`Settings of ${d.name}`} onClick={() => setRelay(d.nativeId)}>Settings</Button> : <Button icon={Grid3x3} aria-label={`Buttons of ${d.name}`} onClick={() => setButtons(d.nativeId)}>Buttons</Button>)}
       {c.added.some((p) => p.id === d.nativeId) && <button type="button" class="round" aria-label={`Remove ${d.name}`} onClick={() => setRemoving(d)}><Trash2 size={18} /></button>}</li>)}</ul>
       : <p class="muted">{`Nothing here yet. Add the ${word}s you want to use and choose a room for each one.`}</p>}
-    {adding && (remote ? <RemoteSettings c={c} home={home} onClose={() => setAdding(false)} onSaved={(id, link) => { setAdding(false); if (link !== 'relay') setButtons(id); }} /> : <AddParts c={c} home={home} onClose={() => setAdding(false)} />)}
+    {adding && (remote ? <RemoteSettings c={c} home={home} onClose={() => setAdding(false)} onSaved={(id, link, ready) => { setAdding(false); if (link !== 'relay' && !ready) setButtons(id); }} /> : <AddParts c={c} home={home} onClose={() => setAdding(false)} />)}
     {relay && <RelaySettings c={c} home={home} partId={relay} onClose={() => setRelay(null)} />}
     {buttons && <RemoteButtons c={c} home={home} partId={buttons} onClose={() => setButtons(null)} />}
     {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}

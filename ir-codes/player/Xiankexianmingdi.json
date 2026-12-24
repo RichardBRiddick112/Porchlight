@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NECext 1DCC FF00", "mute": "NECext 1DCC FE01", "up": "NECext 1DCC FA05", "down": "NECext 1DCC F906", "left": "NECext 1DCC F807", "right": "NECext 1DCC F708", "select": "NECext 1DCC FB04", "play": "NECext 1DCC FC03", "pause": "NECext 1DCC FC03", "extra:Last channel": "NECext 1DCC FC03"} }
+]

@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY server ./server
 COPY integrations ./integrations
+COPY ir-codes ./ir-codes
 COPY web ./web
 RUN npm run build && npm prune --omit=dev
 
@@ -15,6 +16,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/server ./server
 COPY --from=build /app/integrations ./integrations
+COPY --from=build /app/ir-codes ./ir-codes
 COPY --from=build /app/web/dist ./web/dist
 RUN mkdir /data && chown node:node /data
 USER node

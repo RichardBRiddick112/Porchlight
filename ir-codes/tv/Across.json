@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "RC5X 16 13", "volumeUp": "RC5X 16 3C", "volumeDown": "RC5X 16 3D", "mute": "RC5X 16 11", "up": "RC5X 16 23", "down": "RC5X 16 24", "left": "RC5X 16 25", "right": "RC5X 16 26", "select": "RC5X 16 05", "back": "RC5X 16 3B", "home": "RC5X 16 3A", "channelUp": "RC5X 16 1A", "channelDown": "RC5X 16 19", "digit0": "RC5X 16 30", "digit1": "RC5X 16 31", "digit2": "RC5X 16 32", "digit3": "RC5X 16 33", "digit4": "RC5X 16 34", "digit5": "RC5X 16 35", "digit6": "RC5X 16 36", "digit7": "RC5X 16 37", "digit8": "RC5X 16 38", "digit9": "RC5X 16 39", "extra:Exit": "RC5X 16 3B", "extra:Input button": "RC5X 16 3E"} }
+]

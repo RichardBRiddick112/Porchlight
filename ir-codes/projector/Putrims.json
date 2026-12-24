@@ -1,0 +1,3 @@
+[
+  { "remote": "S28", "buttons": {"power": "NECext 6B86 F50A", "volumeUp": "NECext 6B86 F10E", "volumeDown": "NECext 6B86 B748", "mute": "NECext 6B86 B54A", "up": "NECext 6B86 AA55", "down": "NECext 6B86 E718", "left": "NECext 6B86 EA15", "right": "NECext 6B86 A659", "select": "NECext 6B86 EB14", "back": "NECext 6B86 B14E", "home": "NECext 6B86 B34C", "playPause": "NECext 6B86 F609", "extra:Input button": "NECext 6B86 F40B"} }
+]

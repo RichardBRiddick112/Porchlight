@@ -1,0 +1,3 @@
+[
+  { "remote": "Aetherion Max", "buttons": {"on": "NECext CE00 1AE5", "off": "NECext CE00 19E6", "power": "NECext CE00 E51A", "volumeUp": "NECext CE00 F50A", "volumeDown": "NECext CE00 F40B", "mute": "NECext CE00 E41B", "up": "NECext CE00 D926", "down": "NECext CE00 D827", "left": "NECext CE00 DB24", "right": "NECext CE00 DA25", "select": "NECext CE00 D728", "back": "NECext CE00 A35C", "home": "NECext CE00 A45B", "input:HDMI 1": "NECext CE00 18E7", "input:HDMI 2": "NECext CE00 17E8", "input:HDMI 3": "NECext CE00 16E9", "extra:YouTube": "NECext CE00 24DB", "extra:Input button": "NECext CE00 ED12", "extra:Menu": "NECext CE00 A55A", "extra:Netflix": "NECext CE00 23DC", "extra:Favorites": "NECext CE00 12ED"} }
+]

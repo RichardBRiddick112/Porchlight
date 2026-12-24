@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NECext 3012 C23D", "volumeUp": "NECext 3012 16E9", "volumeDown": "NECext 3012 15EA", "mute": "NECext 3012 14EB", "up": "NECext 3012 1AE5", "down": "NECext 3012 19E6", "left": "NECext 3012 18E7", "right": "NECext 3012 17E8", "select": "NECext 3012 1EE1", "back": "NECext 3012 12ED", "home": "NECext 3012 11EE", "channelUp": "NECext 3012 1DE2", "channelDown": "NECext 3012 1CE3", "extra:Input button": "NECext 3012 13EC", "extra:Menu": "NECext 3012 1BE4"} }
+]

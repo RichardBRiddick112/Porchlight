@@ -4,6 +4,7 @@ import { app, attempt, rpc } from './client.js';
 import { DeviceFields } from './fields.jsx';
 import { EquipmentParts } from './equipment.jsx';
 import { NotesButton } from './notes.jsx';
+import { RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
 import { Button, Field, PageHead } from './ui.jsx';
 
@@ -68,6 +69,21 @@ function Place({ conn, onMore, onFinish, finishText }) {
   );
 }
 
+/** Something with a remote control, behind an infrared adapter. Goes straight to it when there's one adapter. */
+function WithRemote({ types, onPick, onBack }) {
+  const { home } = app;
+  const adapters = home.connections.filter((c) => c.parts?.outputs);
+  const [c, setC] = useState(adapters.length === 1 ? adapters[0] : null);
+  const [added, setAdded] = useState(null);
+  const back = <div class="form-end"><Button onClick={onBack}>Back</Button></div>;
+  if (added) return <><div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>It’s added</h2><EquipmentParts c={home.connections.find((x) => x.id === c.id) ?? c} home={home} />{back}</div>{added.teach && <RemoteButtons c={c} home={home} partId={added.id} onClose={() => setAdded({ id: added.id })} />}</>;
+  if (!adapters.length) return <div class="card section"><h2>You need an infrared adapter first</h2>
+    <p>A TV or receiver without its own network connection is controlled by infrared, like its remote does. An adapter such as Global Caché’s IP2IR sends those signals. Add the adapter, then add your TV to it.</p>
+    <div class="form-end"><Button onClick={onBack}>Back</Button>{types.filter((t) => t.type === 'globalcache').map((t) => <Button key={t.type} tone="primary" onClick={() => onPick(t)}>Add the adapter</Button>)}</div></div>;
+  return <div class="card section"><h2>Which adapter is it connected to?</h2><ul class="found">{adapters.map((a) => <li key={a.id}><span class="disc"><CategoryIcon category="hubs" /></span><span><strong>{a.name}</strong></span><Button tone="primary" onClick={() => setC(a)}>Choose</Button></li>)}</ul>{back}
+    {c && <RemoteSettings c={c} home={home} onClose={() => (adapters.length === 1 ? onBack() : setC(null))} onSaved={(id, link, ready) => setAdded({ id, teach: link !== 'relay' && !ready })} />}</div>;
+}
+
 export function AddDevices({ onFinish, finishText = 'Done' }) {
   const [types, setTypes] = useState([]);
   const [step, setStep] = useState({ name: 'find' });
@@ -87,6 +103,7 @@ export function AddDevices({ onFinish, finishText = 'Done' }) {
   if (step.name === 'connect') return <Connect key={step.type.type} type={step.type} start={step.start} onDone={done} onBack={() => setStep({ name: 'find' })} />;
   if (step.name === 'place') return <Place conn={step.conn} finishText={finishText} onFinish={onFinish} onMore={() => setStep({ name: 'find' })} />;
 
+  if (step.name === 'remote') return <WithRemote types={types} onPick={(t) => setStep({ name: 'connect', type: t })} onBack={() => setStep({ name: 'find' })} />;
   const pick = (type, start) => setStep({ name: 'connect', type, start });
   const groups = Object.keys(CATEGORY).map((c) => [c, types.filter((t) => (CATEGORY[t.category] ? t.category : 'other') === c)]).filter(([, t]) => t.length);
   return <>
@@ -104,6 +121,7 @@ export function AddDevices({ onFinish, finishText = 'Done' }) {
       </>}
     </section>
     <section class="brands"><h2>Or choose what you have</h2>
+      <div><h3>With a remote control</h3><ul><li><button type="button" onClick={() => setStep({ name: 'remote' })}><span class="disc"><CategoryIcon category="tv" /></span><span><strong>TV, receiver or cable box</strong><span class="muted">Any brand with an infrared remote, through an adapter such as Global Caché.</span></span><ChevronRight size={20} aria-hidden="true" /></button></li></ul></div>
       {groups.map(([c, ts]) => <div key={c}><h3>{CATEGORY[c][0]}</h3><ul>{ts.map((t) => <li key={t.type}><button type="button" onClick={() => pick(t)}><span class="disc"><CategoryIcon category={c} /></span><span><strong>{t.name}</strong><span class="muted">{t.blurb}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></div>)}
     </section>
   </>;

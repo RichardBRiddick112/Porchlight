@@ -1,0 +1,4 @@
+[
+  { "buttons": {"power": "NEC 19 4C", "volumeUp": "NEC 19 48", "volumeDown": "NEC 19 49", "mute": "NEC 19 4B", "down": "NEC 19 04", "left": "NEC 19 0D", "right": "NEC 19 0C", "select": "NEC 19 05", "home": "NEC 19 40", "previous": "NEC 19 43", "extra:Input button": "NEC 19 42"} },
+  { "buttons": {"power": "NECext C51A F708", "volumeUp": "NECext C51A FD02", "volumeDown": "NECext C51A FC03", "mute": "NECext C51A F609"} }
+]

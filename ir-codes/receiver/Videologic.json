@@ -1,0 +1,4 @@
+[
+  { "buttons": {"power": "NEC 22 03", "volumeUp": "NEC 22 1D", "volumeDown": "NEC 22 18", "mute": "NEC 22 07", "extra:Input button": "NEC 22 0C"} },
+  { "buttons": {"power": "Samsung32 80 01", "volumeUp": "Samsung32 80 1F", "volumeDown": "Samsung32 80 1C", "mute": "Samsung32 80 60"} }
+]

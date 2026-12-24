@@ -6,6 +6,9 @@ const fakes = await import('./fakes.js');
 const { Hub, emptyData } = await import('../server/core/hub.js');
 const { createApi } = await import('../server/core/api.js');
 const { readIr, readSerial } = await import('../server/core/remote.js');
+const { expand } = await import('../server/core/ir-codes.js');
+const { libraryButtons } = await import('../server/core/remote.js');
+const { codes } = await import('../server/ir-codes.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const open = [];
 after(async () => { for (const c of open) await c(); });
@@ -26,7 +29,7 @@ async function home() {
   const fake = await fakes.globalcache();
   const store = { data: emptyData(), save() {} };
   const hub = new Hub({ store, drivers, speed: 0.01 });
-  const api = createApi(hub, {});
+  const api = createApi(hub, { codes });
   open.push(async () => { await hub.stop(); fake.close(); });
   const call = (name, args, user = owner) => api.call(name, args, user);
   const room = await call('room.save', { name: 'Den' });
@@ -211,3 +214,72 @@ test('contact closure: a screen, a garage door and an on/off relay', async () =>
   fake.drop();
   await until(() => dev(fire).state.on === false, 'the real state', 8000);
 });
+
+test('short codes become what the remote really sends', () => {
+  const wave = (text, n = 0) => { const [, , , freq, , , ...c] = expand(text)[n].split(','); return c.map((v) => Math.round(v * 1e6 / freq)); };
+  const near = (text, recorded, n) => { const got = wave(text, n); recorded.forEach((v, i) => assert.ok(Math.abs(v - got[i]) < 100 + v * 0.15, `${text} at ${i}: ${got[i]}, not ${v}`)); };
+  // The usual hexadecimal notation of these remotes is the bits in the order they're sent: LG's power is 20DF10EF, Samsung's E0E040BF.
+  const hex = (text) => { const pairs = wave(text).slice(2, 66).filter((_, i) => i % 2); return BigInt(`0b${pairs.map((p) => (p > 1000 ? 1 : 0)).join('')}`).toString(16).toUpperCase(); };
+  assert.deepEqual([hex('NEC 04 08'), hex('Samsung32 07 02'), hex('Samsung32 07 99'), hex('NEC 04 C5')], ['20DF10EF', 'E0E040BF', 'E0E09966', '20DFA35C']);
+  // Sony's power is A90: 0x15 and device 1, lowest bit first.
+  near('SIRC 01 15', [2400, 600, 1200, 600, 600, 600, 1200, 600, 600, 600, 1200, 600, 600, 600, 600, 600, 1200, 600, 600]);
+  near('RC5 00 0C', [889, 889, 1778, ...Array(14).fill(889), 1778, 889, 889, 1778, 889, 889]);
+  assert.equal(expand('RC5 00 0C').length, 2);
+  assert.notEqual(...expand('RC6 00 0C'));
+  assert.equal(readIr('nec 04 08'), expand('NEC 04 08')[0]);
+  assert.throws(() => readIr('NEC 04'), /code/);
+});
+
+test('every file of the code library can be used', async () => {
+  let n = 0;
+  for (const kind of ['tv', 'receiver', 'box', 'player']) {
+    for (const brand of await codes.brands(kind)) {
+      const sets = await codes.sets(kind, brand);
+      assert.ok(sets.length, brand);
+      for (const set of sets) {
+        const buttons = libraryButtons(set, [], () => String(n++));
+        assert.equal(buttons.length, Object.keys(set.buttons).length, `${kind}/${brand}`);
+        assert.ok(buttons.some((b) => ['power', 'on', 'volumeUp'].includes(b.id)), `${kind}/${brand} has something to test`);
+      }
+    }
+  }
+  assert.ok((await codes.brands('tv')).includes('Epson'), 'projectors are with the TVs');
+  assert.deepEqual(await codes.sets('tv', '../../package'), []);
+});
+
+test('adding a TV with codes from the library', async () => {
+  const { fake, call, id, room, dev, go } = await home();
+  const pick = { kind: 'tv', brand: 'LG', set: 0 };
+  const sets = await call('codes.sets', pick);
+  assert.ok(sets[0].count > 20 && sets[0].has.includes('power'));
+  await call('codes.try', { id, output: '1:3', ...pick, button: 'off' });
+  assert.deepEqual(fake.state.got, [['1:3', expand('NEC 04 C5')[0].slice(13)]]);
+  await assert.rejects(call('codes.try', { id, output: '1:3', ...pick, set: 999, button: 'off' }), /any more/);
+  await assert.rejects(call('codes.brands', { kind: '../tv' }), /no codes/);
+
+  const save = (part) => call('part.save', { id, parts: [{ kind: 'tv', roomId: room.id, output: '1:3', link: 'ir', ...part }] });
+  const tv = (await save({ name: 'Den TV', codes: pick })).id;
+  assert.ok(['on', 'keys', 'source'].every((c) => dev(tv).caps.includes(c)));
+  const hdmi2 = dev(tv).meta.sources.find((s) => s.name === 'HDMI 2');
+  await go(tv, { on: true });
+  await go(tv, { source: hdmi2.id });
+  assert.deepEqual(fake.state.got.slice(1).map(([, c]) => c), ['NEC 04 C4', 'NEC 04 CC'].map((c) => expand(c)[0].slice(13)));
+
+  // Another set later: what people taught themselves stays, and so does an input that's used in an activity.
+  await call('part.button', { id, partId: tv, button: { own: 'extra', name: 'Fireplace mode', code: CODE } });
+  await save({ id: tv, name: 'Den TV', codes: pick });
+  assert.ok(dev(tv).meta.extraKeys.some((k) => k.name === 'Fireplace mode'));
+  assert.equal(dev(tv).meta.sources.find((s) => s.name === 'HDMI 2').id, hdmi2.id);
+
+  // Codes that flip with every press.
+  const philips = await add2(call, id, 'RC5 00 10');
+  fake.state.got.length = 0;
+  for (let n = 0; n < 3; n++) await go(philips, { key: 'volumeUp' });
+  const [a, b, c] = fake.state.got.map((x) => x[1]);
+  assert.ok(a !== b && a === c);
+});
+async function add2(call, id, code) {
+  const { id: partId } = await call('part.save', { id, parts: [{ name: 'Philips', kind: 'tv', output: '1:1', link: 'ir' }] });
+  await call('part.button', { id, partId, button: { id: 'volumeUp', code } });
+  return partId;
+}

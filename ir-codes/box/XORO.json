@@ -1,0 +1,3 @@
+[
+  { "remote": "hrt 7620 full remote", "buttons": {"power": "NECext BF00 A659", "volumeUp": "NECext BF00 FE01", "volumeDown": "NECext BF00 FD02", "mute": "NECext BF00 E619", "home": "NECext BF00 BA45", "channelUp": "NECext BF00 F906", "channelDown": "NECext BF00 E916", "extra:Exit": "NECext BF00 FA05", "extra:Info": "NECext BF00 E817"} }
+]

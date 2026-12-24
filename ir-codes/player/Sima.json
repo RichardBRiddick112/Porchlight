@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "RC6 04 0C", "up": "RC6 04 58", "down": "RC6 04 59", "left": "RC6 04 5A", "right": "RC6 04 5B", "select": "RC6 04 5C", "home": "RC6 04 D1", "play": "RC6 04 2C", "pause": "RC6 04 30", "stop": "RC6 04 31", "next": "RC6 04 20", "rewind": "RC6 04 27", "fastForward": "RC6 04 28", "extra:Info": "RC6 04 0F"} }
+]

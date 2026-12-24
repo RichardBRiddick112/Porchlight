@@ -1,0 +1,4 @@
+[
+  { "buttons": {"power": "NEC 00 40", "volumeUp": "NEC 00 18", "volumeDown": "NEC 00 14", "mute": "NEC 00 1C", "up": "NEC 00 4A", "down": "NEC 00 1E", "left": "NEC 00 42", "right": "NEC 00 1D", "select": "NEC 00 47", "home": "NEC 00 43", "digit0": "NEC 00 0A", "digit1": "NEC 00 13", "digit2": "NEC 00 12", "digit3": "NEC 00 11", "digit4": "NEC 00 10", "digit5": "NEC 00 0F", "digit6": "NEC 00 0E", "digit7": "NEC 00 0D", "digit8": "NEC 00 0C", "digit9": "NEC 00 0B", "play": "NEC 00 03", "pause": "NEC 00 04", "stop": "NEC 00 01", "previous": "NEC 00 05", "rewind": "NEC 00 07", "fastForward": "NEC 00 06", "extra:Open or close": "NEC 00 5C"} },
+  { "buttons": {"power": "NEC 00 0C", "volumeUp": "NEC 00 4B", "volumeDown": "NEC 00 4C", "play": "NEC 00 44", "pause": "NEC 00 19", "stop": "NEC 00 45", "previous": "NEC 00 42", "next": "NEC 00 43", "rewind": "NEC 00 40", "fastForward": "NEC 00 41", "extra:Open or close": "NEC 00 0D"} }
+]

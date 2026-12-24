@@ -1,0 +1,5 @@
+[
+  { "buttons": {"power": "NECext 1051 3FC0", "volumeUp": "NECext 1051 3DC2", "volumeDown": "NECext 1051 3CC3", "mute": "NECext 1051 748B", "up": "NECext 1051 3BC4", "down": "NECext 1051 6699", "left": "NECext 1051 728D", "right": "NECext 1051 7E81"} },
+  { "buttons": {"power": "NEC 41 0A", "volumeUp": "NEC 41 1F", "volumeDown": "NEC 41 1E", "mute": "NEC 41 15"} },
+  { "buttons": {"power": "NEC 02 46", "volumeUp": "NEC 02 4D", "volumeDown": "NEC 02 4C", "mute": "NEC 02 00"} }
+]

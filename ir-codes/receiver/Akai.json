@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NEC 8B 8E", "volumeUp": "NEC 8B 90", "volumeDown": "NEC 8B 91", "mute": "NEC 8B 97", "up": "NEC 8B C0", "down": "NEC 8B C1", "select": "NEC 8B 92", "digit0": "NEC 8B 8A", "digit1": "NEC 8B 80", "digit2": "NEC 8B 81", "digit3": "NEC 8B 82", "digit4": "NEC 8B 83", "digit5": "NEC 8B 84", "digit6": "NEC 8B 85", "digit7": "NEC 8B 86", "digit8": "NEC 8B 87", "digit9": "NEC 8B 88", "play": "NEC 8B 95", "pause": "NEC 8B 95", "stop": "NEC 8B C2", "previous": "NEC 8B DD", "next": "NEC 8B DE", "rewind": "NEC 8B DC", "fastForward": "NEC 8B DB", "extra:Display": "NEC 8B CE"} }
+]

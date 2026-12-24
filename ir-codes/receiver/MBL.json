@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "RC5 1F 0C", "volumeUp": "RC5 1F 02", "volumeDown": "RC5 1F 20", "mute": "RC5 1F 0D", "extra:Input button": "RC5 1F 04"} }
+]

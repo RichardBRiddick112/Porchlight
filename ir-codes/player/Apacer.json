@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NEC 49 1A", "volumeUp": "NEC 49 51", "volumeDown": "NEC 49 4F", "mute": "NEC 49 52", "up": "NEC 49 4A", "down": "NEC 49 4E", "left": "NEC 49 12", "right": "NEC 49 4B", "select": "NEC 49 1B", "home": "NEC 49 1B", "play": "NEC 49 0A", "pause": "NEC 49 03", "stop": "NEC 49 15", "next": "NEC 49 57", "fastForward": "NEC 49 0D", "extra:Exit": "Pioneer 49 43", "extra:Last channel": "NEC 49 09"} }
+]

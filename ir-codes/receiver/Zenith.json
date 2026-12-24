@@ -1,0 +1,4 @@
+[
+  { "buttons": {"power": "Samsung32 10 1E", "volumeUp": "Samsung32 10 17", "volumeDown": "Samsung32 10 16", "mute": "Samsung32 10 1F", "up": "Samsung32 10 4E", "down": "Samsung32 10 04", "left": "Samsung32 10 06", "right": "Samsung32 10 07", "select": "Samsung32 10 05", "home": "Samsung32 10 03", "input:Aux": "Samsung32 10 09", "input:VCR": "Samsung32 10 0A", "input:CD": "Samsung32 10 03", "input:Radio": "Samsung32 10 59", "extra:Input button": "Samsung32 10 03"} },
+  { "buttons": {"power": "NEC42 70 03", "volumeUp": "NEC42 70 0B", "volumeDown": "NEC42 70 0F", "mute": "NEC42 70 07", "down": "NEC42 70 0E", "right": "NEC42 70 01", "pause": "NEC42 70 0A", "extra:Sleep": "NEC42 70 02", "extra:Open or close": "NEC42 70 13", "extra:Last channel": "NEC42 70 00"} }
+]

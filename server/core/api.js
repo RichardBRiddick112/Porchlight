@@ -2,7 +2,7 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
-import { cleanButton, cleanRemote, contactsOf } from './remote.js';
+import { cleanButton, cleanRemote, contactsOf, libraryButtons, REMOTE_KINDS } from './remote.js';
 import { parseClock } from './time.js';
 
 const text = (value, what, max = 60) => {
@@ -106,8 +106,17 @@ function adapter(hub, id) {
   if (!api?.outputs) throw new UserError(`${conn.name} isn't connected right now. Check that it has power.`, 'offline');
   return api;
 }
+function codesFor(codes, kind) {
+  if (!codes || !REMOTE_KINDS.some((k) => k.value === kind)) throw new UserError('There are no codes for that kind of device.');
+  return codes;
+}
+async function codeSet(codes, { kind, brand, set }) {
+  const found = (await codesFor(codes, kind).sets(kind, brand))[set];
+  if (!found) throw new UserError('Those codes aren’t in the list any more.', 'missing');
+  return found;
+}
 /** Adds or changes a device behind an adapter. Its buttons are saved one by one, with `part.button`. */
-function saveRemote(hub, conn, spec, input) {
+async function saveRemote(hub, conn, spec, input, codes) {
   const old = conn.parts?.find((p) => p.id === input.id);
   if (input.id && !old) throw new UserError("That device isn't here any more.", 'missing');
   if (!spec.kinds.some((k) => k.value === input.kind)) throw new UserError('Please choose what it is.');
@@ -119,8 +128,12 @@ function saveRemote(hub, conn, spec, input) {
   if (twin) throw new UserError(`${twin.name} already uses that serial port. Only one device fits on it.`);
   const rival = conn.parts?.find((p) => p.id !== part.id && contactsOf(p).some((o) => contactsOf(part).includes(o)));
   if (rival) throw new UserError(`${rival.name} already uses that relay.`);
+  if (input.codes) {
+    if (part.link !== 'ir') throw new UserError('Codes from the list are for infrared outputs.');
+    part.buttons = libraryButtons(await codeSet(codes, input.codes), part.buttons, newId);
+  }
   hub.saveParts(conn.id, [part]);
-  return { id: part.id };
+  return { id: part.id, buttons: part.buttons?.length };
 }
 
 const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
@@ -327,7 +340,7 @@ export function createApi(hub, services) {
     'part.save': async ({ id, parts, check }) => {
       const { conn, spec, api } = hub.equipment(id);
       if (!spec) throw new UserError(`${conn.name} has nothing to add.`);
-      if (spec.outputs) return saveRemote(hub, conn, spec, parts?.[0] ?? {});
+      if (spec.outputs) return saveRemote(hub, conn, spec, parts?.[0] ?? {}, services.codes);
       if (!Array.isArray(parts) || !parts.length) throw new UserError(`Choose at least one ${spec.word}.`);
       const clean = parts.slice(0, 300).map((p) => {
         const key = String(p.id ?? '').trim();
@@ -358,6 +371,17 @@ export function createApi(hub, services) {
     'part.try': ({ id, partId, code }) => {
       const part = hub.part(id, partId);
       return adapter(hub, id).send(part, cleanButton(part, { name: 'Test', code }, newId).code);
+    },
+    // Codes for the remotes of many brands, so most people don't have to teach any buttons.
+    'codes.brands': ({ kind }) => codesFor(services.codes, kind).brands(kind),
+    'codes.sets': async ({ kind, brand }) => (await codesFor(services.codes, kind).sets(kind, brand)).map(({ remote, buttons }) => ({ remote, count: Object.keys(buttons).length, has: ['power', 'on', 'off', 'volumeUp', 'mute'].filter((b) => buttons[b]) })),
+    /** Sends one button of a set through an output, to find out which set a device listens to. */
+    'codes.try': async ({ id, output, repeat, kind, brand, set, button }) => {
+      const api = adapter(hub, id);
+      const part = { name: 'Test', kind, ...cleanRemote({ kind, link: 'ir', output, repeat, buttons: [] }) };
+      const found = libraryButtons(await codeSet(services.codes, { kind, brand, set }), [], newId).find((b) => b.id === button);
+      if (!found) throw new UserError('This set of codes doesn’t have that button.');
+      return api.send(part, found.code);
     },
     'part.button': ({ id, partId, button, remove }) => {
       const part = hub.part(id, partId);

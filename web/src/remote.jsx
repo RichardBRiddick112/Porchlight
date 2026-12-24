@@ -1,12 +1,69 @@
 // Devices behind an infrared or serial adapter: where they're connected, and what each of their buttons sends.
 import { useEffect, useState } from 'preact/hooks';
-import { Check, Play, Plus, Radio, Settings2, Trash2 } from 'lucide-preact';
+import { Check, Play, Plus, Radio, Search, Settings2, Trash2 } from 'lucide-preact';
 import { attempt, rpc, toast } from './client.js';
 import { Button, Field, Sheet } from './ui.jsx';
 import { BUTTON_GROUPS, buttonName, FIXED_BUTTONS } from '../../server/core/remote.js';
 
 const BAUD = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
 const Select = ({ label, help, value, onChange, options }) => <Field label={label} help={help}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.currentTarget.value)}>{options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}</select>}</Field>;
+
+/** The brands people most often have, to save them the long list. */
+const POPULAR = {
+  tv: ['Samsung', 'LG', 'Sony', 'Vizio', 'TCL', 'Hisense', 'Panasonic', 'Philips', 'Sharp', 'Toshiba', 'Epson', 'BenQ'],
+  receiver: ['Denon', 'Marantz', 'Yamaha', 'Onkyo', 'Sony', 'Pioneer', 'Integra', 'Harman Kardon', 'NAD', 'Bose'],
+  box: ['Xfinity', 'Motorola', 'Apple', 'Sky', 'Sling Media', 'Xiaomi'],
+  player: ['Sony', 'Samsung', 'Panasonic', 'LG', 'Philips', 'Pioneer', 'OPPO', 'Denon'],
+};
+function BrandSelect({ kind, value, onChange, none }) {
+  const [brands, setBrands] = useState([]);
+  useEffect(() => { rpc('codes.brands', { kind }).then(setBrands, () => setBrands([])); }, [kind]);
+  const option = (b) => <option key={b} value={b}>{b}</option>;
+  const popular = POPULAR[kind].filter((b) => brands.includes(b));
+  return <Field label="Brand" help={none && value === NONE ? 'You teach it the buttons from its own remote.' : undefined}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.currentTarget.value)} required>
+    <option value="">Choose one</option>
+    {none && <option value={NONE}>Not in this list</option>}
+    {popular.length > 0 && <optgroup label="Popular">{popular.map(option)}</optgroup>}
+    <optgroup label="All brands">{brands.filter((b) => !popular.includes(b)).map(option)}</optgroup>
+  </select>}</Field>;
+}
+const NONE = '-';
+
+/** Tries a brand's sets of codes one by one, until the device reacts. */
+function FindCodes({ c, target, brand, onUse, onTeach, onClose }) {
+  const [sets, setSets] = useState(null);
+  const [at, setAt] = useState(0);
+  const [sent, setSent] = useState('');
+  const [busy, setBusy] = useState('');
+  const [problem, setProblem] = useState('');
+  const { name, kind, output, repeat } = target;
+  useEffect(() => { rpc('codes.sets', { kind, brand }).then(setSets, (e) => { toast(e.message, 'bad'); onClose(); }); }, []);
+  if (!sets) return null;
+  const set = sets[at];
+  const main = ['power', 'off', 'volumeUp', 'mute', 'on'].find((b) => set?.has.includes(b));
+  const others = ['volumeUp', 'mute'].filter((b) => b !== main && set?.has.includes(b));
+  const test = async (button) => {
+    setBusy(button);
+    setProblem('');
+    try { await rpc('codes.try', { id: c.id, output, repeat, kind, brand, set: at, button }); setSent(button); } catch (e) { setProblem(e.message); }
+    setBusy('');
+  };
+  const go = (n) => { setAt(n); setSent(''); setProblem(''); };
+  const use = async () => { setBusy('use'); await onUse({ kind, brand, set: at }); setBusy(''); };
+  if (!set) return <Sheet title="None of these worked" sub={`${brand}, ${name}`} onClose={onClose}>
+    <p>Check that the emitter sits over the little window where the device receives its remote, and that it’s plugged into the output you chose. Then go through the list again, or teach the buttons from its own remote.</p>
+    <div class="form-end"><Button onClick={() => go(0)}>Start again</Button><Button tone="primary" onClick={onTeach}>Teach it from its remote</Button></div>
+  </Sheet>;
+  return <Sheet title="Find the right codes" sub={`${brand}, ${name}`} onClose={onClose}>
+    <p>{main === 'power' || main === 'off' ? 'Turn it on with its own remote first. Then choose Test and see if it turns off.' : 'Turn it on and play some sound first. Then choose Test and see if it reacts.'}</p>
+    <div class="code-set"><strong>{`Codes ${at + 1} of ${sets.length}`}</strong><span class="muted">{[set.remote && `From remote or model ${set.remote}`, `${set.count} buttons`].filter(Boolean).join(', ')}</span>
+      <div class="button-row"><Button tone={sent ? 'plain' : 'primary'} icon={Play} busy={busy === main} disabled={Boolean(busy)} onClick={() => test(main)}>{sent ? 'Test again' : `Test ${buttonName({ id: main }).toLowerCase().replace(' (one button for both)', '')}`}</Button>
+        {others.map((b) => <Button key={b} busy={busy === b} disabled={Boolean(busy)} onClick={() => test(b)}>{buttonName({ id: b })}</Button>)}</div></div>
+    {problem && <p class="notice" role="alert">{problem}</p>}
+    {sent && <p class="good-line" role="status">Did it react?</p>}
+    <div class="form-end"><Button disabled={Boolean(busy)} onClick={() => go(at + 1)}>{sent ? 'No, try the next' : 'Skip'}</Button><Button tone={sent ? 'primary' : 'plain'} disabled={!sent || Boolean(busy)} busy={busy === 'use'} onClick={use}>Yes, use these</Button></div>
+  </Sheet>;
+}
 
 /** Adds a device, or changes one when there's a `part`. */
 export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
@@ -15,6 +72,8 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
   const [relay, setRelay] = useState({ close: '', stop: '', seconds: 0.5, ...part?.relay });
   const [serial, setSerial] = useState({ baud: 9600, parity: 'NO', end: 'cr', query: '', whenOn: '', whenOff: '', port: '', ...part?.serial });
   const [busy, setBusy] = useState(false);
+  const [brand, setBrand] = useState('');
+  const [finding, setFinding] = useState(false);
   // A relay only suits some devices and an infrared output others, so the choices follow each other.
   const relayKind = (kind) => Boolean(c.parts.kinds.find((k) => k.value === kind)?.relay);
   const kindsFor = (list) => c.parts.kinds.filter((k) => (part ? relayKind(part.kind) === Boolean(k.relay) : list.some((o) => (o.link === 'relay') === Boolean(k.relay))));
@@ -22,6 +81,7 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
   const choose = (list, kind) => {
     const fits = outputsFor(list, kind);
     const free = fits.filter((o) => !c.added.some((a) => a.uses?.includes(o.id) && a.id !== part?.id));
+    setBrand('');
     setForm((f) => ({ ...f, kind, output: fits.some((o) => o.id === f.output) ? f.output : (free[0] ?? fits[0])?.id ?? '' }));
     if (kind === 'cover') setRelay((r) => ({ ...r, close: r.close || (free[1] ?? fits[1])?.id || '' }));
   };
@@ -36,17 +96,19 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
   const putSerial = (key) => (v) => setSerial((s) => ({ ...s, [key]: v }));
   const typed = (key) => ({ value: serial[key] ?? '', maxLength: 200, autoComplete: 'off', onInput: (e) => putSerial(key)(e.currentTarget.value) });
   const link = outputs.find((o) => o.id === form.output)?.link ?? part?.link;
-  const save = async (e) => {
-    e.preventDefault();
+  const listed = !part && link === 'ir';
+  const save = async (codes) => {
     setBusy(true);
-    const saved = await attempt('part.save', { id: c.id, parts: [{ ...form, id: part?.id, roomId: form.roomId || null, link, ...(link === 'serial' ? { serial } : {}), ...(link === 'relay' ? { relay } : {}) }] }, part ? 'Saved' : undefined);
+    const saved = await attempt('part.save', { id: c.id, parts: [{ ...form, id: part?.id, roomId: form.roomId || null, link, ...(link === 'serial' ? { serial } : {}), ...(link === 'relay' ? { relay } : {}), ...(codes ? { codes } : {}) }] }, part ? 'Saved' : codes ? `${form.name || 'Your device'} is ready` : undefined);
     setBusy(false);
-    if (saved) onSaved(saved.id, link);
+    if (saved) onSaved(saved.id, link, Boolean(codes));
   };
+  if (finding) return <FindCodes c={c} target={form} brand={brand} onUse={save} onTeach={() => save()} onClose={() => setFinding(false)} />;
   return <Sheet title={part ? 'Device settings' : 'Add a device'} sub={part ? device?.name : c.name} onClose={onClose}>
-    <form onSubmit={save}>
+    <form onSubmit={(e) => { e.preventDefault(); if (listed && brand !== NONE) setFinding(true); else save(); }}>
       <Field label="Name" value={form.name} maxLength={60} placeholder="Cable box" onInput={(e) => put('name')(e.currentTarget.value)} required />
       <Select label="What is it?" value={form.kind} onChange={(v) => choose(outputs, v)} options={kindsFor(outputs).map((k) => [k.value, k.name])} />
+      {listed && <BrandSelect kind={form.kind} value={brand} onChange={setBrand} none />}
       <Select label="Room" value={form.roomId} onChange={put('roomId')} options={[['', 'No room yet'], ...home.rooms.map((r) => [r.id, r.name])]} />
       <Select label={form.kind === 'cover' ? 'Opens with' : 'Connected to'} help={link === 'relay' ? (form.kind === 'press' ? 'Each press closes this contact for a moment.' : form.kind === 'switch' ? 'The contact stays closed while it’s on.' : undefined) : 'The socket on the adapter that its emitter or serial cable is plugged into.'} value={form.output} onChange={put('output')} options={[...outputsFor(outputs, form.kind).map((o) => [o.id, o.name]), ...(form.output && !outputs.some((o) => o.id === form.output) ? [[form.output, `${form.output} (not there now)`]] : [])]} />
       {form.kind === 'cover' && <>
@@ -65,7 +127,7 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
           <Field label="Answer when it’s off" placeholder="PWSTANDBY" {...typed('whenOff')} />
           {outputs.filter((o) => o.link === 'serial').length > 1 && <Field label="Network port (optional)" help="Only if commands come out of the wrong serial port." inputMode="numeric" {...typed('port')} />}
         </div></details></>}
-      <div class="form-end"><Button type="submit" tone="primary" busy={busy}>{part ? 'Save' : link === 'relay' ? 'Add device' : 'Next: add buttons'}</Button></div>
+      <div class="form-end"><Button type="submit" tone="primary" busy={busy}>{part ? 'Save' : link === 'relay' ? 'Add device' : listed && brand !== NONE ? 'Next: test it' : 'Next: add buttons'}</Button></div>
     </form>
   </Sheet>;
 }
@@ -96,7 +158,7 @@ function CodeSheet({ c, part, button, next, onSaved, onClose }) {
       {ir && <div class="learn">{state === 'learning'
         ? <div class="pairing" role="status"><strong><span class="spinner" /> Press the button now</strong><p>Hold the remote about an inch from the adapter’s learning sensor, and press the button briefly. On an iTach, the sensor is behind the pinhole.</p></div>
         : <Button tone={code ? 'plain' : 'primary'} icon={Radio} onClick={learn} disabled={Boolean(state)}>{code ? 'Learn it again' : 'Learn from the remote'}</Button>}</div>}
-      {ir ? <Field label="Code" help="Or paste one here. It starts with “sendir,” or, for a Pronto code, with “0000”.">{(id) => <textarea id={id} class="code" rows={3} spellcheck={false} value={code} onInput={(e) => setCode(e.currentTarget.value)} />}</Field>
+      {ir ? <Field label="Code" help="Or paste one here. It starts with “sendir,” or, for a Pronto code, with “0000”. A short one such as NEC 04 08 works too.">{(id) => <textarea id={id} class="code" rows={3} spellcheck={false} value={code} onInput={(e) => setCode(e.currentTarget.value)} />}</Field>
         : <Field label="What to send" help="From your device’s manual. The end of the line is added for you. For bytes, type: hex 02 41 0D" placeholder="PWON" value={code} maxLength={500} spellcheck={false} autoComplete="off" onInput={(e) => setCode(e.currentTarget.value)} />}
       {problem && <p class="notice" role="alert">{problem}</p>}
       {good && <p class="good-line" role="status"><Check size={18} aria-hidden="true" />{good}</p>}
@@ -118,6 +180,7 @@ export function RemoteButtons({ c, home, partId, onClose }) {
   const [part, setPart] = useState(null);
   const [open, setOpen] = useState(null);
   const [settings, setSettings] = useState(false);
+  const [brand, setBrand] = useState(null); // choosing a brand, then trying its codes
   const load = () => rpc('part.get', { id: c.id, partId }).then(setPart, (e) => { toast(e.message, 'bad'); onClose(); });
   useEffect(() => { load(); }, [partId]);
   const device = home.devices.find((d) => d.connId === c.id && d.nativeId === partId);
@@ -127,6 +190,7 @@ export function RemoteButtons({ c, home, partId, onClose }) {
   const named = { ...part, name: device?.name ?? part.name };
   return <Sheet wide title={`Buttons of ${named.name}`} sub={part.link === 'ir' ? 'Choose a button to teach it. You only need the ones you use.' : 'Choose a button and type what it sends. You only need the ones you use.'} onClose={onClose}
     footer={<><Button icon={Settings2} onClick={() => setSettings(true)}>Device settings</Button><Button tone="primary" onClick={onClose}>Done</Button></>}>
+    {part.link === 'ir' && <p><Button icon={Search} onClick={() => setBrand({ name: '' })}>Use a brand’s codes</Button></p>}
     {BUTTON_GROUPS.map((g) => {
       const list = g.own ? part.buttons.filter((b) => b.id.startsWith(`${g.own}-`)).map((b) => ({ ...b, own: g.own })) : g.buttons;
       return <section key={g.name} class="button-group"><h3>{g.name}</h3><div class="chips">
@@ -135,6 +199,11 @@ export function RemoteButtons({ c, home, partId, onClose }) {
       </div></section>;
     })}
     {open && <CodeSheet key={open.id ?? open.own} c={c} part={named} button={open} next={followUp(open.id)} onClose={() => setOpen(null)} onSaved={(p, go) => { setPart(p); setOpen(go ?? null); if (!go) toast('Saved'); }} />}
+    {brand && !brand.find && <Sheet title="Use a brand’s codes" sub={named.name} onClose={() => setBrand(null)}><form onSubmit={(e) => { e.preventDefault(); setBrand({ ...brand, find: true }); }}>
+      <BrandSelect kind={part.kind} value={brand.name} onChange={(name) => setBrand({ name })} />
+      <p class="help">Buttons that are already there get the new code. Buttons the brand’s remote doesn’t have stay as they are.</p>
+      <div class="form-end"><Button type="submit" tone="primary">Next: test it</Button></div></form></Sheet>}
+    {brand?.find && <FindCodes c={c} target={named} brand={brand.name} onTeach={() => setBrand(null)} onClose={() => setBrand(null)} onUse={async (codes) => { if (await attempt('part.save', { id: c.id, parts: [{ id: partId, name: named.name, kind: part.kind, roomId: device?.roomId ?? null, codes }] }, 'Buttons added')) { setBrand(null); load(); } }} />}
     {settings && <RemoteSettings c={c} home={home} part={part} device={device} onClose={() => setSettings(false)} onSaved={() => { setSettings(false); load(); }} />}
   </Sheet>;
 }

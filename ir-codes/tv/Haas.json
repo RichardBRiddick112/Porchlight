@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NEC42 11C 12", "volumeUp": "NEC42 11C 10", "volumeDown": "NEC42 11C 14", "mute": "NEC42 11C 16", "up": "NEC42 11C 13", "down": "NEC42 11C 17", "left": "NEC42 11C 14", "right": "NEC42 11C 10", "select": "NEC42 11C 1E", "home": "NEC42 11C 0E", "channelUp": "NEC42 11C 13", "channelDown": "NEC42 11C 17", "digit0": "NEC42 11C 00", "digit1": "NEC42 11C 01", "digit2": "NEC42 11C 02", "digit3": "NEC42 11C 03", "digit4": "NEC42 11C 04", "digit5": "NEC42 11C 05", "digit6": "NEC42 11C 06", "digit7": "NEC42 11C 07", "digit8": "NEC42 11C 08", "digit9": "NEC42 11C 09", "extra:Input button": "NEC42 11C 0B", "extra:Info": "NEC42 11C 1B", "extra:Last channel": "NEC42 11C 1A", "extra:Sleep": "NEC42 11C 18"} }
+]

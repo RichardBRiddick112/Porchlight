@@ -1,0 +1,3 @@
+[
+  { "buttons": {"power": "NEC B3 9F", "volumeUp": "NEC B3 82", "volumeDown": "NEC B3 88", "mute": "NEC B3 9C", "up": "NEC B3 CA", "down": "NEC B3 D2", "left": "NEC B3 99", "right": "NEC B3 C1", "select": "NEC B3 CE", "back": "NEC B3 81", "home": "NEC B3 80", "play": "NEC B3 95", "pause": "NEC B3 95", "extra:Menu": "NEC B3 C5"} }
+]

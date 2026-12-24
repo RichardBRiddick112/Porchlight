@@ -1,0 +1,3 @@
+[
+  { "remote": "C1310ATV", "buttons": {"power": "NEC42 100 12", "volumeUp": "NEC42 100 13", "volumeDown": "NEC42 100 17", "mute": "NEC42 100 48", "select": "NEC42 100 08", "home": "NEC42 100 1E", "channelUp": "NEC42 100 10", "channelDown": "NEC42 100 14", "digit0": "NEC42 100 1B", "digit1": "NEC42 100 16", "digit2": "NEC42 100 1A", "digit3": "NEC42 100 0F", "digit4": "NEC42 100 1F", "digit5": "NEC42 100 01", "digit6": "NEC42 100 02", "digit7": "NEC42 100 19", "digit8": "NEC42 100 04", "digit9": "NEC42 100 05", "extra:Input button": "NEC42 100 0A"} }
+]

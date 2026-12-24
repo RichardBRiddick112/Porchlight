@@ -1,0 +1,6 @@
+[
+  { "buttons": {"power": "NEC 00 00", "volumeUp": "NEC 00 06", "volumeDown": "NEC 00 09", "mute": "NEC 00 1A", "up": "NEC 00 0D", "down": "NEC 00 15", "left": "NEC 00 10", "right": "NEC 00 12", "select": "NEC 00 11", "back": "NEC 00 0E", "home": "NEC 00 0C", "digit0": "NEC 00 40", "digit1": "NEC 00 41", "digit2": "NEC 00 42", "digit3": "NEC 00 43", "digit4": "NEC 00 44", "digit5": "NEC 00 45", "digit6": "NEC 00 46", "digit7": "NEC 00 47", "digit8": "NEC 00 48", "digit9": "NEC 00 49", "play": "NEC 00 01", "pause": "NEC 00 01", "stop": "NEC 00 04", "input:Video": "NEC 00 16", "extra:List": "NEC 00 0C", "extra:Exit": "NEC 00 0E", "extra:Last channel": "NEC 00 19"} },
+  { "buttons": {"power": "NEC 01 00", "volumeUp": "NEC 01 06", "volumeDown": "NEC 01 09", "mute": "NEC 01 1A", "up": "NEC 01 0D", "down": "NEC 01 15", "left": "NEC 01 10", "right": "NEC 01 12", "select": "NEC 01 11", "back": "NEC 01 0E", "home": "NEC 01 41", "extra:Menu": "NEC 01 0C"} },
+  { "buttons": {"power": "NEC 00 00", "volumeUp": "NEC 00 17", "volumeDown": "NEC 00 1A", "left": "NEC 00 10", "right": "NEC 00 12", "select": "NEC 00 14", "back": "NEC 00 1C"} },
+  { "buttons": {"power": "NEC 00 0A", "up": "NEC 00 55", "down": "NEC 00 18", "right": "NEC 00 53", "select": "NEC 00 14", "extra:List": "NEC 00 4E"} }
+]

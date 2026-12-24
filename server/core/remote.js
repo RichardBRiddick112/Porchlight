@@ -3,6 +3,7 @@
 // A device on relays (contact closure) has no buttons, only contacts and how long to close them.
 // Nothing here depends on Node, because the screen uses it too.
 import { UserError } from './errors.js';
+import { expand, isShort } from './ir-codes.js';
 
 export const REMOTE_KINDS = [
   { value: 'tv', name: 'TV or projector' }, { value: 'receiver', name: 'AV receiver or amplifier' }, { value: 'box', name: 'Cable or streaming box' }, { value: 'player', name: 'Disc player or other' },
@@ -28,12 +29,13 @@ const isDigit = (id) => /^digit\d$/.test(id);
 
 const BAD_CODE = 'That code doesn’t look right. It should start with “sendir,” or with “0000” for a Pronto code. Copy all of it, then try again.';
 /**
- * Reads an infrared code in Global Caché's own format, or in Pronto's.
+ * Reads an infrared code in Global Caché's own format, in Pronto's, or a short one such as "NEC 04 08".
  * Resolves to Global Caché's format for output 1:1, which is what's saved.
  */
 export function readIr(text) {
   const t = String(text ?? '').trim();
   if (/^0000[\s,]/.test(t)) return fromPronto(t);
+  if (isShort(t)) return expand(t)[0];
   const m = /^sendir,\d+:\d+,\d+,(\d+),(\d+),(\d+),([\dA-O,]+)$/.exec(t.replace(/\s+/g, ''));
   if (!m) throw new UserError(BAD_CODE);
   const [freq, repeat, offset] = m.slice(1, 4).map(Number);
@@ -43,6 +45,8 @@ export function readIr(text) {
   if (freq < 15000 || freq > 500000 || repeat < 1 || repeat > 50 || offset % 2 !== 1 || !complete || t.length > 12000) throw new UserError(BAD_CODE);
   return `sendir,1:1,1,${freq},${repeat},${offset},${m[4]}`;
 }
+/** A few protocols need every other press to be slightly different. That second code, if there is one. */
+const altOf = (code) => (isShort(String(code)) ? expand(code)[1] : undefined);
 function fromPronto(t) {
   const words = t.split(/[\s,]+/).filter(Boolean);
   if (!words.every((w) => /^[\da-f]{4}$/i.test(w)) || words.length < 6 || words.length > 2000) throw new UserError(BAD_CODE);
@@ -106,10 +110,27 @@ export function cleanButton(part, { id, name, own, code }, makeId) {
   const old = part.buttons.find((b) => b.id === id);
   if (id && !old && !NAMES[id]) throw new UserError('That button isn’t here any more.', 'missing');
   const clean = part.link === 'ir' ? readIr(code) : (readSerial(code), String(code).trim());
-  if (id && NAMES[id]) return { id, code: clean };
+  const alt = part.link === 'ir' ? altOf(code) ?? (old?.code === clean ? old.alt : undefined) : undefined;
+  if (id && NAMES[id]) return { id, code: clean, ...(alt ? { alt } : {}) };
   const label = String(name ?? old?.name ?? '').trim().slice(0, 40);
   if (!label) throw new UserError('Please give it a name.');
-  return { id: old?.id ?? `${own === 'input' ? 'input' : 'extra'}-${makeId()}`, name: label, code: clean };
+  return { id: old?.id ?? `${own === 'input' ? 'input' : 'extra'}-${makeId()}`, name: label, code: clean, ...(alt ? { alt } : {}) };
+}
+
+/** One set of the code library, as buttons: { "power": "NEC 04 08", "input:HDMI 1": [code, alternate], … }. Keeps the other buttons in `old`. */
+export function libraryButtons(set, old, makeId) {
+  const out = [...old];
+  for (const [key, value] of Object.entries(set.buttons)) {
+    const [text, second] = Array.isArray(value) ? value : [value];
+    const full = (t) => readIr(/^\d+,/.test(t) ? `sendir,1:1,1,${t}` : t);
+    const alt = second ? full(second) : altOf(text);
+    const [own, name] = key.includes(':') ? [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)] : [];
+    if (own ? !['input', 'extra'].includes(own) : !NAMES[key]) continue;
+    const at = out.findIndex((b) => (own ? b.name === name && b.id.startsWith(`${own}-`) : b.id === key));
+    const button = { id: own ? out[at]?.id ?? `${own}-${makeId()}` : key, ...(own ? { name } : {}), code: full(text), ...(alt ? { alt } : {}) };
+    if (at < 0) out.push(button); else out[at] = button;
+  }
+  return out;
 }
 export const buttonName = (b) => b.name ?? NAMES[b.id] ?? b.id;
 

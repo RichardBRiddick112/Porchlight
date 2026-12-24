@@ -1,0 +1,3 @@
+[
+  { "buttons": {"volumeUp": "NEC 00 48", "volumeDown": "NEC 00 4D", "up": "NEC 00 47", "down": "NEC 00 4B", "left": "NEC 00 57", "right": "NEC 00 53", "select": "NEC 00 11", "extra:List": "NEC 00 04"} }
+]

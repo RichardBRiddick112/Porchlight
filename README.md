@@ -31,13 +31,13 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Sonos | Play, pause, skip, volume | Nothing |
 | Google Cast | Play, pause, volume | Nothing |
-| Global Caché iTach, Flex, Global Connect | Anything with an infrared remote, an RS-232 port or a dry contact input | The remote, to teach the app its buttons, or codes to paste |
+| Global Caché iTach, Flex, Global Connect | Anything with an infrared remote, an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
 ## Infrared, RS-232 and contact closure
 
-Older TVs, receivers and cable boxes can be controlled through a Global Caché adapter (iTach, iTach Flex or Global Connect). Add the adapter, then open it in Settings, Rooms and add each device it controls. Teach it buttons from the device's own remote, or paste codes. After that it works like any other device, in activities too. Infrared only goes one way, so the app shows what it last sent. Models with relays work screens, shades, gates and garage doors.
+Older TVs, receivers and cable boxes can be controlled through a Global Caché adapter (iTach, iTach Flex or Global Connect). Add the adapter, then open it in Settings, Rooms and add each device it controls. Choose the brand and test which codes it listens to: over a thousand brands' remotes are included, in the `ir-codes` folder. Anything that's missing can be taught from the device's own remote or pasted. After that it works like any other device, in activities too. Infrared only goes one way, so the app shows what it last sent. Models with relays work screens, shades, gates and garage doors.
 
 ## Media zones
 

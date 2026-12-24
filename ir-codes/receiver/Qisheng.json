@@ -1,0 +1,5 @@
+[
+  { "buttons": {"power": "NEC 20 41", "volumeUp": "NEC 20 42", "volumeDown": "NEC 20 43", "up": "NEC 20 42", "down": "NEC 20 43", "left": "NEC 20 1A", "right": "NEC 20 4F", "select": "Pioneer 20 1B", "enter": "NEC 20 50", "play": "NEC 20 1B", "pause": "NEC 20 1B", "rewind": "Pioneer 20 1A", "fastForward": "NEC 20 4F"} },
+  { "buttons": {"power": "NEC 20 41", "volumeUp": "NEC 20 42", "volumeDown": "NEC 20 43", "up": "NEC 20 4D", "down": "NEC 20 51", "left": "NEC 20 56", "right": "NEC 20 14", "play": "NEC 20 1B", "pause": "NEC 20 1B", "rewind": "NEC 20 1A", "fastForward": "NEC 20 4F"} },
+  { "buttons": {"power": "NEC 20 41", "volumeUp": "NEC 20 42", "volumeDown": "NEC 20 43", "up": "NEC 20 1A", "down": "NEC 20 4F", "right": "NEC 20 51", "extra:Title": "NEC 20 5A"} }
+]
