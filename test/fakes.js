@@ -416,7 +416,7 @@ export async function appletv(port = 0, findPort = 0, { pin = '4821' } = {}) {
 
 /** A Denon receiver that needs a second to wake, and ignores an input change if asked too soon. */
 export async function denon(port = 0, { deaf = 0 } = {}) {
-  const s = { on: false, volume: '455', muted: false, source: 'TV', got: [], deaf };
+  const s = { on: false, volume: '455', muted: false, source: 'TV', got: [], deaf, z2: { on: false, volume: '40', muted: false, source: 'CD' } };
   const clients = new Set();
   const say = (l) => { for (const c of clients) c.write(`${l}\r`); };
   const server = net.createServer((sock) => {
@@ -432,6 +432,10 @@ export async function denon(port = 0, { deaf = 0 } = {}) {
         if (l === 'PW?') say(s.on ? 'PWON' : 'PWSTANDBY');
         else if (l === 'ZM?') say(s.on ? 'ZMON' : 'ZMOFF');
         else if (l === 'ZMON') { s.on = true; say('PWON'); say('ZMON'); } else if (l === 'ZMOFF') { s.on = false; say('ZMOFF'); }
+        else if (l === 'Z2?') { say(s.z2.on ? 'Z2ON' : 'Z2OFF'); say(`Z2${s.z2.source}`); say(`Z2${s.z2.volume}`); }
+        else if (l === 'Z2MU?') say(`Z2MU${s.z2.muted ? 'ON' : 'OFF'}`);
+        else if (/^Z2MU/.test(l)) { s.z2.muted = l === 'Z2MUON'; say(l); } else if (/^Z2(ON|OFF)$/.test(l)) { s.z2.on = l === 'Z2ON'; say(l); }
+        else if (/^Z2\d+$/.test(l)) { s.z2.volume = l.slice(2); say(l); } else if (/^Z2/.test(l)) { s.z2.source = l.slice(2); say(l); } else if (/^Z3/.test(l)) continue;
         else if (l === 'MV?') { say(`MV${s.volume}`); say('MVMAX 80'); } else if (l === 'MU?') say(`MU${s.muted ? 'ON' : 'OFF'}`);
         else if (l === 'SI?') say(`SI${s.source}`);
         else if (l === 'SSFUN ?') { for (const x of ['MPLAY Apple TV', 'GAME PlayStation', 'TV TV Audio', 'CD CD']) say(`SSFUN${x}`); say('SSFUN END'); }
@@ -444,18 +448,57 @@ export async function denon(port = 0, { deaf = 0 } = {}) {
   return { port: await listen(server, port), state: s, say, close: () => { for (const c of clients) c.destroy(); server.close(); } };
 }
 
+/** A RadioRA 2 main repeater: a telnet login, loads by number, and its setup file on a web page. */
+export async function lutron(port = 0, { password = 'integration' } = {}) {
+  const s = { levels: { 2: 75, 3: 0, 5: 100, 8: 25, 9: 40 }, got: [] };
+  const clients = new Set();
+  const say = (l) => { for (const c of clients) c.write(`${l}\r\n`); };
+  const server = net.createServer((sock) => {
+    let stage = 'login';
+    let user = '';
+    let buffer = '';
+    sock.on('error', () => {});
+    sock.on('close', () => clients.delete(sock));
+    sock.write(Buffer.concat([Buffer.from([255, 251, 1]), Buffer.from('login: ')]));
+    sock.on('data', (d) => {
+      let text = '';
+      for (let i = 0; i < d.length; i += 1) if (d[i] === 255) { s.refused = [d[i + 1], d[i + 2]]; i += 2; } else text += String.fromCharCode(d[i]);
+      const lines = (buffer + text).split('\r\n');
+      buffer = lines.pop();
+      for (const l of lines) {
+        if (stage === 'login') { user = l; stage = 'password'; sock.write('password: '); continue; }
+        if (stage === 'password') {
+          if (user === 'lutron' && l === password) { stage = 'in'; clients.add(sock); sock.write('\r\nGNET> '); } else { stage = 'login'; sock.write('bad login\r\nlogin: '); }
+          continue;
+        }
+        const [, id, act, value] = /^[#?]OUTPUT,(\d+),(\d)(?:,([\d.]+))?/.exec(l) ?? [];
+        if (l[0] === '#' && id) s.got.push(l);
+        if (id && !(id in s.levels)) sock.write('~ERROR,2\r\nGNET> ');
+        else if (l[0] === '?' && id) sock.write(`~OUTPUT,${id},1,${s.levels[id].toFixed(2)}\r\nGNET> `);
+        else if (id && act === '1') { s.levels[id] = Number(value); say(`~OUTPUT,${id},1,${s.levels[id].toFixed(2)}`); }
+      }
+    });
+  });
+  const load = (name, id, type) => `<Output Name="${name}" UUID="${id}0" IntegrationID="${id}" OutputType="${type}" Wattage="100"/>`;
+  const w = await web(0, ({ path, send }) => (path === '/DbXmlInfo.xml' ? send(`<?xml version="1.0"?><Project><ProjectName ProjectName="Home"/><Areas><Area Name="House" IntegrationID="0"><Outputs/><Areas>
+    <Area Name="Kitchen" IntegrationID="1"><Outputs>${load('Pendants &amp; island', 2, 'INC')}${load('Disposal', 3, 'NON_DIM')}</Outputs></Area><Area Name="Attic" IntegrationID="4"/>
+    <Area Name="Den" IntegrationID="6"><Outputs>${load('Shade', 5, 'SYSTEM_SHADE')}${load('Fan', 8, 'CEILING_FAN_TYPE')}</Outputs></Area></Areas></Area></Areas></Project>`) ?? true : undefined));
+  return { port: await listen(server, port), webPort: w.port, state: s, say, close: () => { for (const c of clients) c.destroy(); server.close(); w.close(); } };
+}
 export async function yamaha(port = 0) {
-  const s = { power: 'standby', volume: 80, max_volume: 160, mute: false, input: 'tv', got: [] };
+  const s = { power: 'standby', volume: 80, max_volume: 160, mute: false, input: 'tv', got: [], zone2: { power: 'on', volume: 20, max_volume: 80, mute: true, input: 'hdmi1' } };
   const w = await web(port, ({ path, q, json }) => {
     const m = /^\/YamahaExtendedControl\/v1\/(.+)$/.exec(path)?.[1];
     if (!m) return undefined;
     const ok = (x = {}) => json({ response_code: 0, ...x }) ?? true;
     if (m === 'system/getDeviceInfo') return ok({ model_name: 'RX-V6A', device_id: 'YAMAHA1' });
     if (m === 'system/getNetworkStatus') return ok({ network_name: 'Den receiver' });
-    if (m === 'system/getFeatures') return ok({ zone: [{ id: 'main', input_list: ['hdmi1', 'hdmi2', 'tv', 'net_radio'], sound_program_list: ['straight', 'movie'], scene_num: 2, range_step: [{ id: 'volume', min: 0, max: 160, step: 1 }] }] });
+    if (m === 'system/getFeatures') return ok({ zone: [{ id: 'main', input_list: ['hdmi1', 'hdmi2', 'tv', 'net_radio'], sound_program_list: ['straight', 'movie'], scene_num: 2, range_step: [{ id: 'volume', min: 0, max: 160, step: 1 }] }, { id: 'zone2', input_list: ['hdmi1', 'net_radio'], range_step: [{ id: 'volume', min: 0, max: 80, step: 1 }] }] });
     if (m === 'system/getNameText') return ok({ input_list: [{ id: 'hdmi1', text: 'Apple TV' }] });
     if (m === 'main/getStatus') return ok({ power: s.power, volume: s.volume, max_volume: 160, mute: s.mute, input: s.input });
+    if (m === 'zone2/getStatus') return ok(s.zone2);
     s.got.push(`${m}?${q}`);
+    if (m === 'zone2/setVolume') s.zone2.volume = Number(q.get('volume'));
     if (m === 'main/setPower') s.power = q.get('power');
     if (m === 'main/setInput') s.input = q.get('input');
     if (m === 'main/setVolume') s.volume = Number(q.get('volume'));
@@ -466,15 +509,15 @@ export async function yamaha(port = 0) {
 }
 
 export async function onkyo(port = 0) {
-  const s = { PWR: '00', MVL: '3C', AMT: '00', SLI: '12', got: [] };
+  const s = { PWR: '00', MVL: '3C', AMT: '00', SLI: '12', ZPW: '01', ZVL: '28', ZMT: '00', SLZ: '10', got: [] };
   const server = net.createServer((sock) => {
     sock.on('error', () => {});
     const say = (t) => { const b = wrap(t, '\x1a\r\n'); sock.write(b.subarray(0, 9)); setTimeout(() => sock.write(b.subarray(9)), 3); };
     sock.on('data', unwrapper((t) => {
       const [k, v] = [t.slice(0, 3), t.slice(3)];
-      if (k === 'NRI') return setTimeout(() => say('NRI<?xml version="1.0"?><response><device id="TX-NR7100"><brand>ONKYO</brand><model>TX-NR7100</model><macaddress>ONKYO1</macaddress><friendlyname>Media room</friendlyname><zonelist><zone id="1" value="1" name="Main" volmax="82" volstep="0"/></zonelist><selectorlist><selector id="11" value="1" name="Apple TV"/><selector id="10" value="1" name="BD/DVD"/><selector id="22" value="0" name="PHONO"/></selectorlist></device></response>'), 20);
+      if (k === 'NRI') return setTimeout(() => say('NRI<?xml version="1.0"?><response><device id="TX-NR7100"><brand>ONKYO</brand><model>TX-NR7100</model><macaddress>ONKYO1</macaddress><friendlyname>Media room</friendlyname><zonelist><zone id="1" value="1" name="Main" volmax="82" volstep="0"/><zone id="2" value="1" name="Zone2" volmax="82" volstep="0"/><zone id="3" value="0" name="Zone3" volmax="0" volstep="0"/></zonelist><selectorlist><selector id="11" value="1" name="Apple TV"/><selector id="10" value="1" name="BD/DVD"/><selector id="22" value="0" name="PHONO"/></selectorlist></device></response>'), 20);
       if (v !== 'QSTN') { s.got.push(t); if (k in s) s[k] = v; }
-      if (k in s) setTimeout(() => say(k + s[k]), 8 * ['PWR', 'MVL', 'AMT', 'SLI'].indexOf(k));
+      if (k in s) setTimeout(() => say(k + s[k]), 8 * Object.keys(s).indexOf(k));
       return undefined;
     }));
   });

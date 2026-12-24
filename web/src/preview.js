@@ -1,5 +1,6 @@
 // A pretend home that runs entirely in the page, using the same hub code as the real app.
 import demo from '../../integrations/demo.js';
+import { lighting, receiver } from './preview-equipment.js';
 import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
 import { UserError } from '../../server/core/errors.js';
@@ -13,11 +14,20 @@ Object.assign(store.data, {
   rooms: [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Hallway', 'door']].map(([name, icon]) => ({ id: newId(), name, icon })),
   connections: [{ id: 'demo', type: 'demo', name: 'Demo home', uid: 'demo', config: {} }],
 });
+const roomId = (name) => store.data.rooms.find((r) => r.name === name).id;
+store.data.connections.push(
+  { id: 'avr', type: 'denon', name: 'AV receiver', uid: 'avr', config: {}, shared: true, parts: [{ id: 'Z2', name: 'Kitchen ceiling speakers', kind: '', roomId: roomId('Kitchen') }] },
+  { id: 'ra2', type: 'lutron', name: 'RadioRA 2', uid: 'ra2', config: {}, shared: true, parts: [{ id: '4', name: 'Pendants', kind: 'dimmer', roomId: roomId('Kitchen') }, { id: '9', name: 'Wall sconces', kind: 'dimmer', roomId: roomId('Hallway') }] },
+);
 const user = { id: 'you', name: 'Alex', role: 'owner' };
 const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
 
 const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, setup() { throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
-const hub = new Hub({ store, drivers: { ...stubs, demo } });
+stubs.denon.connect = receiver;
+stubs.lutron.connect = lighting;
+// The receiver is shared equipment here, so the demo home leaves its own one out.
+const without = { ...demo, connect: (ctx) => demo.connect({ ...ctx, setDevices: (list) => ctx.setDevices(list.filter((d) => d.nativeId !== 'receiver')) }) };
+const hub = new Hub({ store, drivers: { ...stubs, demo: without } });
 const api = createApi(hub, {
   cleanNetwork: (v) => v,
   searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),
@@ -32,7 +42,7 @@ const api = createApi(hub, {
   },
 });
 hub.start();
-const id = (n) => `demo:${n}`;
+const id = (n) => (n === 'receiver' ? 'avr:main' : `demo:${n}`);
 const scene = (name, icon, items) => { const s = { id: newId(), name, icon, items: items.map(([d, set]) => ({ deviceId: id(d), set })) }; store.data.scenes.push(s); return s; };
 scene('Good morning', 'sun', [['counter', { on: true, brightness: 100 }], ['blinds', { position: 100 }], ['ceiling', { on: true, brightness: 70 }]]);
 scene('Movie night', 'film', [['ceiling', { on: false }], ['corner', { on: true, brightness: 20, color: { h: 265, s: 70 } }], ['blinds', { position: 0 }], ['tv', { on: true }]]);

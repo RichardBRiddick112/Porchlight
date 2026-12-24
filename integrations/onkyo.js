@@ -8,6 +8,14 @@ const INPUTS = { '01': 'Cable or satellite', 10: 'Blu-ray or DVD', '02': 'Game',
 const EXTRA = [['MVLUP', 'Volume up'], ['MVLDOWN', 'Volume down'], ['LMDMOVIE', 'Sound mode: Movie'], ['LMDMUSIC', 'Sound mode: Music'], ['LMDGAME', 'Sound mode: Game'], ['LMD00', 'Sound mode: Stereo'], ['LMD01', 'Sound mode: Direct'], ['LMDFF', 'Sound mode: Auto'], ['LMD0C', 'Sound mode: All channel stereo'],
   ['OSDMENU', 'Menu'], ['OSDUP', 'Menu up'], ['OSDDOWN', 'Menu down'], ['OSDLEFT', 'Menu left'], ['OSDRIGHT', 'Menu right'], ['OSDENTER', 'Menu OK'], ['OSDEXIT', 'Close menu']].map(([id, name]) => ({ id, name }));
 
+// Every zone has its own words for power, volume, mute and input.
+const ZONES = {
+  main: { on: 'PWR', volume: 'MVL', muted: 'AMT', source: 'SLI' },
+  zone2: { on: 'ZPW', volume: 'ZVL', muted: 'ZMT', source: 'SLZ' },
+  zone3: { on: 'PW3', volume: 'VL3', muted: 'MT3', source: 'SL3' },
+};
+const WORDS = Object.fromEntries(Object.entries(ZONES).flatMap(([id, z]) => Object.entries(z).map(([what, word]) => [word, [id, what]])));
+
 /** Each message is a short text command inside a 16-byte envelope. */
 export function wrap(text, end = '\r\n') {
   const body = Buffer.from(`!1${text}${end}`);
@@ -59,11 +67,12 @@ function open({ host, port = PORT }, onText) {
 function readInfo(xml) {
   const zone = /<zone\s[^>]*\bid="1"[^>]*>/.exec(xml)?.[0] ?? '';
   const attr = (tag, name) => unescapeXml(new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] ?? '');
+  const zones = [2, 3].filter((n) => new RegExp(`<zone\\s(?=[^>]*\\bid="${n}")(?=[^>]*\\bvalue="1")`).test(xml)).map((n) => `zone${n}`);
   const inputs = [...xml.matchAll(/<selector\s[^>]*>/g)].map(([t]) => t).filter((t) => attr(t, 'value') !== '0' && attr(t, 'id') !== '80')
     .map((t) => ({ id: attr(t, 'id').toUpperCase(), name: attr(t, 'name').trim() })).filter((s) => s.id && s.name);
   return {
     uid: xmlValue(xml, 'macaddress') || xmlValue(xml, 'deviceserial') || '', brand: xmlValue(xml, 'brand') ?? 'Onkyo', model: xmlValue(xml, 'model') ?? /<device id="([^"]+)"/.exec(xml)?.[1] ?? '',
-    name: xmlValue(xml, 'friendlyname'), inputs, max: Number(attr(zone, 'volmax')) || 0, half: attr(zone, 'volstep') === '0',
+    name: xmlValue(xml, 'friendlyname'), inputs, max: Number(attr(zone, 'volmax')) || 0, half: attr(zone, 'volstep') === '0', zones,
   };
 }
 
@@ -76,7 +85,7 @@ async function ask(config, wait = 3000) {
   await link.send('NRIQSTN');
   const info = await Promise.race([reply, link.done, new Promise((r) => { setTimeout(r, wait); })]);
   link.close();
-  return info ?? (power ? { uid: '', brand: 'Onkyo', model: '', inputs: [], max: 0, half: false } : null);
+  return info ?? (power ? { uid: '', brand: 'Onkyo', model: '', inputs: [], max: 0, half: false, zones: [] } : null);
 }
 const label = (i) => i.name || [i.brand, i.model].filter(Boolean).join(' ') || 'AV receiver';
 
@@ -85,6 +94,7 @@ export default {
   blurb: 'Onkyo and Integra receivers, and Pioneer models from 2016 on.',
   note: 'To let the app switch it on, turn on “Network Standby” in the receiver’s hardware settings.',
   fields: [{ key: 'host', label: 'Receiver address', type: 'address', required: true }],
+  parts: { word: 'zone' },
 
   async probe({ host, port }) {
     const i = await ask({ host, port });
@@ -95,7 +105,7 @@ export default {
     const config = { host: await homeHost(input.host), port: input.port };
     const i = await ask(config, 5000).catch(() => null);
     if (!i) throw new UserError('No Onkyo, Pioneer or Integra receiver answered there. Make sure it’s switched on.');
-    return { uid: i.uid, name: label(i), config: { ...config, name: label(i), model: [i.brand, i.model].filter(Boolean).join(' '), inputs: i.inputs, max: i.max, half: i.half } };
+    return { uid: i.uid, name: label(i), config: { ...config, name: label(i), model: [i.brand, i.model].filter(Boolean).join(' '), inputs: i.inputs, max: i.max, half: i.half, zones: i.zones } };
   },
 
   connect(ctx) {
@@ -103,17 +113,22 @@ export default {
     const max = config.max || 80;
     const scale = config.half ? 2 : 1;
     const sources = config.inputs?.length ? config.inputs : Object.entries(INPUTS).map(([id, name]) => ({ id, name }));
-    ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'receiver', model: config.model, caps: ['on', 'volume', 'mute', 'source', 'raw'], meta: { sources, extraKeys: EXTRA, maxVolume: max, rawHelp: 'An ISCP command, such as LMD80 or SLPOFF.' } }]);
+    const caps = ['on', 'volume', 'mute', 'source', 'raw'];
+    const show = () => ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'receiver', model: config.model, caps, meta: { sources, extraKeys: EXTRA, maxVolume: max, rawHelp: 'An ISCP command, such as LMD80 or SLPOFF.' } },
+      ...ctx.parts.map((p) => ({ nativeId: p.id, name: p.name, kind: 'receiver', model: `${config.model}, ${p.id.replace('zone', 'Zone ')}`, caps, meta: {
+        sources: [...sources, { id: '80', name: 'Same as the main room' }], maxVolume: max, rawHelp: `An ISCP command, such as ${ZONES[p.id].volume}UP.`,
+        extraKeys: [{ id: `${ZONES[p.id].volume}UP`, name: 'Volume up' }, { id: `${ZONES[p.id].volume}DOWN`, name: 'Volume down' }] } }))]);
+    show();
     const onText = (t) => {
-      const [, what, value] = /^(PWR|MVL|AMT|SLI)([0-9A-F]{2})$/.exec(t) ?? [];
-      if (what === 'PWR') ctx.setState('main', { on: value === '01' });
-      if (what === 'MVL') ctx.setState('main', { volume: Math.round(parseInt(value, 16) / scale) });
-      if (what === 'AMT') ctx.setState('main', { muted: value === '01' });
-      if (what === 'SLI') ctx.setState('main', { source: value });
+      const [, what, value] = /^(\w{3})([0-9A-F]{2})$/.exec(t) ?? [];
+      if (!Object.hasOwn(WORDS, what ?? '')) return;
+      const [id, about] = WORDS[what];
+      ctx.setState(id, { [about]: about === 'volume' ? Math.round(parseInt(value, 16) / scale) : about === 'source' ? value : value === '01' });
     };
+    const ask = async (l) => { for (const id of ['main', ...ctx.parts.map((p) => p.id)]) for (const word of Object.values(ZONES[id])) await l.send(`${word}QSTN`); };
     const link = keepLink(ctx, async () => {
       const l = await open(config, onText);
-      for (const q of ['PWR', 'MVL', 'AMT', 'SLI']) await l.send(`${q}QSTN`);
+      await ask(l);
       const beat = setInterval(() => {
         if (Date.now() - l.heard() > 75_000) l.close(); else l.send('PWRQSTN').catch(() => {});
       }, 30_000);
@@ -121,14 +136,20 @@ export default {
       return l;
     });
     return {
-      async command(_, set) {
+      async command(id, set) {
         const l = await link.need();
-        if ('on' in set) await l.send(set.on ? 'PWR01' : 'PWR00', set.on ? 1200 : 60);
-        if (set.source) { await l.send(`SLI${set.source}`, 300); await l.send('SLIQSTN'); }
-        if ('volume' in set) await l.send(`MVL${(Math.min(set.volume, max) * scale).toString(16).toUpperCase().padStart(2, '0')}`);
-        if ('muted' in set) await l.send(set.muted ? 'AMT01' : 'AMT00');
+        const z = ZONES[id];
+        if ('on' in set) await l.send(z.on + (set.on ? '01' : '00'), set.on ? 1200 : 60);
+        if (set.source) { await l.send(z.source + set.source, 300); await l.send(`${z.source}QSTN`); }
+        if ('volume' in set) await l.send(`${z.volume}${(Math.min(set.volume, max) * scale).toString(16).toUpperCase().padStart(2, '0')}`);
+        if ('muted' in set) await l.send(z.muted + (set.muted ? '01' : '00'));
         if (set.key) await l.send(set.key);
         if (set.raw) await l.send(set.raw);
+      },
+      refresh() { show(); link.need().then(ask).catch(() => {}); },
+      /** Receivers added before zones were supported haven't said which ones they have, so then both are offered. */
+      async find() {
+        return (config.zones ?? ['zone2', 'zone3']).map((id) => ({ id, name: `${config.name} ${id.replace('zone', 'zone ')}`, about: id.replace('zone', 'Zone ') }));
       },
       close: link.close,
     };

@@ -124,6 +124,15 @@ export interface Field {
   placeholder?: string;
 }
 
+/** A zone or load that someone added to shared equipment. */
+export interface Part {
+  /** Used as the `nativeId` of its device. */
+  id: string;
+  name: string;
+  /** A `value` from `parts.kinds`, if you have those. */
+  kind: string;
+}
+
 /** An object with whatever you need to remember, such as `host` and any keys. Saved for you. */
 export type Config = any;
 
@@ -137,6 +146,8 @@ export interface Found {
 export interface Context {
   /** What `setup` returned as `config`. */
   config: Config;
+  /** The zones or loads added so far, if the integration has `parts`. Always up to date. List each one in `setDevices`. */
+  readonly parts: Part[];
   /** The complete list every time: a device you leave out is removed from the app. */
   setDevices(devices: Device[]): void;
   setState(nativeId: string, state: State): void;
@@ -155,6 +166,12 @@ export interface Context {
 export interface Connection {
   /** `device` also holds what it's doing now, as `device.state`. If this throws, the screen goes back to how it was. */
   command(nativeId: string, set: Command, device: Device & { state: State; online: boolean }): Promise<void> | void;
+  /** For integrations with `parts`: someone added, changed or removed one. Call `setDevices` again. */
+  refresh?(): void;
+  /** What can be added. `area` is the room it's in according to the device, `about` a few words to recognize it. */
+  find?(): Promise<{ id: string; name: string; kind?: string; area?: string; about?: string }[]>;
+  /** Throws a UserError if this part, typed in by hand, doesn't exist. */
+  check?(part: Part): Promise<void>;
   /** Must stop every timer and connection. Also runs when the file is saved again. */
   close(): void | Promise<void>;
 }
@@ -177,6 +194,13 @@ export interface Integration {
   ports?: number[];
   /** Is the device at this address one of ours? Must be quick, and must not change anything on the device. */
   probe?(where: { host: string; port: number }): Promise<(Found & { ask?: string[] }) | null>;
+  /** Always treat it as shared equipment: one box for several rooms. */
+  shared?: boolean;
+  /**
+   * For a box that serves several rooms, such as a receiver with zones. People add its parts one by one and give each a room.
+   * `word` is what they're called, such as "zone". `kinds` are the types to choose from. `manual` lets people type the number of a part.
+   */
+  parts?: { word: string; kinds?: { value: string; name: string }[]; manual?: { label: string; help: string } };
   /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
   setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[] } }>;
   connect(ctx: Context): Connection;

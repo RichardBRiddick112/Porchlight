@@ -24,9 +24,10 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | WLED, Tasmota | Light strips, plugs, bulbs, fan controllers | Nothing |
 | Bond | Ceiling fans and their lights, fireplaces and shades that use a remote | Restart the Bond first |
 | Roku | Power, apps, remote buttons | "Control by mobile apps" set to Enabled |
+| Lutron RadioRA 2 | Dimmers, switches, fans, shades | The address of the main repeater, and its login if you changed it |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
-| Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, sound modes, any code from the manual | Network standby switched on, so they can be woken |
+| Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Sonos | Play, pause, skip, volume | Nothing |
 | Google Cast | Play, pause, volume | Nothing |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
@@ -42,6 +43,12 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
 
+## Shared equipment
+
+Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
+
+RadioRA 2 can list its loads by itself, with their names and rooms. If it doesn't, add each load by its Integration ID.
+
 ## Add your own integrations
 
 Every brand is one JavaScript file in the `integrations` folder. Drop in a new file, or edit one, and the running app picks it up within seconds. Settings, Integrations lists them and points out mistakes. Start from `_template.js`, ideally in VS Code; the folder has [a short guide](integrations/README.md).
@@ -56,6 +63,7 @@ Only add files you trust: they run as part of the app.
 - Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac.
 - An Apple TV can be woken from Docker Desktop, and can switch the TV and receiver on with it if HDMI-CEC is enabled on all of them.
 - Switching inputs on Samsung TVs doesn't work on every model.
+- RadioRA 2 is supported. RadioRA 3 and Caséta use other systems and aren't.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.
 - Cameras, voice assistants, Matter and Z-Wave aren't supported yet.

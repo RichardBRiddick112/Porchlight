@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand } from 'lucide-preact';
 import { app, attempt, rpc } from './client.js';
+import { EquipmentParts } from './equipment.jsx';
 import { goTo } from './route.js';
 import { Button, Field, PageHead } from './ui.jsx';
 
@@ -51,13 +52,17 @@ function Place({ conn, onMore, onFinish, finishText }) {
   const [waited, setWaited] = useState(false);
   useEffect(() => { const t = setTimeout(() => setWaited(true), 6000); return () => clearTimeout(t); }, []);
   const devices = home.devices.filter((d) => d.connId === conn.id);
+  const c = home.connections.find((x) => x.id === conn.id);
+  const end = <div class="form-end"><Button onClick={onMore}>Add another</Button>{finishText && <Button tone="primary" onClick={onFinish}>{finishText}</Button>}</div>;
+  if (c?.shared) return <div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is connected</h2><EquipmentParts c={c} home={home} />{end}</div>;
   return (
     <div class="card">
       <h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is connected</h2>
       {devices.length ? <p>Which room is each one in? You can change this later.</p> : waited ? <p>It connected, but hasn’t reported any devices yet. They’ll appear on your home screen as soon as it does.</p> : <p><span class="spinner" /> Getting its devices…</p>}
       <ul class="place">{devices.map((d) => <li key={d.id}><label for={`p-${d.id}`}>{d.name}</label>
         <select id={`p-${d.id}`} value={d.roomId ?? ''} onChange={(e) => attempt('device.update', { id: d.id, roomId: e.currentTarget.value || null })}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></li>)}</ul>
-      <div class="form-end"><Button onClick={onMore}>Add another</Button>{finishText && <Button tone="primary" onClick={onFinish}>{finishText}</Button>}</div>
+      {c?.parts && <p class="help">{`Does it serve more than one room? `}<button type="button" class="link" onClick={() => attempt('connection.share', { id: conn.id, shared: true })}>{`Set up its ${c.parts.word}s`}</button></p>}
+      {end}
     </div>
   );
 }

@@ -103,7 +103,7 @@ function cleanEndpoint(hub, e) {
 const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
 
 export const publicDriver = (d) => ({
-  type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '',
+  type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '', shared: Boolean(d.shared), parts: d.parts ?? null,
 });
 
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
@@ -286,6 +286,32 @@ export function createApi(hub, services) {
     },
     'connection.retry': ({ id }) => hub.reopen(id),
     'connection.rename': ({ id, name }) => { find(hub.data.connections, id, 'connection').name = text(name, 'name'); hub.changed(); },
+    /** Marks something as shared by several rooms, or as an ordinary device again. */
+    'connection.share': ({ id, shared }) => { hub.equipment(id).conn.shared = Boolean(shared); hub.changed(); },
+    'part.find': ({ id }) => hub.findParts(id),
+    /** Adds loads or zones, or changes them. `roomName` makes that room if it isn't there yet. */
+    'part.save': async ({ id, parts, check }) => {
+      const { conn, spec, api } = hub.equipment(id);
+      if (!spec) throw new UserError(`${conn.name} has nothing to add.`);
+      if (!Array.isArray(parts) || !parts.length) throw new UserError(`Choose at least one ${spec.word}.`);
+      const clean = parts.slice(0, 300).map((p) => {
+        const key = String(p.id ?? '').trim();
+        if (!/^[\w-]{1,40}$/.test(key) || key === 'main' || (spec.manual && !/^[1-9]\d{0,8}$/.test(key))) throw new UserError(`Please type the ${spec.manual?.label ?? 'number'}, such as 12.`);
+        if (spec.kinds && !spec.kinds.some((k) => k.value === p.kind)) throw new UserError(`Please choose what kind of ${spec.word} it is.`);
+        return { id: key, name: text(p.name, 'name'), kind: spec.kinds ? p.kind : '', roomId: p.roomId ? find(hub.data.rooms, p.roomId, 'room').id : null, roomName: p.roomId ? '' : String(p.roomName ?? '').trim().slice(0, 30) };
+      });
+      if (new Set(clean.map((p) => p.id)).size < clean.length) throw new UserError(`Each ${spec.word} can only be added once.`);
+      if (check) for (const p of clean) await api?.check?.(p);
+      for (const p of clean) {
+        const { roomName } = p;
+        delete p.roomName;
+        if (!roomName) continue;
+        const room = hub.data.rooms.find((r) => r.name.toLowerCase() === roomName.toLowerCase()) ?? upsert(hub.data.rooms, { id: newId(), name: roomName, icon: 'home' });
+        p.roomId = room.id;
+      }
+      hub.saveParts(id, clean);
+    },
+    'part.remove': ({ id, partId }) => hub.removePart(id, partId),
     'connection.remove': ({ id }) => hub.removeConnection(id),
     'discover': (args, user, request) => services.discover(args ?? {}, request),
   };

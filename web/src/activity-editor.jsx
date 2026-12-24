@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { Gamepad2, Zap } from 'lucide-preact';
 import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } from './ui.jsx';
 import { attempt } from './client.js';
-import { inputsOf, isEndpoint, looksFor, mediaEndpoints, wired, wiring } from './endpoints.js';
+import { inputsOf, isEndpoint, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { StepList } from './steps.jsx';
 import { stepWords } from './words.js';
 
@@ -130,7 +130,7 @@ export function ActivityEditor({ activity, home, onClose }) {
     let ok = true;
     for (const s of stops) {
       // A stop without choices was never asked about, so what's saved stays.
-      if (ok && s.device && s.options.length && JSON.stringify(s.device.out ?? null) !== JSON.stringify(s.out)) ok = await attempt('device.update', { id: s.device.id, out: s.out });
+      if (ok && s.device && s.options.length && !sameCable(home, s.device.out ?? null, s.out)) ok = await attempt('device.update', { id: s.device.id, out: s.out });
     }
     const endpoint = a.endpoint && !a.endpoint.deviceId ? { ...a.endpoint, out: stops[0].out } : a.endpoint;
     ok = ok && await attempt('activity.save', { ...a, endpoint }, `${a.name} is ready`);

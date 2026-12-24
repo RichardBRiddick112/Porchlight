@@ -1,0 +1,152 @@
+// Shared equipment: one box that serves several rooms, such as a receiver with zones or a lighting system like RadioRA 2.
+// It's listed above the rooms in Settings. Its zones or loads are added on its own page, and each one gets a room.
+import { useEffect, useState } from 'preact/hooks';
+import { Boxes, ChevronRight, Lightbulb, Plus, RadioReceiver, RefreshCw, Trash2 } from 'lucide-preact';
+import { attempt, rpc } from './client.js';
+import { DeviceSheet } from './device.jsx';
+import { goTo } from './route.js';
+import { Button, Confirm, Empty, Field, KindIcon, PageHead, Sheet } from './ui.jsx';
+import { listedAs, status } from './words.js';
+
+const partsOf = (home, c) => home.devices.filter((d) => d.connId === c.id);
+const wordFor = (c) => c.parts?.word ?? 'device';
+const count = (n, word) => (n === 1 ? `1 ${word}` : `${n} ${word}s`);
+const page = (c) => `#/settings/equipment-${c.id}`;
+export const isShared = (home, d) => Boolean(home.connections.find((c) => c.id === d.connId)?.shared);
+/** Worth offering as shared equipment: it has zones or loads to add, or already brought several devices. */
+const canShare = (home, c) => Boolean(c.parts) || partsOf(home, c).length > 1;
+
+function EquipmentIcon({ home, c }) {
+  const kinds = partsOf(home, c).map((d) => d.kind);
+  const I = c.parts?.word === 'load' || (kinds.length && kinds.every((k) => k === 'light')) ? Lightbulb : kinds.includes('receiver') ? RadioReceiver : Boxes;
+  return <I size={22} aria-hidden="true" />;
+}
+
+function summary(home, c) {
+  const parts = partsOf(home, c);
+  const rooms = new Set(parts.map((d) => d.roomId).filter(Boolean)).size;
+  const homeless = parts.filter((d) => !d.roomId).length;
+  if (c.status === 'error') return 'Not working';
+  if (!parts.length) return `No ${wordFor(c)}s added yet`;
+  return [count(parts.length, wordFor(c)), rooms ? `in ${count(rooms, 'room')}` : ''].filter(Boolean).join(' ') + (homeless ? `, ${homeless} without a room` : '');
+}
+
+/** One line for each piece of equipment. */
+export const EquipmentList = ({ home }) => <ul class="list">{home.connections.filter((c) => c.shared).map((c) => <li key={c.id}>
+  <a class="list-main" href={page(c)}><span class="disc"><EquipmentIcon home={home} c={c} /></span><span><strong>{c.name}</strong><span class="muted">{summary(home, c)}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul>;
+
+/** The part above the rooms in Settings. */
+export function SharedEquipment({ home }) {
+  const [adding, setAdding] = useState(false);
+  const any = home.connections.some((c) => c.shared);
+  const others = home.connections.filter((c) => !c.shared && canShare(home, c));
+  return <section class="shared">
+    <div class="row-line"><h2>Shared equipment</h2><Button icon={Plus} onClick={() => setAdding(true)}>Add</Button></div>
+    {any ? <EquipmentList home={home} /> : <p class="muted">For one box that serves several rooms, such as a receiver with zones or a Lutron lighting system.</p>}
+    {adding && <Sheet title="Add shared equipment" sub="Something that serves more than one room" onClose={() => setAdding(false)}>
+      {others.length > 0 && <><p class="label">Already connected</p><ul class="list plain">{others.map((c) => <li key={c.id}><button type="button" class="list-main" onClick={async () => { if (await attempt('connection.share', { id: c.id, shared: true }, `${c.name} is shared equipment now`)) goTo(page(c)); }}>
+        <span class="disc"><EquipmentIcon home={home} c={c} /></span><span><strong>{c.name}</strong><span class="muted">{count(partsOf(home, c).length, 'device')}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></>}
+      <p>{others.length ? 'Not in the list? Connect it first.' : 'Connect it first, then it can be shared.'}</p>
+      <div class="form-end"><Button tone="primary" icon={Plus} onClick={() => goTo('#/add')}>Connect something new</Button></div></Sheet>}
+  </section>;
+}
+
+const NEW = 'new:';
+/** `area` is what the equipment itself calls the room, which can become a room here with one choice. */
+function RoomSelect({ id, home, value, area, label, onChange }) {
+  const fresh = area && !home.rooms.some((r) => r.name.toLowerCase() === area.toLowerCase());
+  return <select id={id} aria-label={label} value={value ?? ''} onChange={(e) => onChange(e.currentTarget.value)}>
+    <option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+    {fresh && <option value={NEW + area}>{`New: ${area}`}</option>}</select>;
+}
+const roomFrom = (value = '') => (value.startsWith(NEW) ? { roomName: value.slice(NEW.length) } : { roomId: value || null });
+
+/** For equipment that numbers its loads. Stays open, so the next one can be typed right away. */
+function ByNumber({ c, home }) {
+  const { word, manual, kinds } = c.parts;
+  const empty = { id: '', name: '', kind: kinds?.[0].value };
+  const [form, setForm] = useState(empty);
+  const [room, setRoom] = useState('');
+  const [busy, setBusy] = useState(false);
+  const known = c.added.some((p) => p.id === form.id.trim());
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    if (await attempt('part.save', { id: c.id, check: true, parts: [{ ...form, ...roomFrom(room) }] }, `${form.name} was added`)) setForm({ ...empty, kind: form.kind });
+    setBusy(false);
+  };
+  return <form onSubmit={save}>
+    <Field label={manual.label} help={manual.help} inputMode="numeric" autoComplete="off" value={form.id} onInput={(e) => setForm({ ...form, id: e.currentTarget.value })} placeholder="12" required />
+    {known && <p class="notice">You already added this {word}. Saving changes its name, type and room.</p>}
+    <Field label="Name" value={form.name} maxLength={60} onInput={(e) => setForm({ ...form, name: e.currentTarget.value })} placeholder="Kitchen pendants" required />
+    {kinds && <Field label="What is it?">{(id) => <select id={id} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.currentTarget.value })}>{kinds.map((k) => <option key={k.value} value={k.value}>{k.name}</option>)}</select>}</Field>}
+    <Field label="Room">{(id) => <RoomSelect id={id} home={home} value={room} onChange={setRoom} />}</Field>
+    <div class="form-end"><Button type="submit" tone="primary" busy={busy}>{`Add ${word}`}</Button></div>
+  </form>;
+}
+
+function AddParts({ c, home, onClose }) {
+  const { word, manual } = c.parts;
+  const [found, setFound] = useState(null);
+  const [problem, setProblem] = useState('');
+  const [typing, setTyping] = useState(false);
+  const [picked, setPicked] = useState({}); // id -> the room chosen for it
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let here = true; rpc('part.find', { id: c.id }).then((r) => here && setFound(r), (e) => { if (here) { setFound([]); setProblem(e.message); } }); return () => { here = false; }; }, []);
+  const left = (found ?? []).filter((p) => !c.added.some((a) => a.id === p.id));
+  const roomLike = (area) => home.rooms.find((r) => r.name.toLowerCase() === area?.toLowerCase())?.id ?? '';
+  const toggle = (p) => { const next = { ...picked }; if (p.id in next) delete next[p.id]; else next[p.id] = roomLike(p.area); setPicked(next); };
+  const chosen = left.filter((p) => p.id in picked);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const ok = await attempt('part.save', { id: c.id, parts: chosen.map((p) => ({ id: p.id, name: p.name, kind: p.kind, ...roomFrom(picked[p.id]) })) }, `${count(chosen.length, word)} added`);
+    setBusy(false);
+    if (ok) onClose();
+  };
+  if (typing) return <Sheet title={`Add a ${word}`} sub={c.name} onClose={onClose}><ByNumber c={c} home={home} /></Sheet>;
+  return <Sheet wide title={`Add ${word}s`} sub={c.name} onClose={onClose}>
+    {!found && <p class="looking" role="status"><span class="spinner" />Asking {c.name} what it has. This can take a minute.</p>}
+    {problem && <p class="notice" role="alert">{problem}</p>}
+    {found && !problem && !left.length && <p>{found.length ? `You’ve added every ${word} it has.` : `${c.name} has no ${word}s to add.`}</p>}
+    {left.length > 0 && <form onSubmit={save}>
+      <div class="row-line"><p>Tick what you want to use, and choose its room.</p>{left.length > 2 && <Button tone="quiet" onClick={() => setPicked(chosen.length === left.length ? {} : { ...Object.fromEntries(left.map((p) => [p.id, roomLike(p.area)])), ...picked })}>{chosen.length === left.length ? 'Untick all' : 'Tick all'}</Button>}</div>
+      <ul class="ticks parts">{left.map((p) => <li key={p.id}><label><input type="checkbox" checked={p.id in picked} onChange={() => toggle(p)} /><span>{p.name}<span class="muted">{[p.area, p.about ?? c.parts.kinds?.find((k) => k.value === p.kind)?.name].filter(Boolean).join(', ')}</span></span></label>
+        {p.id in picked && <RoomSelect home={home} label={`Room for ${p.name}`} area={p.area} value={picked[p.id]} onChange={(v) => setPicked({ ...picked, [p.id]: v })} />}</li>)}</ul>
+      <div class="form-end"><Button type="submit" tone="primary" busy={busy} disabled={!chosen.length}>{chosen.length ? `Add ${count(chosen.length, word)}` : `Add ${word}s`}</Button></div></form>}
+    {manual && <Button tone="quiet" onClick={() => setTyping(true)}>{`Add a ${word} by its number`}</Button>}
+  </Sheet>;
+}
+
+/** Everything a piece of equipment controls, each with its room. Also shown right after connecting one. */
+export function EquipmentParts({ c, home }) {
+  const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const place = (d) => { const i = home.rooms.findIndex((r) => r.id === d.roomId); return i; }; // no room comes first
+  const parts = partsOf(home, c).sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name));
+  const word = wordFor(c);
+  const kind = (d) => c.parts?.kinds?.find((k) => k.value === c.added.find((p) => p.id === d.nativeId)?.kind)?.name;
+  return <>
+    {c.parts && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>{`Add ${word}s`}</Button>}
+    {parts.length ? <ul class="list parts-list">{parts.map((d) => <li key={d.id}>
+      <button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[kind(d), d.hidden ? 'hidden' : !kind(d) && status(d, home.home), listedAs(d) !== d.kind && 'under Fans'].filter(Boolean).join(', ')}</span></span></button>
+      <RoomSelect home={home} label={`Room for ${d.name}`} value={d.roomId} onChange={(roomId) => attempt('device.update', { id: d.id, roomId: roomId || null }, `${d.name} moved`)} />
+      {c.added.some((p) => p.id === d.nativeId) && <button type="button" class="round" aria-label={`Remove ${d.name}`} onClick={() => setRemoving(d)}><Trash2 size={18} /></button>}</li>)}</ul>
+      : <p class="muted">{`Nothing here yet. Add the ${word}s you want to use and choose a room for each one.`}</p>}
+    {adding && <AddParts c={c} home={home} onClose={() => setAdding(false)} />}
+    {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
+    {removing && <Confirm title={`Remove ${removing.name}?`} text={`It also disappears from activities, scenes and automations. The ${word} itself keeps working, and you can add it again later.`} yes="Remove" onYes={() => attempt('part.remove', { id: c.id, partId: removing.nativeId }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
+  </>;
+}
+
+export function EquipmentPage({ id, home }) {
+  const c = home.connections.find((x) => x.id === id);
+  const back = ['#/settings/rooms', 'Rooms'];
+  if (!c) return <><PageHead title="Shared equipment" back={back} /><Empty icon={Boxes} title="This isn’t here any more" text="It may have been removed." /></>;
+  return <><PageHead title={c.name} text="Shared equipment" back={back} /><div class="section">
+    {c.status === 'error' && <div class="notice"><p>{c.message}</p><Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button></div>}
+    <EquipmentParts c={c} home={home} />
+    {c.shared && <div><Button tone="quiet" onClick={async () => { if (await attempt('connection.share', { id: c.id, shared: false }, `${c.name} is an ordinary device again`)) goTo('#/settings/rooms'); }}>Stop sharing</Button><p class="help">{`Nothing is lost. What it controls goes back to the devices list. To remove ${c.name} completely, go to Settings, Devices.`}</p></div>}
+  </div></>;
+}

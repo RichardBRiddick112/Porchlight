@@ -14,13 +14,14 @@ const about = async (config, timeout) => {
   const net = await call(config, 'system/getNetworkStatus', timeout).catch(() => ({}));
   return { uid: info.device_id, model: `Yamaha ${info.model_name ?? ''}`.trim(), name: net.network_name || info.model_name || 'Yamaha' };
 };
-const tidy = (id) => id.replace(/_/g, ' ').replace(/^(hdmi|av|aux|cd|tv|usb)(\d*)$/i, (_, w, n) => `${w.toUpperCase()} ${n}`.trim()).replace(/^./, (c) => c.toUpperCase());
+const tidy = (id) => id.replace(/_/g, ' ').replace(/^zone(\d)$/, 'zone $1').replace(/^(hdmi|av|aux|cd|tv|usb)(\d*)$/i, (_, w, n) => `${w.toUpperCase()} ${n}`.trim()).replace(/^./, (c) => c.toUpperCase());
 
 export default {
   type: 'yamaha', name: 'Yamaha receiver', category: 'receiver', ports: [80],
   blurb: 'Receivers, sound bars and speakers with MusicCast.',
   note: 'To let the app switch it on, turn on “Network Standby” in the receiver’s network settings.',
   fields: [{ key: 'host', label: 'Receiver address', type: 'address', required: true }],
+  parts: { word: 'zone' },
 
   async probe({ host, port }) {
     const a = await about({ host, port }, 2500);
@@ -36,41 +37,58 @@ export default {
 
   connect(ctx) {
     const { config } = ctx;
-    let known = null;
-    let max = 100;
+    let known = null; // what each zone can do
+    const max = {};
     const learn = async () => {
-      const zone = (await call(config, 'system/getFeatures')).zone?.find((z) => z.id === 'main') ?? {};
+      const zones = (await call(config, 'system/getFeatures')).zone ?? [];
       const names = await call(config, 'system/getNameText').catch(() => ({}));
       const named = (list, id) => list?.find((x) => x.id === id)?.text || tidy(id);
-      max = zone.range_step?.find((r) => r.id === 'volume')?.max ?? 100;
-      known = {
-        sources: (zone.input_list ?? []).map((id) => ({ id, name: named(names.input_list, id) })),
-        extraKeys: [
-          { id: 'main/setVolume?volume=up', name: 'Volume up' }, { id: 'main/setVolume?volume=down', name: 'Volume down' },
-          ...Array.from({ length: Math.min(zone.scene_num ?? 0, 8) }, (_, i) => ({ id: `main/recallScene?num=${i + 1}`, name: `Scene ${i + 1}` })),
-          ...(zone.sound_program_list ?? []).map((id) => ({ id: `main/setSoundProgram?program=${encodeURIComponent(id)}`, name: `Sound mode: ${named(names.sound_program_list, id)}` })),
-        ],
-        rawHelp: 'The end of a MusicCast address, such as main/setSleep?sleep=30.',
-      };
+      known = Object.fromEntries(zones.map((zone) => {
+        max[zone.id] = zone.range_step?.find((r) => r.id === 'volume')?.max ?? 100;
+        const z = zone.id;
+        return [z, {
+          title: named(names.zone_list, z),
+          sources: (zone.input_list ?? []).map((id) => ({ id, name: named(names.input_list, id) })),
+          extraKeys: [
+            { id: `${z}/setVolume?volume=up`, name: 'Volume up' }, { id: `${z}/setVolume?volume=down`, name: 'Volume down' },
+            ...Array.from({ length: Math.min(zone.scene_num ?? 0, 8) }, (_, i) => ({ id: `${z}/recallScene?num=${i + 1}`, name: `Scene ${i + 1}` })),
+            ...(zone.sound_program_list ?? []).map((id) => ({ id: `${z}/setSoundProgram?program=${encodeURIComponent(id)}`, name: `Sound mode: ${named(names.sound_program_list, id)}` })),
+          ],
+          rawHelp: `The end of a MusicCast address, such as ${z}/setSleep?sleep=30.`,
+        }];
+      }));
     };
     const poll = poller(ctx, async () => {
       if (!known) await learn();
-      const s = await call(config, 'main/getStatus');
-      max = s.max_volume || max;
-      ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'receiver', model: config.model, caps: ['on', 'volume', 'mute', 'source', 'raw'], meta: known }]);
-      ctx.setState('main', { on: s.power === 'on', source: s.input, muted: Boolean(s.mute), volume: Math.round((s.volume ?? 0) / max * 100) });
+      const status = async (z) => {
+        const s = await call(config, `${z}/getStatus`);
+        max[z] = s.max_volume || max[z] || 100;
+        return [z, { on: s.power === 'on', source: s.input, muted: Boolean(s.mute), volume: Math.round((s.volume ?? 0) / max[z] * 100) }];
+      };
+      const states = [await status('main')];
+      for (const p of ctx.parts) if (known[p.id]) states.push(await status(p.id));
+      const caps = ['on', 'volume', 'mute', 'source', 'raw'];
+      const meta = (z) => { const { title, ...rest } = known[z] ?? {}; return rest; };
+      ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'receiver', model: config.model, caps, meta: meta('main') },
+        ...ctx.parts.map((p) => ({ nativeId: p.id, name: p.name, kind: 'receiver', model: `${config.model}, ${known[p.id]?.title ?? tidy(p.id)}`, caps, meta: meta(p.id) }))]);
+      for (const [z, s] of states) ctx.setState(z, s);
     });
     return {
-      async command(_, set) {
-        if ('on' in set) await call(config, `main/setPower?power=${set.on ? 'on' : 'standby'}`);
-        if (set.source) await call(config, `main/setInput?input=${encodeURIComponent(set.source)}`);
-        if ('volume' in set) await call(config, `main/setVolume?volume=${Math.round(set.volume / 100 * max)}`);
-        if ('muted' in set) await call(config, `main/setMute?enable=${set.muted}`);
+      async command(z, set) {
+        if ('on' in set) await call(config, `${z}/setPower?power=${set.on ? 'on' : 'standby'}`);
+        if (set.source) await call(config, `${z}/setInput?input=${encodeURIComponent(set.source)}`);
+        if ('volume' in set) await call(config, `${z}/setVolume?volume=${Math.round(set.volume / 100 * (max[z] ?? 100))}`);
+        if ('muted' in set) await call(config, `${z}/setMute?enable=${set.muted}`);
         for (const path of [set.key, set.raw].filter(Boolean)) {
           if (!/^(main|zone[234]|system|netusb|tuner|cd)\/\w+(\?[\w=&%.+-]*)?$/.test(path)) throw new UserError('That should look like main/setSleep?sleep=30.');
           await call(config, path);
         }
         poll.soon();
+      },
+      refresh() { poll.soon(); },
+      async find() {
+        await learn();
+        return Object.entries(known).filter(([z]) => z !== 'main').map(([id, z]) => ({ id, name: `${config.name} ${z.title.toLowerCase()}`, about: z.title }));
       },
       close: poll.close,
     };

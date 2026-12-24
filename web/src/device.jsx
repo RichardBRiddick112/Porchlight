@@ -145,18 +145,23 @@ export function DeviceSettings({ d, home, onDone }) {
   const [hidden, setHidden] = useState(d.hidden);
   const [section, setSection] = useState(d.section ?? 'lights');
   const [inBar, setInBar] = useState(Boolean(d.inBar));
+  // A load of shared equipment, such as a Lutron dimmer, can turn out to be something else.
+  const conn = home.connections.find((c) => c.id === d.connId);
+  const added = conn?.parts?.kinds && conn.added.find((p) => p.id === d.nativeId);
+  const [load, setLoad] = useState(added?.kind);
   const [busy, setBusy] = useState(false);
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
     // The kind goes first, because choosing it also resets what "everything off" does.
-    const ok = (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn, inBar, ...(kind === 'light' ? { section } : {}) }, 'Saved');
+    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: roomId || null }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn, inBar, ...(kind === 'light' ? { section } : {}) }, 'Saved');
     setBusy(false);
     if (ok) onDone();
   };
   return <form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={60} required />
     <Field label="Room">{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}</Field>
+    {added && <Field label="What is it?">{(id) => <select id={id} value={load} onChange={(e) => setLoad(e.currentTarget.value)}>{conn.parts.kinds.map((k) => <option key={k.value} value={k.value}>{k.name}</option>)}</select>}</Field>}
     {d.factoryKind === 'switch' && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
       <select id={id} value={kind} onChange={(e) => { setKind(e.currentTarget.value); setKeep(e.currentTarget.value === 'switch'); }}><option value="switch">Something else</option><option value="light">A light or lamp</option><option value="fan">A fan</option><option value="media">A speaker or TV</option></select>)}</Field>}
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}

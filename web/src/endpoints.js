@@ -30,6 +30,17 @@ const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length 
 /** Receivers often name their inputs after what's plugged in, so a matching name is a good first guess. */
 const matching = (to, name) => (to.meta.sources ?? []).find((s) => words(s.name).some((w) => words(name).includes(w)))?.id ?? '';
 
+// A receiver with zones is several devices here, but one box: what's plugged into it can play in every zone, on the same input.
+const sameBox = (a, b) => a.connId === b.connId && a.kind === 'receiver' && b.kind === 'receiver';
+/** The zone of a receiver that serves this room, if there is one. */
+const zoneIn = (home, d, roomId) => (d?.kind !== 'receiver' || d.roomId === roomId ? d : home.devices.find((x) => sameBox(x, d) && x.roomId === roomId && !x.hidden && x.caps.includes('source')) ?? d);
+/** Whether two answers mean the same cable, whichever zone was named. */
+export function sameCable(home, a, b) {
+  if (!a || !b) return !a && !b;
+  const [x, y] = [find(home, a.to), find(home, b.to)];
+  return a.source === b.source && (a.to === b.to || Boolean(x && y && sameBox(x, y)));
+}
+
 /** Where a device goes when nobody has said so yet: through the receiver if the room has one, otherwise into the TV. */
 function guess(home, from, roomId, taken) {
   const here = home.devices.filter((d) => isHub(d) && !d.hidden && d.roomId === roomId && !taken.includes(d.id));
@@ -57,9 +68,10 @@ export function wiring(home, endpoint, roomId, changes = {}) {
     const taken = [...stops.map((s) => s.key), key];
     const saved = device ? device.out : endpoint.out;
     let out = key in changes ? changes[key] : saved !== undefined ? saved : guess(home, from, roomId, taken);
+    if (out) out = { ...out, to: zoneIn(home, find(home, out.to), roomId)?.id ?? out.to };
     // The sound of a TV can go to a receiver whose picture goes to that TV. That cable is known, so it isn't asked about or changed.
     const loops = Boolean(out && taken.includes(out.to));
-    const options = loops ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && (device?.kind !== 'tv' || d.kind === 'receiver'));
+    const options = loops ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || d.kind === 'receiver'));
     if (out && !options.some((d) => d.id === out.to)) out = null;
     stops.push({ key, device, name: from.name, out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
     key = out?.to ?? null;

@@ -17,6 +17,7 @@ function problemWith(d) {
   if (d.fields !== undefined && !(Array.isArray(d.fields) && d.fields.every((f) => f?.key && f?.label))) return '“fields” must be a list, and each one needs a “key” and a “label”.';
   if (d.ports !== undefined && !(Array.isArray(d.ports) && d.ports.every((p) => Number.isInteger(p) && p > 0 && p < 65536))) return '“ports” must be a list of numbers.';
   if (d.ports?.length && typeof d.probe !== 'function') return 'It lists “ports”, so it also needs a “probe” function.';
+  if (d.parts !== undefined && typeof d.parts?.word !== 'string') return '“parts” needs a “word”: what one of them is called, such as “zone”.';
   return '';
 }
 

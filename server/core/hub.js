@@ -83,6 +83,7 @@ export class Hub {
     const live = () => !rt.closed && this.runtime.get(conn.id) === rt;
     const ctx = {
       config: conn.config,
+      get parts() { return structuredClone(conn.parts ?? []); },
       log: (...a) => this.log(`[${conn.type} ${conn.name}]`, ...a),
       setDevices: (list) => live() && this.setDevices(conn, list),
       setState: (nativeId, patch) => live() && this.setState(`${conn.id}:${nativeId}`, patch),
@@ -170,7 +171,7 @@ export class Hub {
       await this.reopen(existing.id);
       return existing;
     }
-    const conn = { id: newId(), type, name: found.name || driver.name, uid: found.uid ?? '', config: found.config };
+    const conn = { id: newId(), type, name: found.name || driver.name, uid: found.uid ?? '', config: found.config, shared: Boolean(driver.shared) };
     this.data.connections.push(conn);
     this.open(conn);
     this.note(`${conn.name} was added`, { icon: 'plus' });
@@ -185,6 +186,51 @@ export class Hub {
     this.data.connections = this.data.connections.filter((c) => c.id !== id);
     for (const d of Object.values(this.data.devices)) if (d.connId === id) this.dropDevice(d.id);
     this.note(`${conn.name} was removed`, { icon: 'minus' });
+    this.changed();
+  }
+
+  // ---- shared equipment --------------------------------------------------
+  // One box that serves several rooms, such as a receiver with zones or a lighting system. Its parts (zones or loads)
+  // are added one by one and kept with the connection. Each becomes a device with a room of its own.
+
+  equipment(id) {
+    const conn = this.data.connections.find((c) => c.id === id);
+    if (!conn) throw new UserError('That connection was already removed.', 'missing');
+    return { conn, spec: this.drivers[conn.type]?.parts, api: this.runtime.get(id)?.api };
+  }
+
+  async findParts(id) {
+    const { conn, api } = this.equipment(id);
+    if (!api?.find) return [];
+    try { return await api.find(); } catch (e) {
+      if (e instanceof UserError) throw e;
+      this.log(`finding parts of ${conn.name} failed:`, e.message);
+      throw new UserError(`${conn.name} didn't answer. Check that it's switched on, then try again.`, 'offline');
+    }
+  }
+
+  /** Adds parts, or changes the ones that are there already. */
+  saveParts(id, parts) {
+    const { conn, api } = this.equipment(id);
+    const list = conn.parts ?? [];
+    conn.parts = [...list.map((p) => ({ ...p, ...parts.find((x) => x.id === p.id) })), ...parts.filter((x) => !list.some((p) => p.id === x.id))];
+    for (const p of parts) {
+      const d = this.data.devices[`${id}:${p.id}`];
+      if (d) Object.assign(d, { name: p.name, roomId: p.roomId, renamed: false });
+    }
+    this.refreshParts(conn, api);
+  }
+
+  removePart(id, partId) {
+    const { conn, api } = this.equipment(id);
+    if (!conn.parts?.some((p) => p.id === partId)) return;
+    conn.parts = conn.parts.filter((p) => p.id !== partId);
+    this.dropDevice(`${id}:${partId}`);
+    this.refreshParts(conn, api);
+  }
+
+  refreshParts(conn, api) {
+    try { api?.refresh?.(); } catch (e) { this.log(`[${conn.type} ${conn.name}]`, e.message); }
     this.changed();
   }
 
@@ -215,7 +261,9 @@ export class Hub {
         id, connId: conn.id, nativeId: d.nativeId, factoryName: d.name, kind: d.kind, caps: d.caps, meta: d.meta ?? {}, model: d.model ?? '',
       };
       if (old && !old.renamed) next.name = d.name;
-      if (!old && d.roomHint) next.roomId = this.data.rooms.find((r) => r.name.toLowerCase() === d.roomHint.toLowerCase())?.id ?? null;
+      const part = conn.parts?.find((p) => p.id === d.nativeId);
+      if (!old && part?.roomId) next.roomId = this.data.rooms.find((r) => r.id === part.roomId)?.id ?? null;
+      else if (!old && d.roomHint) next.roomId = this.data.rooms.find((r) => r.name.toLowerCase() === d.roomHint.toLowerCase())?.id ?? null;
       if (!same(old, next)) { this.data.devices[id] = next; dirty = true; }
       if (!this.online.has(id)) this.online.set(id, true);
     }
@@ -370,7 +418,8 @@ export class Hub {
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);
-        return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '' };
+        return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '',
+          shared: Boolean(c.shared), parts: this.drivers[c.type]?.parts ?? null, added: (c.parts ?? []).map(({ id, kind }) => ({ id, kind })) };
       }),
       sun: sun && { sunrise: +sun.sunrise, sunset: +sun.sunset },
       dark: isDark(now, home),

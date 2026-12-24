@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DeviceSheet } from './device.jsx';
+import { EquipmentList, EquipmentPage, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, listedAs, status } from './words.js';
 import { ZonesSection } from './zones.jsx';
@@ -43,7 +44,9 @@ export function RoomSheet({ room, home, onClose }) {
   const toggle = (id) => { const next = new Set(inside); if (next.has(id)) next.delete(id); else next.add(id); setInside(next); };
   // Keep the order steady while ticking: what's here now, then what has no room, then the rest.
   const rank = (d) => (room.id && d.roomId === room.id ? 0 : d.roomId ? 2 : 1);
-  const devices = [...home.devices].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  // Loads and zones get their room on the page of the equipment they belong to, which keeps this list short.
+  const devices = home.devices.filter((d) => !isShared(home, d)).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  const shared = home.connections.map((c) => [c.name, home.devices.filter((d) => c.shared && d.connId === c.id && room.id && d.roomId === room.id)]).filter(([, ds]) => ds.length);
   const [deleting, setDeleting] = useState(false);
   const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon, deviceIds: [...inside] }, 'Room saved')) onClose(); };
   return <Sheet wide title={room.id ? room.name : 'New room'} onClose={onClose}><form onSubmit={save}>
@@ -51,6 +54,7 @@ export function RoomSheet({ room, home, onClose }) {
     <p class="label">Icon</p><IconPicker label="Icon" icons={ROOM_ICONS} value={icon} onChange={setIcon} />
     <p class="label">What’s in this room?</p>
     {devices.length ? <ul class="ticks">{devices.map((d) => <li key={d.id}><label><input type="checkbox" checked={inside.has(d.id)} onChange={() => toggle(d.id)} /><KindIcon device={d} /><span>{d.name}<span class="muted">{d.roomId === room.id && room.id ? 'In this room' : d.roomId ? `Now in ${home.rooms.find((r) => r.id === d.roomId)?.name}` : 'Not in a room yet'}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
+    {shared.map(([from, ds]) => <p key={from} class="help">{`Also here, from ${from}: ${ds.map((d) => d.name).join(', ')}.`}</p>)}
     <div class="form-end">{room.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary">Save room</Button></div></form>
     {deleting && <Confirm title={`Delete ${room.name}?`} text="Its devices stay connected. They move to “Not in a room yet”." yes="Delete room" onYes={async () => { if (await attempt('room.delete', { id: room.id }, 'Room deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
   </Sheet>;
@@ -60,6 +64,8 @@ function RoomsSection({ home }) {
   const [editing, setEditing] = useState(null);
   const move = (i, by) => { const ids = home.rooms.map((r) => r.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]]; attempt('room.order', { ids }); };
   return <>
+    <SharedEquipment home={home} />
+    <h2>Rooms</h2>
     <ul class="list">{home.rooms.map((r, i) => { const I = ROOM_ICONS[r.icon] ?? House; const n = home.devices.filter((d) => d.roomId === r.id).length; return <li key={r.id}>
       <button type="button" class="list-main" onClick={() => setEditing(r)}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{r.name}</strong><span class="muted">{n === 1 ? '1 device' : `${n} devices`}</span></span></button>
       <button type="button" class="round" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={18} /></button><button type="button" class="round" aria-label={`Move ${r.name} down`} disabled={i === home.rooms.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button></li>; })}</ul>
@@ -83,7 +89,7 @@ function DevicesSection({ home }) {
   const [view, setView] = useState('room');
   const roomOf = (d) => home.rooms.find((r) => r.id === d.roomId);
   const rows = (list, line) => <ul class="list">{list.map((d) => <li key={d.id}><button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[line(d), d.hidden ? 'hidden' : status(d, home.home)].filter(Boolean).join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul>;
-  const inRoom = (r) => home.devices.filter((d) => roomOf(d)?.id === r?.id).sort((a, b) => a.name.localeCompare(b.name));
+  const inRoom = (r) => home.devices.filter((d) => !isShared(home, d) && roomOf(d)?.id === r?.id).sort((a, b) => a.name.localeCompare(b.name));
   // Devices without a room come first, because those still need something done.
   const rooms = [[{ id: 'none', name: 'Not in a room yet', icon: 'home' }, inRoom(undefined)], ...home.rooms.map((r) => [r, inRoom(r)])].filter(([, ds]) => ds.length);
   const broken = home.connections.filter((c) => c.status === 'error');
@@ -94,8 +100,9 @@ function DevicesSection({ home }) {
     {view === 'room' ? <>
       {broken.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} /></section>)}
       {rooms.map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <section key={r.id} class="card conn"><h2 class="room-title"><I size={22} aria-hidden="true" />{r.name}</h2>{rows(ds, () => '')}</section>; })}
+      {home.connections.some((c) => c.shared) && <section class="card conn"><h2 class="room-title"><Boxes size={22} aria-hidden="true" />Shared equipment</h2><EquipmentList home={home} /></section>}
       {home.connections.length > 0 && <p class="help">To remove a device, choose “By connection”.</p>}
-    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{rows(home.devices.filter((d) => d.connId === c.id), (d) => `${roomOf(d)?.name ?? 'No room yet'}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
+    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{c.shared ? <EquipmentList home={{ ...home, connections: [c] }} /> : rows(home.devices.filter((d) => d.connId === c.id), (d) => `${roomOf(d)?.name ?? 'No room yet'}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
     {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
     {removing && <Confirm title={`Remove ${removing.name}?`} text="Its devices disappear from this app, along with their names and rooms. The devices themselves keep working." yes="Remove" onYes={() => attempt('connection.remove', { id: removing.id }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;
@@ -225,7 +232,7 @@ function BackupSection() {
 
 const SECTIONS = {
   devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
-  rooms: ['Rooms', 'Which devices are where, names and order', LayoutGrid, RoomsSection, true],
+  rooms: ['Rooms', 'Names, order, and equipment that rooms share', LayoutGrid, RoomsSection, true],
   zones: ['Media zones', 'One-tap activities like “Watch Apple TV”', MonitorPlay, ZonesSection, true],
   bar: ['Bottom bar', 'Which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
@@ -238,6 +245,7 @@ const SECTIONS = {
 
 export function SettingsPage({ section }) {
   const { home } = app;
+  if (section?.startsWith('equipment-') && home.user.role === 'owner') return <EquipmentPage id={section.slice(10)} home={home} />;
   const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner');
   const picked = mine.find(([k]) => k === section);
   if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} /></div></>; }

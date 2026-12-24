@@ -8,6 +8,7 @@ const PORT = 23;
 const INPUTS = { 'SAT/CBL': 'Cable or satellite', DVD: 'DVD', BD: 'Blu-ray', GAME: 'Game', MPLAY: 'Media player', TV: 'TV audio', AUX1: 'AUX 1', AUX2: 'AUX 2', CD: 'CD', PHONO: 'Phono', TUNER: 'Tuner', NET: 'Network', BT: 'Bluetooth' };
 const EXTRA = [['MVUP', 'Volume up'], ['MVDOWN', 'Volume down'], ['MSMOVIE', 'Sound mode: Movie'], ['MSMUSIC', 'Sound mode: Music'], ['MSGAME', 'Sound mode: Game'], ['MSDIRECT', 'Sound mode: Direct'], ['MSSTEREO', 'Sound mode: Stereo'], ['MSAUTO', 'Sound mode: Auto'],
   ['MSQUICK1', 'Quick Select 1'], ['MSQUICK2', 'Quick Select 2'], ['MSQUICK3', 'Quick Select 3'], ['MSQUICK4', 'Quick Select 4'], ['MNMEN ON', 'Menu'], ['MNMEN OFF', 'Close menu'], ['MNCUP', 'Menu up'], ['MNCDN', 'Menu down'], ['MNCLT', 'Menu left'], ['MNCRT', 'Menu right'], ['MNENT', 'Menu OK'], ['MNRTN', 'Menu back']].map(([id, name]) => ({ id, name }));
+const ZONES = { Z2: 'Zone 2', Z3: 'Zone 3' };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 /** One line-based connection. The receiver sends news by itself, but only takes one or two connections at a time. */
@@ -67,6 +68,7 @@ export default {
   blurb: 'AV receivers with a network connection.',
   note: 'To let the app switch it on, open the receiver’s setup menu, then Network, and set Network Control to “Always On”.',
   fields: [{ key: 'host', label: 'Receiver address', type: 'address', required: true }],
+  parts: { word: 'zone' },
 
   async probe({ host, port }) {
     if (!await check({ host, port })) return null;
@@ -87,14 +89,29 @@ export default {
     let names = {};
     const hidden = new Set();
     let redraw;
+    const answered = new Set(); // zones that ever said something
     const show = () => {
       const all = Object.keys(names).length ? names : INPUTS;
+      const sources = Object.entries(all).filter(([id]) => !hidden.has(id)).map(([id, name]) => ({ id, name }));
       ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'receiver', model: config.model, caps: ['on', 'volume', 'mute', 'source', 'raw'],
-        meta: { sources: Object.entries(all).filter(([id]) => !hidden.has(id)).map(([id, name]) => ({ id, name })), extraKeys: EXTRA, maxVolume: max, rawHelp: 'A command from the Denon or Marantz control protocol, such as MSDOLBY DIGITAL.' } }]);
+        meta: { sources, extraKeys: EXTRA, maxVolume: max, rawHelp: 'A command from the Denon or Marantz control protocol, such as MSDOLBY DIGITAL.' } },
+      ...ctx.parts.map((p) => ({ nativeId: p.id, name: p.name, kind: 'receiver', model: `${config.model}, ${ZONES[p.id]}`, caps: ['on', 'volume', 'mute', 'source', 'raw'],
+        meta: { sources: [...sources, { id: 'SOURCE', name: 'Same as the main room' }], extraKeys: [{ id: `${p.id}UP`, name: 'Volume up' }, { id: `${p.id}DOWN`, name: 'Volume down' }], maxVolume: max, rawHelp: `A command from the Denon or Marantz control protocol, such as ${p.id}SLPOFF.` } }))]);
     };
     const later = () => { clearTimeout(redraw); redraw = setTimeout(show, 300); };
+    /** Zones 2 and 3 use one prefix for everything: Z2ON, Z250, Z2MUOFF and Z2CD. */
+    const zoneSays = (id, what) => {
+      answered.add(id);
+      if (what === 'ON' || what === 'OFF') ctx.setState(id, { on: what === 'ON' });
+      else if (/^\d\d5?$/.test(what)) ctx.setState(id, { volume: Number(what.slice(0, 2)) });
+      else if (what === 'MUON' || what === 'MUOFF') ctx.setState(id, { muted: what === 'MUON' });
+      else if (what === 'SOURCE' || what in INPUTS || what in names) ctx.setState(id, { source: what });
+    };
+    const askZones = async (l, ids) => { for (const id of ids) for (const q of ['?', 'MU?']) await l.send(id + q); };
     const onLine = (l) => {
       let m;
+      if ((m = /^(Z[23])(\S.*)$/.exec(l))) zoneSays(m[1], m[2]);
+      if (l === 'PWSTANDBY') for (const p of ctx.parts) ctx.setState(p.id, { on: false });
       if (l === 'ZMON') ctx.setState('main', { on: true });
       else if (l === 'ZMOFF' || l === 'PWSTANDBY') ctx.setState('main', { on: false });
       else if ((m = /^MVMAX ?(\d\d)/.exec(l))) { if (Number(m[1]) !== max) { max = Number(m[1]); later(); } }
@@ -109,6 +126,7 @@ export default {
       const l = await open(config, onLine);
       names = {};
       for (const q of ['ZM?', 'MV?', 'MU?', 'SI?', 'SSFUN ?', 'SSSOD ?']) await l.send(q);
+      await askZones(l, ctx.parts.map((p) => p.id));
       const beat = setInterval(() => {
         if (Date.now() - l.heard() > 75_000) l.close(); else l.send('ZM?').catch(() => {});
       }, 30_000);
@@ -116,8 +134,17 @@ export default {
       return l;
     });
     return {
-      async command(_, set) {
+      async command(id, set) {
         const l = await link.need();
+        if (id !== 'main') {
+          if ('on' in set) await l.send(id + (set.on ? 'ON' : 'OFF'), set.on ? 1200 : 60);
+          if (set.source) await l.send(id + set.source, 300);
+          if ('volume' in set) await l.send(id + String(Math.min(set.volume, max)).padStart(2, '0'));
+          if ('muted' in set) await l.send(`${id}MU${set.muted ? 'ON' : 'OFF'}`);
+          for (const code of [set.key, set.raw].filter(Boolean)) await l.send(code);
+          if (set.source) await l.send(`${id}?`);
+          return;
+        }
         if (set.on) await l.send('ZMON', 1200);
         if (set.on === false) await l.send('ZMOFF');
         if (set.source) await l.send(`SI${set.source}`, 300);
@@ -126,6 +153,14 @@ export default {
         if (set.key) await l.send(set.key);
         if (set.raw) await l.send(set.raw);
         if (set.source) await l.send('SI?');
+      },
+      refresh() { show(); link.need().then((l) => askZones(l, ctx.parts.map((p) => p.id))).catch(() => {}); },
+      /** Models without a zone stay silent about it. A receiver that says nothing at all may be asleep, so then both are offered. */
+      async find() {
+        const l = await link.need();
+        await askZones(l, Object.keys(ZONES));
+        await wait(700);
+        return Object.entries(ZONES).filter(([id]) => !answered.size || answered.has(id)).map(([id, name]) => ({ id, name: `${config.name} ${name.toLowerCase()}`, about: name }));
       },
       close() { clearTimeout(redraw); link.close(); },
     };
