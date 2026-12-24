@@ -485,6 +485,61 @@ export async function lutron(port = 0, { password = 'integration' } = {}) {
     <Area Name="Den" IntegrationID="6"><Outputs>${load('Shade', 5, 'SYSTEM_SHADE')}${load('Fan', 8, 'CEILING_FAN_TYPE')}</Outputs></Area></Areas></Area></Areas></Project>`) ?? true : undefined));
   return { port: await listen(server, port), webPort: w.port, state: s, say, close: () => { for (const c of clients) c.destroy(); server.close(); w.close(); } };
 }
+/** A certificate authority, a certificate for the processor and one for the app, like pairing makes them. */
+export function lutronKeys() {
+  const dir = mkdtempSync(join(tmpdir(), 'ra3-'));
+  const run = (...args) => execFileSync('openssl', args, { cwd: dir, stdio: 'ignore' });
+  const key = (name) => ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:P-256', '-nodes', '-keyout', `${name}.key`];
+  run('req', '-x509', ...key('ca'), '-out', 'ca.crt', '-days', '30', '-subj', '/CN=lutron-root');
+  for (const name of ['processor', 'app']) {
+    run('req', '-new', ...key(name), '-out', `${name}.csr`, '-subj', `/CN=${name}`);
+    run('x509', '-req', '-in', `${name}.csr`, '-CA', 'ca.crt', '-CAkey', 'ca.key', '-CAcreateserial', '-out', `${name}.crt`, '-days', '30');
+  }
+  const read = (name) => readFileSync(join(dir, name), 'utf8');
+  return { ca: read('ca.crt'), server: { cert: read('processor.crt'), key: read('processor.key') }, files: [read('app.key'), read('ca.crt'), read('app.crt')] };
+}
+/** A RadioRA 3 processor: JSON lines over TLS, only for apps with a certificate it signed. */
+export async function lutronRa3(port = 0, { keys = lutronKeys(), product = 'Lutron RadioRA 3 Project' } = {}) {
+  const s = { zones: { 11: { Level: 75 }, 12: { Level: 0, SwitchedLevel: 'Off' }, 13: { Level: 100 }, 14: { FanSpeed: 'Low' }, 15: { CCOLevel: 'Open' }, 16: { Level: 30 } }, got: [], failing: false };
+  const status = (id) => ({ href: `/zone/${id}/status`, ...s.zones[id], Zone: { href: `/zone/${id}` }, StatusAccuracy: 'Good' });
+  const zone = (id, Name, ControlType, IsLight = true) => ({ href: `/zone/${id}`, Name, ControlType, Category: { IsLight } });
+  const followers = new Map();
+  const news = (id) => { for (const [sock, tag] of followers) sock.write(`${JSON.stringify({ CommuniqueType: 'ReadResponse', Header: { ClientTag: tag, StatusCode: '200 OK', Url: '/zone/status' }, Body: { ZoneStatuses: [status(id)] } })}\r\n`); };
+  const areas = { 3: [], 4: [zone(11, 'Pendants', 'Dimmed'), zone(12, 'Vent', 'Switched', false)], 5: [zone(13, 'Shade', 'Shade'), zone(14, 'Fan', 'FanSpeed'), zone(15, 'Fireplace', 'CCO', false), zone(16, 'Strip', 'SpectrumTune'), zone(17, 'Odd one', 'SomethingNew')] };
+  const answers = {
+    '/project': { Project: { ProductType: product } },
+    '/device?where=IsThisDevice:true': { Devices: [{ SerialNumber: 12345 }] },
+    '/area': { Areas: [{ href: '/area/3', Name: 'Home' }, { href: '/area/4', Name: 'Kitchen', Parent: { href: '/area/3' } }, { href: '/area/5', Name: 'Den', Parent: { href: '/area/3' } }] },
+    '/server/1/status/ping': { PingResponse: { LEAPVersion: 1.123 } },
+  };
+  const sockets = new Set();
+  const server = tls.createServer({ ...keys.server, ca: keys.ca, requestCert: true, rejectUnauthorized: true }, (sock) => {
+    let buffer = '';
+    sockets.add(sock);
+    sock.on('error', () => {});
+    sock.on('close', () => { followers.delete(sock); sockets.delete(sock); });
+    sock.on('data', (d) => {
+      const lines = (buffer + d).split('\r\n');
+      buffer = lines.pop();
+      for (const l of lines) {
+        const { Header: { ClientTag, Url }, CommuniqueType, Body } = JSON.parse(l);
+        const reply = (StatusCode, body) => {
+          const text = `${JSON.stringify({ CommuniqueType: CommuniqueType.replace('Request', 'Response'), Header: { ClientTag, StatusCode, Url }, ...(body ? { Body: body } : {}) })}\r\n`;
+          sock.write(text.slice(0, 20)); // in two pieces, like on a real network
+          setTimeout(() => sock.write(text.slice(20)), 2);
+        };
+        const area = /^\/area\/(\d+)\/associatedzone$/.exec(Url)?.[1];
+        const id = /^\/zone\/(\d+)\/commandprocessor$/.exec(Url)?.[1];
+        if (Url === '/zone/status') { reply('200 OK', { ZoneStatuses: Object.keys(s.zones).map(status) }); setTimeout(() => followers.set(sock, ClientTag), 5); } else if (area) { if (areas[area].length) reply('200 OK', { Zones: areas[area] }); else reply('204 NoContent'); } else if (id) {
+          s.got.push([id, Body.Command]);
+          if (s.failing) reply('400 BadRequest'); else reply('201 Created');
+        } else if (answers[Url]) reply('200 OK', answers[Url]); else reply('404 NotFound');
+      }
+    });
+  });
+  server.on('tlsClientError', () => {});
+  return { port: await listen(server, port), state: s, keys, set: (id, value) => { s.zones[id] = value; news(id); }, drop: () => { for (const c of sockets) c.destroy(); }, close: () => { for (const c of sockets) c.destroy(); server.close(); } };
+}
 export async function yamaha(port = 0) {
   const s = { power: 'standby', volume: 80, max_volume: 160, mute: false, input: 'tv', got: [], zone2: { power: 'on', volume: 20, max_volume: 80, mute: true, input: 'hdmi1' } };
   const w = await web(port, ({ path, q, json }) => {

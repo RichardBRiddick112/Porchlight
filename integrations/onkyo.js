@@ -1,3 +1,25 @@
+/*
+Onkyo, Pioneer and Integra receivers
+Version 1.1.0
+
+For Onkyo and Integra receivers, and Pioneer models from 2016 on.
+
+## How to connect
+1. Connect the receiver to your network.
+2. In its hardware settings, turn on “Network Standby”. Without it, the app can’t switch the receiver on.
+3. Choose the receiver if it was found, or type its address. It’s in the brand’s own app, or in your router’s list of devices, and looks like 192.168.1.20.
+4. Choose Connect. The app reads the inputs from the receiver.
+
+## Good to know
+- For a second TV or set of speakers, make it shared equipment in Settings, Rooms, and add Zone 2 or 3.
+- Pioneer receivers from before about 2016 use a different language and aren’t supported.
+- Custom codes are ISCP commands, such as LMD80.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.1.0 (2026-12-23): Zones 2 and 3 can be added, each with its own room.
+- 1.0.0 (2026-12-23): First version.
+*/
 import net from 'node:net';
 import { UserError } from '../server/core/errors.js';
 import { keepLink } from '../server/lib/link.js';

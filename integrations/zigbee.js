@@ -1,3 +1,24 @@
+/*
+Zigbee2MQTT
+Version 1.0.0
+
+For Zigbee bulbs, sensors, locks, blinds and thermostats, through a Zigbee2MQTT hub you already run.
+
+## How to connect
+1. Pair your Zigbee devices in Zigbee2MQTT first.
+2. Type the address of your MQTT server. It’s in the settings of Zigbee2MQTT, under MQTT.
+3. Type its user name and password if it needs them.
+4. Leave the main topic empty, unless you changed it in Zigbee2MQTT.
+5. Choose Connect. All devices appear by themselves.
+
+## Good to know
+- Rename devices in Zigbee2MQTT before connecting, so they arrive here with good names.
+- This isn’t for a Zigbee USB stick alone. Zigbee2MQTT has to run somewhere.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import mqtt from 'mqtt';
 import { randomUUID } from 'node:crypto';
 import { UserError } from '../server/core/errors.js';

@@ -103,7 +103,7 @@ function cleanEndpoint(hub, e) {
 const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
 
 export const publicDriver = (d) => ({
-  type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '', shared: Boolean(d.shared), parts: d.parts ?? null,
+  type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '', shared: Boolean(d.shared), parts: d.parts ?? null, version: d.version ?? '', notes: d.notes ?? '',
 });
 
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
@@ -280,6 +280,12 @@ export function createApi(hub, services) {
     },
 
     'connection.types': () => Object.values(hub.drivers).map((d) => ({ ...publicDriver(d), remembered: Object.keys(hub.data.shared[d.type] ?? {}) })),
+    /** What the comment at the top of an integration file says: how to connect it, and what changed. */
+    'integration.notes': ({ type }) => {
+      const d = Object.hasOwn(hub.drivers, String(type)) ? hub.drivers[type] : null;
+      if (!d) throw new UserError('The integration for this device isn’t loaded. See Settings, Integrations.', 'missing');
+      return { name: d.name, version: d.version ?? '', notes: d.notes ?? '' };
+    },
     'connection.add': async ({ type, config }) => {
       const conn = await hub.addConnection(type, config ?? {});
       return conn.ask ? { ask: conn.ask } : { id: conn.id, name: conn.name };

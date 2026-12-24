@@ -1,3 +1,24 @@
+/*
+Yamaha receivers
+Version 1.1.0
+
+For Yamaha receivers, sound bars and speakers with MusicCast.
+
+## How to connect
+1. Connect the receiver to your network, with the MusicCast app if needed.
+2. In its network settings, turn on “Network Standby”. Without it, the app can’t switch the receiver on.
+3. Choose it if it was found, or type its address. It’s in the brand’s own app, or in your router’s list of devices, and looks like 192.168.1.20.
+4. Choose Connect. The app reads your inputs and sound modes.
+
+## Good to know
+- For a second TV or set of speakers, make it shared equipment in Settings, Rooms, and add its other zones.
+- Custom codes are the end of a MusicCast address, such as main/setSleep?sleep=30.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.1.0 (2026-12-23): Other zones can be added, each with its own room.
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

@@ -1,3 +1,21 @@
+/*
+Sonos
+Version 1.0.0
+
+For Sonos speakers and soundbars.
+
+## How to connect
+1. Set the speaker up in the Sonos app first.
+2. Choose it if it was found, or type its address. In the Sonos app, it’s under “About my system”.
+3. Choose Connect. Add each speaker you want to control.
+
+## Good to know
+- Play, pause, skip and volume work with whatever is playing. Choose the music itself in the Sonos app.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { escapeXml, homeHost, request, unescapeXml, xmlValue } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

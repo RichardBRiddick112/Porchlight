@@ -1,3 +1,23 @@
+/*
+TP-Link Kasa and Tapo
+Version 1.0.0
+
+For plugs, power strips, switches, dimmers and bulbs.
+
+## How to connect
+1. Set the device up in the Kasa or Tapo app first.
+2. Choose it if it was found, or type its address. It’s in the brand’s own app, or in your router’s list of devices, and looks like 192.168.1.20.
+3. For newer models, type the email and password of your TP-Link account. Older Kasa devices don’t need them.
+4. Choose Connect. Your account is remembered for the next device.
+
+## Good to know
+- The account is only used to talk to the device inside your home.
+- The newest updates from TP-Link use an encryption called TPAP, which isn’t supported. In the Tapo app, look for “Third-Party Compatibility” and turn it on if it’s there.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { randomUUID } from 'node:crypto';
 import { UserError } from '../server/core/errors.js';
 import { homeHost, portOpen } from '../server/lib/net.js';

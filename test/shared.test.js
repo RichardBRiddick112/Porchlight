@@ -21,15 +21,15 @@ async function until(check, what, ms = 6000) {
     await new Promise((r) => { setTimeout(r, 10); });
   }
 }
-async function home(type, options) {
-  const fake = await fakes[type](0, options);
+async function home(type, options, extra = {}) {
+  const fake = await fakes[type === 'lutron-ra3' ? 'lutronRa3' : type](0, options);
   const hub = new Hub({ store: { data: emptyData(), save() {} }, drivers });
   const api = createApi(hub, {});
   open.push(async () => { await hub.stop(); fake.close(); });
   const call = (name, args, user = owner) => api.call(name, args, user);
   const rooms = {};
   for (const name of ['Kitchen', 'Den']) rooms[name] = (await call('room.save', { name })).id;
-  const conn = await hub.addConnection(type, { host, port: fake.port, webPort: fake.webPort, infoPort: fake.infoPort });
+  const conn = await hub.addConnection(type, { host, port: fake.port, webPort: fake.webPort, infoPort: fake.infoPort, ...(typeof extra === 'function' ? extra(fake) : extra) });
   await until(() => hub.runtime.get(conn.id).status === 'ok', `${type} to connect`);
   const dev = (id) => hub.devices().find((d) => d.nativeId === id);
   return { fake, hub, call, rooms, conn, id: conn.id, dev, go: (id, set) => hub.command(dev(id).id, set) };
@@ -88,6 +88,56 @@ test('RadioRA 2: loads by number, changed, removed, and kept after a restart', a
 
 test('RadioRA 2: a wrong password is explained', async () => {
   await assert.rejects(home('lutron', { password: 'other' }), /didn’t accept that login/);
+});
+
+const ra3Files = (fake) => ({ files: fake.keys.files });
+test('RadioRA 3: loads are found, added to rooms and controlled', async () => {
+  const { fake, hub, call, rooms, id, dev, go, conn } = await home('lutron-ra3', {}, ra3Files);
+  assert.deepEqual([conn.name, conn.uid, conn.shared, hub.devices().length], ['RadioRA 3', '12345', true, 0]);
+  assert.equal(conn.config.files, undefined, 'only the sorted keys are kept');
+  const found = await call('part.find', { id });
+  assert.deepEqual(found.map((f) => [f.id, f.name, f.kind, f.area]), [['11', 'Pendants', 'dimmer', 'Kitchen'], ['12', 'Vent', 'outlet', 'Kitchen'], ['13', 'Shade', 'shade', 'Den'], ['14', 'Fan', 'fan', 'Den'], ['15', 'Fireplace', 'contact', 'Den'], ['16', 'Strip', 'color', 'Den']]);
+  await call('part.save', { id, parts: found.map((f) => ({ ...f, roomId: rooms[f.area] })) });
+  assert.deepEqual([dev('11').state, dev('12').state, dev('13').state, dev('14').state, dev('15').state], [{ on: true, brightness: 75 }, { on: false }, { position: 100 }, { on: true, speed: 25 }, { on: false }]);
+  assert.equal(dev('14').roomId, rooms.Den);
+
+  await go('11', { on: false });
+  await go('11', { on: true });
+  await go('11', { brightness: 40 });
+  await go('12', { on: true });
+  await go('13', { move: 'stop' });
+  await go('13', { position: 30 });
+  await go('14', { speed: 75 });
+  await go('14', { on: false });
+  await go('15', { on: true });
+  await go('16', { brightness: 60 });
+  const level = (Value) => ({ CommandType: 'GoToLevel', Parameter: [{ Type: 'Level', Value }] });
+  assert.deepEqual(fake.state.got, [['11', level(0)], ['11', level(75)], ['11', level(40)], ['12', level(100)], ['13', { CommandType: 'Stop' }], ['13', level(30)],
+    ['14', { CommandType: 'GoToFanSpeed', FanSpeedParameters: { FanSpeed: 'MediumHigh' } }], ['14', { CommandType: 'GoToFanSpeed', FanSpeedParameters: { FanSpeed: 'Off' } }],
+    ['15', { CommandType: 'GoToCCOLevel', CCOLevelParameters: { CCOLevel: 'Closed' } }], ['16', { CommandType: 'GoToSpectrumTuningLevel', SpectrumTuningLevelParameters: { Level: 60 } }]]);
+
+  fake.set('11', { Level: 10 });
+  await until(() => dev('11').state.brightness === 10, 'a change at the wall');
+  fake.state.failing = true;
+  await assert.rejects(go('11', { brightness: 90 }), /didn't respond/);
+  assert.equal(dev('11').state.brightness, 10, 'the screen goes back');
+  fake.state.failing = false;
+  fake.state.zones[11] = { Level: 55 };
+  fake.drop();
+  await until(() => dev('11').state.brightness === 55, 'the connection to come back');
+});
+
+test('RadioRA 3: wrong files are explained', async () => {
+  const keys = fakes.lutronKeys();
+  const other = fakes.lutronKeys();
+  const add = (files, options = {}) => home('lutron-ra3', { keys, ...options }, { files });
+  await assert.rejects(add(undefined), /The three files/);
+  await assert.rejects(add([]), /all three files/);
+  await assert.rejects(add(keys.files.slice(0, 2)), /all three files/);
+  await assert.rejects(add([other.files[0], keys.files[1], keys.files[2]]), /don’t belong together/);
+  await assert.rejects(add(other.files), /belong to another processor/);
+  await assert.rejects(add([other.files[0], keys.files[1], other.files[2]]), /didn’t accept these files/);
+  await assert.rejects(add(keys.files, { product: 'Lutron Smart Bridge Project' }), /isn’t a RadioRA 3/);
 });
 
 test('Denon: zone 2 has its own power, volume and input', async () => {

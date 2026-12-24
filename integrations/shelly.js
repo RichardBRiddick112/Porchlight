@@ -1,3 +1,23 @@
+/*
+Shelly
+Version 1.0.0
+
+For Shelly relays, plugs, dimmers and blind controllers.
+
+## How to connect
+1. Put the Shelly on your Wi-Fi with the Shelly app.
+2. Choose it if it was found, or type its address. It’s in the brand’s own app, or in your router’s list of devices, and looks like 192.168.1.20.
+3. Type the password only if you set one for the device itself. Most people haven’t.
+4. Choose Connect.
+
+## Good to know
+- No Shelly cloud account is needed. The app talks to the device directly.
+- Battery-powered Shelly sensors sleep most of the time, so they don’t work here.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { createHash, randomBytes } from 'node:crypto';
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost } from '../server/lib/net.js';

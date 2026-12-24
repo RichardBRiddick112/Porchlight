@@ -1,3 +1,21 @@
+/*
+Google Cast
+Version 1.0.0
+
+For Chromecast, Google TV, Nest speakers, and TVs with Cast built in.
+
+## How to connect
+1. Set the device up in the Google Home app first, on the same network as this app.
+2. Choose it if it was found, or type its address. It’s in the brand’s own app, or in your router’s list of devices, and looks like 192.168.1.20.
+3. Choose Connect. There’s nothing to accept on the device.
+
+## Good to know
+- Play, pause and volume work with whatever is playing. This app can’t start something new on it.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost } from '../server/lib/net.js';
 import { CastChannel } from '../server/lib/cast-channel.js';

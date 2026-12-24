@@ -1,3 +1,20 @@
+/*
+WLED
+Version 1.0.0
+
+For color light strips and signs that run WLED.
+
+## How to connect
+1. Choose the light if it was found, or type its address. It’s in the WLED app, or in your router’s list of devices.
+2. Choose Connect. There’s nothing to accept on the light.
+
+## Good to know
+- The whole strip is one light here. Effects and segments are still set in WLED itself.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

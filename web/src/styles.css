@@ -209,6 +209,18 @@ input::placeholder { color: color-mix(in oklab, var(--muted) 80%, transparent); 
 .files .list-main { align-items: center; }
 .file-problem { color: var(--bad); overflow-wrap: anywhere; }
 .room-title { display: flex; align-items: center; gap: 10px; }
+button.list-main:disabled { cursor: default; }
+.sheet footer .btn { white-space: nowrap; }
+.notes { display: grid; gap: 22px; }
+.notes section, .notes ol, .notes ul { display: grid; gap: 10px; }
+.notes ol, .notes ul { padding-left: 24px; }
+.notes ol { list-style: decimal; }
+.notes ul { list-style: disc; }
+.notes li::marker { color: var(--muted); }
+.notes a { color: var(--accent); overflow-wrap: anywhere; }
+.command { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: color-mix(in oklab, var(--muted) 16%, var(--surface)); }
+.command code { flex: 1; min-width: 0; font: .92rem/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
+.field input.files-input { padding: 11px 14px; }
 a.list-main { color: inherit; text-decoration: none; }
 .shared { display: grid; gap: 10px; margin-bottom: 10px; }
 .parts-list > li { padding-right: 10px; gap: 8px; }

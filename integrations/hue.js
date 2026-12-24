@@ -1,3 +1,23 @@
+/*
+Philips Hue
+Version 1.0.0
+
+For bulbs, light strips, plugs and motion sensors on a Hue Bridge.
+
+## How to connect
+1. Add your lights in the Hue app first.
+2. Choose the bridge if it was found, or type its address. It’s in the brand’s own app, or in your router’s list of devices, and looks like 192.168.1.20.
+3. Press the round button in the middle of the bridge once.
+4. Choose Connect within 30 seconds.
+
+## Good to know
+- New bulbs you add in the Hue app show up here by themselves.
+- Bulbs that are connected by Bluetooth, without a bridge, aren’t supported.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

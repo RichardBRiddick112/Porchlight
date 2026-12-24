@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const { emptyData, Hub } = await import('../server/core/hub.js');
+const { parseNotes, readNotes } = await import('../server/core/notes.js');
 const { FOLDER, Integrations } = await import('../server/integrations.js');
 
 const file = (type, name, extra = '') => `export default { type: '${type}', name: '${name}', ${extra} async setup() { return { uid: 'x', name: '${name}', config: {} }; }, connect(ctx) { ctx.setDevices([{ nativeId: 'main', name: '${name}', kind: 'switch', caps: ['on'] }]); ctx.ok(); return { command() {}, close() { globalThis.closed = '${name}'; } }; } };`;
@@ -69,6 +70,23 @@ test('every file that comes with the app loads', async () => {
   const all = await Integrations.open();
   assert.deepEqual(all.list().filter((f) => f.problem), []);
   assert.ok(all.files.size >= 18);
+  // Everything someone needs to connect it is in the notes, and the newest line of the history is the version it has.
+  for (const d of Object.values(all.drivers)) {
+    const sections = parseNotes(d.notes);
+    const find = (title) => sections.find((s) => s.title === title)?.blocks ?? [];
+    assert.match(d.version, /^\d+\.\d+\.\d+$/, d.type);
+    assert.ok(find('How to connect').some((b) => b.steps && b.items.length), `${d.type} has steps`);
+    assert.ok(find('Version history')[0]?.items[0].text.startsWith(`${d.version} (`), `${d.type} says what changed in ${d.version}`);
+  }
+});
+
+test('notes are read from the comment at the top of a file', () => {
+  assert.deepEqual(readNotes('// @ts-check\r\n/*\r\n * Thing\r\n * Version 2.1.0\r\n *\r\n * For things.\r\n */\r\nimport x;'), { version: '2.1.0', notes: 'For things.' });
+  assert.deepEqual(readNotes("import a from 'b';\n/* Version 9 */"), { version: '', notes: '' });
+  assert.deepEqual(readNotes('/* Only a remark */'), { version: '', notes: 'Only a remark' });
+  assert.deepEqual(parseNotes('Hello\nthere.\n\n## Steps\n1. One\n    run this\n2. Two\nmore\n\n- Dot'), [
+    { title: '', blocks: [{ text: 'Hello there.', ended: true }] },
+    { title: 'Steps', blocks: [{ steps: true, ended: true, items: [{ text: 'One', code: ['run this'] }, { text: 'Two more', code: [] }] }, { steps: false, ended: false, items: [{ text: 'Dot', code: [] }] }] }]);
 });
 
 test('a copy of the template works as it is', async () => {
@@ -86,6 +104,8 @@ test('a copy of the template works as it is', async () => {
     const all = await Integrations.open(root);
     assert.deepEqual(all.list().map((f) => f.problem), ['']);
     const mine = all.drivers['my-device'];
+    assert.equal(mine.version, '1.0.0');
+    assert.match(mine.notes, /How to connect/);
     assert.equal((await mine.probe({ host: '127.0.0.1', port })).uid, 'A1');
     const hub = new Hub({ store: { data: emptyData(), save() {} }, drivers: all.drivers });
     await hub.addConnection('my-device', { host: '127.0.0.1', port });

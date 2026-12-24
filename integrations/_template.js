@@ -1,11 +1,37 @@
 // @ts-check
-// A template for your own integration.
+/*
+My device
+Version 1.0.0
+
+CHANGE: one sentence about what this is for. Everything in this comment is shown in the app, under "Instructions".
+
+## How to connect
+CHANGE: every step, in order, for someone who has never done this. Say what to press, where it is, and what they should see.
+1. Turn on “Local control” in the My Device app.
+2. Type the device's address. It's in the app's settings, and looks like 192.168.1.20.
+3. Choose Connect.
+
+## Good to know
+- CHANGE: what doesn't work, what to try when it doesn't connect, and whether it was tested on a real device.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
+
+// ==== How to use this template =====================================================================
 //
 //   1. Open the whole Porchlight folder in VS Code, so it can suggest names and underline mistakes.
 //   2. Copy this file and give the copy a name without the underscore, such as "garage-light.js".
-//   3. Work through the parts marked CHANGE.
+//   3. Work through the parts marked CHANGE, including the notes above. Then delete this part.
 //   4. Save. Within a few seconds it's in the app, under "Add a device".
 //      Settings > Integrations shows what's wrong if it doesn't load.
+//
+// The notes above stay the very first comment in the file. In them you can use:
+//   ## A heading           1. A step           - A point
+//   Four spaces before a line make it a command with a Copy button. Under a step, it belongs to that step.
+//   Web addresses become links.
+// Each time you change the file, raise the version and add a line on top of the history:
+//   1.0.1 fixes something, 1.1.0 adds something, 2.0.0 means people have to connect the device again.
 //
 // As it stands it controls a dimmable light with web requests:
 //   GET /status answers {"serial": "A1", "on": true, "level": 80}, and GET /set?on=1&level=50 changes it.
@@ -29,7 +55,7 @@ const integration = {
   // note: 'Turn on “Local control” in the brand’s app first.',
   // pairing: { title: 'Press the button on the hub', text: 'Then choose Connect within 30 seconds.' },
 
-  // What to ask when someone adds the device. Types: address, text, password, email.
+  // What to ask when someone adds the device. Types: address, text, password, email, files.
   fields: [
     { key: 'host', label: 'Device address', type: 'address', required: true },
     // { key: 'password', label: 'Password', type: 'password', help: 'Only if you set one in the brand’s app.' },

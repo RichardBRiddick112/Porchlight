@@ -25,6 +25,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Bond | Ceiling fans and their lights, fireplaces and shades that use a remote | Restart the Bond first |
 | Roku | Power, apps, remote buttons | "Control by mobile apps" set to Enabled |
 | Lutron RadioRA 2 | Dimmers, switches, fans, shades | The address of the main repeater, and its login if you changed it |
+| Lutron RadioRA 3 | Dimmers, switches, fans, shades | Three key files, made once by pairing. The app has the steps |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
@@ -47,7 +48,11 @@ Its button is now in the bar at the bottom. Settings, Bottom bar changes the ord
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
 
-RadioRA 2 can list its loads by itself, with their names and rooms. If it doesn't, add each load by its Integration ID.
+RadioRA 2 and 3 can list their loads by themselves, with names and rooms. If RadioRA 2 doesn't, add each load by its Integration ID.
+
+## Instructions for each brand
+
+Every integration comes with its own notes: how to connect it step by step, what to know, and what changed in each version. Read them with *Instructions* when adding a device, in Settings, Devices, or in Settings, Integrations. They're the comment at the top of each file.
 
 ## Add your own integrations
 
@@ -63,7 +68,7 @@ Only add files you trust: they run as part of the app.
 - Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac.
 - An Apple TV can be woken from Docker Desktop, and can switch the TV and receiver on with it if HDMI-CEC is enabled on all of them.
 - Switching inputs on Samsung TVs doesn't work on every model.
-- RadioRA 2 is supported. RadioRA 3 and Caséta use other systems and aren't.
+- Lutron doesn't publish how RadioRA 3 is controlled, so one of its updates could break it. Caséta isn't supported.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.
 - Cameras, voice assistants, Matter and Z-Wave aren't supported yet.

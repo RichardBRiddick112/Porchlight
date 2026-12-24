@@ -1,3 +1,25 @@
+/*
+Denon and Marantz receivers
+Version 1.1.0
+
+For AV receivers with a network connection.
+
+## How to connect
+1. Connect the receiver to your network, with a cable if you can.
+2. In the receiver’s setup menu, open Network and set Network Control to “Always On”. Without it, the app can’t switch the receiver on.
+3. Choose the receiver if it was found, or type its address. The receiver shows it in the same menu.
+4. Choose Connect. The app reads the names of your inputs from the receiver.
+
+## Good to know
+- Only one app can control it at a time. If it doesn’t connect, close other remote apps and try again.
+- For a second TV or set of speakers, make it shared equipment in Settings, Rooms, and add Zone 2 or 3. Not every model can send every input to other zones.
+- Custom codes come from Denon’s control protocol document, such as MSDOLBY DIGITAL.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.1.0 (2026-12-23): Zones 2 and 3 can be added, each with its own room.
+- 1.0.0 (2026-12-23): First version.
+*/
 import net from 'node:net';
 import { UserError } from '../server/core/errors.js';
 import { keepLink } from '../server/lib/link.js';

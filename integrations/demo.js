@@ -1,4 +1,19 @@
-// A pretend home, for trying the app out before connecting anything real.
+/*
+Demo home
+Version 1.0.0
+
+A pretend home, for trying the app out before connecting anything real.
+
+## How to connect
+1. Choose Connect. There’s nothing to fill in.
+
+## Good to know
+- Nothing here controls a real device.
+- Remove it in Settings, Devices, under “By connection”.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 const APPS = [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'hdmi2', name: 'HDMI 2' }, { id: 'netflix', name: 'Netflix' }, { id: 'youtube', name: 'YouTube' }, { id: 'prime', name: 'Prime Video' }];
 const whites = { ctRange: [2200, 6500] };
 const DEVICES = [

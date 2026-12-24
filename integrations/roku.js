@@ -1,3 +1,21 @@
+/*
+Roku
+Version 1.0.0
+
+For Roku TVs, streaming sticks and boxes.
+
+## How to connect
+1. On the Roku, open Settings, System, Advanced system settings, Control by mobile apps, and choose Enabled.
+2. Choose the Roku if it was found, or type its address. On the Roku, it’s in Settings, Network, About.
+3. Choose Connect.
+
+## Good to know
+- Roku TVs can be switched on and off, and change inputs. Sticks and boxes show a remote and your apps.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { homeHost, request, unescapeXml, xmlValue } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

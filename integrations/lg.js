@@ -1,3 +1,23 @@
+/*
+LG TV
+Version 1.0.0
+
+For LG smart TVs with webOS.
+
+## How to connect
+1. Turn the TV on.
+2. In the TV’s settings, turn on “Quick Start+” and “Turn on via Wi-Fi”. Without them, the app can’t switch the TV on.
+3. Choose the TV if it was found, or type its address, and choose Connect.
+4. A question appears on the TV. Use its remote to choose Yes or Allow.
+
+## Good to know
+- Switching the TV on uses Wake-on-LAN, which usually can’t leave Docker Desktop on Windows or Mac. Everything else works there.
+- Some recent models may refuse to pair.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { homeHost, portOpen, wakeOnLan } from '../server/lib/net.js';
 import { openSocket } from '../server/lib/socket.js';

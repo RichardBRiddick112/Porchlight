@@ -1,4 +1,23 @@
-// Wakes a computer or anything else that supports Wake-on-LAN. With an address filled in, it also shows whether it's on.
+/*
+Wake-on-LAN
+Version 1.0.0
+
+Wakes a sleeping computer, media server or TV. With an address filled in, it also shows whether it’s on.
+
+## How to connect
+1. Turn on Wake-on-LAN in the device’s own settings. On a PC it’s in the BIOS and in the network card’s settings.
+2. Find its hardware (MAC) address, which looks like 1A:2B:3C:4D:5E:6F. It’s in its network settings, or in your router’s list of devices.
+3. Type a name, the hardware address, and its network address if you know it.
+4. Choose Connect.
+
+## Good to know
+- It can only wake things, not switch them off.
+- The signal usually can’t leave Docker Desktop on Windows or Mac. It works on Linux with network_mode: host.
+- A network cable works better than Wi-Fi. Many devices can’t be woken over Wi-Fi at all.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { homeHost, portOpen, wakeOnLan } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

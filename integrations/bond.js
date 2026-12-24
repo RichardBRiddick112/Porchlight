@@ -1,3 +1,24 @@
+/*
+Bond
+Version 1.0.0
+
+For ceiling fans, fan lights, fireplaces and shades that came with a remote control, through a Bond Bridge.
+
+## How to connect
+1. Add your fans and shades in the Bond app first.
+2. Unplug the Bond, then plug it back in, and wait until its light is steady. It shares its key only during the first few minutes.
+3. Choose the Bond if it was found, or type its address, and choose Connect.
+4. Missed the moment? Copy the “Local token” from the Bond’s settings in the Bond app, and paste it here.
+
+## Good to know
+- A Bond sends radio signals like the remote does, and can’t hear if they arrived. If someone uses the old remote, this app may show the wrong state.
+- The light on a ceiling fan is a device of its own. In its settings, “Show this light under” puts it under Lighting or Fans.
+- Does it control several rooms? Add it as shared equipment in Settings, Rooms.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

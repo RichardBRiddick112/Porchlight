@@ -1,3 +1,23 @@
+/*
+Samsung TV
+Version 1.0.0
+
+For Samsung smart TVs from 2016 and newer.
+
+## How to connect
+1. Turn the TV on.
+2. In the TV’s network settings, turn on “Power On with Mobile”. Without it, the app can’t switch the TV on.
+3. Choose the TV if it was found, or type its address, and choose Connect.
+4. A question appears on the TV. Use its remote to choose Allow.
+
+## Good to know
+- Switching the TV on uses Wake-on-LAN, which usually can’t leave Docker Desktop on Windows or Mac.
+- Switching inputs doesn’t work on every model.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost, wakeOnLan } from '../server/lib/net.js';
 import { openSocket } from '../server/lib/socket.js';

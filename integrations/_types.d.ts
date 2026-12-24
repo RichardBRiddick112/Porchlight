@@ -118,7 +118,7 @@ export interface Command {
 export interface Field {
   key: string;
   label: string;
-  type?: 'address' | 'text' | 'password' | 'email' | 'code';
+  type?: 'address' | 'text' | 'password' | 'email' | 'code' | 'files';
   required?: boolean;
   help?: string;
   placeholder?: string;

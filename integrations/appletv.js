@@ -1,3 +1,24 @@
+/*
+Apple TV
+Version 1.0.0
+
+For Apple TV HD and Apple TV 4K.
+
+## How to connect
+1. Turn on your TV, so you can see the Apple TV on the screen.
+2. Choose the Apple TV if it was found, or type its address. On the Apple TV, it’s in Settings, under Network.
+3. Choose Connect. The Apple TV shows a 4-digit number.
+4. Type that number in this app.
+
+## Good to know
+- No number on the screen? On the Apple TV, open Settings, then AirPlay and HomeKit, and set Allow Access to “Anyone on the Same Network”.
+- The Apple TV doesn’t report what’s playing, so the app shows a remote instead of titles.
+- It can switch the TV and receiver on with it, if HDMI-CEC is on for all of them.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { Companion, lookUp, WrongPin } from '../server/lib/companion.js';
 import { keepLink } from '../server/lib/link.js';

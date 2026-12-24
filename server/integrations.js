@@ -1,9 +1,10 @@
 // Loads the files in the "integrations" folder, and keeps watching it. New, changed and removed files take effect
 // while the app is running. A file with a mistake in it never takes the app down: its last working version stays in use.
 import { execFile } from 'node:child_process';
-import { readdir, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readNotes } from './core/notes.js';
 
 export const FOLDER = fileURLToPath(new URL('../integrations', import.meta.url));
 const LOAD_LIMIT = 10_000;
@@ -40,7 +41,9 @@ async function load(folder, file, version) {
     // The version in the address makes Node read the file again instead of using the copy it remembers.
     const module = await Promise.race([import(`${pathToFileURL(join(folder, file)).href}?v=${version}`), late]);
     const problem = problemWith(module.default);
-    return problem ? { problem } : { driver: module.default };
+    if (problem) return { problem };
+    // The version and notes are in the comment at the top, so they're read from the text of the file.
+    return { driver: { ...module.default, ...readNotes(await readFile(join(folder, file), 'utf8')) } };
   } catch (e) {
     return { problem: await explain(e, folder, file) };
   } finally { clearTimeout(timer); }
@@ -102,7 +105,7 @@ export class Integrations {
   /** What the settings page shows. */
   list(connections = []) {
     return [...this.files].map(([file, f]) => ({
-      file, name: f.driver?.name ?? file, type: f.driver?.type ?? '', category: f.driver?.category ?? '',
+      file, name: f.driver?.name ?? file, type: f.driver?.type ?? '', version: f.driver?.version ?? '', category: f.driver?.category ?? '',
       problem: f.problem || f.clash, stillWorking: Boolean(f.problem && f.driver && !f.clash),
       inUse: f.clash ? 0 : connections.filter((c) => c.type === f.driver?.type).length,
     })).sort((a, b) => Boolean(b.problem) - Boolean(a.problem) || a.name.localeCompare(b.name));

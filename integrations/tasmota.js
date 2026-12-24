@@ -1,3 +1,21 @@
+/*
+Tasmota
+Version 1.0.0
+
+For plugs, bulbs and fan controllers that run Tasmota.
+
+## How to connect
+1. Choose the device if it was found, or type its address. It’s in the brand’s own app, or in your router’s list of devices, and looks like 192.168.1.20.
+2. Type the password only if you set a web password on the device.
+3. Choose Connect.
+
+## Good to know
+- This is for devices that already run Tasmota. It doesn’t install Tasmota on anything.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import { UserError } from '../server/core/errors.js';
 import { getJson, homeHost } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';

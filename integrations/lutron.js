@@ -1,3 +1,26 @@
+/*
+Lutron RadioRA 2
+Version 1.0.0
+
+For lights, fans and shades on a RadioRA 2 main repeater.
+
+## How to connect
+1. Find the main repeater’s address. It’s in the RadioRA 2 software, or in your router’s list of devices, and looks like 192.168.1.20.
+2. Type the address here. Leave the login and password empty unless you changed them. The usual ones are lutron and integration.
+3. Choose Connect.
+4. Choose “Add loads”. The app asks the repeater for its list, which can take a minute.
+5. Tick the loads you want, and pick a room for each.
+
+## Good to know
+- No list? Choose “Add a load by its number” and type its Integration ID. It’s in the Integration Report in the RadioRA 2 software.
+- Each load’s type can be changed later in its settings, for example when a dimmer turns out to be a fan.
+- Keypads, Pico remotes and motion sensors aren’t supported yet.
+- RadioRA 3 has its own integration, “Lutron RadioRA 3”.
+- This was tested against a simulated device, not a real one.
+
+## Version history
+- 1.0.0 (2026-12-23): First version.
+*/
 import net from 'node:net';
 import { UserError } from '../server/core/errors.js';
 import { keepLink } from '../server/lib/link.js';
@@ -105,7 +128,7 @@ export function readLoads(xml) {
 export default {
   type: 'lutron', name: 'Lutron RadioRA 2', category: 'lights', shared: true,
   blurb: 'Lights, fans and shades on a RadioRA 2 main repeater.',
-  note: 'You need the address of the main repeater. After connecting, you add its loads and choose a room for each one. RadioRA 3 works in another way and isn’t supported yet.',
+  note: 'You need the address of the main repeater. After connecting, you add its loads and choose a room for each one. For RadioRA 3, choose “Lutron RadioRA 3” instead.',
   fields: [
     { key: 'host', label: 'Main repeater address', type: 'address', required: true },
     { key: 'user', label: 'Login', type: 'text', help: 'Leave this empty for the usual one, “lutron”.' },

@@ -26,7 +26,8 @@ const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').ma
 stubs.denon.connect = receiver;
 stubs.lutron.connect = lighting;
 // The receiver is shared equipment here, so the demo home leaves its own one out.
-const without = { ...demo, connect: (ctx) => demo.connect({ ...ctx, setDevices: (list) => ctx.setDevices(list.filter((d) => d.nativeId !== 'receiver')) }) };
+const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
+const without = { ...demo, version, notes, connect: (ctx) => demo.connect({ ...ctx, setDevices: (list) => ctx.setDevices(list.filter((d) => d.nativeId !== 'receiver')) }) };
 const hub = new Hub({ store, drivers: { ...stubs, demo: without } });
 const api = createApi(hub, {
   cleanNetwork: (v) => v,
@@ -73,7 +74,7 @@ const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
   snapshot: () => ({ ...hub.snapshot(), user, setupDone: true, problem: '' }),
   'user.list': () => people,
-  'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
+  'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };
 const blocked = ['user.add', 'user.remove', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
 export async function rpc(name, args = {}) {
