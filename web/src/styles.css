@@ -48,6 +48,13 @@ svg { flex: none; }
 .services :is(a, button) { flex: 0 0 auto; min-width: 94px; min-height: 76px; display: grid; place-items: center; align-content: center; gap: 7px; border-radius: 14px; color: var(--ink); text-decoration: none; font-size: .95rem; }
 .services button { border: 0; padding: 1px 6px; background: none; }
 .services b { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+.bar-temp { height: 30px; font-size: 1.65rem; line-height: 30px; font-weight: 400; font-variant-numeric: tabular-nums; animation: appear .8s ease; }
+.services [aria-current] .bar-temp { color: var(--accent); }
+/* Every name keeps its place, so the bar doesn't shift when the next one takes its turn. */
+.services .bar-turns { display: grid; }
+.services .bar-turns span { grid-area: 1 / 1; display: block; text-align: center; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .8s; }
+.services .bar-turns .is-now { opacity: 1; }
+@keyframes appear { from { opacity: 0; } }
 .services [aria-current] { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 @media (hover: hover) { .services :is(a, button):hover { background: color-mix(in srgb, var(--ink) 10%, transparent); } }
 .services [aria-current] svg { color: var(--accent); }

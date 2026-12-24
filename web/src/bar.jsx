@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Blinds, Fan, Lightbulb, Music, Plug, ShieldCheck, T
 import { attempt } from './client.js';
 import { recent, used } from './recent.js';
 import { Empty } from './ui.jsx';
-import { isOn, shortActivity } from './words.js';
+import { isOn, shortActivity, temp } from './words.js';
 import { ActivityIcon, RoomPicker, openActivity, sameActivities } from './zones.jsx';
 
 const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'lock', 'sensor'];
@@ -50,6 +50,27 @@ const sortBy = (items, of) => items.map((x) => [of(x), x]).sort(([a], [b]) => (a
 
 const ItemIcon = ({ item, ...rest }) => { if (item.group) return <ActivityIcon activity={item.group[0].a} {...rest} />; const I = SERVICES[item.service].icon; return <I aria-hidden="true" {...rest} />; };
 
+/** The thermostats that know how warm it is, each with the name of its room, or its own when it shares that room with another. */
+function readings(home) {
+  const list = visible(home).filter((d) => d.kind === 'climate' && d.online && d.state.temperature !== undefined);
+  const nameOf = (d) => (list.filter((x) => x.roomId === d.roomId).length > 1 ? null : home.rooms.find((r) => r.id === d.roomId)?.name) ?? d.name;
+  return list.map((d) => ({ id: d.id, name: nameOf(d), temp: temp(d.state.temperature, home.home.units) }));
+}
+
+/** Climate shows the temperature instead of an icon. Several thermostats take turns, and the room says whose it is. */
+function ClimateFace({ list, on }) {
+  const [turn, setTurn] = useState(0);
+  const many = list.length > 1;
+  useEffect(() => {
+    if (!many) return undefined;
+    const t = setInterval(() => setTurn((n) => n + 1), 4000);
+    return () => clearInterval(t);
+  }, [many]);
+  const now = list[turn % list.length];
+  return <><strong class="bar-temp" key={`t-${now.id}`}>{now.temp}</strong><span>{on && <i aria-label="On" role="img" />}
+    {many ? <b class="bar-turns">{list.map((r) => <span key={r.id} class={r === now ? 'is-now' : ''}>{r.name}</span>)}</b> : <b>Climate</b>}</span></>;
+}
+
 /** @param props.service the page that's open, if it's one of the services. props.zone is the room whose activity is on screen. */
 export function BottomBar({ home, service, zone }) {
   const [asking, setAsking] = useState(null);
@@ -61,12 +82,14 @@ export function BottomBar({ home, service, zone }) {
   useEffect(() => { if (Object.hasOwn(SERVICES, service)) used(service); }, [service]);
   useEffect(() => { if (lastFirst && bar.current) bar.current.scrollLeft = 0; }, [lastFirst, first]);
   // A mouse wheel only scrolls up and down, so turn that into sideways.
+  const warm = readings(home);
   const wheel = (e) => { if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY; };
   if (!items.length) return null;
   return <>
     <nav class="services" aria-label="Activities and controls" ref={bar} onWheel={wheel}>{items.map((x) => {
-      const inside = <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{x.on && <i aria-label="On" role="img" />}<b>{x.name}</b></span></>;
-      if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
+      const showTemp = x.service === 'climate' && warm.length > 0;
+      const inside = showTemp ? <ClimateFace list={warm} on={x.on} /> : <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{x.on && <i aria-label="On" role="img" />}<b>{x.name}</b></span></>;
+      if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-label={showTemp ? `Climate, ${warm.map((r) => `${r.name} ${r.temp}`).join(', ')}` : undefined} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
       const here = x.group.some(({ a, room }) => room.id === zone && home.current[zone] === a.id);
       return <button type="button" key={x.keys[0]} aria-current={here ? 'page' : undefined} onClick={() => (x.group.length > 1 ? setAsking(x) : openActivity(home, x.group[0].a))}>{inside}</button>;
     })}</nav>
