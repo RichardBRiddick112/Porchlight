@@ -7,7 +7,8 @@ import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton } from './notes.jsx';
-import { ARROWS, canPress, colorName, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+import { ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+import { ColorWheel, lightLook, WhiteWheel } from './wheel.jsx';
 
 const glow = (d) => {
   const { color, colorMode, ct } = d.state;
@@ -53,8 +54,6 @@ export function Tile({ device: d, onOpen }) {
   );
 }
 
-const SWATCHES = [[0, 100], [18, 100], [38, 95], [55, 90], [120, 80], [175, 80], [205, 90], [235, 90], [275, 85], [320, 80]];
-
 function LightControls({ d, go }) {
   const both = d.caps.includes('color') && d.caps.includes('ct');
   const [tab, setTab] = useState(d.state.colorMode === 'white' || !d.caps.includes('color') ? 'white' : 'color');
@@ -63,12 +62,8 @@ function LightControls({ d, go }) {
   return <>
     {d.caps.includes('brightness') && <Slider label="Brightness" min={1} value={d.state.brightness ?? 100} onChange={(brightness) => go({ brightness })} />}
     {both && <Choice label="Light type" options={[{ value: 'white', name: 'White' }, { value: 'color', name: 'Color' }]} value={tab} onChange={setTab} />}
-    {d.caps.includes('ct') && (!both || tab === 'white') && <Slider label="Warmth" min={min} max={max} step={50} value={d.state.ct ?? min} show={(v) => (v < 3000 ? 'Cozy' : v < 4300 ? 'Neutral' : 'Daylight')} track="linear-gradient(90deg,#ffb45e,#fff1dc,#cfe4ff)" onChange={(ct) => go({ ct })} />}
-    {d.caps.includes('color') && (!both || tab === 'color') && <>
-      <div class="swatches" role="group" aria-label="Colors">{SWATCHES.map(([h, s]) => <button type="button" key={h} style={{ background: `hsl(${h} ${s}% 58%)` }} aria-label={colorName({ h, s })} aria-pressed={Math.abs(color.h - h) < 4} onClick={() => go({ color: { h, s } })} />)}</div>
-      <Slider label="Color" max={359} value={color.h} show={() => ''} track="linear-gradient(90deg,#f33,#fc3,#3d5,#3cf,#35f,#c3f,#f33)" onChange={(h) => go({ color: { h, s: Math.max(color.s, 40) } })} />
-      <Slider label="Strength" value={color.s} track={`linear-gradient(90deg,#fff,hsl(${color.h} 95% 55%))`} onChange={(s) => go({ color: { h: color.h, s } })} />
-    </>}
+    {d.caps.includes('ct') && (!both || tab === 'white') && <WhiteWheel ct={d.state.ct ?? min} min={min} max={max} onChange={(ct) => go({ ct })} />}
+    {d.caps.includes('color') && (!both || tab === 'color') && <ColorWheel color={color} onChange={(c) => go({ color: c })} />}
   </>;
 }
 
@@ -86,8 +81,9 @@ function QuickSetting({ d }) {
 /** A device in a list, with its most used control unless it's `plain`. Its name opens everything else. */
 export function QuickRow({ device: d, plain, onOpen }) {
   const on = d.online && isOn(d);
+  const look = d.online && d.kind === 'light' && lightLook(d);
   return <li class={`quick ${on ? 'is-on' : ''}`} style={on ? { '--glow': glow(d) } : undefined}>
-    <div class="quick-top"><button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span><ChevronRight size={20} aria-hidden="true" /></button><TileControl d={d} /></div>
+    <div class="quick-top"><button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span><ChevronRight size={20} aria-hidden="true" /></button>{!plain && look && <button type="button" class="light-look" aria-label={`Color of ${d.name}`} onClick={() => onOpen(d.id)}><i style={{ background: look }} /></button>}<TileControl d={d} /></div>
     {!plain && d.online && (on || !d.caps.includes('on')) && <QuickSetting d={d} />}
   </li>;
 }
