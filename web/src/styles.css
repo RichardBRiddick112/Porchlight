@@ -105,6 +105,8 @@ svg { flex: none; }
 .room-cards .is-lit svg:first-child { color: var(--lamp); filter: drop-shadow(0 0 9px rgb(255 182 56 / .6)); }
 .room { margin-top: 30px; }
 .room > header { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: 8px; }
+.arrange { max-width: 620px; display: grid; gap: 14px; margin-top: 24px; }
+.arrange .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room h2 { display: flex; align-items: center; gap: 10px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); gap: 12px; }
 .tile { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; min-height: 84px; padding-right: 16px; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); transition: background .35s; }

@@ -140,6 +140,8 @@ export function createApi(hub, services) {
     'room.save': ({ id, name, icon, deviceIds }) => {
       const room = { id: id ?? newId(), name: text(name, 'name', 30), icon: String(icon ?? 'home').slice(0, 20) };
       if (hub.data.rooms.some((r) => r.id !== room.id && r.name.toLowerCase() === room.name.toLowerCase())) throw new UserError('You already have a room with that name.');
+      const rows = hub.data.rooms.find((r) => r.id === id)?.rows;
+      if (rows) room.rows = rows;
       upsert(hub.data.rooms, room);
       if (Array.isArray(deviceIds)) {
         for (const d of Object.values(hub.data.devices)) {
@@ -153,6 +155,17 @@ export function createApi(hub, services) {
       if (hub.data.activities.some((a) => a.roomId === id)) throw new UserError('This room has activities. Delete them first, in Settings, Media zones.');
       hub.data.rooms = hub.data.rooms.filter((r) => r.id !== id);
       for (const d of Object.values(hub.data.devices)) if (d.roomId === id) d.roomId = null;
+      hub.changed();
+    },
+    /** The order of the rows (lights, fans, and so on) on a room's page, or on all of them. */
+    'room.rows': ({ id, rows, everywhere }) => {
+      const room = find(hub.data.rooms, id, 'room');
+      if (!Array.isArray(rows)) throw new UserError('Please choose an order.');
+      const order = [...new Set(rows.map((r) => String(r).slice(0, 20)))].slice(0, 20);
+      if (everywhere) {
+        hub.data.home.rows = order;
+        for (const r of hub.data.rooms) delete r.rows;
+      } else room.rows = order;
       hub.changed();
     },
     'room.order': ({ ids }) => {

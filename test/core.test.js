@@ -39,6 +39,20 @@ test('devices land in the matching room', async () => {
   await hub.stop();
 });
 
+test('rows on a room page can be arranged, for one room or all of them', async () => {
+  const { hub, call } = await demoHome();
+  const kitchen = hub.data.rooms[0];
+  const den = await call('room.save', { name: 'Den' });
+  await call('room.rows', { id: kitchen.id, rows: ['media', 'lights', 'media'] });
+  assert.deepEqual(hub.snapshot().rooms[0].rows, ['media', 'lights']);
+  await call('room.save', { id: kitchen.id, name: 'Big kitchen', icon: 'utensils' });
+  assert.deepEqual(hub.data.rooms[0].rows, ['media', 'lights'], 'renaming keeps the order');
+  await call('room.rows', { id: den.id, rows: ['fans', 'lights'], everywhere: true });
+  assert.deepEqual(hub.snapshot().home.rows, ['fans', 'lights']);
+  assert.ok(hub.data.rooms.every((r) => !r.rows));
+  await hub.stop();
+});
+
 test('commands are checked against what a device can do', async () => {
   const { hub, call, id, state } = await demoHome();
   await call('device.command', { id: id('counter'), set: { brightness: 500 } });
@@ -79,7 +93,7 @@ test('members can use the home but not change it', async () => {
   const { hub, call, id } = await demoHome();
   const kid = { name: 'Sam', role: 'member' };
   await call('device.command', { id: id('counter'), set: { on: false } }, kid);
-  for (const op of ['room.save', 'connection.add', 'home.update', 'automation.save', 'discover']) await assert.rejects(call(op, {}, kid), { code: 'forbidden' });
+  for (const op of ['room.save', 'room.rows', 'connection.add', 'home.update', 'automation.save', 'discover']) await assert.rejects(call(op, {}, kid), { code: 'forbidden' });
   await assert.rejects(call('toString', {}, owner), /Unknown/);
   await hub.stop();
 });
