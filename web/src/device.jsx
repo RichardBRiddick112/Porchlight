@@ -85,8 +85,7 @@ export function QuickRow({ device: d, plain, onOpen }) {
   </li>;
 }
 
-/** @param props.noVolume leaves the volume out, for when another device handles the sound. */
-export function MediaControls({ d, go, noVolume }) {
+function MediaControls({ d, go }) {
   const has = (c) => d.caps.includes(c);
   const playing = d.state.playback === 'playing';
   const key = (name, label, I) => <button type="button" class="key" aria-label={label} onClick={() => go({ key: name })}><I size={22} aria-hidden="true" /></button>;
@@ -98,7 +97,7 @@ export function MediaControls({ d, go, noVolume }) {
       <button type="button" class="key key-main" aria-label={playing ? 'Pause' : 'Play'} onClick={() => go({ playback: playing ? 'pause' : 'play' })}>{playing ? <Pause size={26} /> : <Play size={26} />}</button>
       {has('skip') && <button type="button" class="key" aria-label="Next" onClick={() => go({ playback: 'next' })}><SkipForward size={22} /></button>}
     </div>}
-    {!noVolume && has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
+    {has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
       {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
     {has('source') && d.meta.sources?.length > 0 && <Field label={d.meta.box ? 'Apps' : d.kind === 'receiver' ? 'Input' : 'Apps and inputs'}>{(id) => (
       <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
@@ -107,7 +106,7 @@ export function MediaControls({ d, go, noVolume }) {
       </select>)}</Field>}
     {has('keys') && <div class="remote" role="group" aria-label="Remote control">
       <div class="dpad">{key('up', 'Up', ArrowUp)}{key('left', 'Left', ArrowLeft)}<button type="button" class="key key-ok" onClick={() => go({ key: 'select' })}>OK</button>{key('right', 'Right', ArrowRight)}{key('down', 'Down', ArrowDown)}</div>
-      <div class="remote-row">{key('back', 'Back', Undo2)}{key('home', 'Home', House)}{!noVolume && !has('volume') && <>{key('volumeDown', 'Quieter', Volume1)}{key('volumeUp', 'Louder', Volume2)}{!d.meta.box && key('mute', 'Mute', VolumeX)}</>}</div>
+      <div class="remote-row">{key('back', 'Back', Undo2)}{key('home', 'Home', House)}{!has('volume') && <>{key('volumeDown', 'Quieter', Volume1)}{key('volumeUp', 'Louder', Volume2)}{!d.meta.box && key('mute', 'Mute', VolumeX)}</>}</div>
     </div>}
     {d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>More buttons</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
   </>;

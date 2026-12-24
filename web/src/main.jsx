@@ -2,7 +2,7 @@ import '@fontsource-variable/figtree';
 import './styles.css';
 import { render } from 'preact';
 import { useEffect } from 'preact/hooks';
-import { CircleAlert, CircleCheck, WifiOff } from 'lucide-preact';
+import { CircleAlert, CircleCheck, RotateCcwSquare, WifiOff } from 'lucide-preact';
 import { AddPage } from './add.jsx';
 import { AutomationsPage } from './automations.jsx';
 import { start, useApp } from './client.js';
@@ -49,6 +49,7 @@ function App() {
   useEffect(() => { start(); }, []);
   useEffect(() => { applyTheme(home?.dark); }, [home?.dark]);
   return <>
+    <div class="entry upright"><div><RotateCcwSquare size={44} strokeWidth={1.5} aria-hidden="true" /><h1>Turn your phone upright</h1></div></div>
     {phase === 'loading' && <main class="entry"><Mark /></main>}
     {phase === 'unreachable' && <main class="entry"><div class="card"><Mark /><h1>Can’t reach Porchlight</h1><p class="muted">Check that the computer it runs on is switched on. This page keeps trying by itself.</p></div></main>}
     {phase === 'welcome' && <Welcome />}
@@ -62,6 +63,16 @@ function App() {
       if (toasts.length) el.showPopover();
     }}>{toasts.map((t) => <p key={t.id} class={`toast toast-${t.tone}`}>{t.tone === 'bad' ? <CircleAlert size={20} aria-hidden="true" /> : <CircleCheck size={20} aria-hidden="true" />}{t.text}</p>)}</div>
   </>;
+}
+
+// Phones stay upright. An installed app can lock the screen; a browser tab can only ask. Tablets and computers turn freely.
+if (Math.min(screen.width, screen.height) < 500 && matchMedia('(pointer: coarse)').matches) {
+  screen.orientation?.lock?.('portrait').catch(() => {});
+  // The width rules out an upright phone with its keyboard open, which is also wider than it is tall.
+  const sideways = matchMedia('(orientation: landscape) and (min-width: 520px)');
+  const check = () => document.documentElement.classList.toggle('sideways', sideways.matches);
+  sideways.addEventListener('change', check);
+  check();
 }
 
 applyTheme();

@@ -13,6 +13,8 @@ export function clock(value, home) {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
+/** "Watch Apple TV" becomes "Apple TV", and "Listen to music" becomes "music". */
+export const shortActivity = (name) => name.replace(/^(watch|play|listen to)( an?| the)? (?=\S)/i, '');
 export const localHour = (home) => Number(new Intl.DateTimeFormat('en-US', { timeZone: home.tz, hourCycle: 'h23', hour: '2-digit' }).format(new Date()));
 
 export function ago(at, home) {

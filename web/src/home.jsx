@@ -7,7 +7,7 @@ import { RoomSheet } from './settings.jsx';
 import { ActivityBar } from './zones.jsx';
 import { Backdrop } from './backdrop.jsx';
 import { Button, Confirm, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
-import { isOn, temp } from './words.js';
+import { isOn, shortActivity, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -52,8 +52,7 @@ function playing(home) {
 function headline(home) {
   const urgent = visible(home).filter((d) => d.online && (d.state.leak || d.state.smoke)).map((d) => `${d.state.smoke ? 'Smoke' : 'Water'} detected: ${d.name}`);
   const { activities, music, screens } = playing(home);
-  // "Watch Apple TV" reads better here as "Apple TV", and "Listen to music" as "music".
-  const names = activities.map((a) => a.name.replace(/^(watch|play|listen to)( an?| the)? (?=\S)/i, ''));
+  const names = activities.map((a) => shortActivity(a.name));
   const on = [...new Set([...names, ...(music.length ? ['music'] : []), ...(screens.length ? ['TV'] : [])])];
   const text = on.length ? `${list(on)} ${on.length > 1 ? 'are' : 'is'} on`.replace(/^./, (c) => c.toUpperCase()) : 'Nothing is playing';
   return { urgent, text, busy: on.length > 0 };

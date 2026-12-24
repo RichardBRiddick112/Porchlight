@@ -47,6 +47,7 @@ const on = (d) => ({ type: 'device', deviceId: id(d), set: { on: true } });
 const input = (d, source) => ({ type: 'device', deviceId: id(d), set: { source } });
 const activity = (a) => store.data.activities.push({ id: newId(), roomId: store.data.rooms[0].id, volumeId: id('receiver'), endSteps: [], ...a });
 activity({ name: 'Watch Apple TV', icon: 'apple', deviceIds: [id('tv'), id('receiver'), id('appletv')], controlId: id('appletv'), steps: [on('tv'), on('receiver'), on('appletv'), input('tv', 'hdmi1'), input('receiver', 'apple'), { type: 'device', deviceId: id('receiver'), set: { key: 'movie' } }] });
+activity({ name: 'Watch Apple TV', icon: 'apple', roomId: store.data.rooms[2].id, volumeId: id('bedtv'), deviceIds: [id('bedtv'), id('bedappletv')], controlId: id('bedappletv'), steps: [on('bedtv'), on('bedappletv'), input('bedtv', 'hdmi1')] });
 activity({ name: 'Play a game', icon: 'game', deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi2'), input('receiver', 'game')] });
 activity({ name: 'Watch TV', icon: 'tv', deviceIds: [id('tv'), id('receiver')], controlId: id('tv'), steps: [on('tv'), on('receiver'), input('receiver', 'tv')] });
 
