@@ -33,6 +33,10 @@ export class HttpError extends Error {
 /**
  * Small HTTP client for talking to devices. Home gadgets use self-signed certificates, so HTTPS is not verified here;
  * only ever use it for addresses inside the home. Redirects are not followed.
+ * Resolves to the text of the answer, or with `raw` to { status, headers, body }. An error status rejects with `error.status`.
+ * @param {string} url
+ * @param {{ method?: string, headers?: Record<string, any>, body?: any, timeout?: number, raw?: boolean }} [options] an object as `body` is sent as JSON
+ * @returns {Promise<any>}
  */
 export function request(url, { method = 'GET', headers = {}, body, timeout = 5000, raw = false } = {}) {
   return new Promise((resolve, reject) => {
@@ -68,6 +72,12 @@ export function request(url, { method = 'GET', headers = {}, body, timeout = 500
   });
 }
 
+/**
+ * Like `request`, for answers in JSON.
+ * @param {string} url
+ * @param {{ method?: string, headers?: Record<string, any>, body?: any, timeout?: number }} [options]
+ * @returns {Promise<any>}
+ */
 export const getJson = async (url, options) => JSON.parse(await request(url, options));
 
 export function portOpen(host, port, timeout = 700) {
@@ -80,7 +90,12 @@ export function portOpen(host, port, timeout = 700) {
   });
 }
 
-/** Wakes a sleeping TV by its hardware address. */
+/**
+ * Wakes a sleeping device by its hardware (MAC) address.
+ * @param {string} mac
+ * @param {string} [host] its network address, which helps the signal get there
+ * @returns {Promise<void>}
+ */
 export function wakeOnLan(mac, host) {
   const bytes = Buffer.from(String(mac).replace(/[^0-9a-f]/gi, ''), 'hex');
   if (bytes.length !== 6) return Promise.reject(new Error('Bad hardware address'));

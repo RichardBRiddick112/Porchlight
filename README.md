@@ -44,7 +44,7 @@ Its button is now on the home screen. When you switch activities, only the devic
 
 ## Add your own integrations
 
-Every brand is one JavaScript file in the `integrations` folder. Drop in a new file, or edit one, and the running app picks it up within seconds. Settings, Integrations lists them and points out mistakes. Start from `_starter.js`; the folder has [a short guide](integrations/README.md).
+Every brand is one JavaScript file in the `integrations` folder. Drop in a new file, or edit one, and the running app picks it up within seconds. Settings, Integrations lists them and points out mistakes. Start from `_template.js`, ideally in VS Code; the folder has [a short guide](integrations/README.md).
 
 Only add files you trust: they run as part of the app.
 

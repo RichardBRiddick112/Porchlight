@@ -174,7 +174,7 @@ function IntegrationsSection({ home }) {
   if (!files) return null;
   return <>
     <p>Each brand is one JavaScript file in the <strong>integrations</strong> folder, next to the file you start Porchlight with. Add, change or remove a file there and it takes effect within a few seconds. No restart needed.</p>
-    <p class="help">To make your own, copy <strong>_starter.js</strong> in that folder and follow the notes inside. A file can do anything the app can, so only add ones you trust.</p>
+    <p class="help">To make your own, copy <strong>_template.js</strong> in that folder and follow the notes inside. It works best in VS Code, which underlines mistakes as you type. A file can do anything the app can, so only add ones you trust.</p>
     {files.length ? <ul class="list files">{files.map((f) => <li key={f.file}><span class="list-main"><span class="disc"><Puzzle size={22} aria-hidden="true" /></span><span><strong>{f.name}</strong><span class="muted">{f.file}{f.inUse > 0 && ', in use'}</span>
       {f.problem && <span class="file-problem">{f.problem}{f.stillWorking && ' The last working version is still in use.'}</span>}</span>{f.problem && <span class="tag tag-bad">Has a mistake</span>}</span></li>)}</ul>
       : <p class="notice">The integrations folder is empty, so no devices can connect. Copy it again from the Porchlight download.</p>}

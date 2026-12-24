@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "module": "nodenext", "target": "es2023", "strict": false, "skipLibCheck": true },
+  "include": ["*.js", "*.d.ts"]
+}

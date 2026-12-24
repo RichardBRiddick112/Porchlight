@@ -1,6 +1,11 @@
 import WebSocket from 'ws';
 
-/** Opens a WebSocket to a device in the home. TVs use self-signed certificates, so those are accepted. */
+/**
+ * Opens a WebSocket to a device in the home. TVs use self-signed certificates, so those are accepted.
+ * @param {string} url
+ * @param {{ timeout?: number, onMessage?: (raw: any, ws: any) => void }} [options]
+ * @returns {Promise<any>}
+ */
 export function openSocket(url, { timeout = 5000, onMessage } = {}) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url, { rejectUnauthorized: false, handshakeTimeout: timeout, maxPayload: 4 * 1024 * 1024 });

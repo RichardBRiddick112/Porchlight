@@ -1,10 +1,13 @@
+process.env.PORCHLIGHT_ALLOW_LOOPBACK = '1';
 import test from 'node:test';
+import http from 'node:http';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { emptyData, Hub } from '../server/core/hub.js';
-import { FOLDER, Integrations } from '../server/integrations.js';
+
+const { emptyData, Hub } = await import('../server/core/hub.js');
+const { FOLDER, Integrations } = await import('../server/integrations.js');
 
 const file = (type, name, extra = '') => `export default { type: '${type}', name: '${name}', ${extra} async setup() { return { uid: 'x', name: '${name}', config: {} }; }, connect(ctx) { ctx.setDevices([{ nativeId: 'main', name: '${name}', kind: 'switch', caps: ['on'] }]); ctx.ok(); return { command() {}, close() { globalThis.closed = '${name}'; } }; } };`;
 
@@ -62,24 +65,44 @@ test('files that are added, broken, fixed and removed while running', async () =
   rmSync(dir, { recursive: true });
 });
 
-test('every file that comes with the app loads, and so does a copy of the starter', async () => {
+test('every file that comes with the app loads', async () => {
+  const all = await Integrations.open();
+  assert.deepEqual(all.list().filter((f) => f.problem), []);
+  assert.ok(all.files.size >= 18);
+});
+
+test('a copy of the template works as it is', async () => {
+  const light = { serial: 'A1', on: false, level: 0 };
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/set') { light.on = url.searchParams.get('on') === '1'; if (url.searchParams.has('level')) light.level = Number(url.searchParams.get('level')); }
+    res.end(JSON.stringify(light));
+  });
+  await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
+  const { port } = server.address();
   const root = mkdtempSync(join(dirname(FOLDER), '.test-'));
   try {
-    cpSync(FOLDER, root, { recursive: true });
-    cpSync(join(FOLDER, '_starter.js'), join(root, 'mine.js'));
+    cpSync(join(FOLDER, '_template.js'), join(root, 'mine.js'));
     const all = await Integrations.open(root);
-    assert.deepEqual(all.list().filter((f) => f.problem), []);
-    assert.ok(all.drivers['my-device']);
-    assert.equal(all.files.size, 19);
-  } finally { rmSync(root, { recursive: true }); }
+    assert.deepEqual(all.list().map((f) => f.problem), ['']);
+    const mine = all.drivers['my-device'];
+    assert.equal((await mine.probe({ host: '127.0.0.1', port })).uid, 'A1');
+    const hub = new Hub({ store: { data: emptyData(), save() {} }, drivers: all.drivers });
+    await hub.addConnection('my-device', { host: '127.0.0.1', port });
+    for (let i = 0; i < 100 && !hub.devices()[0]?.online; i++) await new Promise((r) => { setTimeout(r, 20); });
+    await hub.command(hub.devices()[0].id, { brightness: 40 });
+    assert.deepEqual(light, { serial: 'A1', on: true, level: 40 });
+    await hub.command(hub.devices()[0].id, { on: false });
+    assert.equal(light.on, false);
+    await hub.stop();
+  } finally { rmSync(root, { recursive: true }); server.close(); }
 });
 
 test('Wake-on-LAN: checks the address, wakes, and is left alone when an activity ends', async () => {
   const { drivers } = await Integrations.open();
   const hub = new Hub({ store: { data: emptyData(), save() {} }, drivers });
   await assert.rejects(hub.addConnection('wake-on-lan', { name: 'PC', mac: '12:34' }), /12 letters and numbers/);
-  const conn = await hub.addConnection('wake-on-lan', { name: 'PC', mac: '1a-2b-3c-4d-5e-6f', host: '127.0.0.1' }).catch((e) => e);
-  const pc = conn instanceof Error ? await hub.addConnection('wake-on-lan', { name: 'PC', mac: '1a-2b-3c-4d-5e-6f' }) : conn;
+  const pc = await hub.addConnection('wake-on-lan', { name: 'PC', mac: '1a-2b-3c-4d-5e-6f' });
   assert.equal(pc.config.mac, '1A:2B:3C:4D:5E:6F');
   const id = hub.devices()[0].id;
   await hub.act({ type: 'device', deviceId: id, set: { on: true } }, '');

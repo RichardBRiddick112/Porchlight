@@ -3,6 +3,8 @@ import { UserError } from '../core/errors.js';
 /**
  * Keeps one lasting connection to a device and brings it back when it drops.
  * `open` resolves to { close(), done } where `done` is a promise that settles when the connection ends.
+ * @param {any} ctx
+ * @param {() => Promise<any>} open
  */
 export function keepLink(ctx, open) {
   let link = null;

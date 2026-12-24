@@ -1,0 +1,183 @@
+// Describes what an integration looks like, so VS Code can suggest names and underline mistakes. The app itself doesn't read this file.
+
+export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'receiver' | 'media' | 'climate' | 'hubs' | 'other';
+export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'sensor';
+
+/** What a device can do. Each one allows certain values in `command` (see `Command`). Sensors have none. */
+export type Cap =
+  | 'on' | 'brightness' | 'color' | 'ct' | 'speed'
+  | 'volume' | 'mute' | 'playback' | 'skip' | 'source' | 'keys' | 'raw'
+  | 'position' | 'coverMove' | 'locked' | 'target' | 'mode';
+
+/** The usual remote buttons, sent as `set.key` to devices with the `keys` cap. */
+export type Key = 'up' | 'down' | 'left' | 'right' | 'select' | 'back' | 'home' | 'volumeUp' | 'volumeDown' | 'mute' | 'channelUp' | 'channelDown';
+
+export interface Named { id: string; name: string }
+
+export interface Meta {
+  /** Apps or inputs, for the `source` cap. */
+  sources?: Named[];
+  /** More buttons than the usual ones. The id arrives as `set.key`. */
+  extraKeys?: Named[];
+  /** For the `raw` cap: one line that says what kind of code to type. */
+  rawHelp?: string;
+  /** Highest volume, when it isn't 100. */
+  maxVolume?: number;
+  /** Warmest and coolest white in kelvin, for the `ct` cap. Normally [2200, 6500]. */
+  ctRange?: [number, number];
+  /** How many speeds a fan has. Speeds still arrive as 1-100. */
+  speeds?: number;
+  /** Lowest and highest target temperature, in Celsius. */
+  min?: number;
+  max?: number;
+  /** For the `mode` cap, such as ['off', 'heat', 'cool', 'auto']. */
+  modes?: string[];
+  /** A streaming box: shown with the TVs instead of the speakers. */
+  box?: boolean;
+  /** Has a single play/pause button, sent as the key `playPause`. List it in `extraKeys` too. */
+  toggle?: boolean;
+  /** Can be switched on but not off, so activities leave it alone when they end. */
+  wakeOnly?: boolean;
+  [more: string]: unknown;
+}
+
+export interface Device {
+  /** Tells this device apart from others on the same connection. Must never change. Use 'main' if there's only one. */
+  nativeId: string;
+  name: string;
+  kind: Kind;
+  caps: Cap[];
+  meta?: Meta;
+  model?: string;
+  /** Puts a new device in the room with this name, if there is one. */
+  roomHint?: string;
+}
+
+/** What a device reports. Send only what you know; `undefined` means unknown. */
+export interface State {
+  on?: boolean;
+  /** 1-100 */
+  brightness?: number;
+  color?: { h: number; s: number };
+  /** White tone in kelvin. */
+  ct?: number;
+  /** Which of the two a light is showing now. */
+  colorMode?: 'color' | 'white';
+  /** 1-100 */
+  speed?: number;
+  /** 0-100, or 0 to `meta.maxVolume` */
+  volume?: number;
+  muted?: boolean;
+  playback?: 'playing' | 'paused' | 'idle';
+  /** An id from `meta.sources` */
+  source?: string;
+  title?: string;
+  artist?: string;
+  app?: string;
+  /** 0 is closed, 100 is open. */
+  position?: number;
+  locked?: boolean;
+  /** Celsius */
+  target?: number;
+  mode?: string;
+  /** Celsius */
+  temperature?: number;
+  humidity?: number;
+  motion?: boolean;
+  /** true means closed. */
+  contact?: boolean;
+  leak?: boolean;
+  smoke?: boolean;
+  /** Watts */
+  power?: number;
+}
+
+/** What someone asked for. Already checked against the device's caps, and may hold several things at once. */
+export interface Command {
+  on?: boolean;
+  brightness?: number;
+  color?: { h: number; s: number };
+  ct?: number;
+  speed?: number;
+  volume?: number;
+  muted?: boolean;
+  /** 'next' and 'previous' need the `skip` cap. */
+  playback?: 'play' | 'pause' | 'next' | 'previous';
+  source?: string;
+  /** One of the usual buttons, or an id from `meta.extraKeys`. */
+  key?: Key | (string & {});
+  /** The brand's own code, typed by the owner. Only with the `raw` cap. */
+  raw?: string;
+  position?: number;
+  move?: 'open' | 'close' | 'stop';
+  locked?: boolean;
+  target?: number;
+  mode?: string;
+}
+
+export interface Field {
+  key: string;
+  label: string;
+  type?: 'address' | 'text' | 'password' | 'email' | 'code';
+  required?: boolean;
+  help?: string;
+  placeholder?: string;
+}
+
+/** An object with whatever you need to remember, such as `host` and any keys. Saved for you. */
+export type Config = any;
+
+export interface Found {
+  /** Something unique to this device, such as a serial number. Leave it empty if there's nothing. */
+  uid: string;
+  name: string;
+  config: Config;
+}
+
+export interface Context {
+  /** What `setup` returned as `config`. */
+  config: Config;
+  /** The complete list every time: a device you leave out is removed from the app. */
+  setDevices(devices: Device[]): void;
+  setState(nativeId: string, state: State): void;
+  /** For one device behind a hub that doesn't answer. */
+  setOnline(nativeId: string, online: boolean): void;
+  /** The connection works. `poller` and `keepLink` call this for you. */
+  ok(): void;
+  /** The connection doesn't work. `poller` and `keepLink` call this for you. */
+  fail(error: unknown): void;
+  /** Remembers more settings, such as a renewed key. */
+  saveConfig(patch: Config): void;
+  /** Shown in the log when PORCHLIGHT_DEBUG=1. */
+  log(...message: unknown[]): void;
+}
+
+export interface Connection {
+  /** `device` also holds what it's doing now, as `device.state`. If this throws, the screen goes back to how it was. */
+  command(nativeId: string, set: Command, device: Device & { state: State; online: boolean }): Promise<void> | void;
+  /** Must stop every timer and connection. Also runs when the file is saved again. */
+  close(): void | Promise<void>;
+}
+
+export interface Integration {
+  /** A short name with only letters, numbers and dashes. Different from every other file, and never changed later. */
+  type: string;
+  name: string;
+  category: Category | 'demo';
+  /** One sentence about what it's for. */
+  blurb?: string;
+  /** Something to set up on the device first. */
+  note?: string;
+  /** Shown before connecting, when something has to be pressed or accepted on the device. */
+  pairing?: { title: string; text: string };
+  fields?: Field[];
+  /** Keys of fields to remember for the next device of this brand, such as an account. */
+  share?: string[];
+  /** Ports to look for when searching the home. Needs `probe`. */
+  ports?: number[];
+  /** Is the device at this address one of ours? Must be quick, and must not change anything on the device. */
+  probe?(where: { host: string; port: number }): Promise<(Found & { ask?: string[] }) | null>;
+  /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
+  setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[] } }>;
+  connect(ctx: Context): Connection;
+}

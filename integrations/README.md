@@ -2,7 +2,7 @@
 
 One JavaScript file per brand. Porchlight checks this folder every few seconds, so files you add, change or remove take effect without a restart.
 
-- **Make your own:** copy `_starter.js`, take the underscore off the name, and follow the notes inside. For a real example, `wled.js` is short.
+- **Make your own:** open the whole Porchlight folder in VS Code, copy `_template.js`, take the underscore off the name, and follow the notes inside. VS Code suggests names and underlines mistakes, using `_types.d.ts`, which lists everything an integration can use. For a real example, `wled.js` is short.
 - **Fix a brand:** edit its file and save. Only devices of that brand reconnect.
 - **Made a mistake?** Settings, Integrations shows what's wrong and the line. The last working version stays in use until you restart the app.
 - **Not loaded:** files starting with `_` or `.`. If you put shared code in one, save the files that use it again after changing it.
