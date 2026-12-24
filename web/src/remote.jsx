@@ -12,7 +12,7 @@ const Select = ({ label, help, value, onChange, options }) => <Field label={labe
 const POPULAR = {
   tv: ['Samsung', 'LG', 'Sony', 'Vizio', 'TCL', 'Hisense', 'Panasonic', 'Philips', 'Sharp', 'Toshiba', 'Epson', 'BenQ'],
   receiver: ['Denon', 'Marantz', 'Yamaha', 'Onkyo', 'Sony', 'Pioneer', 'Integra', 'Harman Kardon', 'NAD', 'Bose'],
-  box: ['Xfinity', 'Motorola', 'Apple', 'Sky', 'Sling Media', 'Xiaomi'],
+  box: ['Xfinity', 'Motorola', 'Apple', 'Microsoft', 'Sky', 'Sling Media', 'Xiaomi'],
   player: ['Sony', 'Samsung', 'Panasonic', 'LG', 'Philips', 'Pioneer', 'OPPO', 'Denon'],
 };
 function BrandSelect({ kind, value, onChange, none }) {

@@ -37,6 +37,7 @@ The `source` in each file says which. `scripts/build-ir-codes.mjs` makes the fil
 - `IRDB`: [IRDB](https://github.com/flipperdevices/IRDB) by Flipper Devices, under the MIT license below.
 - `SmartIR`: [SmartIR](https://github.com/smartHomeHub/SmartIR), under the same license, copyright (c) 2019 Vassilis Panos.
 - `Flipper-IRDB`: [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB), only files added since it's under CC0 1.0.
+- Other files name their own source, such as a manufacturer's manual or the [Logitech Harmony archive](https://github.com/pickysysadmin/logitech-harmony-ir-archive) (CC0 1.0).
 
 MIT License
 

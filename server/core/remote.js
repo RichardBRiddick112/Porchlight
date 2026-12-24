@@ -6,7 +6,7 @@ import { UserError } from './errors.js';
 import { expand, isShort } from './ir-codes.js';
 
 export const REMOTE_KINDS = [
-  { value: 'tv', name: 'TV or projector' }, { value: 'receiver', name: 'AV receiver or amplifier' }, { value: 'box', name: 'Cable or streaming box' }, { value: 'player', name: 'Disc player or other' },
+  { value: 'tv', name: 'TV or projector' }, { value: 'receiver', name: 'AV receiver or amplifier' }, { value: 'box', name: 'Cable box, streamer or console' }, { value: 'player', name: 'Disc player or other' },
   { value: 'hdmi', name: 'HDMI switch' },
 ];
 export const RELAY_KINDS = [
