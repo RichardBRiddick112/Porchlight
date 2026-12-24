@@ -52,8 +52,9 @@ export function status(d, home) {
     if (d.caps.includes('on') && !s.on) return 'Off';
     if (s.title) return s.artist ? `${s.title}, ${s.artist}` : s.title;
     const source = d.meta.sources?.find((x) => x.id === s.source)?.name ?? s.app;
-    return source || { playing: 'Playing', paused: 'Paused' }[s.playback] || (d.caps.includes('on') ? 'On' : 'Not playing');
+    return source || { playing: 'Playing', paused: 'Paused' }[s.playback] || (d.caps.includes('on') ? 'On' : d.meta.assumed ? 'Ready' : 'Not playing');
   }
+  if (d.kind === 'switch' && !d.caps.includes('on') && d.meta.extraKeys) return 'Ready';
   if (!s.on) return 'Off';
   if (d.kind === 'light' && s.brightness && d.caps.includes('brightness')) return `On, ${s.brightness}%`;
   if (d.kind === 'fan' && s.speed && d.caps.includes('speed')) return speedName(s.speed, d.meta.speeds);
@@ -74,6 +75,9 @@ export function colorName({ h, s }) {
   return [[15, 'red'], [40, 'orange'], [68, 'yellow'], [160, 'green'], [190, 'teal'], [220, 'sky blue'], [250, 'blue'], [290, 'purple'], [340, 'pink'], [361, 'red']].find(([max]) => h < max)[1];
 }
 
+/** Some devices only have a few of the usual buttons, such as one that was taught them from its remote. */
+export const canPress = (d, ...keys) => d.caps.includes('keys') && (!d.meta.keys || keys.some((k) => d.meta.keys.includes(k)));
+export const ARROWS = ['up', 'down', 'left', 'right', 'select'];
 export const KEY_NAMES = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'OK', back: 'Back', home: 'Home', volumeUp: 'Volume up', volumeDown: 'Volume down', mute: 'Mute', channelUp: 'Channel up', channelDown: 'Channel down' };
 
 /** "turn on Corner lamp at 60%" */

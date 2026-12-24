@@ -2,6 +2,7 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
+import { cleanButton, cleanRemote, contactsOf } from './remote.js';
 import { parseClock } from './time.js';
 
 const text = (value, what, max = 60) => {
@@ -98,6 +99,28 @@ function cleanEndpoint(hub, e) {
   if (!e) return null;
   if (e.deviceId) return { deviceId: hub.device(e.deviceId).id };
   return { name: text(e.name, 'name', 30), out: cleanOut(hub, e.out) };
+}
+
+function adapter(hub, id) {
+  const { conn, api } = hub.equipment(id);
+  if (!api?.outputs) throw new UserError(`${conn.name} isn't connected right now. Check that it has power.`, 'offline');
+  return api;
+}
+/** Adds or changes a device behind an adapter. Its buttons are saved one by one, with `part.button`. */
+function saveRemote(hub, conn, spec, input) {
+  const old = conn.parts?.find((p) => p.id === input.id);
+  if (input.id && !old) throw new UserError("That device isn't here any more.", 'missing');
+  if (!spec.kinds.some((k) => k.value === input.kind)) throw new UserError('Please choose what it is.');
+  const part = {
+    id: old?.id ?? `r${newId()}`, name: text(input.name, 'name'), kind: input.kind, roomId: input.roomId ? find(hub.data.rooms, input.roomId, 'room').id : null,
+    ...cleanRemote({ kind: input.kind, link: input.link ?? old?.link, output: input.output ?? old?.output, repeat: input.repeat, serial: input.serial, relay: input.relay, buttons: old?.buttons ?? [] }, old),
+  };
+  const twin = part.link === 'serial' && conn.parts?.find((p) => p.id !== part.id && p.link === 'serial' && p.output === part.output);
+  if (twin) throw new UserError(`${twin.name} already uses that serial port. Only one device fits on it.`);
+  const rival = conn.parts?.find((p) => p.id !== part.id && contactsOf(p).some((o) => contactsOf(part).includes(o)));
+  if (rival) throw new UserError(`${rival.name} already uses that relay.`);
+  hub.saveParts(conn.id, [part]);
+  return { id: part.id };
 }
 
 const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
@@ -304,6 +327,7 @@ export function createApi(hub, services) {
     'part.save': async ({ id, parts, check }) => {
       const { conn, spec, api } = hub.equipment(id);
       if (!spec) throw new UserError(`${conn.name} has nothing to add.`);
+      if (spec.outputs) return saveRemote(hub, conn, spec, parts?.[0] ?? {});
       if (!Array.isArray(parts) || !parts.length) throw new UserError(`Choose at least one ${spec.word}.`);
       const clean = parts.slice(0, 300).map((p) => {
         const key = String(p.id ?? '').trim();
@@ -321,6 +345,30 @@ export function createApi(hub, services) {
         p.roomId = room.id;
       }
       hub.saveParts(id, clean);
+    },
+    // For equipment behind an infrared or serial adapter. Each part is a device made of buttons, and each button is a code.
+    'part.get': ({ id, partId }) => hub.part(id, partId),
+    'part.outputs': ({ id }) => adapter(hub, id).outputs(),
+    'part.learn': async ({ id, stop }) => {
+      const api = adapter(hub, id);
+      if (stop) { api.stopLearning?.(); return null; }
+      return { code: await api.learn() };
+    },
+    /** Sends a code before it's saved, to see if the device reacts. */
+    'part.try': ({ id, partId, code }) => {
+      const part = hub.part(id, partId);
+      return adapter(hub, id).send(part, cleanButton(part, { name: 'Test', code }, newId).code);
+    },
+    'part.button': ({ id, partId, button, remove }) => {
+      const part = hub.part(id, partId);
+      if (remove) part.buttons = (part.buttons ?? []).filter((b) => b.id !== remove);
+      else {
+        if (part.buttons?.length >= 150) throw new UserError('That’s as many buttons as one device can have.');
+        const clean = cleanButton(part, button ?? {}, newId);
+        upsert(part.buttons, clean);
+      }
+      hub.refreshParts(hub.equipment(id).conn, hub.equipment(id).api);
+      return part;
     },
     'part.remove': ({ id, partId }) => hub.removePart(id, partId),
     'connection.remove': ({ id }) => hub.removeConnection(id),

@@ -1,12 +1,12 @@
 // Media zones: starting an activity, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, Ellipsis, House, LayoutGrid, Minus, Pause, Play, Plus, Power, SkipBack, SkipForward, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Pause, Play, Plus, Power, SkipBack, SkipForward, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { ActivityEditor } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { used } from './recent.js';
 import { goTo } from './route.js';
 import { ACTIVITY_ICONS, Button, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
-import { shortActivity, status, stepWords } from './words.js';
+import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
 export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICONS[activity.icon] ?? Zap; return <I aria-hidden="true" {...rest} />; };
@@ -49,7 +49,7 @@ function Volume({ d }) {
   const max = d.meta.maxVolume ?? 100;
   const now = d.state.volume ?? 0;
   const nudge = (by) => go(exact ? { volume: Math.max(0, Math.min(max, now + by * 2)) } : { key: by > 0 ? 'volumeUp' : 'volumeDown' });
-  const mute = d.caps.includes('mute') ? () => go({ muted: !d.state.muted }) : d.caps.includes('keys') && !d.meta.box ? () => go({ key: 'mute' }) : null;
+  const mute = d.caps.includes('mute') ? () => go({ muted: !d.state.muted }) : canPress(d, 'mute') && (d.meta.keys || !d.meta.box) ? () => go({ key: 'mute' }) : null;
   return <section class="card zone-volume" aria-label={`Volume, ${d.name}`}>
     <fieldset class="bare" disabled={!d.online}>
       <div class="volume-row"><button type="button" class="key" aria-label="Quieter" onClick={() => nudge(-1)}><Minus size={26} aria-hidden="true" /></button>
@@ -82,20 +82,21 @@ function Remote({ d }) {
   const has = (c) => d.caps.includes(c);
   const s = d.state;
   const playing = s.playback === 'playing';
-  const Key = ({ label, icon: I, set, main }) => <button type="button" class={`key ${main ? 'key-main' : ''}`} aria-label={label} onClick={() => go(set)}><I aria-hidden="true" /></button>;
+  const Key = ({ label, icon: I, set, main }) => <button type="button" class={`key ${main ? 'key-main' : ''}`} aria-label={label} disabled={Boolean(set.key) && set.key in KEY_NAMES && !canPress(d, set.key)} onClick={() => go(set)}><I aria-hidden="true" /></button>;
   const sources = has('source') ? d.meta.sources ?? [] : [];
   const extra = d.meta.extraKeys ?? [];
   const inputs = d.kind === 'receiver' ? 'Inputs' : 'Apps';
   return <>
-    <fieldset class={`bare remote-fit ${has('keys') ? 'has-dpad' : ''}`} disabled={!d.online}>
-      {has('keys') && <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ArrowUp} set={{ key: 'up' }} /><Key label="Left" icon={ArrowLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ArrowRight} set={{ key: 'right' }} /><Key label="Down" icon={ArrowDown} set={{ key: 'down' }} /></div>}
+    <fieldset class={`bare remote-fit ${canPress(d, ...ARROWS) ? 'has-dpad' : ''}`} disabled={!d.online}>
+      {canPress(d, ...ARROWS) && <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ArrowUp} set={{ key: 'up' }} /><Key label="Left" icon={ArrowLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ArrowRight} set={{ key: 'right' }} /><Key label="Down" icon={ArrowDown} set={{ key: 'down' }} /></div>}
       <div class="remote-side">
         {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
-        {(has('keys') || sources.length > 0 || extra.length > 0) && <div class="remote-row">
-          {has('keys') && <><Key label="Back" icon={Undo2} set={{ key: 'back' }} /><Key label="Home" icon={House} set={{ key: 'home' }} /></>}
+        {(canPress(d, 'back', 'home') || sources.length > 0 || extra.length > 0) && <div class="remote-row">
+          {canPress(d, 'back') && <Key label="Back" icon={Undo2} set={{ key: 'back' }} />}{canPress(d, 'home') && <Key label="Home" icon={House} set={{ key: 'home' }} />}
           {sources.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('sources')}><LayoutGrid size={18} aria-hidden="true" />{inputs}</button>}
           {extra.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>}
         </div>}
+        {d.meta.keys && canPress(d, 'channelUp', 'channelDown') && <div class="remote-row">{canPress(d, 'channelDown') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel down</button>}{canPress(d, 'channelUp') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel up</button>}</div>}
         {d.meta.toggle && <div class="transport"><Key label="Previous" icon={SkipBack} set={{ key: 'previous' }} /><Key label="Play or pause" icon={Play} set={{ key: 'playPause' }} main /><Key label="Next" icon={SkipForward} set={{ key: 'next' }} /></div>}
         {has('playback') && <div class="transport">{has('skip') && <Key label="Previous" icon={SkipBack} set={{ playback: 'previous' }} />}<Key label={playing ? 'Pause' : 'Play'} icon={playing ? Pause : Play} set={{ playback: playing ? 'pause' : 'play' }} main />{has('skip') && <Key label="Next" icon={SkipForward} set={{ playback: 'next' }} />}</div>}
       </div>
@@ -128,7 +129,7 @@ export function ZonePage({ roomId }) {
   const device = (id) => home.devices.find((d) => d.id === id);
   const control = activity && device(activity.controlId);
   // Without a chosen volume device, the one in charge handles the sound if it can.
-  const volume = activity && (device(activity.volumeId) ?? (control && ['volume', 'keys'].some((c) => control.caps.includes(c)) ? control : null));
+  const volume = activity && (device(activity.volumeId) ?? (control && (control.caps.includes('volume') || canPress(control, 'volumeUp', 'volumeDown')) ? control : null));
   const failed = activity && run?.activityId === activity.id && run.phase === 'on' ? run.steps.filter((s) => s.status === 'failed') : [];
   const conn = control && home.connections.find((c) => c.id === control.connId);
   const progress = run && <Progress home={home} run={run} name={activity?.name} />;

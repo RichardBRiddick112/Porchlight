@@ -4,7 +4,7 @@ import { app, attempt, command } from './client.js';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton } from './notes.jsx';
-import { colorName, fromUnit, isOn, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+import { ARROWS, canPress, colorName, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
 
 const glow = (d) => {
   const { color, colorMode, ct } = d.state;
@@ -23,6 +23,7 @@ function TileControl({ d, onUnlock }) {
     return <button type="button" class="pill" onClick={() => go({ move: closed ? 'open' : 'close' })}>{closed ? 'Open' : 'Close'}</button>;
   }
   if (d.kind === 'climate' && d.caps.includes('target')) return <span class="pill pill-static">{d.state.target === undefined ? '' : temp(d.state.target, app.home.home.units)}</span>;
+  if (d.kind === 'switch' && !d.caps.includes('on') && d.meta.extraKeys?.length === 1) return <button type="button" class="pill" aria-label={`${d.meta.extraKeys[0].name} ${d.name}`} onClick={() => go({ key: d.meta.extraKeys[0].id })}>{d.meta.extraKeys[0].name}</button>;
   if (d.caps.includes('on')) return <Switch on={d.state.on} label={`${d.name} on or off`} onChange={(on) => go({ on })} />;
   if (d.caps.includes('playback')) {
     const playing = d.state.playback === 'playing';
@@ -72,7 +73,7 @@ function QuickSetting({ d }) {
   const go = (set) => command(d, set);
   const has = (c) => d.caps.includes(c);
   if (has('volume')) return <Slider name={`Volume, ${d.name}`} label={d.state.muted ? 'Volume, muted' : 'Volume'} max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />;
-  if (d.kind === 'tv' && has('keys')) return <div class="quick-keys"><span>Volume</span>{[['volumeDown', 'Quieter', Volume1], ['volumeUp', 'Louder', Volume2], ['mute', 'Mute', VolumeX]].map(([key, name, I]) => <button type="button" key={key} class="round round-fill" aria-label={`${name}, ${d.name}`} onClick={() => go({ key })}><I size={20} aria-hidden="true" /></button>)}</div>;
+  if ((d.kind === 'tv' && has('keys') && !d.meta.keys) || (d.kind !== 'media' && d.meta.keys && canPress(d, 'volumeUp', 'volumeDown'))) return <div class="quick-keys"><span>Volume</span>{[['volumeDown', 'Quieter', Volume1], ['volumeUp', 'Louder', Volume2], ['mute', 'Mute', VolumeX]].map(([key, name, I]) => <button type="button" key={key} class="round round-fill" aria-label={`${name}, ${d.name}`} disabled={!canPress(d, key)} onClick={() => go({ key })}><I size={20} aria-hidden="true" /></button>)}</div>;
   if (d.kind === 'light' && has('brightness')) return <Slider name={`Brightness, ${d.name}`} label="Brightness" min={1} value={d.state.on ? d.state.brightness ?? 100 : 1} onChange={(brightness) => go({ brightness })} />;
   if (d.kind === 'fan' && has('speed')) return <Choice small label={`Speed, ${d.name}`} value={d.state.on && d.state.speed ? nearestStep(d.state.speed, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />;
   return null;
@@ -88,9 +89,10 @@ export function QuickRow({ device: d, plain, onOpen }) {
 }
 
 function MediaControls({ d, go }) {
+  if (d.meta.keys && !d.caps.length && !d.meta.extraKeys?.length) return <p class="muted">It has no buttons yet. Add them in Settings, Rooms: open the adapter under Shared equipment and choose Buttons.</p>;
   const has = (c) => d.caps.includes(c);
   const playing = d.state.playback === 'playing';
-  const key = (name, label, I) => <button type="button" class="key" aria-label={label} onClick={() => go({ key: name })}><I size={22} aria-hidden="true" /></button>;
+  const key = (name, label, I) => <button type="button" class="key" aria-label={label} disabled={name in KEY_NAMES && !canPress(d, name)} onClick={() => go({ key: name })}><I size={22} aria-hidden="true" /></button>;
   return <>
     {(d.state.title || d.state.artist) && <p class="now-playing"><strong>{d.state.title}</strong><span>{d.state.artist}</span></p>}
     {d.meta.toggle && <div class="transport">{key('previous', 'Previous', SkipBack)}<button type="button" class="key key-main" aria-label="Play or pause" onClick={() => go({ key: 'playPause' })}><Play size={24} aria-hidden="true" /></button>{key('next', 'Next', SkipForward)}</div>}
@@ -101,14 +103,15 @@ function MediaControls({ d, go }) {
     </div>}
     {has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
       {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
-    {has('source') && d.meta.sources?.length > 0 && <Field label={d.meta.box ? 'Apps' : d.kind === 'receiver' ? 'Input' : 'Apps and inputs'}>{(id) => (
+    {has('source') && d.meta.sources?.length > 0 && <Field label={d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
       <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
         {!d.meta.sources.some((s) => s.id === d.state.source) && <option value="">Choose one</option>}
         {d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>)}</Field>}
     {has('keys') && <div class="remote" role="group" aria-label="Remote control">
-      <div class="dpad">{key('up', 'Up', ArrowUp)}{key('left', 'Left', ArrowLeft)}<button type="button" class="key key-ok" onClick={() => go({ key: 'select' })}>OK</button>{key('right', 'Right', ArrowRight)}{key('down', 'Down', ArrowDown)}</div>
-      <div class="remote-row">{key('back', 'Back', Undo2)}{key('home', 'Home', House)}{!has('volume') && <>{key('volumeDown', 'Quieter', Volume1)}{key('volumeUp', 'Louder', Volume2)}{!d.meta.box && key('mute', 'Mute', VolumeX)}</>}</div>
+      {canPress(d, ...ARROWS) && <div class="dpad">{key('up', 'Up', ArrowUp)}{key('left', 'Left', ArrowLeft)}<button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button>{key('right', 'Right', ArrowRight)}{key('down', 'Down', ArrowDown)}</div>}
+      <div class="remote-row">{canPress(d, 'back') && key('back', 'Back', Undo2)}{canPress(d, 'home') && key('home', 'Home', House)}{!has('volume') && <>{canPress(d, 'volumeDown') && key('volumeDown', 'Quieter', Volume1)}{canPress(d, 'volumeUp') && key('volumeUp', 'Louder', Volume2)}{canPress(d, 'mute') && (d.meta.keys || !d.meta.box) && key('mute', 'Mute', VolumeX)}</>}</div>
+      {d.meta.keys && canPress(d, 'channelUp', 'channelDown') && <div class="remote-row">{canPress(d, 'channelDown') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel down</button>}{canPress(d, 'channelUp') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel up</button>}</div>}
     </div>}
     {d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>More buttons</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
   </>;
@@ -126,6 +129,7 @@ function Controls({ d, home }) {
     {(has('brightness') || has('color') || has('ct')) && <LightControls d={d} go={go} />}
     {has('speed') && <Choice label="Fan speed" value={s.on ? nearestStep(s.speed ?? 0, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />}
     {(['tv', 'media', 'receiver'].includes(d.kind) || has('playback')) && <MediaControls d={d} go={go} />}
+    {d.kind === 'switch' && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
     {has('coverMove') && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
     {has('position') && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
     {has('target') && <div class="dial"><button type="button" class="round round-fill" aria-label="Cooler" onClick={() => nudge(units === 'F' ? -1 : -0.5)}><Minus /></button>

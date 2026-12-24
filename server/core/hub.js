@@ -329,6 +329,12 @@ export class Hub {
     this.refreshParts(conn, api);
   }
 
+  part(id, partId) {
+    const part = this.equipment(id).conn.parts?.find((p) => p.id === partId);
+    if (!part) throw new UserError("That device isn't here any more.", 'missing');
+    return part;
+  }
+
   removePart(id, partId) {
     const { conn, api } = this.equipment(id);
     if (!conn.parts?.some((p) => p.id === partId)) return;
@@ -527,7 +533,7 @@ export class Hub {
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);
         return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '',
-          shared: Boolean(c.shared), parts: this.drivers[c.type]?.parts ?? null, added: (c.parts ?? []).map(({ id, kind }) => ({ id, kind })) };
+          shared: Boolean(c.shared), parts: this.drivers[c.type]?.parts ?? null, added: (c.parts ?? []).map(({ id, kind, link, output, relay, buttons }) => ({ id, kind, ...(link ? { link, uses: [output, relay?.close, relay?.stop].filter(Boolean), buttons: buttons?.length } : {}) })) };
       }),
       sun: sun && { sunrise: +sun.sunrise, sunset: +sun.sunset },
       dark: isDark(now, home),

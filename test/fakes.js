@@ -314,6 +314,44 @@ export async function samsungIp(port = 0) {
   return { ipPort: await listen(server, port), state: s, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
+/** A Global Caché adapter with infrared and serial outputs. `serial` answers what comes out of its serial port. */
+export async function globalcache(port = 0, serialPort = 0) {
+  const s = { relays: [], relay: {}, got: [], bytes: '', serial: '', learned: null, canLearn: true, busy: 0, power: 'OFF' };
+  const sockets = new Set();
+  const keep = (sock) => { sockets.add(sock); sock.on('error', () => {}); sock.on('close', () => sockets.delete(sock)); };
+  const learners = new Set();
+  const server = net.createServer((sock) => {
+    keep(sock);
+    sock.setEncoding('latin1');
+    let buffer = '';
+    const say = (l) => sock.write(`${l}\r`);
+    sock.on('close', () => learners.delete(sock));
+    sock.on('data', (d) => {
+      const lines = (buffer + d).split('\r');
+      buffer = lines.pop();
+      for (const l of lines) {
+        const m = /^sendir,(1:[1-3]),(\d+),(.*)$/.exec(l);
+        if (l === 'getdevices') sock.write('device,0,0 MODULE\rdevice,1,3 IR\rdevice,2,1 SERIAL\rdevice,3,3 RELAY\rendlistdevices\r');
+        else if (/^setstate,3:[1-3],[01]$/.test(l)) { const [, o, v] = l.split(','); s.relay[o] = v; s.relays.push(`${o},${v}`); say(l.slice(3)); } else if (/^getstate,3:[1-3]$/.test(l)) say(`state,${l.slice(9)},${s.relay[l.slice(9)] ?? 0}`);
+        else if (l.startsWith('set_SERIAL,2:1,')) { s.serial = l.slice(15); say(l.slice(4)); } else if (l === 'get_IRL') { if (s.canLearn) { learners.add(sock); say('IR Learner Enabled'); } else say('unknowncommand 14'); } else if (m && s.busy) { s.busy -= 1; say(`busyIR,${m[1]},9`); } else if (m) {
+          s.got.push([m[1], m[3]]);
+          setTimeout(() => say(`completeir,${m[1]},${m[2]}`), 5);
+        } else say('ERR_0:0,001');
+      }
+    });
+  });
+  const wire = net.createServer((sock) => {
+    keep(sock);
+    sock.on('data', (d) => {
+      s.bytes += d.toString('latin1');
+      if (/PWON\r/.test(d)) s.power = 'ON';
+      if (/PWOFF\r/.test(d)) s.power = 'OFF';
+      if (/PW\?\r/.test(d)) sock.write(`PW${s.power}\r`);
+    });
+  });
+  return { port: await listen(server, port), serialPort: await listen(wire, serialPort), state: s, press: (code) => { for (const l of learners) { l.write(code.slice(0, 25)); setTimeout(() => l.write(`${code.slice(25)}\r`), 5); } return learners.size; }, drop: () => { for (const x of sockets) x.destroy(); }, close: () => { for (const x of sockets) x.destroy(); server.close(); wire.close(); } };
+}
+
 export async function cast(port = 0, infoPort = 0) {
   const dir = mkdtempSync(join(tmpdir(), 'cast-'));
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', join(dir, 'k'), '-out', join(dir, 'c'), '-days', '2', '-subj', '/CN=cast'], { stdio: 'ignore' });
@@ -614,9 +652,9 @@ export async function onkyo(port = 0) {
   return { port: await listen(server, port), state: s, close: () => server.close() };
 }
 
-const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], samsungIp: [1516], cast: [8009, 8008], zigbee: [1883], denon: [23], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
+const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], samsungIp: [1516], globalcache: [4998, 4999], cast: [8009, 8008], zigbee: [1883], denon: [23], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
 if (process.argv[1]?.endsWith('fakes.js')) {
-  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, samsungIp, cast, zigbee, denon, yamaha, onkyo, appletv }[process.argv[2]];
+  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, samsungIp, globalcache, cast, zigbee, denon, yamaha, onkyo, appletv }[process.argv[2]];
   const fake = await make(...REAL_PORTS[process.argv[2]]);
   if (process.argv[2] === 'hue') fake.state.pressed = true;
   console.log(process.argv[2], 'ready');

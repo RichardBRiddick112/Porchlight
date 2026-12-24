@@ -36,6 +36,10 @@ export interface Meta {
   box?: boolean;
   /** Has a single play/pause button, sent as the key `playPause`. List it in `extraKeys` too. */
   toggle?: boolean;
+  /** Which of the usual buttons work, if not all of them. Only with the `keys` cap. */
+  keys?: string[];
+  /** The device can't say whether it's on, so activities send the command either way. */
+  assumed?: boolean;
   /** Can be switched on but not off, so activities leave it alone when they end. */
   wakeOnly?: boolean;
   [more: string]: unknown;
@@ -174,6 +178,11 @@ export interface Connection {
   find?(): Promise<{ id: string; name: string; kind?: string; area?: string; about?: string }[]>;
   /** Throws a UserError if this part, typed in by hand, doesn't exist. */
   check?(part: Part): Promise<void>;
+  /** With `parts.outputs`: what devices can be connected to, how to send a code that isn't saved yet, and how to learn one. */
+  outputs?(): Promise<{ id: string; link: 'ir' | 'serial' | 'relay'; name: string }[]>;
+  send?(part: any, code: string): Promise<void>;
+  learn?(): Promise<string>;
+  stopLearning?(): void;
   /** Must stop every timer and connection. Also runs when the file is saved again. */
   close(): void | Promise<void>;
 }
@@ -201,8 +210,9 @@ export interface Integration {
   /**
    * For a box that serves several rooms, such as a receiver with zones. People add its parts one by one and give each a room.
    * `word` is what they're called, such as "zone". `kinds` are the types to choose from. `manual` lets people type the number of a part.
+   * `outputs` is for adapters that send infrared or serial codes: each part is a device with buttons people teach it. See globalcache.js.
    */
-  parts?: { word: string; kinds?: { value: string; name: string }[]; manual?: { label: string; help: string } };
+  parts?: { word: string; kinds?: { value: string; name: string }[]; manual?: { label: string; help: string }; outputs?: boolean };
   /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
   setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[] } }>;
   connect(ctx: Context): Connection;

@@ -1,6 +1,6 @@
 // A pretend home that runs entirely in the page, using the same hub code as the real app.
 import demo from '../../integrations/demo.js';
-import { lighting, receiver } from './preview-equipment.js';
+import { adapter, cableBox, lighting, receiver } from './preview-equipment.js';
 import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
 import { UserError } from '../../server/core/errors.js';
@@ -33,6 +33,7 @@ const PRETEND = [
   ['zigbee', 'zigbee', 'Zigbee hub', ['leak', 'door', 'lock', 'motion'], { host: '192.168.1.10', base: 'zigbee2mqtt' }],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
+store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
 const user = { id: 'you', name: 'Alex', role: 'owner' };
 const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
 
@@ -40,6 +41,7 @@ let changing = false; // someone is changing a device that's already there, whic
 const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
 stubs.denon.connect = receiver;
 stubs.lutron.connect = lighting;
+stubs.globalcache.connect = adapter;
 const part = (test) => (ctx) => demo.connect({ ...ctx, setDevices: (list) => ctx.setDevices(list.filter((d) => test(d.nativeId))) });
 const connect = (ctx) => {
   const { id } = store.data.connections.find((c) => c.config === ctx.config);

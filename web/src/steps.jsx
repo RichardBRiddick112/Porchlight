@@ -2,7 +2,7 @@
 import { ArrowDown, ArrowUp, Play, Plus, Trash2 } from 'lucide-preact';
 import { attempt } from './client.js';
 import { Button } from './ui.jsx';
-import { colorName, fromUnit, KEY_NAMES, speedSteps, toUnit } from './words.js';
+import { canPress, colorName, fromUnit, KEY_NAMES, speedSteps, toUnit } from './words.js';
 
 export const roomName = (home, d) => { const room = home.rooms.find((r) => r.id === d.roomId)?.name; return room && !d.name.toLowerCase().includes(room.toLowerCase()) ? `${d.name} (${room})` : d.name; };
 
@@ -21,7 +21,7 @@ export function commandsFor(d) {
   add('Blinds', [has('coverMove') && cmd('move:open', 'Open', { move: 'open' }), has('coverMove') && cmd('move:close', 'Close', { move: 'close' }), has('coverMove') && cmd('move:stop', 'Stop', { move: 'stop' }), has('position') && cmd('position', 'Open to…', { position: 50 }, { min: 0, max: 100, unit: '%' })]);
   add('Lock', [has('locked') && cmd('locked:true', 'Lock', { locked: true })]);
   add('Climate', [has('target') && cmd('target', 'Set the temperature to…', { target: 21 }, { temp: true }), ...(has('mode') ? (d.meta.modes ?? []).map((m) => cmd(`mode:${m}`, `Mode: ${m}`, { mode: m })) : [])]);
-  add('Remote buttons', has('keys') ? Object.entries(KEY_NAMES).map(([k, name]) => cmd(`key:${k}`, `Press ${name}`, { key: k })) : []);
+  add('Remote buttons', has('keys') ? Object.entries(KEY_NAMES).filter(([k]) => canPress(d, k)).map(([k, name]) => cmd(`key:${k}`, `Press ${name}`, { key: k })) : []);
   add('More buttons', (d.meta.extraKeys ?? []).map((k) => cmd(`key:${k.id}`, k.name, { key: k.id })));
   add('Anything else', [has('raw') && cmd('raw', 'Send a custom code…', { raw: '' })]);
   return groups;

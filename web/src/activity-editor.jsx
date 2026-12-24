@@ -5,7 +5,7 @@ import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } f
 import { attempt } from './client.js';
 import { inputsOf, isEndpoint, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { StepList } from './steps.jsx';
-import { stepWords } from './words.js';
+import { canPress, stepWords } from './words.js';
 
 const RANK = { tv: 0, receiver: 1, media: 2 };
 const byKind = (x, y) => (RANK[x.kind] ?? 3) - (RANK[y.kind] ?? 3);
@@ -14,7 +14,7 @@ const isOnStep = (s) => s.type === 'device' && s.set?.on === true && Object.keys
 const isInputStep = (s) => s.type === 'device' && 'source' in (s.set ?? {});
 const lastOf = (steps, test) => steps.reduce((at, s, i) => (test(s) ? i : at), -1);
 const insert = (steps, at, step) => [...steps.slice(0, at), step, ...steps.slice(at)];
-const loud = (d) => d.caps.includes('volume') || d.caps.includes('keys');
+const loud = (d) => d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
 
 /** Ticking a device adds "turn it on" near the start. Unticking takes out everything it did. */
 function useDevice(a, d, on) {

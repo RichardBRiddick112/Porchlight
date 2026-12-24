@@ -123,7 +123,7 @@ export class Activities {
         } else {
           const { deviceId, set } = step;
           const d = this.hub.device(deviceId);
-          if ('on' in set && Object.keys(set).length === 1 && d.state.on === set.on && d.online) { this.mark(run, step, 'done', set.on ? 'Already on' : 'Already off'); continue; }
+          if ('on' in set && Object.keys(set).length === 1 && d.state.on === set.on && d.online && !d.meta.assumed) { this.mark(run, step, 'done', set.on ? 'Already on' : 'Already off'); continue; }
           if (set.on) {
             woken.set(deviceId, true);
             later(deviceId, () => this.wake(run, step));
