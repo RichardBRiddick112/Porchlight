@@ -20,5 +20,7 @@ services:
     # wake sleeping TVs. To do that, remove the "ports" lines above and uncomment this:
     # network_mode: host
 
+    # For a Zigbee USB stick, see docker-compose.zigbee.yml.
+
 volumes:
   porchlight-data:

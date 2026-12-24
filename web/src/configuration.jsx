@@ -32,7 +32,7 @@ function ConfigurationSheet({ c, onClose }) {
       const result = await rpc('connection.configure', { id: c.id, ...(name !== about.name && { name }), values: changed, pair: pairing, anyway });
       if (!result.ask) { toast(pairing ? 'Paired again' : 'Saved'); onClose(); return; }
       setAsk(result.ask);
-      setValues((v) => ({ ...v, ...Object.fromEntries(result.ask.fields.map((f) => [f.key, ''])) }));
+      setValues((v) => ({ ...v, ...Object.fromEntries(result.ask.fields.map((f) => [f.key, f.value ?? ''])) }));
     } catch (e) {
       setProblem(e);
       if (e.code === 'start-over') { setAsk(null); setValues(({ pin, ...rest }) => rest); }

@@ -21,6 +21,7 @@ export function DeviceFields({ fields, values, onChange }) {
     const set = (v) => onChange((old) => ({ ...old, [f.key]: v }));
     const field = f.saved ? { ...f, label: f.type === 'files' ? `New files: ${f.label.toLowerCase()}` : f.label, help: f.type === 'files' ? `Only if you paired again. Leave this empty to keep the saved ones. ${f.help ?? ''}` : 'Saved, but not shown. Leave this empty to keep it.' } : f;
     if (f.type === 'files') return <FilesField key={f.key} field={field} value={values[f.key]} onChange={set} />;
+    if (f.type === 'choice') return <Field key={f.key} label={f.label} help={f.help}>{(id) => <select id={id} required={f.required} value={values[f.key] ?? f.value ?? ''} onChange={(e) => set(e.currentTarget.value)}>{f.options.map((o) => <option key={o.value} value={o.value}>{o.name}</option>)}</select>}</Field>;
     const plainAddress = f.type === 'address' && !f.help;
     return <Field key={f.key} label={f.label + (f.required || plainAddress || f.saved ? '' : ' (optional)')} help={plainAddress ? ADDRESS_HELP : field.help}
       type={f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} inputMode={f.type === 'address' ? 'decimal' : f.type === 'code' ? 'numeric' : undefined} autoComplete={f.type === 'code' ? 'one-time-code' : f.type === 'password' ? 'new-password' : 'off'}

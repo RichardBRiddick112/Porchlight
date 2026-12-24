@@ -10,6 +10,8 @@ One JavaScript file per brand. Porchlight checks this folder every few seconds, 
 - **Not loaded:** files starting with `_` or `.`. If you put shared code in one, save the files that use it again after changing it.
 - **One box, several rooms?** Add `parts`, and people can add its zones or loads one by one, each with a room. `denon.js` and `lutron.js` show how.
 - **An adapter that sends infrared or serial codes?** Set `parts.outputs`, and people can add devices and teach them their buttons. The shared code is in `server/core/remote.js`, and `globalcache.js` shows how.
+- **A network of its own, such as Zigbee?** Set `network` on the integration and return `network` from `connect`, and people can let new devices in and remove them. `smlight.js` shows how.
+- **Something to pick from?** Give a field the type `choice`, with `options`.
 - You can import from `../server/lib`, from Node itself, and the `ws` and `mqtt` packages. Other npm packages aren't available.
 - Keep a copy of files you changed before updating Porchlight. Unzipping a new version replaces the brands that came with it, but not files you added.
 

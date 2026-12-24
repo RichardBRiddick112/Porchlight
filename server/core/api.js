@@ -110,6 +110,12 @@ function codesFor(codes, kind) {
   if (!codes || !REMOTE_KINDS.some((k) => k.value === kind)) throw new UserError('There are no codes for that kind of device.');
   return codes;
 }
+/** A radio network of our own, such as Zigbee, that devices are added to. */
+function radio(hub, id) {
+  const { conn, api } = hub.equipment(id);
+  if (!api?.network) throw new UserError(`${conn.name} isn't connected right now.`, 'offline');
+  return api.network;
+}
 async function codeSet(codes, { kind, brand, file }) {
   const found = (await codesFor(codes, kind).sets(kind, brand)).find((s) => s.file === file);
   if (!found) throw new UserError('Those codes aren’t in the list any more.', 'missing');
@@ -139,7 +145,7 @@ async function saveRemote(hub, conn, spec, input, codes) {
 const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
 
 export const publicDriver = (d) => ({
-  type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '', shared: Boolean(d.shared), parts: d.parts ?? null, version: d.version ?? '', notes: d.notes ?? '',
+  type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '', shared: Boolean(d.shared), parts: d.parts ?? null, network: d.network ?? null, version: d.version ?? '', notes: d.notes ?? '',
 });
 
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
@@ -400,6 +406,11 @@ export function createApi(hub, services) {
       return part;
     },
     'part.remove': ({ id, partId }) => hub.removePart(id, partId),
+    // For a network of our own, such as Zigbee: what's on it, letting new devices in, and removing them.
+    'network.about': ({ id }) => radio(hub, id).about(),
+    'network.open': ({ id, seconds }) => radio(hub, id).open(number(seconds ?? 0, 0, 254, 'The time')),
+    'network.remove': ({ id, deviceId }) => radio(hub, id).remove(String(deviceId)),
+    'network.retry': ({ id, deviceId }) => radio(hub, id).retry(String(deviceId)),
     'connection.remove': ({ id }) => hub.removeConnection(id),
     'discover': (args, user, request) => services.discover(args ?? {}, request),
   };

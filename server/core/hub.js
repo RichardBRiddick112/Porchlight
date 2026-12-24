@@ -164,7 +164,7 @@ export class Hub {
     this.remember(driver, found.config);
     if (existing) {
       // Adding the same thing twice just refreshes it, so nobody ends up with doubles.
-      existing.config = found.config;
+      existing.config = driver.again?.(existing.config, found.config) ?? found.config;
       await this.reopen(existing.id);
       return existing;
     }
@@ -534,7 +534,7 @@ export class Hub {
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);
         return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '',
-          shared: Boolean(c.shared), parts: this.drivers[c.type]?.parts ?? null, added: (c.parts ?? []).map(({ id, kind, link, output, relay, buttons }) => ({ id, kind, ...(link ? { link, uses: [output, relay?.close, relay?.stop].filter(Boolean), buttons: buttons?.length } : {}) })) };
+          shared: Boolean(c.shared), parts: this.drivers[c.type]?.parts ?? null, network: this.drivers[c.type]?.network ?? null, added: (c.parts ?? []).map(({ id, kind, link, output, relay, buttons }) => ({ id, kind, ...(link ? { link, uses: [output, relay?.close, relay?.stop].filter(Boolean), buttons: buttons?.length } : {}) })) };
       }),
       sun: sun && { sunrise: +sun.sunrise, sunset: +sun.sunset },
       dark: isDark(now, home),

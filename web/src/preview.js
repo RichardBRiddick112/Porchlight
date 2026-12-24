@@ -4,6 +4,7 @@ import { adapter, cableBox, lighting, receiver } from './preview-equipment.js';
 import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
 import { UserError } from '../../server/core/errors.js';
+import { zigbee } from './preview-zigbee.js';
 
 const CITIES = [['Chicago, IL, United States', 41.85, -87.65, 'America/Chicago'], ['New York City, NY, United States', 40.71, -74.01, 'America/New_York'], ['Los Angeles, CA, United States', 34.05, -118.24, 'America/Los_Angeles'], ['London, United Kingdom', 51.51, -0.13, 'Europe/London'], ['Sydney, Australia', -33.87, 151.21, 'Australia/Sydney']];
 
@@ -30,7 +31,7 @@ const PRETEND = [
   ['kitchentv', 'samsung', 'Kitchen TV', ['kitchentv'], { host: '192.168.1.33' }],
   ['bedtv', 'roku', 'Bedroom TV', ['bedtv'], { host: '192.168.1.34' }],
   ['bedappletv', 'appletv', 'Bedroom Apple TV', ['bedappletv'], { host: '192.168.1.35' }],
-  ['zigbee', 'zigbee', 'Zigbee hub', ['leak', 'door', 'lock', 'motion'], { host: '192.168.1.10', base: 'zigbee2mqtt' }],
+  ['zigbee', 'smlight', 'Zigbee', ['leak', 'door', 'lock', 'motion'], {}],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
@@ -48,6 +49,7 @@ const connect = (ctx) => {
   return part((n) => PRETEND.find((p) => p[0] === id)[3].includes(n))(ctx);
 };
 for (const [, type] of PRETEND) stubs[type].connect = connect;
+stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
 const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };

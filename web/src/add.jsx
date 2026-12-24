@@ -3,6 +3,7 @@ import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Ro
 import { app, attempt, rpc } from './client.js';
 import { DeviceFields } from './fields.jsx';
 import { EquipmentParts } from './equipment.jsx';
+import { NetworkDevices } from './network.jsx';
 import { NotesButton } from './notes.jsx';
 import { RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
@@ -27,7 +28,7 @@ function Connect({ type, start, onDone, onBack }) {
       const result = await rpc('connection.add', { type: type.type, config: values });
       if (!result.ask) { onDone(result); return; }
       setAsk(result.ask);
-      setValues((v) => ({ ...v, ...Object.fromEntries(result.ask.fields.map((f) => [f.key, ''])) }));
+      setValues((v) => ({ ...v, ...Object.fromEntries(result.ask.fields.map((f) => [f.key, f.value ?? ''])) }));
     } catch (x) {
       setError(x.message);
       if (x.code === 'start-over') { setAsk(null); setValues((v) => ({ ...v, pin: '' })); }
@@ -57,6 +58,7 @@ function Place({ conn, onMore, onFinish, finishText }) {
   const c = home.connections.find((x) => x.id === conn.id);
   const end = <div class="form-end"><Button onClick={onMore}>Add another</Button>{finishText && <Button tone="primary" onClick={onFinish}>{finishText}</Button>}</div>;
   if (c?.shared) return <div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is connected</h2><EquipmentParts c={c} home={home} />{end}</div>;
+  if (c?.network) return <div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is ready</h2><NetworkDevices c={c} home={home} />{end}</div>;
   return (
     <div class="card">
       <h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is connected</h2>
@@ -103,6 +105,7 @@ export function AddDevices({ onFinish, finishText = 'Done' }) {
   if (step.name === 'connect') return <Connect key={step.type.type} type={step.type} start={step.start} onDone={done} onBack={() => setStep({ name: 'find' })} />;
   if (step.name === 'place') return <Place conn={step.conn} finishText={finishText} onFinish={onFinish} onMore={() => setStep({ name: 'find' })} />;
 
+  if (step.name === 'network') return <div class="card section"><h2>{`Add ${step.c.network.word} devices`}</h2><NetworkDevices c={app.home.connections.find((x) => x.id === step.c.id) ?? step.c} home={app.home} /><div class="form-end"><Button onClick={() => setStep({ name: 'find' })}>Back</Button></div></div>;
   if (step.name === 'remote') return <WithRemote types={types} onPick={(t) => setStep({ name: 'connect', type: t })} onBack={() => setStep({ name: 'find' })} />;
   const pick = (type, start) => setStep({ name: 'connect', type, start });
   const groups = Object.keys(CATEGORY).map((c) => [c, types.filter((t) => (CATEGORY[t.category] ? t.category : 'other') === c)]).filter(([, t]) => t.length);
@@ -121,6 +124,7 @@ export function AddDevices({ onFinish, finishText = 'Done' }) {
       </>}
     </section>
     <section class="brands"><h2>Or choose what you have</h2>
+      {app.home.connections.some((c) => c.network) && <div><h3>On your own network</h3><ul>{app.home.connections.filter((c) => c.network).map((c) => <li key={c.id}><button type="button" onClick={() => setStep({ name: 'network', c })}><span class="disc"><CategoryIcon category="hubs" /></span><span><strong>{`${c.network.word} device`}</strong><span class="muted">{`A bulb, plug, sensor or other device that connects to ${c.name}.`}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></div>}
       <div><h3>With a remote control</h3><ul><li><button type="button" onClick={() => setStep({ name: 'remote' })}><span class="disc"><CategoryIcon category="tv" /></span><span><strong>TV, receiver, cable box or HDMI switch</strong><span class="muted">Any brand with an infrared remote, through an adapter such as Global Caché.</span></span><ChevronRight size={20} aria-hidden="true" /></button></li></ul></div>
       {groups.map(([c, ts]) => <div key={c}><h3>{CATEGORY[c][0]}</h3><ul>{ts.map((t) => <li key={t.type}><button type="button" onClick={() => pick(t)}><span class="disc"><CategoryIcon category={c} /></span><span><strong>{t.name}</strong><span class="muted">{t.blurb}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></div>)}
     </section>

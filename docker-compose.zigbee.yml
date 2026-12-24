@@ -1,0 +1,12 @@
+# Passes a Zigbee USB stick on to the app. Use it together with the normal file:
+#   docker compose -f docker-compose.yml -f docker-compose.zigbee.yml up -d --build
+# The stick has to be plugged in before the app starts. Without it, Docker won't start the app.
+services:
+  porchlight:
+    devices:
+      # Is the stick somewhere else, such as /dev/ttyUSB1? Then change the part before the colon.
+      - "/dev/ttyUSB0:/dev/ttyUSB0"
+    group_add:
+      # The group that may use USB sticks ("dialout"). It's 20 on Raspberry Pi OS, Debian and Ubuntu.
+      # On another system, "stat -c %g /dev/ttyUSB0" shows the number.
+      - "20"

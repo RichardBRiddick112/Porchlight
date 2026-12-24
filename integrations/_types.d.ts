@@ -124,10 +124,13 @@ export interface Command {
 export interface Field {
   key: string;
   label: string;
-  type?: 'address' | 'text' | 'password' | 'email' | 'code' | 'files';
+  type?: 'address' | 'text' | 'password' | 'email' | 'code' | 'files' | 'choice';
   required?: boolean;
   help?: string;
   placeholder?: string;
+  /** For the type `choice`: what to choose from, and in `value` what's chosen at first. */
+  options?: { value: string; name: string }[];
+  value?: string;
   /** For a key typed as ordinary text: once saved, it isn't shown again. Passwords and files are never shown. */
   secret?: boolean;
 }
@@ -185,6 +188,13 @@ export interface Connection {
   send?(part: any, code: string): Promise<void>;
   learn?(): Promise<string>;
   stopLearning?(): void;
+  /** With `network` in the integration: what's on it, letting new devices in for some seconds (0 stops), and removing one. */
+  network?: {
+    about(): { channel?: number; seconds: number; devices: { id: string; name: string; model: string; state: 'joining' | 'failed' | 'ready' | 'unused' | 'gone'; parts: string[] }[] };
+    open(seconds: number): Promise<void>;
+    remove(id: string): Promise<void>;
+    retry(id: string): Promise<void>;
+  };
   /** Must stop every timer and connection. Also runs when the file is saved again. */
   close(): void | Promise<void>;
 }
@@ -215,6 +225,10 @@ export interface Integration {
    * `outputs` is for adapters that send infrared or serial codes: each part is a device with buttons people teach it. See globalcache.js.
    */
   parts?: { word: string; kinds?: { value: string; name: string }[]; manual?: { label: string; help: string }; outputs?: boolean };
+  /** It runs a radio network of its own that people add devices to. `word` is its name, such as "Zigbee". See `network` in `Connection`. */
+  network?: { word: string };
+  /** When the same device is added a second time: which settings to keep. Normally the new ones. */
+  again?(old: Config, fresh: Config): Config;
   /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
   setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[] } }>;
   connect(ctx: Context): Connection;
