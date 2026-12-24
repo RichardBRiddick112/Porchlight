@@ -71,6 +71,26 @@ test('Atlona: a source is wired through the output of the room', async () => {
   assert.deepEqual([to(rooms.Den), to(rooms.Patio)], [{ to: dev('1').id, source: '1' }, { to: dev('5').id, source: '1' }]);
 });
 
+test('Atlona: a TV on RS-232 behind an output', async () => {
+  const { fake, call, conn, dev, rooms, hub } = await home();
+  const list = await call('part.outputs', { id: conn.id });
+  assert.deepEqual(list.map((o) => [o.id, o.link]), [['1:1', 'serial'], ['1:2', 'serial'], ['1:3', 'serial'], ['1:4', 'serial']], 'not the HDMI connector');
+  const { id: tv } = await call('part.save', { id: conn.id, parts: [{ name: 'Den TV', kind: 'tv', link: 'serial', output: '1:1', roomId: rooms.Den, serial: { baud: 9600, end: 'cr' } }] });
+  for (const [id, code] of [['on', 'PWR ON'], ['off', 'hex 02 5B 41 03'], ['volumeUp', 'VOL+']]) await call('part.button', { id: conn.id, partId: tv, button: { id, code } });
+  assert.deepEqual([dev(tv).kind, dev(tv).roomId, dev(tv).meta.assumed, dev('1').kind], ['tv', rooms.Den, true, 'receiver']);
+  fake.state.got = [];
+  await hub.command(dev(tv).id, { on: true });
+  assert.equal(dev(tv).state.on, true);
+  await hub.command(dev(tv).id, { on: false });
+  assert.deepEqual(fake.state.got, ['RS232para[9600,8,0,1]', 'RS232zone1[PWR\\x20ON\\x0D]', 'RS232para[9600,8,0,1]', 'RS232zone1[\\x02\\x5BA\\x03\\x0D]']);
+  assert.equal(dev('1').state.source, '1', 'the output itself is left alone');
+  const box = { name: 'Apple TV', out: { to: dev('1').id, source: '1' } };
+  assert.equal(wiring(hub.snapshot(), box, rooms.Den)[0].out.to, dev('1').id);
+  await call('part.save', { id: conn.id, parts: [{ id: '2', name: 'Another output', roomId: null }] });
+  await call('part.save', { id: conn.id, parts: [{ id: tv, name: 'Big TV', kind: 'tv', roomId: rooms.Den }] });
+  assert.deepEqual([dev(tv).name, dev('2').kind], ['Big TV', 'receiver']);
+});
+
 test('Atlona: login, reconnecting, and other devices', async () => {
   const { fake, hub, conn, go } = await home();
   await assert.rejects(hub.addConnection('atlona', { host, port: fake.port, password: 'wrong' }), /didn’t accept that login/);

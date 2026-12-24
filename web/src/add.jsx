@@ -7,7 +7,7 @@ import { EquipmentParts } from './equipment.jsx';
 import { cameraActivity, garageActivity, isDoorbell } from './endpoints.js';
 import { NetworkDevices } from './network.jsx';
 import { NotesButton } from './notes.jsx';
-import { RemoteButtons, RemoteSettings } from './remote.jsx';
+import { behind, RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
 import { Button, Field, PageHead } from './ui.jsx';
 
@@ -95,7 +95,7 @@ function Place({ conn, onMore, onFinish, finishText }) {
 /** Something with a remote control, behind an infrared adapter. Goes straight to it when there's one adapter. */
 function WithRemote({ types, onPick, onBack }) {
   const { home } = app;
-  const adapters = home.connections.filter((c) => c.parts?.outputs);
+  const adapters = home.connections.filter(behind);
   const [c, setC] = useState(adapters.length === 1 ? adapters[0] : null);
   const [added, setAdded] = useState(null);
   const back = <div class="form-end"><Button onClick={onBack}>Back</Button></div>;

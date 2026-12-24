@@ -79,10 +79,14 @@ function FindCodes({ c, target, brand, model, onUse, onTeach, onClose }) {
   </Sheet>;
 }
 
+/** What this box can send codes to: all of an adapter's parts, or the devices next to a box's own zones. */
+export const behind = (c) => (c.parts?.outputs ? c.parts : c.parts?.behind);
+
 /** Adds a device, or changes one when there's a `part`. */
 export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
+  const { kinds } = behind(c);
   const [outputs, setOutputs] = useState(null);
-  const [form, setForm] = useState({ name: device?.name ?? '', kind: part?.kind ?? c.parts.kinds[0].value, output: part?.output ?? '', roomId: device?.roomId ?? '', repeat: part?.repeat ?? 1 });
+  const [form, setForm] = useState({ name: device?.name ?? '', kind: part?.kind ?? kinds[0].value, output: part?.output ?? '', roomId: device?.roomId ?? '', repeat: part?.repeat ?? 1 });
   const [relay, setRelay] = useState({ close: '', stop: '', seconds: 0.5, ...part?.relay });
   const [serial, setSerial] = useState({ baud: 9600, parity: 'NO', end: 'cr', query: '', whenOn: '', whenOff: '', port: '', ...part?.serial });
   const [busy, setBusy] = useState(false);
@@ -90,8 +94,8 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
   const [model, setModel] = useState(ANY);
   const [finding, setFinding] = useState(false);
   // A relay only suits some devices and an infrared output others, so the choices follow each other.
-  const relayKind = (kind) => Boolean(c.parts.kinds.find((k) => k.value === kind)?.relay);
-  const kindsFor = (list) => c.parts.kinds.filter((k) => (part ? relayKind(part.kind) === Boolean(k.relay) : list.some((o) => (o.link === 'relay') === Boolean(k.relay))));
+  const relayKind = (kind) => Boolean(kinds.find((k) => k.value === kind)?.relay);
+  const kindsFor = (list) => kinds.filter((k) => (part ? relayKind(part.kind) === Boolean(k.relay) : list.some((o) => (o.link === 'relay') === Boolean(k.relay))));
   const outputsFor = (list, kind) => list.filter((o) => (o.link === 'relay') === relayKind(kind));
   const choose = (list, kind) => {
     const fits = outputsFor(list, kind);
@@ -111,6 +115,7 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
   const putSerial = (key) => (v) => setSerial((s) => ({ ...s, [key]: v }));
   const typed = (key) => ({ value: serial[key] ?? '', maxLength: 200, autoComplete: 'off', onInput: (e) => putSerial(key)(e.currentTarget.value) });
   const link = outputs.find((o) => o.id === form.output)?.link ?? part?.link;
+  const oneWay = outputs.find((o) => o.id === form.output)?.oneWay; // it can't pass on answers
   const listed = !part && link === 'ir';
   const save = async (codes) => {
     setBusy(true);
@@ -126,7 +131,7 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
       {listed && <BrandSelect kind={form.kind} value={brand} onChange={(b) => { setBrand(b); setModel(ANY); }} none />}
       {listed && <ModelSelect kind={form.kind} brand={brand} value={model} onChange={setModel} />}
       <Select label="Room" value={form.roomId} onChange={put('roomId')} options={[['', 'No room yet'], ...home.rooms.map((r) => [r.id, r.name])]} />
-      <Select label={form.kind === 'cover' ? 'Opens with' : 'Connected to'} help={link === 'relay' ? (form.kind === 'press' ? 'Each press closes this contact for a moment.' : form.kind === 'switch' ? 'The contact stays closed while it’s on.' : undefined) : 'The socket on the adapter that its emitter or serial cable is plugged into.'} value={form.output} onChange={put('output')} options={[...outputsFor(outputs, form.kind).map((o) => [o.id, o.name]), ...(form.output && !outputs.some((o) => o.id === form.output) ? [[form.output, `${form.output} (not there now)`]] : [])]} />
+      <Select label={form.kind === 'cover' ? 'Opens with' : 'Connected to'} help={link === 'relay' ? (form.kind === 'press' ? 'Each press closes this contact for a moment.' : form.kind === 'switch' ? 'The contact stays closed while it’s on.' : undefined) : oneWay ? 'The output with the receiver box that its serial cable is plugged into.' : 'The socket on the adapter that its emitter or serial cable is plugged into.'} value={form.output} onChange={put('output')} options={[...outputsFor(outputs, form.kind).map((o) => [o.id, o.name]), ...(form.output && !outputs.some((o) => o.id === form.output) ? [[form.output, `${form.output} (not there now)`]] : [])]} />
       {form.kind === 'cover' && <>
         <Select label="Closes with" value={relay.close ?? ''} onChange={(close) => setRelay((r) => ({ ...r, close }))} options={[['', 'Choose one'], ...outputsFor(outputs, 'cover').map((o) => [o.id, o.name])]} />
         <Select label="Stops with" value={relay.stop ?? ''} onChange={(stop) => setRelay((r) => ({ ...r, stop }))} options={[['', 'It has no stop contact'], ...outputsFor(outputs, 'cover').map((o) => [o.id, o.name])]} />
@@ -138,10 +143,10 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
         <details><summary>More serial settings</summary><div class="stack-fields">
           <Select label="Parity" value={serial.parity} onChange={putSerial('parity')} options={[['NO', 'None'], ['EVEN', 'Even'], ['ODD', 'Odd']]} />
           <Select label="End each command with" value={serial.end} onChange={putSerial('end')} options={[['cr', 'Carriage return (\\r)'], ['crlf', 'Both (\\r\\n)'], ['lf', 'Line feed (\\n)'], ['none', 'Nothing']]} />
-          <Field label="Question that asks if it’s on" help="Fill in these three, and the app sees whether the device is really on." placeholder="PW?" {...typed('query')} />
+          {!oneWay && <><Field label="Question that asks if it’s on" help="Fill in these three, and the app sees whether the device is really on." placeholder="PW?" {...typed('query')} />
           <Field label="Answer when it’s on" placeholder="PWON" {...typed('whenOn')} />
           <Field label="Answer when it’s off" placeholder="PWSTANDBY" {...typed('whenOff')} />
-          {outputs.filter((o) => o.link === 'serial').length > 1 && <Field label="Network port (optional)" help="Only if commands come out of the wrong serial port." inputMode="numeric" {...typed('port')} />}
+          {outputs.filter((o) => o.link === 'serial').length > 1 && <Field label="Network port (optional)" help="Only if commands come out of the wrong serial port." inputMode="numeric" {...typed('port')} />}</>}
         </div></details></>}
       <div class="form-end"><Button type="submit" tone="primary" busy={busy}>{part ? 'Save' : link === 'relay' ? 'Add device' : listed && brand !== NONE ? 'Next: test it' : 'Next: add buttons'}</Button></div>
     </form>

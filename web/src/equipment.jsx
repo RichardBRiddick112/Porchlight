@@ -6,7 +6,7 @@ import { attempt, rpc } from './client.js';
 import { ConfigurationButton } from './configuration.jsx';
 import { DeviceSheet } from './device.jsx';
 import { NotesButton } from './notes.jsx';
-import { RelaySettings, RemoteButtons, RemoteSettings } from './remote.jsx';
+import { behind, RelaySettings, RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
 import { Button, Confirm, Empty, Field, KindIcon, PageHead, Sheet } from './ui.jsx';
 import { listedAs, status } from './words.js';
@@ -129,25 +129,30 @@ export function EquipmentParts({ c, home }) {
   const place = (d) => { const i = home.rooms.findIndex((r) => r.id === d.roomId); return i; }; // no room comes first
   const parts = partsOf(home, c).sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name));
   const word = wordFor(c);
-  const remote = Boolean(c.parts?.outputs); // devices made of buttons, behind an infrared or serial adapter
+  // Devices made of buttons, behind an infrared or serial adapter. Some boxes have those and zones of their own.
+  const adapter = Boolean(c.parts?.outputs);
+  const made = (d) => Boolean(c.added.find((p) => p.id === d.nativeId)?.link);
+  const [connecting, setConnecting] = useState(false);
   const [buttons, setButtons] = useState(null);
   const [relay, setRelay] = useState(null);
   const onRelay = (d) => c.added.find((p) => p.id === d.nativeId)?.link === 'relay';
   const buttonCount = (d) => { const n = c.added.find((p) => p.id === d.nativeId)?.buttons; return n === undefined ? '' : n ? count(n, 'button') : 'no buttons yet'; };
-  const kind = (d) => c.parts?.kinds?.find((k) => k.value === c.added.find((p) => p.id === d.nativeId)?.kind)?.name;
+  const kind = (d) => (made(d) ? behind(c) : c.parts)?.kinds?.find((k) => k.value === c.added.find((p) => p.id === d.nativeId)?.kind)?.name;
   return <>
-    {c.parts && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>{remote ? `Add a ${word}` : `Add ${word}s`}</Button>}
-    {parts.length ? <ul class={`list parts-list ${remote ? 'remote-list' : ''}`}>{parts.map((d) => <li key={d.id}>
+    {c.parts && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>{adapter ? `Add a ${word}` : `Add ${word}s`}</Button>}
+    {c.parts?.behind && <Button icon={Plus} onClick={() => setConnecting(true)}>{`Add a ${c.parts.behind.word}`}</Button>}
+    {parts.length ? <ul class={`list parts-list ${parts.some(made) ? 'remote-list' : ''}`}>{parts.map((d) => <li key={d.id}>
       <button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[kind(d), buttonCount(d), d.hidden ? 'hidden' : !kind(d) && status(d, home.home), { fan: d.kind === 'light' && 'under Fans', garage: d.section === 'garage' && 'garage door' }[listedAs(d)]].filter(Boolean).join(', ')}</span></span></button>
       <RoomSelect home={home} label={`Room for ${d.name}`} value={d.roomId} onChange={(roomId) => attempt('device.update', { id: d.id, roomId: roomId || null }, `${d.name} moved`)} />
-      {remote && (onRelay(d) ? <Button icon={Settings2} aria-label={`Settings of ${d.name}`} onClick={() => setRelay(d.nativeId)}>Settings</Button> : <Button icon={Grid3x3} aria-label={`Buttons of ${d.name}`} onClick={() => setButtons(d.nativeId)}>Buttons</Button>)}
+      {made(d) && (onRelay(d) ? <Button icon={Settings2} aria-label={`Settings of ${d.name}`} onClick={() => setRelay(d.nativeId)}>Settings</Button> : <Button icon={Grid3x3} aria-label={`Buttons of ${d.name}`} onClick={() => setButtons(d.nativeId)}>Buttons</Button>)}
       {c.added.some((p) => p.id === d.nativeId) && <button type="button" class="round" aria-label={`Remove ${d.name}`} onClick={() => setRemoving(d)}><Trash2 size={18} /></button>}</li>)}</ul>
       : <p class="muted">{`Nothing here yet. Add the ${word}s you want to use and choose a room for each one.`}</p>}
-    {adding && (remote ? <RemoteSettings c={c} home={home} onClose={() => setAdding(false)} onSaved={(id, link, ready) => { setAdding(false); if (link !== 'relay' && !ready) setButtons(id); }} /> : <AddParts c={c} home={home} onClose={() => setAdding(false)} />)}
+    {adding && !adapter && <AddParts c={c} home={home} onClose={() => setAdding(false)} />}
+    {(connecting || (adding && adapter)) && <RemoteSettings c={c} home={home} onClose={() => { setAdding(false); setConnecting(false); }} onSaved={(id, link, ready) => { setAdding(false); setConnecting(false); if (link !== 'relay' && !ready) setButtons(id); }} />}
     {relay && <RelaySettings c={c} home={home} partId={relay} onClose={() => setRelay(null)} />}
     {buttons && <RemoteButtons c={c} home={home} partId={buttons} onClose={() => setButtons(null)} />}
     {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
-    {removing && <Confirm title={`Remove ${removing.name}?`} text={remote && !onRelay(removing) ? 'Its buttons and their codes are deleted, and it disappears from activities, scenes and automations.' : `It also disappears from activities, scenes and automations. The ${word} itself keeps working, and you can add it again later.`} yes="Remove" onYes={() => attempt('part.remove', { id: c.id, partId: removing.nativeId }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
+    {removing && <Confirm title={`Remove ${removing.name}?`} text={made(removing) && !onRelay(removing) ? 'Its buttons and their codes are deleted, and it disappears from activities, scenes and automations.' : `It also disappears from activities, scenes and automations. The ${made(removing) ? 'device' : word} itself keeps working, and you can add it again later.`} yes="Remove" onYes={() => attempt('part.remove', { id: c.id, partId: removing.nativeId }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;
 }
 

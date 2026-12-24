@@ -354,7 +354,10 @@ export function createApi(hub, services) {
     'part.save': async ({ id, parts, check }) => {
       const { conn, spec, api } = hub.equipment(id);
       if (!spec) throw new UserError(`${conn.name} has nothing to add.`);
-      if (spec.outputs) return saveRemote(hub, conn, spec, parts?.[0] ?? {}, services.codes);
+      // A box can be an adapter for other devices, or have those next to its own zones.
+      const first = parts?.[0] ?? {};
+      const adapterFor = spec.outputs ? spec : first.link || conn.parts?.find((p) => p.id === first.id)?.link ? spec.behind : null;
+      if (adapterFor) return saveRemote(hub, conn, adapterFor, first, services.codes);
       if (!Array.isArray(parts) || !parts.length) throw new UserError(`Choose at least one ${spec.word}.`);
       const clean = parts.slice(0, 300).map((p) => {
         const key = String(p.id ?? '').trim();

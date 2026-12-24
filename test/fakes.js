@@ -630,7 +630,7 @@ export async function atlona(port = 0, { login = true, sleepy = 0 } = {}) {
         if (s.sleepy-- > 0 || (r[2] === '5' && s.mirror)) return say(`Command FAILED: (${l})`);
         s.routes[r[2]] = Number(r[1]);
         if (Number(r[2]) === s.mirror) s.routes[5] = Number(r[1]);
-      } else if (!/^(Recall\d+|VOUT[1-3] [+-]|VOUTMute[1-3] (on|off))$/.test(l)) return say(`Command FAILED: (${l})`);
+      } else if (!/^(RS232para\[(2400|9600|19200|38400|56000|57600|115200),[78],(0|Odd|Even),[12]\]|RS232zone[1-4]\[[^\s[\]]+\]|Recall\d+|VOUT[1-3] [+-]|VOUTMute[1-3] (on|off))$/.test(l)) return say(`Command FAILED: (${l})`);
       return say(l);
     };
     sock.on('data', (d) => {

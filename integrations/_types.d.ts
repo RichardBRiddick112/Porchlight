@@ -215,8 +215,8 @@ export interface Connection {
   find?(): Promise<{ id: string; name: string; kind?: string; area?: string; about?: string }[]>;
   /** Throws a UserError if this part, typed in by hand, doesn't exist. */
   check?(part: Part): Promise<void>;
-  /** With `parts.outputs`: what devices can be connected to, how to send a code that isn't saved yet, and how to learn one. */
-  outputs?(): Promise<{ id: string; link: 'ir' | 'serial' | 'relay'; name: string }[]>;
+  /** With `parts.outputs` or `parts.behind`: what devices can be connected to, how to send a code that isn't saved yet, and how to learn one. */
+  outputs?(): Promise<{ id: string; link: 'ir' | 'serial' | 'relay'; name: string; oneWay?: boolean }[]>;
   send?(part: any, code: string): Promise<void>;
   learn?(): Promise<string>;
   stopLearning?(): void;
@@ -260,8 +260,9 @@ export interface Integration {
    * For a box that serves several rooms, such as a receiver with zones. People add its parts one by one and give each a room.
    * `word` is what they're called, such as "zone". `kinds` are the types to choose from. `manual` lets people type the number of a part.
    * `outputs` is for adapters that send infrared or serial codes: each part is a device with buttons people teach it. See globalcache.js.
+   * `behind` is for a box that has zones and can also send codes to other devices. See atlona.js.
    */
-  parts?: { word: string; kinds?: { value: string; name: string }[]; manual?: { label: string; help: string }; outputs?: boolean };
+  parts?: { word: string; kinds?: { value: string; name: string }[]; manual?: { label: string; help: string }; outputs?: boolean; behind?: { word: string; kinds: { value: string; name: string }[] } };
   /** It runs a radio network of its own that people add devices to. `word` is its name, such as "Zigbee". See `network` in `Connection`. */
   network?: { word: string };
   /** When the same device is added a second time: which settings to keep. Normally the new ones. */
