@@ -602,6 +602,50 @@ export async function denon(port = 0, { deaf = 0, x4700 = false, hears = 'AUX2' 
   return { port: await listen(server, port), state: s, say, close: () => { for (const c of clients) c.destroy(); server.close(); } };
 }
 
+/** An Atlona matrix: prompts without a line end, `login` or not, output 5 copying output 4, and nothing said unless asked. */
+export async function atlona(port = 0, { login = true, sleepy = 0 } = {}) {
+  const s = { power: true, routes: { 1: 1, 2: 2, 3: 3, 4: 4, 5: 4 }, off: new Set(), mirror: 4, volume: -10, got: [], sleepy, password: 'Atlona' };
+  const clients = new Set();
+  const server = net.createServer((sock) => {
+    clients.add(sock);
+    sock.on('error', () => {});
+    sock.on('close', () => clients.delete(sock));
+    let stage = login ? 'user' : 'in';
+    let user = '';
+    let buffer = '';
+    const say = (l) => sock.write(`${l}\r\n`);
+    sock.write(login ? '\r\nLogin: ' : '\r\n');
+    const answer = (l) => {
+      let r;
+      if (l === 'Type') return say('AT-UHD-PRO3-44M');
+      if (l === 'PWSTA') return say(s.power ? 'PWON' : 'PWOFF');
+      if (l === 'Status') return say(Object.entries(s.routes).map(([o, i]) => `x${s.off.has(o) ? 0 : i}AVx${o}`).join(','));
+      if ((r = /^MirrorHdmi5 (sta|Out([1-4]))$/.exec(l))) { if (r[2]) { s.got.push(l); s.mirror = Number(r[2]); s.routes[5] = s.routes[s.mirror]; } return say(s.mirror ? `MirrorHdmi5 Out${s.mirror}` : 'MirrorHdmi5 off'); }
+      if ((r = /^x([1-4])\$ sta$/.exec(l))) return say(`x${r[1]}$ ${s.off.has(r[1]) ? 'off' : 'on'}`);
+      s.got.push(l);
+      if (l === 'PWON' || l === 'PWOFF') s.power = l === 'PWON';
+      else if ((r = /^x([1-4])\$ (on|off)$/.exec(l))) s.off[r[2] === 'off' ? 'add' : 'delete'](r[1]);
+      else if (l === 'UnMirror5') s.mirror = 0;
+      else if ((r = /^x([1-4])AVx([1-5])$/.exec(l))) {
+        if (s.sleepy-- > 0 || (r[2] === '5' && s.mirror)) return say(`Command FAILED: (${l})`);
+        s.routes[r[2]] = Number(r[1]);
+        if (Number(r[2]) === s.mirror) s.routes[5] = Number(r[1]);
+      } else if (!/^(Recall\d+|VOUT[1-3] [+-]|VOUTMute[1-3] (on|off))$/.test(l)) return say(`Command FAILED: (${l})`);
+      return say(l);
+    };
+    sock.on('data', (d) => {
+      const lines = (buffer + d).split('\r');
+      buffer = lines.pop();
+      for (const l of lines) {
+        if (stage === 'user') { user = l; stage = l ? 'password' : 'user'; sock.write(l ? '\r\nPassword: ' : '\r\nLogin: '); }
+        else if (stage === 'password') { if (user === 'root' && l === s.password) { stage = 'in'; say(''); } else { stage = 'user'; sock.write('\r\nLogin: '); } }
+        else answer(l);
+      }
+    });
+  });
+  return { port: await listen(server, port), state: s, drop: () => { for (const c of clients) c.destroy(); }, close: () => { for (const c of clients) c.destroy(); server.close(); } };
+}
+
 /** A VeraEdge: long polling with a version number, everything as text, and a restart that starts the count again. */
 export async function vera(port = 0) {
   const s = { loadtime: 1000, version: 10, slowLocks: false, got: [], fail: false, color: '0=0,1=0,2=0,3=0,4=255', devices: [
@@ -788,9 +832,9 @@ export async function onkyo(port = 0) {
   return { port: await listen(server, port), state: s, close: () => server.close() };
 }
 
-const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], samsungIp: [1516], globalcache: [4998, 4999], cast: [8009, 8008], zigbee: [1883], denon: [23], vera: [3480], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
+const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], samsungIp: [1516], globalcache: [4998, 4999], cast: [8009, 8008], zigbee: [1883], denon: [23], atlona: [23], vera: [3480], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
 if (process.argv[1]?.endsWith('fakes.js')) {
-  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, samsungIp, globalcache, cast, zigbee, denon, vera, yamaha, onkyo, appletv }[process.argv[2]];
+  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, samsungIp, globalcache, cast, zigbee, denon, vera, yamaha, onkyo, appletv, atlona }[process.argv[2]];
   const fake = await make(...REAL_PORTS[process.argv[2]]);
   if (process.argv[2] === 'hue') fake.state.pressed = true;
   console.log(process.argv[2], 'ready');

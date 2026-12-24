@@ -25,6 +25,7 @@ import net from 'node:net';
 import { UserError } from '../server/core/errors.js';
 import { keepLink } from '../server/lib/link.js';
 import { homeHost, request, unescapeXml } from '../server/lib/net.js';
+import { telnet } from '../server/lib/telnet.js';
 
 const PORT = 23;
 const REFUSED = 'The main repeater didn’t accept that login. Check it in the RadioRA 2 software, under Integration.';
@@ -39,28 +40,6 @@ const LOADS = {
   shade: { name: 'Shade', kind: 'cover', caps: ['position', 'coverMove'] },
   motor: { name: 'Motor or screen', kind: 'cover', caps: ['coverMove'] },
 };
-
-/** Takes the control codes out of a telnet stream and says no to whatever they ask for. */
-export function telnet(socket) {
-  let kept = Buffer.alloc(0);
-  return (chunk) => {
-    const data = Buffer.concat([kept, chunk]);
-    const text = [];
-    let i = 0;
-    for (; i < data.length; i += 1) {
-      if (data[i] !== 255) { text.push(data[i]); continue; }
-      if (i + 1 >= data.length) break;
-      const verb = data[i + 1];
-      if (verb < 251 || verb > 254) { i += 1; continue; }
-      if (i + 2 >= data.length) break;
-      // 251 and 252 say what the other side does, 253 and 254 what it wants from us.
-      if (verb === 251 || verb === 253) socket.write(Buffer.from([255, verb === 251 ? 254 : 252, data[i + 2]]));
-      i += 2;
-    }
-    kept = data.subarray(i);
-    return Buffer.from(text).toString('latin1');
-  };
-}
 
 /** Signs in and stays connected. The repeater reports every change by itself, also ones made at a wall switch. */
 function open({ host, port = PORT, user, password }, onLine) {

@@ -33,6 +33,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | ecobee Cloud | The same without door sensors, plus comfort settings you made yourself, through your ecobee account and the internet | Your ecobee email address and password, or a developer key you already have |
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
+| Atlona PRO3 matrix switches | Any source on any TV, with each output in its own room. Made for the AT-UHD-PRO3-44M | Its address, and its login if you changed it |
 | Sonos | Play, pause, skip, volume | Nothing |
 | Google Cast | Play, pause, volume | Nothing |
 | Global Caché iTach, Flex, Global Connect | Anything with an infrared remote (TVs, receivers, cable boxes, HDMI switches), an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
