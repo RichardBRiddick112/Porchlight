@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import {
   Apple, Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Cable, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplets, Fan, Film, Flame, Gamepad2, House, Info, Lightbulb, Lock, LogOut, Minus, MonitorPlay, Moon,
-  Music, PartyPopper, PersonStanding, Plug, Play, Plus, Power, Radio, RadioReceiver, Sofa, Sparkles, Speaker, Sun, Sunset, Thermometer, Trees, Tv, Utensils, WashingMachine, X, Zap,
-} from 'lucide-preact';
+  Music, PartyPopper, PersonStanding, Plug, Play, Plus, Power, Radio, RadioReceiver, Sofa, Sparkles, Speaker, Sun, Sunset, Thermometer, Trees, Tv, Utensils, WashingMachine, X, Zap, Cctv } from 'lucide-preact';
 
 export const ROOM_ICONS = { sofa: Sofa, utensils: Utensils, bed: Bed, door: DoorOpen, bath: Bath, baby: Baby, briefcase: Briefcase, car: Car, trees: Trees, washer: WashingMachine, armchair: Armchair, home: House };
 export const SCENE_ICONS = { sparkles: Sparkles, sun: Sun, moon: Moon, film: Film, utensils: Utensils, book: BookOpen, party: PartyPopper, coffee: Coffee, music: Music, sunset: Sunset, door: DoorOpen, sofa: Sofa };
-export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game: Gamepad2, disc: Disc3, music: Music, film: Clapperboard, radio: Radio, party: PartyPopper, sofa: Sofa, moon: Moon, zap: Zap };
-const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer };
+export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game: Gamepad2, disc: Disc3, music: Music, film: Clapperboard, radio: Radio, party: PartyPopper, sofa: Sofa, moon: Moon, camera: Cctv, zap: Zap };
+const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer, camera: Cctv };
 const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, out: LogOut };
 
 export function KindIcon({ device, size = 22, ...rest }) {

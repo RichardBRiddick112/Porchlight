@@ -261,7 +261,7 @@ export function createApi(hub, services) {
         deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
         endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
       };
-      if (!a.steps.length) throw new UserError('Choose at least one device or step for this activity.');
+      if (!a.steps.length && !a.deviceIds.some((id) => hub.device(id).kind === 'camera')) throw new UserError('Choose at least one device or step for this activity.');
       if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];
       upsert(hub.data.activities, a);
       hub.changed();

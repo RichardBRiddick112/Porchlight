@@ -11,7 +11,7 @@ import { HomePage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { SettingsPage } from './settings.jsx';
-import { ZonePage } from './zones.jsx';
+import { WatchPage, ZonePage } from './zones.jsx';
 import { applyTheme } from './theme.js';
 import { Mark, SignIn, Welcome, Wizard } from './welcome.jsx';
 
@@ -21,6 +21,7 @@ function Page({ page, sub, owner }) {
   if (page === 'rooms') return sub ? <RoomPage id={sub} /> : <RoomsPage />;
   if (page === 'see' && Object.hasOwn(SERVICES, sub)) return <ServicePage name={sub} />;
   if (page === 'zone') return <ZonePage roomId={sub} />;
+  if (page === 'watch') return <WatchPage id={sub} />;
   if (page === 'scenes') return <ScenesPage />;
   if (page === 'automations') return <AutomationsPage />;
   if (page === 'settings') return <SettingsPage section={sub} />;
@@ -30,7 +31,7 @@ function Page({ page, sub, owner }) {
 
 function Main({ home, connected }) {
   const [page, sub] = useRoute();
-  const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone'].includes(page);
+  const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone', 'watch'].includes(page);
   return <div class={`shell ${known ? '' : 'on-front'}`}>
     <header class="top">
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>
@@ -41,7 +42,7 @@ function Main({ home, connected }) {
       {home.problem && <p class="banner" role="alert"><CircleAlert size={18} aria-hidden="true" />{home.problem}</p>}
       <Page page={page} sub={sub} owner={home.user.role === 'owner'} />
     </main>
-    <BottomBar home={home} service={page === 'see' ? sub : ''} zone={page === 'zone' ? sub : ''} />
+    <BottomBar home={home} service={page === 'see' ? sub : ''} zone={page === 'zone' ? sub : ''} watching={page === 'watch' ? sub : ''} />
   </div>;
 }
 

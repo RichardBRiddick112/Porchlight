@@ -31,11 +31,14 @@ const PRETEND = [
   ['kitchentv', 'samsung', 'Kitchen TV', ['kitchentv'], { host: '192.168.1.33' }],
   ['bedtv', 'roku', 'Bedroom TV', ['bedtv'], { host: '192.168.1.34' }],
   ['bedappletv', 'appletv', 'Bedroom Apple TV', ['bedappletv'], { host: '192.168.1.35' }],
+  ['eye1', 'hikvision', 'Front door', [], { host: '192.168.1.64', user: 'admin', password: 'pretend' }],
+  ['eye2', 'hikvision', 'Backyard', [], { host: '192.168.1.65', user: 'admin', password: 'pretend' }],
   ['zigbee', 'smlight', 'Zigbee', ['leak', 'door', 'lock', 'motion'], {}],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
 const user = { id: 'you', name: 'Alex', role: 'owner' };
+export { pretendCamera } from './preview-camera.js';
 const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
 
 let changing = false; // someone is changing a device that's already there, which works here
@@ -49,6 +52,7 @@ const connect = (ctx) => {
   return part((n) => PRETEND.find((p) => p[0] === id)[3].includes(n))(ctx);
 };
 for (const [, type] of PRETEND) stubs[type].connect = connect;
+stubs.hikvision.connect = (ctx) => { ctx.setDevices([{ nativeId: 'main', name: store.data.connections.find((c) => c.config === ctx.config).name, kind: 'camera', caps: [], model: 'Hikvision DS-2CD1347G2-LUF', meta: { video: true, sharp: true } }]); ctx.ok(); return { command() {}, close() {} }; };
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
@@ -103,6 +107,8 @@ activity({ name: 'Watch Apple TV', icon: 'apple', roomId: bedroom, endpoint: { d
 activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', out: { to: id('receiver'), source: 'game' } }, deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi1'), input('receiver', 'game')] });
 activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
+store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
+activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),

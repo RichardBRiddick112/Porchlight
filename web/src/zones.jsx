@@ -3,6 +3,9 @@ import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Pause, Play, Plus, Power, SkipBack, SkipForward, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { ActivityEditor } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
+import { CameraView, CameraWall, lostCamera } from './camera.jsx';
+import { DeviceSheet } from './device.jsx';
+import { isCamera, onlyLooks } from './endpoints.js';
 import { used } from './recent.js';
 import { goTo } from './route.js';
 import { ACTIVITY_ICONS, Button, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
@@ -14,6 +17,11 @@ export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICON
 /** One tap: start it, and go straight to its page. */
 export async function openActivity(home, a) {
   used(`activity:${a.id}`);
+  if (onlyLooks(home, a)) {
+    goTo(`#/watch/${a.id}`);
+    if (a.steps.length) await attempt('activity.start', { id: a.id });
+    return;
+  }
   goTo(`#/zone/${a.roomId}`);
   if (home.current[a.roomId] !== a.id) await attempt('activity.start', { id: a.id });
 }
@@ -121,6 +129,7 @@ function FixSheet({ home, activity, failed, onClose }) {
 export function ZonePage({ roomId }) {
   const { home } = app;
   const [fixing, setFixing] = useState(false);
+  const [openId, setOpen] = useState(null);
   const room = home.rooms.find((r) => r.id === roomId);
   const list = inRoom(home, roomId);
   if (!room || !list.length) return <Empty icon={Zap} title="Nothing here yet" text="Activities you set up for this room show up here." />;
@@ -128,6 +137,7 @@ export function ZonePage({ roomId }) {
   const run = home.runs[roomId];
   const device = (id) => home.devices.find((d) => d.id === id);
   const control = activity && device(activity.controlId);
+  const cameras = control && isCamera(control) ? activity.deviceIds.map(device).filter((d) => d && isCamera(d)) : [];
   // Without a chosen volume device, the one in charge handles the sound if it can.
   const volume = activity && (device(activity.volumeId) ?? (control && (control.caps.includes('volume') || canPress(control, 'volumeUp', 'volumeDown')) ? control : null));
   const failed = activity && run?.activityId === activity.id && run.phase === 'on' ? run.steps.filter((s) => s.status === 'failed') : [];
@@ -147,12 +157,35 @@ export function ZonePage({ roomId }) {
     </header>
     {progress}
     {failed.length > 0 && <div class="notice zone-alert" role="alert"><strong>{failed.length === 1 ? 'One step didn’t work' : `${failed.length} steps didn’t work`}</strong><Button onClick={() => setFixing(true)}>See why</Button></div>}
-    {control ? <section class="card zone-remote" aria-label={`Remote, ${control.name}`}>
+    {cameras.length > 0 ? <Cameras home={home} cameras={cameras} onOpen={setOpen} />
+      : control ? <section class="card zone-remote" aria-label={`Remote, ${control.name}`}>
       {!control.online && <p class="notice">{conn?.message || `${control.name} isn’t responding yet.`}</p>}
       <div class="zone-fit"><Remote d={control} /></div></section>
       : <section class="card zone-remote zone-plain"><h2>You’re all set</h2><p class="muted">Use the device’s own controller.{volume && ' The volume is right below.'}</p></section>}
     {volume && <Volume d={volume} />}
+    {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
     {fixing && <FixSheet home={home} activity={activity} failed={failed} onClose={() => setFixing(false)} />}
+  </div>;
+}
+
+function Cameras({ home, cameras, onOpen }) {
+  const [d] = cameras;
+  return <section class="zone-remote zone-cameras" aria-label="Cameras">{cameras.length > 1 ? <CameraWall home={home} cameras={cameras} onOpen={onOpen} fill />
+    : d.online ? <CameraView key={d.id} d={d} fill /> : <p class="notice">{lostCamera(home, d)}</p>}</section>;
+}
+
+/** The page of a camera activity. What's playing in the room goes on, so there's nothing to switch off. */
+export function WatchPage({ id }) {
+  const { home } = app;
+  const [openId, setOpen] = useState(null);
+  const activity = home.activities.find((a) => a.id === id);
+  const cameras = activity ? activity.deviceIds.map((x) => home.devices.find((d) => d.id === x)).filter((d) => d?.kind === 'camera') : [];
+  if (!cameras.length) return <Empty icon={Zap} title="Nothing here any more" text="This activity or its camera was removed." />;
+  const room = home.rooms.find((r) => r.id === activity.roomId)?.name;
+  return <div class="zone-live zone-watch">
+    <header class="zone-head"><a class="round" href="#/" aria-label="Back to Home"><ChevronLeft size={24} aria-hidden="true" /></a><div><h1>{activity.name}</h1><p class="muted">{cameras.length > 1 ? `${cameras.length} cameras` : room === cameras[0].name ? '' : cameras[0].name}</p></div></header>
+    <Cameras home={home} cameras={cameras} onOpen={setOpen} />
+    {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </div>;
 }
 
@@ -160,7 +193,7 @@ export function ZonesSection({ home }) {
   const [editing, setEditing] = useState(null);
   const [more, setMore] = useState('');
   if (!home.rooms.length) return <Empty icon={Zap} title="Add a room first" text="A media zone is a room with something to watch or listen to."><a class="btn btn-primary" href="#/settings/rooms">Go to Rooms</a></Empty>;
-  const playable = (r) => home.devices.some((d) => d.roomId === r.id && ['tv', 'receiver', 'media'].includes(d.kind));
+  const playable = (r) => home.devices.some((d) => d.roomId === r.id && ['tv', 'receiver', 'media', 'camera'].includes(d.kind));
   const shown = home.rooms.filter((r) => inRoom(home, r.id).length || playable(r));
   const rest = home.rooms.filter((r) => !shown.includes(r));
   const move = (list, i, by) => { const ids = list.map((a) => a.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]]; attempt('activity.order', { ids }); };
@@ -168,7 +201,7 @@ export function ZonesSection({ home }) {
     <p>An activity is one button that gets a room ready. “Watch Apple TV” can turn on the TV and receiver, set both to the right input, and open the Apple TV remote.</p>
     {shown.map((r) => { const list = inRoom(home, r.id); return <section class="card zone-setup" key={r.id}>
       <div class="row-line"><h2>{r.name}</h2><Button icon={Plus} onClick={() => setEditing({ roomId: r.id })}>Add an activity</Button></div>
-      {list.length ? <ul class="list">{list.map((a, i) => <li key={a.id}><button type="button" class="list-main" onClick={() => setEditing(a)}><span class="disc"><ActivityIcon activity={a} size={22} /></span><span><strong>{a.name}</strong><span class="muted">{a.steps.length === 1 ? '1 step' : `${a.steps.length} steps`}{a.volumeId && `, volume on ${home.devices.find((d) => d.id === a.volumeId)?.name}`}</span></span></button>
+      {list.length ? <ul class="list">{list.map((a, i) => <li key={a.id}><button type="button" class="list-main" onClick={() => setEditing(a)}><span class="disc"><ActivityIcon activity={a} size={22} /></span><span><strong>{a.name}</strong><span class="muted">{a.steps.length === 1 ? '1 step' : a.steps.length ? `${a.steps.length} steps` : 'Shows the camera'}{a.volumeId && `, volume on ${home.devices.find((d) => d.id === a.volumeId)?.name}`}</span></span></button>
         <button type="button" class="round" aria-label={`Move ${a.name} up`} disabled={i === 0} onClick={() => move(list, i, -1)}><ArrowUp size={18} aria-hidden="true" /></button><button type="button" class="round" aria-label={`Move ${a.name} down`} disabled={i === list.length - 1} onClick={() => move(list, i, 1)}><ArrowDown size={18} aria-hidden="true" /></button></li>)}</ul>
         : <p class="muted">No activities yet.</p>}
     </section>; })}

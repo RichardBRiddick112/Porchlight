@@ -14,7 +14,7 @@ function SceneEditor({ scene, onClose }) {
   const [recapture, setRecapture] = useState(!scene.id);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const usable = home.devices.filter((d) => d.kind !== 'sensor' && d.kind !== 'lock' && !d.hidden);
+  const usable = home.devices.filter((d) => d.kind !== 'sensor' && d.kind !== 'lock' && d.kind !== 'camera' && !d.hidden);
   const toggle = (id) => { const next = new Set(chosen); if (next.has(id)) next.delete(id); else next.add(id); setChosen(next); };
   const kept = scene.items?.filter((i) => home.devices.some((d) => d.id === i.deviceId)) ?? [];
   const save = async (e) => {

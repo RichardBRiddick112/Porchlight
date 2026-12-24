@@ -38,6 +38,11 @@ export class Activities {
   /** Starts an activity and returns straight away. The screen follows along through the snapshot. */
   start(id, by = '') {
     const next = this.find(id);
+    if (this.onlyLooks(next)) {
+      // Checking who's at the door doesn't change what's on in the room, so the movie goes on.
+      this.hub.note(`"${next.name}" opened`, { icon: 'play', by });
+      return this.run(`look:${id}`, id, 'starting', next.steps);
+    }
     const before = this.list.find((a) => a.id === this.current[next.roomId]);
     this.current[next.roomId] = id;
     this.hub.note(`"${next.name}" started`, { icon: 'play', by });
@@ -57,6 +62,9 @@ export class Activities {
     this.hub.note(`"${a.name}" ended`, { icon: 'power', by });
     return this.run(roomId, a.id, 'ending', [...a.endSteps, ...this.offSteps(a, null)]);
   }
+
+  /** Only shows cameras. The screen has a page for that, and it isn't something that's on in a room. */
+  onlyLooks(a) { return a.deviceIds.length > 0 && a.deviceIds.every((id) => this.hub.data.devices[id]?.kind === 'camera'); }
 
   /** Switches off what `from` used, except anything `to` or another room still needs. */
   offSteps(from, to) {

@@ -6,6 +6,7 @@ import { WebSocketServer } from 'ws';
 import tzLookup from '@photostructure/tz-lookup';
 import { Accounts, publicUser } from './accounts.js';
 import { createApi } from './core/api.js';
+import { showCamera } from './camera.js';
 import { UserError } from './core/errors.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
@@ -20,7 +21,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const COOKIE = 'porchlight';
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws: wss:; frame-ancestors 'none'",
 };
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -71,7 +72,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
 
   const applyIntegrations = () => hub.setDrivers(integrations.drivers);
   const ownerOnly = (user) => { if (user.role !== 'owner') throw new UserError('Only the owner of this home can change that.', 'forbidden'); };
-  const socketsOf = (test) => [...sockets.clients].filter((c) => test(c.userId));
+  const socketsOf = (test) => [...sockets.clients, ...cameras.clients].filter((c) => test(c.userId));
 
   // Actions about people and backups, which only make sense on the server.
   const local = {
@@ -133,7 +134,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
       hub.online.clear();
       store.flush();
       hub.start();
-      for (const c of sockets.clients) c.close();
+      for (const c of [...sockets.clients, ...cameras.clients]) c.close();
       return { signInAgain: true };
     },
   };
@@ -200,9 +201,15 @@ export function createServer({ dataDir, integrations, checkEvery }) {
 
   // One live connection per open screen, so a light switched on the wall shows up everywhere at once.
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  const cameras = new WebSocketServer({ noServer: true, maxPayload: 1024 }); // each screen that shows a camera has one more
   server.on('upgrade', (req, socket, head) => {
     const user = accounts.bySession(cookie(req));
-    if (req.url !== '/live' || !user || !sameSite(req)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+    const url = URL.parse(req.url, 'http://home');
+    if (!user || !sameSite(req) || !['/live', '/camera'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+    if (url.pathname === '/camera') {
+      cameras.handleUpgrade(req, socket, head, (ws) => { ws.userId = user.id; showCamera(ws, hub, url.searchParams); });
+      return;
+    }
     sockets.handleUpgrade(req, socket, head, (ws) => {
       ws.userId = user.id;
       ws.alive = true;
@@ -211,7 +218,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
     });
   });
   const beat = setInterval(() => {
-    for (const ws of sockets.clients) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } }
+    for (const ws of [...sockets.clients, ...cameras.clients]) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } }
   }, 30_000);
   beat.unref();
   let pending = null;
@@ -230,7 +237,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
       stopWatching();
       clearInterval(beat);
       clearTimeout(pending);
-      for (const ws of sockets.clients) ws.terminate();
+      for (const ws of [...sockets.clients, ...cameras.clients]) ws.terminate();
       await new Promise((r) => { server.close(r); server.closeAllConnections(); });
       await hub.stop();
       store.flush();

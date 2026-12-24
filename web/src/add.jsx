@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand } from 'lucide-preact';
+import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv } from 'lucide-preact';
 import { app, attempt, rpc } from './client.js';
 import { DeviceFields } from './fields.jsx';
 import { EquipmentParts } from './equipment.jsx';
+import { cameraActivity } from './endpoints.js';
 import { NetworkDevices } from './network.jsx';
 import { NotesButton } from './notes.jsx';
 import { RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
 import { Button, Field, PageHead } from './ui.jsx';
 
-const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], hubs: ['Smart home hubs', Router], other: ['Other', Plug], demo: ['Just looking?', Wand] };
+const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], cameras: ['Security cameras', Cctv], hubs: ['Smart home hubs', Router], other: ['Other', Plug], demo: ['Just looking?', Wand] };
 const CategoryIcon = ({ category }) => { const I = CATEGORY[category]?.[1] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */
@@ -49,6 +50,14 @@ function Connect({ type, start, onDone, onBack }) {
   );
 }
 
+/** One tap for the thing most people want from a camera: a button in the bar that shows it. */
+function MakeCameraActivity({ d, home }) {
+  const done = home.activities.some((a) => a.deviceIds.includes(d.id));
+  if (done) return <p class="help">It has an activity, so its button is in the bar at the bottom.</p>;
+  return <><Button tone="primary" icon={Cctv} disabled={!d.roomId} onClick={() => attempt('activity.save', cameraActivity([d], d.roomId), 'The activity is ready')}>Make a camera activity</Button>
+    <p class="help">{d.roomId ? 'This puts a button in the bar at the bottom that opens the live picture.' : 'Choose a room first. Then a button in the bar at the bottom can open the live picture.'}</p></>;
+}
+
 /** After connecting: give everything a room straight away, while people still remember what's what. */
 function Place({ conn, onMore, onFinish, finishText }) {
   const { home } = app;
@@ -65,6 +74,7 @@ function Place({ conn, onMore, onFinish, finishText }) {
       {devices.length ? <p>Which room is each one in? You can change this later.</p> : waited ? <p>It connected, but hasn’t reported any devices yet. They’ll appear on your home screen as soon as it does.</p> : <p><span class="spinner" /> Getting its devices…</p>}
       <ul class="place">{devices.map((d) => <li key={d.id}><label for={`p-${d.id}`}>{d.name}</label>
         <select id={`p-${d.id}`} value={d.roomId ?? ''} onChange={(e) => attempt('device.update', { id: d.id, roomId: e.currentTarget.value || null })}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></li>)}</ul>
+      {devices.filter((d) => d.kind === 'camera').map((d) => <MakeCameraActivity key={d.id} d={d} home={home} />)}
       {c?.parts && <p class="help">{`Does it serve more than one room? `}<button type="button" class="link" onClick={() => attempt('connection.share', { id: conn.id, shared: true })}>{`Set up its ${c.parts.word}s`}</button></p>}
       {end}
     </div>

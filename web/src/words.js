@@ -1,6 +1,6 @@
 // Turns states and rules into the plain sentences people read.
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', sensor: 'Sensor' };
+export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', sensor: 'Sensor', camera: 'Camera' };
 
 export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
 export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
@@ -14,7 +14,7 @@ export function clock(value, home) {
 }
 
 /** "Watch Apple TV" becomes "Apple TV", and "Listen to music" becomes "music". */
-export const shortActivity = (name) => name.replace(/^(watch|play|listen to)( an?| the)? (?=\S)/i, '');
+export const shortActivity = (name) => name.replace(/^(watch|play|listen to|see)( an?| the)? (?=\S)/i, '');
 export const localHour = (home) => Number(new Intl.DateTimeFormat('en-US', { timeZone: home.tz, hourCycle: 'h23', hour: '2-digit' }).format(new Date()));
 
 export function ago(at, home) {
@@ -45,6 +45,7 @@ export function status(d, home) {
     if (s.humidity !== undefined) bits.push(`${Math.round(s.humidity)}% humidity`);
     return bits.join(', ') || 'Waiting for a reading';
   }
+  if (d.kind === 'camera') return 'Live';
   if (d.kind === 'lock') return s.locked === undefined ? 'Waiting for a reading' : s.locked ? 'Locked' : 'Unlocked';
   if (d.kind === 'cover') return s.position === undefined ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
   if (d.kind === 'climate') return s.temperature === undefined ? (s.mode ?? 'Ready') : `${temp(s.temperature, home.units)} now`;

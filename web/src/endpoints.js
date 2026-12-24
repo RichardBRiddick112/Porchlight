@@ -25,8 +25,16 @@ export function isEndpoint(home, d) {
   // A receiver that only plays the TV's sound isn't plugged into it, so it doesn't count here.
   return d.kind !== 'tv' || !pluggedInto(home, d.id).length;
 }
+export const isCamera = (d) => d.kind === 'camera';
+/** Whether an activity only shows cameras, which doesn't change what's on in the room. */
+export const onlyLooks = (home, a) => a.deviceIds.length > 0 && a.deviceIds.every((id) => find(home, id)?.kind === 'camera');
+/** An activity that shows cameras. It has nothing to switch on. */
+export const cameraActivity = (cameras, roomId) => ({ name: 'Security camera', icon: 'camera', roomId, endpoint: { deviceId: cameras[0].id }, deviceIds: cameras.map((d) => d.id), controlId: cameras[0].id, volumeId: null, steps: [], endSteps: [] });
+
 /** What an activity can be about, TVs that also show other devices included. Lights, shades and the like are endpoints too, but have pages of their own. */
 export const mediaEndpoints = (home) => home.devices.filter((d) => isPlayer(d) && !d.hidden && (d.kind === 'tv' || isEndpoint(home, d)));
+/** Cameras can be seen from any room, so all of them are on offer. */
+export const cameras = (home) => home.devices.filter((d) => isCamera(d) && !d.hidden);
 
 const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
 /** Receivers often name their inputs after what's plugged in, so a matching name is a good first guess. */
@@ -50,7 +58,7 @@ function guess(home, from, roomId, taken) {
   const receiver = here.find(isReceiver);
   const tv = here.find((d) => d.kind === 'tv');
   if (from.kind === 'tv') return receiver ? { to: receiver.id, source: receiver.meta.sources?.find((s) => /\btv\b/i.test(s.name) && !/apple/i.test(s.name))?.id ?? '' } : null;
-  if (from.kind === 'media' && !from.meta.box) return null;
+  if (isCamera(from) || (from.kind === 'media' && !from.meta.box)) return null;
   const to = isReceiver(from) ? tv : receiver ?? tv;
   return to ? { to: to.id, source: matching(to, from.name) } : null;
 }
@@ -74,7 +82,7 @@ export function wiring(home, endpoint, roomId, changes = {}) {
     if (out) out = { ...out, to: zoneIn(home, find(home, out.to), roomId)?.id ?? out.to };
     // The sound of a TV can go to a receiver whose picture goes to that TV. That cable is known, so it isn't asked about or changed.
     const loops = Boolean(out && taken.includes(out.to));
-    const options = loops ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || isReceiver(d)));
+    const options = loops || (device && isCamera(device)) ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || isReceiver(d)));
     if (out && !options.some((d) => d.id === out.to)) out = null;
     stops.push({ key, device, name: from.name, out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
     key = out?.to ?? null;

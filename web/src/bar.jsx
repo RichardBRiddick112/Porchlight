@@ -8,7 +8,7 @@ import { Empty, KindIcon } from './ui.jsx';
 import { isOn, listedAs, shortActivity, temp } from './words.js';
 import { ActivityIcon, RoomPicker, openActivity, sameActivities } from './zones.jsx';
 
-const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'lock', 'sensor'];
+const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'lock', 'camera', 'sensor'];
 export const visible = (home) => home.devices.filter((d) => !d.hidden).sort((a, b) => ORDER.indexOf(listedAs(a)) - ORDER.indexOf(listedAs(b)) || ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind) || a.order - b.order);
 /** Streaming boxes belong with the TV, not with the speakers. */
 export const isMusic = (d) => d.kind === 'media' && !d.meta.box;
@@ -20,7 +20,7 @@ export const SERVICES = {
   music: { name: 'Music', icon: Music, has: isMusic, active: isOn },
   lights: { name: 'Lighting', icon: Lightbulb, has: (d) => listedAs(d) === 'light', active: isOn },
   shades: { name: 'Shades', icon: Blinds, has: (d) => d.kind === 'cover', active: (d) => d.state.position > 0 },
-  security: { name: 'Security', icon: ShieldCheck, has: safety, active: (d) => d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
+  security: { name: 'Security', icon: ShieldCheck, has: (d) => safety(d) || d.kind === 'camera', active: (d) => d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
   climate: { name: 'Climate', icon: Thermometer, has: (d) => d.kind === 'climate' || (d.kind === 'sensor' && d.state.temperature !== undefined), active: (d) => d.kind === 'climate' && d.state.mode !== 'off' },
   fans: { name: 'Fans', icon: Fan, has: (d) => listedAs(d) === 'fan', active: isOn },
   plugs: { name: 'Plugs', icon: Plug, has: (d) => d.kind === 'switch', active: isOn },
@@ -74,8 +74,8 @@ function ClimateFace({ list, on }) {
     {many ? <b class="bar-turns">{list.map((r) => <span key={r.id} class={r === now ? 'is-now' : ''}>{r.name}</span>)}</b> : <b>Climate</b>}</span></>;
 }
 
-/** @param props.service the page that's open, if it's one of the services. props.zone is the room whose activity is on screen. */
-export function BottomBar({ home, service, zone }) {
+/** @param props.service the page that's open, if it's one of the services. props.zone is the room whose activity is on screen, props.watching the camera activity that is. */
+export function BottomBar({ home, service, zone, watching }) {
   const [asking, setAsking] = useState(null);
   const [openId, setOpen] = useState(null);
   const bar = useRef();
@@ -95,7 +95,7 @@ export function BottomBar({ home, service, zone }) {
       const inside = showTemp ? <ClimateFace list={warm} on={x.on} /> : <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{x.on && <i aria-label="On" role="img" />}<b>{x.name}</b></span></>;
       if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-label={showTemp ? `Climate, ${warm.map((r) => `${r.name} ${r.temp}`).join(', ')}` : undefined} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
       if (x.device) return <button type="button" key={x.keys[0]} aria-haspopup="dialog" onClick={() => { used(x.keys[0]); setOpen(x.device.id); }}>{inside}</button>;
-      const here = x.group.some(({ a, room }) => room.id === zone && home.current[zone] === a.id);
+      const here = x.group.some(({ a, room }) => a.id === watching || room.id === zone && home.current[zone] === a.id);
       return <button type="button" key={x.keys[0]} aria-current={here ? 'page' : undefined} onClick={() => (x.group.length > 1 ? setAsking(x) : openActivity(home, x.group[0].a))}>{inside}</button>;
     })}</nav>
     {asking && <RoomPicker home={home} name={asking.name} group={asking.group} onClose={() => setAsking(null)} />}

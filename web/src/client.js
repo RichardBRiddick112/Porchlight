@@ -17,6 +17,8 @@ async function overHttp(name, args = {}) {
 
 const backend = __PREVIEW__ ? await import('./preview.js') : null;
 const send = backend ? backend.rpc : overHttp;
+/** The preview has no real camera to show. */
+export const pretendCamera = backend?.pretendCamera ?? null;
 
 // ---- shared state -------------------------------------------------------
 

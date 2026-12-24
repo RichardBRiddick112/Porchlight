@@ -1,0 +1,134 @@
+// A camera's live picture. It's video if this screen can play that, and otherwise a new photo every second.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Maximize } from 'lucide-preact';
+import { pretendCamera } from './client.js';
+
+const RETRY = 3000;
+const BEHIND = 1.5; // seconds
+// An iPhone only has the second one.
+const Source = globalThis.MediaSource ?? globalThis.ManagedMediaSource;
+
+/** Plays pieces of MP4 as they come in, and stays close to now. */
+function player(video, codec, onStuck) {
+  const type = `video/mp4; codecs="${codec}"`;
+  if (!Source?.isTypeSupported(type)) return null;
+  const source = new Source();
+  const url = URL.createObjectURL(source);
+  let buffer = null;
+  let waiting = [];
+  let over = false;
+  const stuck = () => { if (!over) onStuck(); };
+  const next = () => {
+    if (over || !buffer || buffer.updating || !waiting.length) return;
+    try {
+      const now = video.currentTime;
+      if (buffer.buffered.length && now - buffer.buffered.start(0) > 30) { buffer.remove(0, now - 10); return; }
+      const all = waiting;
+      waiting = [];
+      buffer.appendBuffer(joined(all));
+    } catch { stuck(); }
+  };
+  source.addEventListener('sourceopen', () => {
+    URL.revokeObjectURL(url);
+    if (over) return;
+    try { buffer = source.addSourceBuffer(type); } catch { stuck(); return; }
+    buffer.addEventListener('updateend', () => {
+      if (over) return;
+      const { buffered } = buffer;
+      if (buffered.length) {
+        const end = buffered.end(buffered.length - 1);
+        const start = buffered.start(buffered.length - 1);
+        if (video.currentTime < start || end - video.currentTime > BEHIND) video.currentTime = Math.max(start, end - 0.3);
+        if (video.paused) video.play().catch(() => {});
+      }
+      next();
+    });
+    next();
+  }, { once: true });
+  video.addEventListener('error', stuck);
+  video.disableRemotePlayback = true;
+  video.src = url;
+  return { add(bytes) { waiting.push(bytes); next(); }, close() { over = true; video.removeEventListener('error', stuck); video.removeAttribute('src'); video.load(); } };
+}
+function joined(list) {
+  const all = new Uint8Array(list.reduce((n, b) => n + b.byteLength, 0));
+  let at = 0;
+  for (const b of list) { all.set(new Uint8Array(b), at); at += b.byteLength; }
+  return all;
+}
+
+/** Follows the camera for as long as it's on the screen. Resolves nothing: it reports through `tell`. */
+function follow({ id, sharp, video, photo, tell }) {
+  let socket = null;
+  let play = null;
+  let timer;
+  let stills = false;
+  let over = false;
+  let shown = null;
+  const stop = () => { clearTimeout(timer); play?.close(); play = null; if (socket) { socket.onclose = null; socket.close(); socket = null; } };
+  const again = (ms) => { stop(); if (!over && !document.hidden) timer = setTimeout(open, ms); };
+  function open() {
+    const query = new URLSearchParams({ id, ...(sharp && { sharp: '1' }), ...(stills && { stills: '1' }) });
+    socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/camera?${query}`);
+    socket.binaryType = 'arraybuffer';
+    socket.onclose = () => { tell((s) => ({ ...s, message: s.message || 'Lost the picture. Trying again…' })); again(RETRY); };
+    socket.onmessage = ({ data }) => {
+      if (typeof data !== 'string') {
+        if (play) play.add(data);
+        else {
+          const url = URL.createObjectURL(new Blob([data], { type: 'image/jpeg' }));
+          photo.src = url;
+          photo.onload = () => { if (shown) URL.revokeObjectURL(shown); shown = url; tell({ mode: 'stills', message: '' }); };
+        }
+        return;
+      }
+      const about = JSON.parse(data);
+      if (about.type === 'problem') tell((s) => ({ ...s, message: about.message }));
+      if (about.type !== 'video') return;
+      const photos = () => { stills = true; again(0); };
+      play?.close();
+      play = player(video, about.codec, photos);
+      if (!play) photos();
+    };
+  }
+  const playing = () => tell({ mode: 'video', message: '' });
+  // A phone in a pocket shouldn't keep the camera busy.
+  const seen = () => { if (document.hidden) stop(); else if (!socket) open(); };
+  video.addEventListener('playing', playing);
+  document.addEventListener('visibilitychange', seen);
+  if (!document.hidden) open();
+  return () => { over = true; stop(); video.removeEventListener('playing', playing); document.removeEventListener('visibilitychange', seen); if (shown) URL.revokeObjectURL(shown); };
+}
+
+/** @param props.fill takes up the height there is. `props.plain` leaves out the buttons, for when the picture is a button itself. */
+export function CameraView({ d, fill, plain }) {
+  const [sharp, setSharp] = useState(false);
+  const [view, tell] = useState({ mode: '', message: '' });
+  const box = useRef();
+  const video = useRef();
+  const photo = useRef();
+  useEffect(() => {
+    tell({ mode: '', message: '' });
+    if (pretendCamera) return pretendCamera(photo.current, d, tell);
+    return follow({ id: d.id, sharp, video: video.current, photo: photo.current, tell });
+  }, [d.id, sharp]);
+  const enlarge = () => { if (box.current.requestFullscreen) box.current.requestFullscreen().catch(() => {}); else video.current.webkitEnterFullscreen?.(); };
+  return <div class={`camera ${fill ? 'camera-fill' : ''} ${view.mode ? '' : 'is-waiting'}`} ref={box}>
+    <video ref={video} muted autoplay playsInline aria-label={`Live picture, ${d.name}`} hidden={view.mode === 'stills'} />
+    <img ref={photo} alt={`Live picture, ${d.name}`} hidden={view.mode !== 'stills'} />
+    {(!view.mode || view.message) && <p class="camera-note" role="status">{!view.message && <span class="spinner" />}{view.message || 'Getting the picture…'}</p>}
+    {!plain && view.mode && <div class="camera-keys">
+      {d.meta.sharp && view.mode === 'video' && <button type="button" aria-pressed={sharp} onClick={() => setSharp(!sharp)}>Sharp</button>}
+      {(document.fullscreenEnabled || (view.mode === 'video' && video.current?.webkitEnterFullscreen)) && <button type="button" aria-label="Full screen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : enlarge())}><Maximize size={18} aria-hidden="true" /></button>}</div>}
+  </div>;
+}
+
+/** Why a camera has no picture, as far as we know. */
+export const lostCamera = (home, d) => home.connections.find((c) => c.id === d.connId)?.message || `${d.name} isn’t responding. Check that it has power.`;
+
+/** Several cameras next to each other. Tapping one opens it. */
+export function CameraWall({ home, cameras, onOpen, fill }) {
+  return <div class={`camera-wall ${fill ? 'camera-wall-fill' : ''}`}>{cameras.map((d) => (d.online
+    ? <button type="button" key={d.id} aria-label={`${d.name}. Open`} onClick={() => onOpen(d.id)}><CameraView d={d} plain fill={fill} /><strong>{d.name}</strong></button>
+    : <p key={d.id} class="notice"><strong>{d.name}</strong><br />{lostCamera(home, d)}</p>))}</div>;
+}

@@ -35,6 +35,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
+| Hikvision cameras | Live picture, made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
 ## Infrared, RS-232 and contact closure
@@ -81,7 +82,8 @@ Only add files you trust: they run as part of the app.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
-- Cameras, voice assistants, Matter and Z-Wave aren't supported yet.
+- Cameras show their live picture without sound. The app doesn't record or react to motion, and only Hikvision cameras have an integration.
+- Voice assistants, Matter and Z-Wave aren't supported yet.
 - Traffic between your browser and the app is plain HTTP. Use it at home, and don't forward its port to the internet. To reach it from outside, use a VPN.
 
 ## If something goes wrong

@@ -1,0 +1,133 @@
+// Gets live H.264 video from a camera over RTSP, the language nearly every network camera speaks.
+// Everything goes over the one connection, so it also works from inside Docker.
+import net from 'node:net';
+import { digestAnswer } from './digest.js';
+
+const MAX_LEFT = 4 * 1024 * 1024;
+
+/** An error with a `code`: 'password', 'codec' (the video isn't H.264) or 'offline'. */
+const problem = (code, message) => Object.assign(new Error(message), { code });
+
+/**
+ * Opens a stream. `onPicture` gets every picture: { time, key, parts }, where `time` counts in 1/90000 s and `parts` are its H.264 pieces.
+ * @param {{ host: string, port?: number, path: string, user: string, password: string, onPicture: (picture: any) => void }} options
+ * @returns {Promise<{ close: () => void, done: Promise<void>, sets: Buffer[] }>} `sets` describe the video, if the camera said so up front
+ */
+export async function openRtsp({ host, port = 554, path, user, password, onPicture }) {
+  const url = `rtsp://${host}:${port}${path}`;
+  const socket = net.connect({ host, port });
+  socket.setNoDelay(true);
+  let finish;
+  const done = new Promise((r) => { finish = r; });
+  let waiting = null;
+  let seq = 0;
+  let challenge = null;
+  let session = '';
+  let left = Buffer.alloc(0);
+  let beat;
+  const picture = pictures(onPicture);
+
+  const end = (e) => { clearInterval(beat); waiting?.reject(e ?? problem('offline', 'The camera closed the connection')); waiting = null; socket.destroy(); finish(); };
+  socket.setTimeout(10_000, () => end(problem('offline', 'The camera went quiet')));
+  socket.on('error', (e) => end(problem('offline', e.message)));
+  socket.on('close', () => end());
+
+  function read() {
+    for (;;) {
+      if (left[0] === 0x24) { // a piece of video
+        if (left.length < 4 || left.length < 4 + left.readUInt16BE(2)) return;
+        const size = left.readUInt16BE(2);
+        if (left[1] === 0) picture(left.subarray(4, 4 + size));
+        left = left.subarray(4 + size);
+        continue;
+      }
+      const stop = left.indexOf('\r\n\r\n');
+      if (stop < 0) return;
+      const head = left.subarray(0, stop).toString('latin1');
+      const size = Number(/^content-length:\s*(\d+)/im.exec(head)?.[1] ?? 0);
+      if (left.length < stop + 4 + size) return;
+      const body = left.subarray(stop + 4, stop + 4 + size).toString('utf8');
+      left = left.subarray(stop + 4 + size);
+      const status = Number(/^RTSP\/\d\.\d (\d+)/.exec(head)?.[1]);
+      if (!status) continue; // the camera asks us something, which can be ignored
+      const all = (name) => [...head.matchAll(new RegExp(`^${name}:\\s*(.*)$`, 'gim'))].map((m) => m[1].trim());
+      if (Number(all('cseq')[0]) !== seq) continue; // the answer to a sign of life
+      waiting?.resolve({ status, all, body });
+      waiting = null;
+    }
+  }
+  socket.on('data', (d) => {
+    left = left.length ? Buffer.concat([left, d]) : d;
+    if (left.length > MAX_LEFT) { end(problem('offline', 'The camera sent something odd')); return; }
+    read();
+  });
+
+  const write = (method, uri, headers) => {
+    seq += 1;
+    const auth = challenge && digestAnswer(challenge, { method, uri, user, password });
+    const lines = { CSeq: seq, 'User-Agent': 'Porchlight', ...(auth && { Authorization: auth }), ...(session && { Session: session }), ...headers };
+    socket.write(`${method} ${uri} RTSP/1.0\r\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n`);
+  };
+  const ask = (method, uri, headers = {}) => new Promise((resolve, reject) => { waiting = { resolve, reject }; write(method, uri, headers); });
+  async function say(method, uri, headers) {
+    let r = await ask(method, uri, headers);
+    if (r.status === 401 && !challenge) { challenge = r.all('www-authenticate'); r = await ask(method, uri, headers); }
+    if (r.status === 401 || r.status === 403) throw problem('password', 'The camera refused the name or password');
+    if (r.status !== 200) throw problem('offline', `The camera answered ${method} with ${r.status}`);
+    return r;
+  }
+
+  try {
+    await new Promise((resolve, reject) => { waiting = { resolve, reject }; socket.once('connect', () => { waiting = null; resolve(); }); });
+    const about = await say('DESCRIBE', url, { Accept: 'application/sdp' });
+    const video = about.body.split(/^(?=m=)/m).find((m) => m.startsWith('m=video'));
+    if (!video || !/a=rtpmap:\d+ H264\//i.test(video)) throw problem('codec', 'The camera doesn’t send H.264');
+    const sets = (/sprop-parameter-sets=([^;\s]+)/.exec(video)?.[1] ?? '').split(',').filter(Boolean).map((s) => Buffer.from(s, 'base64'));
+    const base = about.all('content-base')[0] ?? `${url}/`;
+    const control = /^a=control:(.*)$/m.exec(video)?.[1].trim() ?? '';
+    // The camera may name itself by an address that can't be reached from here, so only its path is used.
+    const track = control.startsWith('rtsp://') ? control : `${base.replace(/\/?$/, '/')}${control}`;
+    const setup = await say('SETUP', track.replace(/^rtsp:\/\/[^/]+/, `rtsp://${host}:${port}`), { Transport: 'RTP/AVP/TCP;unicast;interleaved=0-1' });
+    const [name, ...more] = (setup.all('session')[0] ?? '').split(';');
+    session = name;
+    await say('PLAY', url, { Range: 'npt=0.000-' });
+    const limit = Number(/timeout=(\d+)/.exec(more.join(';'))?.[1] ?? 60);
+    beat = setInterval(() => write('GET_PARAMETER', url, {}), Math.max(5, limit / 2) * 1000);
+    return { sets, done, close() { if (!socket.destroyed) { write('TEARDOWN', url, {}); socket.end(); } end(); } };
+  } catch (e) { end(e); throw e; }
+}
+
+/** Puts the packets back together. A picture is complete when the next one starts, or when the camera marks the end. */
+function pictures(onPicture) {
+  let parts = [];
+  let piece = [];
+  let stamp = null;
+  let last = 0;
+  let time = 0;
+  const flush = () => {
+    if (!parts.length) return;
+    const step = stamp === null ? 0 : (last - stamp) | 0; // the clock starts over every 13 hours
+    time += Math.max(0, step);
+    stamp = last;
+    onPicture({ time, key: parts.some((p) => (p[0] & 31) === 5), parts });
+    parts = [];
+  };
+  return (packet) => {
+    if (packet.length < 13 || packet[0] >> 6 !== 2) return;
+    let at = 12 + (packet[0] & 15) * 4;
+    if (packet[0] & 16) at += 4 + packet.readUInt16BE(at + 2) * 4;
+    const end = packet[0] & 32 ? packet.length - packet[packet.length - 1] : packet.length;
+    const now = packet.readUInt32BE(4);
+    if (now !== last) { flush(); piece = []; last = now; }
+    const body = Buffer.from(packet.subarray(at, end)); // a copy, because the packet's memory is shared
+    const type = body[0] & 31;
+    if (type >= 1 && type <= 23) parts.push(body);
+    else if (type === 24) for (let i = 1; i + 2 < body.length;) { const n = body.readUInt16BE(i); parts.push(body.subarray(i + 2, i + 2 + n)); i += 2 + n; }
+    else if (type === 28 && body.length > 2) {
+      if (body[1] & 0x80) piece = [Buffer.from([(body[0] & 0xe0) | (body[1] & 31)])];
+      if (piece.length) piece.push(body.subarray(2));
+      if (body[1] & 0x40 && piece.length) { parts.push(Buffer.concat(piece)); piece = []; }
+    }
+    if (packet[1] & 0x80) flush();
+  };
+}

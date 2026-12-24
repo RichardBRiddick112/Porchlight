@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
 import { app, attempt, command } from './client.js';
+import { CameraView } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton } from './notes.jsx';
@@ -137,7 +138,8 @@ function Controls({ d, home }) {
       <button type="button" class="round round-fill" aria-label="Warmer" onClick={() => nudge(units === 'F' ? 1 : 0.5)}><Plus /></button></div>}
     {has('mode') && <Choice label="Mode" value={s.mode} options={d.meta.modes.map((m) => ({ value: m, name: m.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))} onChange={(mode) => go({ mode })} />}
     {has('locked') && <Button tone={s.locked ? 'plain' : 'primary'} icon={s.locked ? LockOpen : Lock} onClick={() => (s.locked ? setAsking(true) : go({ locked: true }))}>{s.locked ? 'Unlock the door' : 'Lock the door'}</Button>}
-    {!d.caps.length && <p class="reading">{status(d, home.home)}</p>}
+    {d.kind === 'camera' && d.online && <CameraView d={d} />}
+    {!d.caps.length && d.kind !== 'camera' && <p class="reading">{status(d, home.home)}</p>}
     {s.battery !== undefined && <p class={`muted ${s.battery < 20 ? 'warn' : ''}`}>Battery {Math.round(s.battery)}%{s.battery < 20 ? '. Time to change it soon.' : ''}</p>}
     {asking && <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => go({ locked: false })} onClose={() => setAsking(false)} />}
   </div>;

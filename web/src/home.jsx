@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv, Cctv } from 'lucide-preact';
+import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
 import { DeviceSheet, QuickRow, Tile } from './device.jsx';
 import { goTo } from './route.js';
@@ -129,7 +130,7 @@ function ByRoom({ home, devices, onOpen }) {
 /** The rows on a room's page. Every kind of device belongs to exactly one. */
 const TYPES = {
   lights: ['Lights', Lightbulb, ['light']], fans: ['Fans', Fan, ['fan']], media: ['Media players', Tv, ['tv', 'receiver', 'media']], climate: ['Climate', Thermometer, ['climate']],
-  shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], sensors: ['Sensors', Radar, ['sensor']],
+  shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], cameras: ['Cameras', Cctv, ['camera']], sensors: ['Sensors', Radar, ['sensor']],
 };
 /** The order this room uses. Kinds that aren't in a saved order go last. */
 const rowOrder = (home, room) => [...new Set([...(room.rows ?? home.home.rows ?? []).filter((k) => TYPES[k]), ...Object.keys(TYPES)])];
@@ -171,12 +172,15 @@ export function ServicePage({ name }) {
   const { home } = app;
   const [openId, setOpen] = useState(null);
   const s = SERVICES[name];
-  const devices = visible(home).filter(s.has);
+  const all = visible(home).filter(s.has);
+  // Cameras are pictures at the top, so they aren't in the list too.
+  const [eyes, devices] = [all.filter((d) => d.kind === 'camera'), all.filter((d) => d.kind !== 'camera')];
   const on = devices.filter((d) => d.online && s.active(d)).length;
   const line = { security: on ? 'Something is open or unlocked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${devices.length} on` : 'All off');
   return <>
     <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, devices)}</PageHead>
-    {devices.length ? (name === 'lights' ? <LightRooms home={home} onOpen={setOpen} /> : <ByRoom home={home} devices={devices} onOpen={setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
+    {eyes.length > 0 && <CameraWall home={home} cameras={eyes} onOpen={setOpen} />}
+    {eyes.length && !devices.length ? null : devices.length ? (name === 'lights' ? <LightRooms home={home} onOpen={setOpen} /> : <ByRoom home={home} devices={devices} onOpen={setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </>;
 }

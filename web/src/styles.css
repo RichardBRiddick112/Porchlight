@@ -551,10 +551,30 @@ button.front-line svg { flex: none; opacity: .75; }
 @media (max-height: 700px) { .glass-tiles a { min-height: 96px; padding: 12px 16px; } .glass-tiles svg { width: 26px; height: 26px; } .glass-tiles strong { margin-top: 6px; } .front h1 { font-size: 2.3rem; } .front-main > .front-line { margin-bottom: 10px; } }
 @media (max-width: 380px) { .top nav a { padding: 0 4px; font-size: .84rem; } .zone-head { gap: 6px; } }
 @media (max-width: 345px) { .top nav a { padding: 0 2px; font-size: .78rem; } .volume-row .key { width: 46px; height: 46px; } }
+.camera { position: relative; overflow: hidden; border-radius: 16px; background: #07090b; color: #fff; aspect-ratio: 16 / 9; }
+.camera video, .camera img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.camera [hidden] { display: none; }
+.camera-fill { flex: 1; min-height: 0; aspect-ratio: auto; }
+.camera:fullscreen { border-radius: 0; }
+.camera-note { position: absolute; inset: auto 0 0; margin: 0; padding: 12px 16px; display: flex; justify-content: center; gap: 10px; background: #000a; text-align: center; }
+.is-waiting .camera-note { inset: 0; align-items: center; background: none; }
+.camera-keys { position: absolute; top: 10px; right: 10px; display: flex; gap: 8px; }
+.camera-keys button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #000a; color: #fff; font-weight: 600; cursor: pointer; }
+.camera-keys button[aria-pressed="true"] { background: #fff; color: #111; }
+.camera-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 18px; }
+.camera-wall > button { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none; color: #fff; text-align: left; cursor: pointer; }
+.camera-wall > button > .camera { width: 100%; }
+.camera-wall > button > strong { position: absolute; left: 10px; bottom: 10px; padding: 3px 12px; border-radius: 14px; background: #000a; font-size: .95rem; }
+.camera-wall > button > .camera:not(.is-waiting) .camera-note { inset: 0; align-items: center; }
+.camera-wall > p { margin: 0; }
+.camera-wall-fill { flex: 1; min-height: 0; margin: 0; grid-auto-rows: minmax(0, 1fr); }
+.zone-live > .zone-cameras { padding: 0; }
+.zone-watch { max-width: 1200px; }
 .upright { display: none; }
 .sideways #app > .upright { display: grid; }
 .upright > div { display: grid; justify-items: center; gap: 14px; text-align: center; }
-.sideways #app > :not(.upright) { display: none; }
+.sideways #app > :not(.upright, :has(:fullscreen)) { display: none; } /* a camera on the whole screen may be turned */
+.sideways #app:has(:fullscreen) > .upright { display: none; }
 .still *, .still *::before { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 /* Three buttons fit on one line under a device's controls when they're words only. */

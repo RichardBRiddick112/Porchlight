@@ -1,7 +1,7 @@
 // Describes what an integration looks like, so VS Code can suggest names and underline mistakes. The app itself doesn't read this file.
 
-export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'receiver' | 'media' | 'climate' | 'hubs' | 'other';
-export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'sensor';
+export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'receiver' | 'media' | 'climate' | 'hubs' | 'cameras' | 'other';
+export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'sensor' | 'camera';
 
 /** What a device can do. Each one allows certain values in `command` (see `Command`). Sensors have none. */
 export type Cap =
@@ -42,6 +42,9 @@ export interface Meta {
   garage?: boolean;
   /** The device can't say whether it's on, so activities send the command either way. */
   assumed?: boolean;
+  /** For a camera: whether it has video that browsers can play, and whether there's a larger picture too. */
+  video?: boolean;
+  sharp?: boolean;
   /** Can be switched on but not off, so activities leave it alone when they end. */
   wakeOnly?: boolean;
   [more: string]: unknown;
@@ -188,6 +191,11 @@ export interface Connection {
   send?(part: any, code: string): Promise<void>;
   learn?(): Promise<string>;
   stopLearning?(): void;
+  /**
+   * For cameras: sends the live picture to one viewer until the function it returns is called. `stills` are JPEG pictures.
+   * `videoFeed` and `stillsFeed` in server/lib/camera-feed.js do the work.
+   */
+  watch?(nativeId: string, quality: 'small' | 'sharp' | 'stills', viewer: { start(codec: string, first: Uint8Array): void; data(bytes: Uint8Array, key: boolean): void; end(error?: any): void }): () => void;
   /** With `network` in the integration: what's on it, letting new devices in for some seconds (0 stops), and removing one. */
   network?: {
     about(): { channel?: number; seconds: number; devices: { id: string; name: string; model: string; state: 'joining' | 'failed' | 'ready' | 'unused' | 'gone'; parts: string[] }[] };
