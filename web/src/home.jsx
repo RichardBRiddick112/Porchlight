@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv } from 'lucide-preact';
 import { app, attempt, command, group } from './client.js';
 import { DeviceSheet, QuickRow, Tile } from './device.jsx';
+import { goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
 import { ActivityBar } from './zones.jsx';
 import { Backdrop } from './backdrop.jsx';
@@ -39,16 +40,22 @@ export function ServiceBar({ home, current }) {
   })}</nav>;
 }
 
-/** The home in one plain sentence, and anything urgent on its own. */
+/** What's being watched or listened to: running activities first, then anything playing outside of one. */
+function playing(home) {
+  const live = visible(home).filter((d) => d.online && isOn(d));
+  const activities = home.rooms.map((r) => home.activities.find((a) => a.id === home.current[r.id])).filter(Boolean);
+  const used = new Set(activities.flatMap((a) => [...a.deviceIds, a.volumeId]));
+  return { activities, music: live.filter((d) => isMusic(d) && !used.has(d.id)), screens: live.filter((d) => isScreen(d) && !used.has(d.id)) };
+}
+
+/** What's playing in one plain sentence, and anything urgent on its own. */
 function headline(home) {
-  const live = visible(home).filter((d) => d.online);
-  const urgent = live.filter((d) => d.state.leak || d.state.smoke).map((d) => `${d.state.smoke ? 'Smoke' : 'Water'} detected: ${d.name}`);
-  const on = [
-    live.some((d) => isMusic(d) && isOn(d)) && 'Music', live.some((d) => d.kind === 'light' && isOn(d)) && 'lighting',
-    live.some((d) => isScreen(d) && isOn(d)) && 'TV', live.some((d) => d.kind === 'fan' && isOn(d)) && 'fans',
-  ].filter(Boolean);
-  const plural = on.length > 1 || on[0] === 'fans';
-  const text = on.length ? `${list(on)} ${plural ? 'are' : 'is'} on`.replace(/^./, (c) => c.toUpperCase()) : 'Everything is quiet';
+  const urgent = visible(home).filter((d) => d.online && (d.state.leak || d.state.smoke)).map((d) => `${d.state.smoke ? 'Smoke' : 'Water'} detected: ${d.name}`);
+  const { activities, music, screens } = playing(home);
+  // "Watch Apple TV" reads better here as "Apple TV", and "Listen to music" as "music".
+  const names = activities.map((a) => a.name.replace(/^(watch|play|listen to)( an?| the)? (?=\S)/i, ''));
+  const on = [...new Set([...names, ...(music.length ? ['music'] : []), ...(screens.length ? ['TV'] : [])])];
+  const text = on.length ? `${list(on)} ${on.length > 1 ? 'are' : 'is'} on`.replace(/^./, (c) => c.toUpperCase()) : 'Nothing is playing';
   return { urgent, text, busy: on.length > 0 };
 }
 
@@ -99,15 +106,25 @@ function LightRooms({ home, onOpen }) {
   </>;
 }
 
-/** Everything that's on, with quick controls. */
+/** What's playing, with its volume. Lights and the rest have pages of their own. */
 function OnNow({ home, onOpen, onClose }) {
-  const devices = visible(home);
-  const groups = [['Music', isMusic], ['Lighting', (d) => d.kind === 'light'], ['TV', isScreen], ['Fans', (d) => d.kind === 'fan']];
+  const { activities, music, screens } = playing(home);
   const [seen] = useState(() => new Set());
-  // Something switched off here stays in the list, so it can be switched back on.
-  for (const d of devices) if (d.online && isOn(d) && groups.some(([, is]) => is(d))) seen.add(d.id);
-  return <Sheet title="On right now" sub="Tap a name for all its controls." onClose={onClose}>
-    {groups.map(([name, is]) => [name, devices.filter((d) => seen.has(d.id) && is(d))]).filter(([, ds]) => ds.length).map(([name, ds]) => <section class="on-now" key={name}><h3>{name}</h3>{name === 'Lighting' ? <LightRooms home={home} onOpen={onOpen} /> : <ul>{ds.map((d) => <QuickRow key={d.id} device={d} onOpen={onOpen} />)}</ul>}</section>)}
+  // Something paused or switched off here stays in the list, so it can be started again.
+  for (const d of [...music, ...screens]) seen.add(d.id);
+  const used = new Set(activities.flatMap((a) => [...a.deviceIds, a.volumeId]));
+  const rest = visible(home).filter((d) => seen.has(d.id) && !used.has(d.id));
+  const row = (d, plain) => <QuickRow key={d.id} device={d} plain={plain} onOpen={onOpen} />;
+  return <Sheet title="Playing now" sub="Tap a name for all its controls." onClose={onClose}>
+    {activities.map((a) => {
+      const devices = [...new Set([a.volumeId, a.controlId, ...a.deviceIds])].map((id) => home.devices.find((d) => d.id === id)).filter(Boolean);
+      return <section class="on-now" key={a.id}>
+        <div class="row-line"><div><h3>{a.name}</h3><p class="muted">{home.rooms.find((r) => r.id === a.roomId)?.name}</p></div>
+          <div class="card-actions"><Button onClick={() => goTo(`#/zone/${a.roomId}`)}>Remote</Button><Button icon={Power} onClick={() => attempt('activity.stop', { roomId: a.roomId })}>Off</Button></div></div>
+        <ul>{devices.map((d) => row(d, d.id !== a.volumeId))}</ul></section>;
+    })}
+    {[['Music', isMusic], ['TV', isScreen]].map(([name, is]) => [name, rest.filter(is)]).filter(([, ds]) => ds.length).map(([name, ds]) => <section class="on-now" key={name}><h3>{name}</h3><ul>{ds.map((d) => row(d))}</ul></section>)}
+    {!activities.length && !rest.length && <p class="muted">Nothing is playing.</p>}
   </Sheet>;
 }
 

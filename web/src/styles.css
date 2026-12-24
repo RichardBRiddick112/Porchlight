@@ -336,7 +336,8 @@ button.front-line { display: inline-flex; align-items: center; gap: 6px; min-hei
 button.front-line:hover { background: rgb(255 255 255 / .1); }
 button.front-line svg { flex: none; opacity: .75; }
 .on-now + .on-now { margin-top: 22px; }
-.on-now h3 { margin-bottom: 8px; font-size: 1rem; color: var(--muted); }
+.on-now h3 { font-size: 1.05rem; }
+.on-now ul { margin-top: 10px; }
 .on-now ul, .light-rooms { display: grid; gap: 10px; }
 .page > .light-rooms { max-width: 720px; }
 .page > .light-rooms .quick { background: var(--surface); border-color: transparent; box-shadow: var(--shadow); padding-block: 10px; }

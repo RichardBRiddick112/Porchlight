@@ -76,12 +76,12 @@ function QuickSetting({ d }) {
   return null;
 }
 
-/** A device in a list, with its most used control. Its name opens everything else. */
-export function QuickRow({ device: d, onOpen }) {
+/** A device in a list, with its most used control unless it's `plain`. Its name opens everything else. */
+export function QuickRow({ device: d, plain, onOpen }) {
   const on = d.online && isOn(d);
   return <li class={`quick ${on ? 'is-on' : ''}`} style={on ? { '--glow': glow(d) } : undefined}>
     <div class="quick-top"><button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span><ChevronRight size={20} aria-hidden="true" /></button><TileControl d={d} /></div>
-    {d.online && (on || !d.caps.includes('on')) && <QuickSetting d={d} />}
+    {!plain && d.online && (on || !d.caps.includes('on')) && <QuickSetting d={d} />}
   </li>;
 }
 
