@@ -20,6 +20,8 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 |---|---|---|
 | Philips Hue | Bulbs, strips, plugs, motion and door sensors, Hue scenes | Press the button on the bridge |
 | TP-Link Kasa and Tapo | Plugs, strips, switches, dimmers, bulbs | Newer models ask for your TP-Link login |
+| Govee | Lights, plugs, fans, air purifiers, heaters, humidifiers and thermometers, through your Govee account and the internet | A free API key, which the Govee Home app requests and Govee emails |
+| Govee light over Wi-Fi | Lights with "LAN Control", directly and without an account | "LAN Control" switched on in the Govee Home app, and the light's address |
 | Shelly | Relays, plugs, dimmers, blinds, temperature | Nothing, or its password |
 | WLED, Tasmota | Light strips, plugs, bulbs, fan controllers | Nothing |
 | Bond | Ceiling fans and their lights, fireplaces and shades that use a remote | Restart the Bond first |
@@ -81,6 +83,7 @@ Only add files you trust: they run as part of the app.
 ### Known limits
 
 - Each connection was tested against a simulated device, not the real hardware. Expect to find quirks in particular models.
+- Govee through an account is the only connection here that needs the internet. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Some recent LG TVs may refuse to pair.
 - Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac. A Samsung TV with IP Remote doesn't need it.

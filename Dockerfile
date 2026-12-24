@@ -21,6 +21,6 @@ COPY --from=build /app/web/dist ./web/dist
 RUN mkdir /data && chown node:node /data
 USER node
 VOLUME /data
-EXPOSE 8300
+EXPOSE 8300 4002/udp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD wget -qO- http://127.0.0.1:8300/health || exit 1
 CMD ["node", "server/index.js"]

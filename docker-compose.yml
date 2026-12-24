@@ -6,6 +6,9 @@ services:
     restart: unless-stopped
     ports:
       - "8300:8300"
+      # Where Govee lights with "LAN Control" send their answers. If another program on this computer, such as
+      # Home Assistant, already uses it, remove this line.
+      - "4002:4002/udp"
     volumes:
       - porchlight-data:/data
       # One file per brand. Files you add or change here take effect within seconds.

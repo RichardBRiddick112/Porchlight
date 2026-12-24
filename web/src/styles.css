@@ -386,6 +386,7 @@ button.front-line svg { flex: none; opacity: .75; }
 .on-now ul { margin-top: 10px; }
 .on-now ul, .light-rooms { display: grid; gap: 10px; }
 .page > .light-rooms { max-width: 720px; }
+div.list-main { cursor: default; }
 .page > .light-rooms .quick { background: var(--surface); border-color: transparent; box-shadow: var(--shadow); padding-block: 10px; }
 .big-power + .light-rooms { margin-top: 14px; }
 .quick { display: grid; gap: 10px; padding: 8px 14px; border-radius: 16px; border: 1.5px solid var(--line); }

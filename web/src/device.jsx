@@ -54,18 +54,24 @@ export function Tile({ device: d, onOpen }) {
   );
 }
 
-function LightControls({ d, go }) {
+/** The color wheels of a light, and the looks saved for it. */
+function LightColor({ d, go }) {
   const both = d.caps.includes('color') && d.caps.includes('ct');
   const [tab, setTab] = useState(d.state.colorMode === 'white' || !d.caps.includes('color') ? 'white' : 'color');
   const color = d.state.color ?? { h: 35, s: 60 };
   const [min, max] = d.meta.ctRange ?? [2200, 6500];
   return <>
-    {d.caps.includes('brightness') && <Slider label="Brightness" min={1} value={d.state.brightness ?? 100} onChange={(brightness) => go({ brightness })} />}
     {both && <Choice label="Light type" options={[{ value: 'white', name: 'White' }, { value: 'color', name: 'Color' }]} value={tab} onChange={setTab} />}
     {d.caps.includes('ct') && (!both || tab === 'white') && <WhiteWheel ct={d.state.ct ?? min} min={min} max={max} onChange={(ct) => go({ ct })} />}
     {d.caps.includes('color') && (!both || tab === 'color') && <ColorWheel color={color} onChange={(c) => go({ color: c })} />}
+    {d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>Saved looks</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
   </>;
 }
+
+const LightControls = ({ d, go }) => <>
+  {d.caps.includes('brightness') && <Slider label="Brightness" min={1} value={d.state.brightness ?? 100} onChange={(brightness) => go({ brightness })} />}
+  <LightColor d={d} go={go} />
+</>;
 
 /** The one setting people change most, without opening the device: volume, brightness or fan speed. */
 function QuickSetting({ d }) {
@@ -78,13 +84,17 @@ function QuickSetting({ d }) {
   return null;
 }
 
-/** A device in a list, with its most used control unless it's `plain`. Its name opens everything else. */
+/** A device in a list, with its most used control unless it's `plain`. Its name opens everything else, if there's an `onOpen`. */
 export function QuickRow({ device: d, plain, onOpen }) {
+  const [coloring, setColoring] = useState(false);
   const on = d.online && isOn(d);
   const look = d.online && d.kind === 'light' && lightLook(d);
+  const about = <><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span></>;
   return <li class={`quick ${on ? 'is-on' : ''}`} style={on ? { '--glow': glow(d) } : undefined}>
-    <div class="quick-top"><button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span><ChevronRight size={20} aria-hidden="true" /></button>{!plain && look && <button type="button" class="light-look" aria-label={`Color of ${d.name}`} onClick={() => onOpen(d.id)}><i style={{ background: look }} /></button>}<TileControl d={d} /></div>
+    <div class="quick-top">{onOpen ? <button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}>{about}<ChevronRight size={20} aria-hidden="true" /></button> : <div class="list-main">{about}</div>}
+      {!plain && look && <button type="button" class="light-look" aria-haspopup="dialog" aria-label={`Color of ${d.name}`} onClick={() => setColoring(true)}><i style={{ background: look }} /></button>}<TileControl d={d} /></div>
     {!plain && d.online && (on || !d.caps.includes('on')) && <QuickSetting d={d} />}
+    {coloring && <Sheet title={d.name} sub="Color" onClose={() => setColoring(false)}><div class="controls"><LightColor d={d} go={(set) => command(d, set)} /></div></Sheet>}
   </li>;
 }
 

@@ -7,7 +7,7 @@ import { AddPage } from './add.jsx';
 import { AutomationsPage } from './automations.jsx';
 import { start, useApp } from './client.js';
 import { BottomBar, SERVICES } from './bar.jsx';
-import { HomePage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
+import { HomePage, LightRoomPage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { SettingsPage } from './settings.jsx';
@@ -17,9 +17,9 @@ import { Mark, SignIn, Welcome, Wizard } from './welcome.jsx';
 
 const NAV = [['settings', 'Settings'], ['rooms', 'Rooms'], ['scenes', 'Scenes'], ['automations', 'Automations']];
 
-function Page({ page, sub, owner }) {
+function Page({ page, sub, part, owner }) {
   if (page === 'rooms') return sub ? <RoomPage id={sub} /> : <RoomsPage />;
-  if (page === 'see' && Object.hasOwn(SERVICES, sub)) return <ServicePage name={sub} />;
+  if (page === 'see' && Object.hasOwn(SERVICES, sub)) return sub === 'lights' && part ? <LightRoomPage id={part} /> : <ServicePage name={sub} />;
   if (page === 'zone') return <ZonePage roomId={sub} />;
   if (page === 'watch') return <WatchPage id={sub} />;
   if (page === 'scenes') return <ScenesPage />;
@@ -30,17 +30,17 @@ function Page({ page, sub, owner }) {
 }
 
 function Main({ home, connected }) {
-  const [page, sub] = useRoute();
+  const [page, sub, part] = useRoute();
   const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone', 'watch'].includes(page);
   return <div class={`shell ${known ? '' : 'on-front'}`}>
     <header class="top">
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>
       <nav aria-label="Main">{NAV.map(([k, name]) => <a key={k} href={`#/${k}`} aria-current={page === k ? 'page' : undefined}>{name}</a>)}</nav>
     </header>
-    <main class="page" key={`${page}/${sub ?? ''}`}>
+    <main class="page" key={`${page}/${sub ?? ''}/${part ?? ''}`}>
       {!connected && <p class="banner" role="status"><WifiOff size={18} aria-hidden="true" />Lost touch with Porchlight. Trying again…</p>}
       {home.problem && <p class="banner" role="alert"><CircleAlert size={18} aria-hidden="true" />{home.problem}</p>}
-      <Page page={page} sub={sub} owner={home.user.role === 'owner'} />
+      <Page page={page} sub={sub} part={part} owner={home.user.role === 'owner'} />
     </main>
     <BottomBar home={home} service={page === 'see' ? sub : ''} zone={page === 'zone' ? sub : ''} watching={page === 'watch' ? sub : ''} />
   </div>;

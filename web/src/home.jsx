@@ -65,19 +65,24 @@ function setLights(room, lights, on) {
 }
 const RoomSwitch = ({ room, lights }) => lights.some((d) => d.online) && <Switch on={lights.some((d) => d.online && isOn(d))} label={`All lights, ${room.name}`} onChange={(on) => setLights(room, lights, on)} />;
 
-/** Lighting as a list of rooms. The switch does the whole room, and the name opens its lights one by one. */
-function LightRooms({ home, onOpen }) {
-  const [inside, setInside] = useState(null);
+/** The rooms that have lights, each with its lights. Lights without a room come last. */
+function litRooms(home) {
   const lights = visible(home).filter((d) => listedAs(d) === 'light');
-  const rooms = [...home.rooms.map((r) => [r, lights.filter((d) => d.roomId === r.id)]), [LOOSE, lights.filter((d) => !home.rooms.some((r) => r.id === d.roomId))]].filter(([, ds]) => ds.length);
-  const picked = rooms.find(([r]) => r.id === inside);
+  return [...home.rooms.map((r) => [r, lights.filter((d) => d.roomId === r.id)]), [LOOSE, lights.filter((d) => !home.rooms.some((r) => r.id === d.roomId))]].filter(([, ds]) => ds.length);
+}
+
+/** Lighting as a list of rooms. The switch does the whole room, and the name opens the page with its lights. */
+const LightRooms = ({ home }) => <ul class="light-rooms">{litRooms(home).map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <li key={r.id} class={`quick ${ds.some((d) => d.online && isOn(d)) ? 'is-on' : ''}`}>
+  <div class="quick-top"><a href={`#/see/lights/${r.id}`} class="list-main" aria-label={`${r.name}, ${lightLine(ds)}. Show each light`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{r.name}</strong><span class="muted">{lightLine(ds)}</span></span><ChevronRight size={20} aria-hidden="true" /></a><RoomSwitch room={r} lights={ds} /></div></li>; })}</ul>;
+
+/** The lights of one room. Everything about a light is on its own row, so there's nothing to open. */
+export function LightRoomPage({ id }) {
+  const { home } = app;
+  const [room, lights] = litRooms(home).find(([r]) => r.id === id) ?? [];
+  if (!room) return <ServicePage name="lights" />;
   return <>
-    <ul class="light-rooms">{rooms.map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <li key={r.id} class={`quick ${ds.some((d) => d.online && isOn(d)) ? 'is-on' : ''}`}>
-      <div class="quick-top"><button type="button" class="list-main" onClick={() => setInside(r.id)} aria-label={`${r.name}, ${lightLine(ds)}. Show each light`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{r.name}</strong><span class="muted">{lightLine(ds)}</span></span><ChevronRight size={20} aria-hidden="true" /></button><RoomSwitch room={r} lights={ds} /></div></li>; })}</ul>
-    {picked && <Sheet title={picked[0].id === 'none' ? 'Lights without a room' : `${picked[0].name} lights`} sub="Tap a name for all its controls." onClose={() => setInside(null)}>
-      {picked[1].length > 1 && <div class="row-line big-power"><span>All lights</span><RoomSwitch room={picked[0]} lights={picked[1]} /></div>}
-      <ul class="light-rooms">{picked[1].map((d) => <QuickRow key={d.id} device={d} onOpen={onOpen} />)}</ul>
-    </Sheet>}
+    <PageHead title={room.name} text={lightLine(lights)} back={['#/see/lights', 'Lighting']} icons>{lights.length > 1 && <RoomSwitch room={room} lights={lights} />}</PageHead>
+    <ul class="light-rooms">{lights.map((d) => <QuickRow key={d.id} device={d} />)}</ul>
   </>;
 }
 
@@ -184,7 +189,7 @@ export function ServicePage({ name }) {
   return <>
     <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, devices)}</PageHead>
     {eyes.length > 0 && <CameraWall home={home} cameras={eyes} onOpen={setOpen} />}
-    {eyes.length && !devices.length ? null : devices.length ? (name === 'lights' ? <LightRooms home={home} onOpen={setOpen} /> : <ByRoom home={home} devices={devices} onOpen={setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
+    {eyes.length && !devices.length ? null : devices.length ? (name === 'lights' ? <LightRooms home={home} /> : <ByRoom home={home} devices={devices} onOpen={setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </>;
 }

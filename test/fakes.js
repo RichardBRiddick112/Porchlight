@@ -795,3 +795,71 @@ if (process.argv[1]?.endsWith('fakes.js')) {
   if (process.argv[2] === 'hue') fake.state.pressed = true;
   console.log(process.argv[2], 'ready');
 }
+
+/** Govee's computers, in place of `fetch`. The devices are the ones from Govee's own documentation, and what people report. */
+export function goveeCloud(key = 'aaaa-bbbb-cccc') {
+  const cap = (type, instance, parameters) => ({ type: `devices.capabilities.${type}`, instance, parameters });
+  const power = cap('on_off', 'powerSwitch', { dataType: 'ENUM', options: [{ name: 'on', value: 1 }, { name: 'off', value: 0 }] });
+  const s = {
+    got: [], calls: [], status: 200, key,
+    devices: [
+      { sku: 'H6072', device: '9D:FA:85:EB:D3:00:8B:FF', deviceName: 'Floor lamp', type: 'devices.types.light', capabilities: [power, cap('range', 'brightness', { dataType: 'INTEGER', range: { min: 1, max: 100, precision: 1 } }), cap('color_setting', 'colorRgb', { dataType: 'INTEGER', range: { min: 0, max: 16777215, precision: 1 } }), cap('color_setting', 'colorTemperatureK', { dataType: 'INTEGER', range: { min: 2200, max: 6500, precision: 1 } }), cap('dynamic_scene', 'snapshot', { dataType: 'ENUM', options: [{ name: 'Movie night', value: 465503 }] })] },
+      { sku: 'H5080', device: 'AA:01', deviceName: 'Heater plug', type: 'devices.types.socket', capabilities: [power] },
+      { sku: 'H5082', device: 'AA:02', deviceName: 'Patio', type: 'devices.types.socket', capabilities: [power, cap('toggle', 'socketToggle1', power.parameters), cap('toggle', 'socketToggle2', power.parameters)] },
+      { sku: 'H7126', device: 'AA:03', deviceName: 'Purifier', type: 'devices.types.air_purifier', capabilities: [power, cap('work_mode', 'workMode', { dataType: 'STRUCT', fields: [{ fieldName: 'workMode', dataType: 'ENUM', options: [{ name: 'gearMode', value: 1 }, { name: 'Custom', value: 2 }, { name: 'Auto', value: 3 }] }, { fieldName: 'modeValue', dataType: 'ENUM', options: [{ name: 'gearMode', options: [{ name: 'Sleep', value: 1 }, { name: 'Low', value: 2 }, { name: 'High', value: 3 }] }, { name: 'Custom', defaultValue: 0 }, { name: 'Auto', defaultValue: 0 }] }] })] },
+      { sku: 'H7131', device: 'AA:04', deviceName: 'Office heater', type: 'devices.types.heater', capabilities: [power, cap('temperature_setting', 'targetTemperature', { dataType: 'STRUCT', fields: [{ fieldName: 'autoStop', dataType: 'ENUM' }, { fieldName: 'temperature', dataType: 'INTEGER', range: { min: 5, max: 30, precision: 1 } }, { fieldName: 'unit', dataType: 'ENUM', defaultValue: 'Celsius' }] }), cap('property', 'sensorTemperature')] },
+      { sku: 'H5179', device: 'AA:05', deviceName: 'Greenhouse', type: 'devices.types.thermometer', capabilities: [cap('property', 'sensorTemperature'), cap('property', 'sensorHumidity')] },
+      { sku: 'SameModelGroup', device: 11498428, deviceName: 'All lamps', type: 'devices.types.light', capabilities: [power] },
+    ],
+    state: {
+      '9D:FA:85:EB:D3:00:8B:FF': { online: true, powerSwitch: 1, brightness: 40, colorRgb: 0, colorTemperatureK: 2700, snapshot: '' }, 'AA:01': { online: false, powerSwitch: 1 }, 'AA:02': { online: true, powerSwitch: 1, socketToggle1: 1, socketToggle2: 0 },
+      'AA:03': { online: true, powerSwitch: 1, workMode: { workMode: 1, modeValue: 2 } }, 'AA:04': { online: true, powerSwitch: 0, targetTemperature: { targetTemperature: 20, unit: 'Celsius' }, sensorTemperature: 68 }, 'AA:05': { online: true, sensorTemperature: 79.52, sensorHumidity: 41.5 },
+    },
+  };
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, { headers, body, redirect }) => {
+    if (!String(url).startsWith('https://openapi.api.govee.com/router/api/v1/')) return real(url, { headers, body });
+    const path = String(url).slice(44);
+    s.calls.push(path);
+    const say = (answer, status = 200) => new Response(JSON.stringify(answer), { status });
+    if (redirect !== 'error') return say({}, 500);
+    if (headers['Govee-API-Key'] !== s.key) return say({ code: 401, message: 'unauthorized' }, 401);
+    if (s.status !== 200) return say({ code: s.status, message: 'no' }, s.status);
+    if (path === 'user/devices') return say({ code: 200, message: 'success', data: s.devices });
+    const { requestId, payload } = JSON.parse(body);
+    const state = s.state[payload.device];
+    if (!requestId || !state) return say({ code: 400, msg: 'devices not exist' });
+    if (path === 'device/state') return say({ requestId, code: 200, msg: 'success', payload: { sku: payload.sku, device: payload.device, capabilities: Object.entries(state).map(([instance, value]) => ({ type: 'x', instance, state: { value } })) } });
+    const { type, instance, value } = payload.capability;
+    if (s.devices.find((d) => d.device === payload.device).capabilities.find((c) => c.instance === instance)?.type !== type) return say({ code: 400, msg: 'Instance Not Fund' });
+    s.got.push([payload.device, instance, value]);
+    await new Promise((r) => { setTimeout(r, 20); });
+    state[instance] = value;
+    if (instance === 'colorRgb') state.colorTemperatureK = 0;
+    if (instance === 'colorTemperatureK') state.colorRgb = 0;
+    return say({ requestId, code: 200, msg: 'success' });
+  };
+  return { state: s, close: () => { globalThis.fetch = real; } };
+}
+
+/** A Govee light with LAN Control. `via` answers from another address, the way it looks from inside Docker. */
+export async function goveeLight(ip, { sku = 'H6072', id = 'AA:BB', scan = true, via = ip } = {}) {
+  const s = { got: [], quiet: 0, onOff: 1, brightness: 60, color: { r: 0, g: 0, b: 255 }, colorTemInKelvin: 0 };
+  const out = dgram.createSocket('udp4');
+  await new Promise((r) => { out.bind(0, via, r); });
+  const say = (to, cmd, data) => out.send(JSON.stringify({ msg: { cmd, data } }), 4002, to);
+  const ears = [4001, 4003].map((port) => {
+    const ear = dgram.createSocket('udp4');
+    ear.on('message', (bytes, from) => {
+      const { cmd, data } = JSON.parse(bytes).msg;
+      if (s.quiet > 0) { s.quiet -= 1; return; }
+      if (port === 4001) { if (scan && cmd === 'scan' && data.account_topic === 'reserve') say(from.address, 'scan', { ip, device: id, sku }); return; }
+      if (cmd === 'devStatus') { const { onOff, brightness, color, colorTemInKelvin } = s; say(from.address, 'devStatus', { onOff, brightness, color, colorTemInKelvin }); return; }
+      s.got.push([cmd, data]);
+      if (cmd === 'turn') s.onOff = data.value; else if (cmd === 'brightness') s.brightness = data.value; else if (cmd === 'colorwc') Object.assign(s, data);
+    });
+    return new Promise((r) => { ear.bind(port, ip, () => r(ear)); });
+  });
+  const open = [out, ...await Promise.all(ears)];
+  return { state: s, close: () => { for (const x of open.splice(0)) x.close(); } };
+}
