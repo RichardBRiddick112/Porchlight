@@ -43,6 +43,13 @@ rule({ name: 'Hallway light when someone walks by', trigger: { type: 'device', d
 rule({ name: 'Weeknight bedtime', enabled: false, trigger: { type: 'time', at: '22:30', days: [0, 1, 2, 3, 4] }, actions: [{ type: 'scene', sceneId: night.id }] });
 for (const d of ['corner', 'tv', 'climate', 'lock']) store.data.devices[id(d)].favorite = true;
 
+const on = (d) => ({ type: 'device', deviceId: id(d), set: { on: true } });
+const input = (d, source) => ({ type: 'device', deviceId: id(d), set: { source } });
+const activity = (a) => store.data.activities.push({ id: newId(), roomId: store.data.rooms[0].id, volumeId: id('receiver'), endSteps: [], ...a });
+activity({ name: 'Watch Apple TV', icon: 'apple', deviceIds: [id('tv'), id('receiver'), id('appletv')], controlId: id('appletv'), steps: [on('tv'), on('receiver'), on('appletv'), input('tv', 'hdmi1'), input('receiver', 'apple'), { type: 'device', deviceId: id('receiver'), set: { key: 'movie' } }] });
+activity({ name: 'Play a game', icon: 'game', deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi2'), input('receiver', 'game')] });
+activity({ name: 'Watch TV', icon: 'tv', deviceIds: [id('tv'), id('receiver')], controlId: id('tv'), steps: [on('tv'), on('receiver'), input('receiver', 'tv')] });
+
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
   snapshot: () => ({ ...hub.snapshot(), user, setupDone: true, problem: '' }),

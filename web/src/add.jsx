@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Check, ChevronRight, Fan, Lightbulb, Plug, RefreshCw, Router, Search, Speaker, Tv, Wand } from 'lucide-preact';
+import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand } from 'lucide-preact';
 import { app, attempt, rpc } from './client.js';
 import { goTo } from './route.js';
 import { Button, Field, PageHead } from './ui.jsx';
 
-const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], media: ['Speakers and streaming', Speaker], hubs: ['Smart home hubs', Router], demo: ['Just looking?', Wand] };
+const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], hubs: ['Smart home hubs', Router], demo: ['Just looking?', Wand] };
 const CategoryIcon = ({ category }) => { const I = CATEGORY[category]?.[1] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */
@@ -12,22 +12,32 @@ function Connect({ type, start, onDone, onBack }) {
   const [values, setValues] = useState(start?.config ?? {});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [ask, setAsk] = useState(null); // a second step, such as a number showing on the TV
   // When the search already found it, only ask for what's still missing.
-  const fields = type.fields.filter((f) => !start || (start.ask.includes(f.key) || (error && f.key !== 'host')));
+  const fields = ask?.fields ?? type.fields.filter((f) => !start || (start.ask.includes(f.key) || (error && f.key !== 'host')));
   const connect = async (e) => {
     e?.preventDefault();
     setBusy(true);
     setError('');
-    try { onDone(await rpc('connection.add', { type: type.type, config: values })); } catch (x) { setError(x.message); setBusy(false); }
+    try {
+      const result = await rpc('connection.add', { type: type.type, config: values });
+      if (!result.ask) { onDone(result); return; }
+      setAsk(result.ask);
+      setValues((v) => ({ ...v, ...Object.fromEntries(result.ask.fields.map((f) => [f.key, ''])) }));
+    } catch (x) {
+      setError(x.message);
+      if (x.code === 'start-over') { setAsk(null); setValues((v) => ({ ...v, pin: '' })); }
+    }
+    setBusy(false);
   };
   return (
     <form class="card connect" onSubmit={connect}>
       <h2>{start ? start.name : type.name}</h2>
-      {type.pairing && <div class="pairing"><strong>{type.pairing.title}</strong><p>{type.pairing.text}</p></div>}
-      {type.note && <p class="muted">{type.note}</p>}
+      {(ask ?? type.pairing) && <div class="pairing"><strong>{(ask ?? type.pairing).title}</strong><p>{(ask ?? type.pairing).text}</p></div>}
+      {!ask && type.note && <p class="muted">{type.note}</p>}
       {type.remembered?.length > 0 && <p class="muted">Your {type.name} sign-in is remembered from last time, so you can leave it empty.</p>}
       {fields.map((f) => <Field key={f.key} label={f.label + (f.required || f.type === 'address' ? '' : ' (optional)')} help={f.type === 'address' ? 'Looks like 192.168.1.20. You can find it in the brand’s own app, or in your router’s list of devices.' : f.help}
-        type={f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} inputMode={f.type === 'address' ? 'decimal' : undefined} autoComplete="off" placeholder={f.placeholder} required={f.required}
+        type={f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} inputMode={f.type === 'address' ? 'decimal' : f.type === 'code' ? 'numeric' : undefined} autoComplete={f.type === 'code' ? 'one-time-code' : 'off'} placeholder={f.placeholder} required={f.required}
         value={values[f.key] ?? ''} onInput={(e) => setValues({ ...values, [f.key]: e.currentTarget.value })} />)}
       {error && <p class="notice" role="alert">{error}</p>}
       <div class="form-end"><Button onClick={onBack} disabled={busy}>Back</Button><Button type="submit" tone="primary" busy={busy}>{busy ? (type.pairing ? 'Waiting…' : 'Connecting…') : 'Connect'}</Button></div>

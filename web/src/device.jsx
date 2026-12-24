@@ -65,28 +65,31 @@ function LightControls({ d, go }) {
   </>;
 }
 
-function MediaControls({ d, go }) {
+/** @param props.noVolume leaves the volume out, for when another device handles the sound. */
+export function MediaControls({ d, go, noVolume }) {
   const has = (c) => d.caps.includes(c);
   const playing = d.state.playback === 'playing';
   const key = (name, label, I) => <button type="button" class="key" aria-label={label} onClick={() => go({ key: name })}><I size={22} aria-hidden="true" /></button>;
   return <>
     {(d.state.title || d.state.artist) && <p class="now-playing"><strong>{d.state.title}</strong><span>{d.state.artist}</span></p>}
+    {d.meta.toggle && <div class="transport">{key('previous', 'Previous', SkipBack)}<button type="button" class="key key-main" aria-label="Play or pause" onClick={() => go({ key: 'playPause' })}><Play size={24} aria-hidden="true" /></button>{key('next', 'Next', SkipForward)}</div>}
     {has('playback') && <div class="transport">
       {has('skip') && <button type="button" class="key" aria-label="Previous" onClick={() => go({ playback: 'previous' })}><SkipBack size={22} /></button>}
       <button type="button" class="key key-main" aria-label={playing ? 'Pause' : 'Play'} onClick={() => go({ playback: playing ? 'pause' : 'play' })}>{playing ? <Pause size={26} /> : <Play size={26} />}</button>
       {has('skip') && <button type="button" class="key" aria-label="Next" onClick={() => go({ playback: 'next' })}><SkipForward size={22} /></button>}
     </div>}
-    {has('volume') && <div class="with-button"><Slider label="Volume" value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
+    {!noVolume && has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
       {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
-    {has('source') && d.meta.sources?.length > 0 && <Field label="Apps and inputs">{(id) => (
+    {has('source') && d.meta.sources?.length > 0 && <Field label={d.meta.box ? 'Apps' : d.kind === 'receiver' ? 'Input' : 'Apps and inputs'}>{(id) => (
       <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
         {!d.meta.sources.some((s) => s.id === d.state.source) && <option value="">Choose one</option>}
         {d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>)}</Field>}
     {has('keys') && <div class="remote" role="group" aria-label="Remote control">
       <div class="dpad">{key('up', 'Up', ArrowUp)}{key('left', 'Left', ArrowLeft)}<button type="button" class="key key-ok" onClick={() => go({ key: 'select' })}>OK</button>{key('right', 'Right', ArrowRight)}{key('down', 'Down', ArrowDown)}</div>
-      <div class="remote-row">{key('back', 'Back', Undo2)}{key('home', 'Home', House)}{!has('volume') && <>{key('volumeDown', 'Quieter', Volume1)}{key('volumeUp', 'Louder', Volume2)}{key('mute', 'Mute', VolumeX)}</>}</div>
+      <div class="remote-row">{key('back', 'Back', Undo2)}{key('home', 'Home', House)}{!noVolume && !has('volume') && <>{key('volumeDown', 'Quieter', Volume1)}{key('volumeUp', 'Louder', Volume2)}{!d.meta.box && key('mute', 'Mute', VolumeX)}</>}</div>
     </div>}
+    {d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>More buttons</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
   </>;
 }
 
@@ -101,7 +104,7 @@ function Controls({ d, home }) {
     {has('on') && <div class="row-line big-power"><span>{s.on ? 'On' : 'Off'}</span><Switch on={s.on} label={`${d.name} on or off`} onChange={(on) => go({ on })} /></div>}
     {(has('brightness') || has('color') || has('ct')) && <LightControls d={d} go={go} />}
     {has('speed') && <Choice label="Fan speed" value={s.on ? nearestStep(s.speed ?? 0, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />}
-    {(d.kind === 'tv' || d.kind === 'media' || has('playback')) && <MediaControls d={d} go={go} />}
+    {(['tv', 'media', 'receiver'].includes(d.kind) || has('playback')) && <MediaControls d={d} go={go} />}
     {has('coverMove') && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
     {has('position') && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
     {has('target') && <div class="dial"><button type="button" class="round round-fill" aria-label="Cooler" onClick={() => nudge(units === 'F' ? -1 : -0.5)}><Minus /></button>
@@ -156,7 +159,7 @@ export function DeviceSheet({ id, home, onClose }) {
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>
-        <p class="fine">{KIND_NAMES[d.kind]}{d.model && `, ${d.model}`}</p>
+        <p class="fine">{d.meta.box ? 'Streaming box' : KIND_NAMES[d.kind]}{d.model && `, ${d.model}`}</p>
       </>}
     </Sheet>
   );

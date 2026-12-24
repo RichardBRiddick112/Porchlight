@@ -61,9 +61,31 @@ function cleanAction(hub, a = {}) {
     if (a.roomId) find(hub.data.rooms, a.roomId, 'room');
     return { type: 'group', target: a.target === 'lights' ? 'lights' : 'everything', roomId: a.roomId || null, on: Boolean(a.on) };
   }
+  if (a.type === 'activity') {
+    if (a.activityId) return { type: 'activity', activityId: find(hub.data.activities, a.activityId, 'activity').id };
+    return { type: 'activity', activityId: null, roomId: find(hub.data.rooms, a.roomId, 'room').id };
+  }
   if (a.type === 'wait') return { type: 'wait', minutes: number(a.minutes, 1, 720, 'Minutes') };
   throw new UserError('Please choose what to do.');
 }
+
+/** A step of an activity. Unlike an automation it counts in seconds, can repeat a button and can send web requests. */
+function cleanStep(hub, a = {}) {
+  if (a.type === 'wait') return { type: 'wait', seconds: number(a.seconds, 0.5, 600, 'Seconds') };
+  if (a.type === 'web') {
+    let url;
+    try { url = new URL(String(a.url).trim()); } catch { throw new UserError('Please type a full web address, such as http://192.168.1.20/on.'); }
+    if (!['http:', 'https:'].includes(url.protocol)) throw new UserError('The web address should start with http:// or https://.');
+    const method = ['GET', 'POST', 'PUT'].includes(a.method) ? a.method : 'GET';
+    return { type: 'web', method, url: url.href.slice(0, 1000), body: method === 'GET' ? '' : String(a.body ?? '').slice(0, 4000) };
+  }
+  if (a.type === 'activity') throw new UserError("An activity can't start another activity.");
+  const step = cleanAction(hub, a);
+  if (step.set?.key || step.set?.raw) step.times = Math.round(number(a.times ?? 1, 1, 30, 'The number of presses'));
+  return step;
+}
+
+const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.some((s) => s.type === 'activity' && test(s)));
 
 export const publicDriver = (d) => ({
   type: d.type, name: d.name, category: d.category, blurb: d.blurb, steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '',
@@ -72,10 +94,15 @@ export const publicDriver = (d) => ({
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
 export function createApi(hub, services) {
   const member = {
-    'device.command': ({ id, set }, user) => hub.command(id, set, user.name),
+    'device.command': ({ id, set }, user) => {
+      if (set?.raw !== undefined && user.role !== 'owner') throw new UserError('Only the owner of this home can send custom codes.', 'forbidden');
+      return hub.command(id, set, user.name);
+    },
+    'activity.start': ({ id }, user) => { hub.activities.start(id, user.name); },
+    'activity.stop': ({ roomId }, user) => { hub.activities.stop(roomId, user.name); },
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
-    'activity.list': () => hub.data.activity,
+    'history.list': () => hub.data.activity,
     'device.favorite': ({ id, favorite }) => { hub.device(id); hub.data.devices[id].favorite = Boolean(favorite); hub.changed(); },
   };
   const owner = {
@@ -110,14 +137,20 @@ export function createApi(hub, services) {
       hub.changed();
     },
 
-    'room.save': ({ id, name, icon }) => {
+    'room.save': ({ id, name, icon, deviceIds }) => {
       const room = { id: id ?? newId(), name: text(name, 'name', 30), icon: String(icon ?? 'home').slice(0, 20) };
       if (hub.data.rooms.some((r) => r.id !== room.id && r.name.toLowerCase() === room.name.toLowerCase())) throw new UserError('You already have a room with that name.');
       upsert(hub.data.rooms, room);
+      if (Array.isArray(deviceIds)) {
+        for (const d of Object.values(hub.data.devices)) {
+          if (deviceIds.includes(d.id)) d.roomId = room.id; else if (d.roomId === room.id) d.roomId = null;
+        }
+      }
       hub.changed();
       return room;
     },
     'room.delete': ({ id }) => {
+      if (hub.data.activities.some((a) => a.roomId === id)) throw new UserError('This room has activities. Delete them first, in Settings, Media zones.');
       hub.data.rooms = hub.data.rooms.filter((r) => r.id !== id);
       for (const d of Object.values(hub.data.devices)) if (d.roomId === id) d.roomId = null;
       hub.changed();
@@ -136,7 +169,44 @@ export function createApi(hub, services) {
       hub.changed();
       return scene;
     },
+    'activity.save': (input) => {
+      const old = hub.data.activities.find((a) => a.id === input.id);
+      const known = (id) => (id ? hub.device(id).id : null);
+      const steps = (list) => (Array.isArray(list) ? list : []).slice(0, 60).map((s) => cleanStep(hub, s));
+      const a = {
+        id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
+        deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
+        steps: steps(input.steps), endSteps: steps(input.endSteps),
+      };
+      if (!a.steps.length) throw new UserError('Choose at least one device or step for this activity.');
+      if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];
+      upsert(hub.data.activities, a);
+      hub.changed();
+      return a;
+    },
+    /** Does a single step right away, so it can be tried out while setting up. */
+    'activity.try': async ({ step }, user) => {
+      const s = cleanStep(hub, step);
+      if (s.type === 'wait') return;
+      const result = await hub.act(s, user.name);
+      if (result?.failed?.length) throw new UserError(`${result.failed.join(', ')} didn't respond.`);
+    },
+    'activity.delete': ({ id }) => {
+      const user = usesActivity(hub, (s) => s.activityId === id);
+      if (user) throw new UserError(`"${user.name}" uses this activity. Change that automation first.`);
+      hub.data.activities = hub.data.activities.filter((a) => a.id !== id);
+      for (const [room, current] of Object.entries(hub.data.current)) if (current === id) delete hub.data.current[room];
+      hub.changed();
+    },
+    'activity.order': ({ ids }) => {
+      const at = (a) => { const i = ids.indexOf(a.id); return i < 0 ? Infinity : i; };
+      hub.data.activities.sort((a, b) => at(a) - at(b) || 0);
+      hub.changed();
+    },
+
     'scene.delete': ({ id }) => {
+      const act = hub.data.activities.find((a) => [...a.steps, ...a.endSteps].some((s) => s.sceneId === id));
+      if (act) throw new UserError(`"${act.name}" uses this scene. Change that activity first.`);
       const user = hub.data.automations.find((a) => a.actions.some((s) => s.sceneId === id));
       if (user) throw new UserError(`"${user.name}" uses this scene. Change that automation first.`);
       hub.data.scenes = hub.data.scenes.filter((s) => s.id !== id);
@@ -171,7 +241,7 @@ export function createApi(hub, services) {
     'connection.types': () => Object.values(hub.drivers).map((d) => ({ ...publicDriver(d), remembered: Object.keys(hub.data.shared[d.type] ?? {}) })),
     'connection.add': async ({ type, config }) => {
       const conn = await hub.addConnection(type, config ?? {});
-      return { id: conn.id, name: conn.name };
+      return conn.ask ? { ask: conn.ask } : { id: conn.id, name: conn.name };
     },
     'connection.retry': ({ id }) => hub.reopen(id),
     'connection.rename': ({ id, name }) => { find(hub.data.connections, id, 'connection').name = text(name, 'name'); hub.changed(); },

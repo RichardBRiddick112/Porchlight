@@ -135,15 +135,11 @@ export class Automations {
   }
 
   step(step, by) {
-    if (step.type === 'device') return this.hub.command(step.deviceId, step.set, by, { quiet: true });
-    if (step.type === 'scene') return this.hub.runScene(step.sceneId, by);
-    if (step.type === 'group') return this.hub.group({ target: step.target, roomId: step.roomId, on: step.on }, by);
-    if (step.type === 'wait') {
-      return new Promise((resolve) => {
-        const done = () => { clearTimeout(timer); this.waits.delete(done); resolve(); };
-        const timer = setTimeout(done, step.minutes * 60_000);
-        this.waits.add(done);
-      });
-    }
+    if (step.type !== 'wait') return this.hub.act(step, by);
+    return new Promise((resolve) => {
+      const done = () => { clearTimeout(timer); this.waits.delete(done); resolve(); };
+      const timer = setTimeout(done, step.minutes * 60_000);
+      this.waits.add(done);
+    });
   }
 }

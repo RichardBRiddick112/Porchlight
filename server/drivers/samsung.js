@@ -6,6 +6,10 @@ import { poller } from '../lib/poll.js';
 const KEY = { up: 'KEY_UP', down: 'KEY_DOWN', left: 'KEY_LEFT', right: 'KEY_RIGHT', select: 'KEY_ENTER', back: 'KEY_RETURN', home: 'KEY_HOME', volumeUp: 'KEY_VOLUP', volumeDown: 'KEY_VOLDOWN', mute: 'KEY_MUTE', channelUp: 'KEY_CHUP', channelDown: 'KEY_CHDOWN' };
 // The TV won't list its apps to other programs, so offer the common ones by their fixed ids.
 const APPS = [['3201907018807', 'Netflix'], ['111299001912', 'YouTube'], ['3201910019365', 'Prime Video'], ['3201901017640', 'Disney+'], ['3201807016597', 'Apple TV'], ['3201606009684', 'Spotify']].map(([id, name]) => ({ id, name }));
+// Samsung has no official way to pick an input, but its remote has a button for each one. Not every model listens to them.
+const INPUTS = [1, 2, 3, 4].map((n) => ({ id: `KEY_HDMI${n}`, name: `HDMI ${n}` }));
+const EXTRA = [['KEY_SOURCE', 'Source'], ['KEY_HDMI', 'Next HDMI input'], ['KEY_TV', 'Live TV'], ['KEY_MENU', 'Menu'], ['KEY_TOOLS', 'Tools'], ['KEY_INFO', 'Info'], ['KEY_GUIDE', 'Guide'], ['KEY_EXIT', 'Exit'], ['KEY_STOP', 'Stop'], ['KEY_REWIND', 'Rewind'], ['KEY_FF', 'Fast forward'], ['KEY_PMODE', 'Picture mode'], ['KEY_SLEEP', 'Sleep timer'],
+  ['KEY_RED', 'Red'], ['KEY_GREEN', 'Green'], ['KEY_YELLOW', 'Yellow'], ['KEY_BLUE', 'Blue'], ...Array.from({ length: 10 }, (_, n) => [`KEY_${n}`, `Number ${n}`])].map(([id, name]) => ({ id, name }));
 
 const about = async ({ host, infoPort = 8001 }, timeout) => {
   const { device } = await getJson(`http://${host}:${infoPort}/api/v2/`, { timeout });
@@ -70,7 +74,7 @@ export default {
     };
     const press = (key) => send({ method: 'ms.remote.control', params: { Cmd: 'Click', DataOfCmd: key, Option: 'false', TypeOfRemote: 'SendRemoteKey' } });
     const poll = poller(ctx, async () => {
-      ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'tv', model: config.model, caps: ['on', 'source', 'keys', 'playback'], meta: { sources: APPS } }]);
+      ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'tv', model: config.model, caps: ['on', 'source', 'keys', 'playback', 'raw'], meta: { sources: [...INPUTS, ...APPS], extraKeys: EXTRA, rawHelp: 'The name of a Samsung remote button, such as KEY_AMBIENT.' } }]);
       // When it's off, a Samsung TV either says "standby" or stops answering. Both simply mean "off".
       const d = await about(config, 2500).catch(() => null);
       ctx.setState('main', { on: Boolean(d) && (d.PowerState ?? 'on') === 'on' });
@@ -84,9 +88,14 @@ export default {
           return poll.soon(6000);
         }
         if (set.on === false) { if (device.state.on) await press('KEY_POWER'); return poll.soon(4000); }
-        if (set.key) await press(KEY[set.key]);
+        if (set.key) await press(KEY[set.key] ?? set.key);
+        if (set.raw) {
+          if (!/^KEY_\w+$/.test(set.raw)) throw new UserError('Samsung button names start with KEY_, such as KEY_AMBIENT.');
+          await press(set.raw);
+        }
         if (set.playback) await press({ play: 'KEY_PLAY', pause: 'KEY_PAUSE' }[set.playback]);
-        if (set.source) await send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: set.source, action_type: 'DEEP_LINK' } } });
+        if (/^KEY_/.test(set.source ?? '')) await press(set.source);
+        else if (set.source) await send({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data: { appId: set.source, action_type: 'DEEP_LINK' } } });
       },
       close() { poll.close(); clearTimeout(idle); link?.terminate(); },
     };

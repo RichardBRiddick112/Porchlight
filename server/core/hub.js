@@ -2,6 +2,7 @@
 // Nothing here depends on Node, so the same code also powers the in-browser preview.
 import { UserError } from './errors.js';
 import { captureState, cleanCommand, predict } from './commands.js';
+import { Activities } from './activities.js';
 import { Automations } from './automations.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -15,21 +16,25 @@ export const emptyData = () => ({
   setupDone: false,
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
+  activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Hub {
-  constructor({ store, drivers, relocate = null, log = () => {} }) {
+  /** @param options.web sends a web request to something in the home, supplied by whichever host runs the hub. */
+  constructor({ store, drivers, relocate = null, web = null, speed = 1, log = () => {} }) {
     this.store = store;
     this.drivers = drivers;
     this.relocate = relocate;
+    this.web = web;
     this.log = log;
     this.states = new Map(); // device id -> live state
     this.online = new Map(); // device id -> boolean
     this.runtime = new Map(); // connection id -> { status, message, api }
     this.listeners = new Set();
     this.automations = new Automations(this);
+    this.activities = new Activities(this, { speed });
   }
 
   get data() { return this.store.data; }
@@ -41,6 +46,7 @@ export class Hub {
 
   async stop() {
     this.automations.stop();
+    this.activities.stopAll();
     await Promise.all([...this.runtime.keys()].map((id) => this.close(id)));
   }
 
@@ -141,6 +147,8 @@ export class Hub {
       this.log(`setup failed for ${type}:`, e.message);
       throw new UserError(`Couldn't connect to ${driver.name}. Check that it's switched on, then try again.`);
     }
+    // Some devices need a second step, such as typing a number they're showing.
+    if (found.ask) return found;
     const existing = this.data.connections.find((c) => c.type === type && found.uid && c.uid === found.uid);
     if (driver.share) this.data.shared[type] = Object.fromEntries(driver.share.map((k) => [k, found.config[k]]).filter(([, v]) => v));
     if (existing) {
@@ -174,6 +182,7 @@ export class Hub {
     this.states.delete(id);
     this.online.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
+    this.activities.forget(id);
   }
 
   setDevices(conn, list) {
@@ -244,6 +253,7 @@ export class Hub {
     this.states.set(id, next);
     this.emitState(id);
     this.automations.onState(id, prev, next, changed);
+    this.activities.onState(id, changed);
   }
 
   async command(id, patch, by = '', { quiet = false } = {}) {
@@ -287,7 +297,7 @@ export class Hub {
       locks: (d) => d.kind === 'lock' && !d.state.locked && { locked: true },
       music: (d) => has(d, 'playback') && d.state.playback === 'playing' && (!has(d, 'on') || d.state.on) && { playback: 'pause' },
       everything: (d) => {
-        if (!['light', 'fan', 'tv', 'media', 'switch'].includes(d.kind) || (!on && d.keepOn)) return null;
+        if (!['light', 'fan', 'tv', 'media', 'receiver', 'switch'].includes(d.kind) || (!on && d.keepOn)) return null;
         if (has(d, 'on')) return Boolean(d.state.on) !== on && { on };
         return !on && d.state.playback === 'playing' && has(d, 'playback') && { playback: 'pause' };
       },
@@ -312,6 +322,19 @@ export class Hub {
     return this.commandMany(scene.items, by);
   }
 
+  /** Does one step of an automation or activity. Waiting is up to whoever runs the list. */
+  act(step, by) {
+    if (step.type === 'device') return this.command(step.deviceId, step.set, by, { quiet: true });
+    if (step.type === 'scene') return this.runScene(step.sceneId, by);
+    if (step.type === 'group') return this.group({ target: step.target, roomId: step.roomId, on: step.on }, by);
+    if (step.type === 'activity') { if (step.activityId) this.activities.start(step.activityId, by); else this.activities.stop(step.roomId, by); return undefined; }
+    if (step.type === 'web') {
+      if (!this.web) throw new UserError("Web requests don't work here.");
+      return this.web(step);
+    }
+    throw new UserError("That step isn't supported.");
+  }
+
   capture(deviceIds) {
     return deviceIds.map((id) => {
       const d = this.device(id);
@@ -328,6 +351,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
+      activities: this.data.activities, current: this.data.current, runs: this.activities.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

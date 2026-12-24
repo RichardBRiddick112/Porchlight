@@ -5,6 +5,7 @@ import { poller } from '../lib/poll.js';
 const PORT = 8060;
 const at = (c) => `http://${c.host}:${c.port ?? PORT}`;
 const KEY = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'Select', back: 'Back', home: 'Home', volumeUp: 'VolumeUp', volumeDown: 'VolumeDown', mute: 'VolumeMute', channelUp: 'ChannelUp', channelDown: 'ChannelDown' };
+const EXTRA = [['InstantReplay', 'Instant replay'], ['Info', 'Options (star button)'], ['Rev', 'Rewind'], ['Fwd', 'Fast forward'], ['Search', 'Search'], ['Enter', 'Enter'], ['FindRemote', 'Find the remote'], ['InputTuner', 'Antenna TV'], ['InputHDMI1', 'HDMI 1'], ['InputHDMI2', 'HDMI 2'], ['InputHDMI3', 'HDMI 3'], ['InputHDMI4', 'HDMI 4'], ['InputAV1', 'AV input']].map(([id, name]) => ({ id, name }));
 
 const info = async (config, timeout) => {
   const xml = await request(`${at(config)}/query/device-info`, { timeout });
@@ -53,14 +54,15 @@ export default {
       const active = await request(`${at(ctx.config)}/query/active-app`).catch(() => '');
       const player = await request(`${at(ctx.config)}/query/media-player`).catch(() => '');
       const playing = /<player[^>]*state="(\w+)"/.exec(player)?.[1];
-      ctx.setDevices([{ nativeId: 'main', name: i.name, kind: 'tv', model: i.model, caps: [...(tv ? ['on'] : []), 'playback', 'source', 'keys'], meta: { sources: apps } }]);
+      ctx.setDevices([{ nativeId: 'main', name: i.name, kind: 'tv', model: i.model, caps: [...(tv ? ['on'] : []), 'playback', 'source', 'keys', 'raw'], meta: { sources: apps, extraKeys: tv ? EXTRA : EXTRA.filter((k) => !k.id.startsWith('Input')), box: !tv, rawHelp: 'The name of a Roku button, such as Lit_a or PowerOff.' } }]);
       const id = /<app\s[^>]*?id="([^"]+)"/.exec(active)?.[1];
       ctx.setState('main', { on: tv ? i.on : undefined, source: id ?? '', playback: playing === 'play' ? 'playing' : playing === 'pause' ? 'paused' : 'idle' });
     });
     return {
       async command(_, set, device) {
         if ('on' in set) await post(`/keypress/${set.on ? 'PowerOn' : 'PowerOff'}`);
-        if (set.key) await post(`/keypress/${KEY[set.key]}`);
+        if (set.key) await post(`/keypress/${KEY[set.key] ?? set.key}`);
+        if (set.raw) await post(`/keypress/${encodeURIComponent(set.raw)}`);
         if (set.source) await post(`/launch/${encodeURIComponent(set.source)}`);
         // Roku has one play/pause button, so only press it when it would do what was asked.
         if (set.playback) if ((device.state.playback === 'playing') !== (set.playback === 'play')) await post('/keypress/Play');

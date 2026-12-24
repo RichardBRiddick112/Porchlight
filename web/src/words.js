@@ -1,6 +1,6 @@
 // Turns states and rules into the plain sentences people read.
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', sensor: 'Sensor' };
+export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', sensor: 'Sensor' };
 
 export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
 export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
@@ -44,7 +44,7 @@ export function status(d, home) {
   if (d.kind === 'lock') return s.locked === undefined ? 'Waiting for a reading' : s.locked ? 'Locked' : 'Unlocked';
   if (d.kind === 'cover') return s.position === undefined ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
   if (d.kind === 'climate') return s.temperature === undefined ? (s.mode ?? 'Ready') : `${temp(s.temperature, home.units)} now`;
-  if (d.kind === 'tv' || d.kind === 'media') {
+  if (['tv', 'media', 'receiver'].includes(d.kind)) {
     if (d.caps.includes('on') && !s.on) return 'Off';
     if (s.title) return s.artist ? `${s.title}, ${s.artist}` : s.title;
     const source = d.meta.sources?.find((x) => x.id === s.source)?.name ?? s.app;
@@ -70,6 +70,8 @@ export function colorName({ h, s }) {
   return [[15, 'red'], [40, 'orange'], [68, 'yellow'], [160, 'green'], [190, 'teal'], [220, 'sky blue'], [250, 'blue'], [290, 'purple'], [340, 'pink'], [361, 'red']].find(([max]) => h < max)[1];
 }
 
+export const KEY_NAMES = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'OK', back: 'Back', home: 'Home', volumeUp: 'Volume up', volumeDown: 'Volume down', mute: 'Mute', channelUp: 'Channel up', channelDown: 'Channel down' };
+
 /** "turn on Corner lamp at 60%" */
 export function setWords(d, set, home) {
   const name = d?.name ?? 'a removed device';
@@ -79,9 +81,12 @@ export function setWords(d, set, home) {
   if ('target' in set) return `set ${name} to ${temp(set.target, home.units)}`;
   if (set.mode) return `set ${name} to ${set.mode}`;
   if (set.on === false) return `turn off ${name}`;
-  if (set.playback) return `${set.playback} ${name}`;
-  if (set.source) return `open ${d?.meta?.sources?.find((x) => x.id === set.source)?.name ?? 'an app'} on ${name}`;
-  if ('volume' in set && !('on' in set)) return `set ${name} volume to ${set.volume}%`;
+  if (set.playback) return `${{ next: 'skip ahead on', previous: 'skip back on' }[set.playback] ?? set.playback} ${name}`;
+  if (set.source) { const s = d?.meta?.sources?.find((x) => x.id === set.source)?.name ?? 'an app or input'; return d?.meta?.box ? `open ${s} on ${name}` : `switch ${name} to ${s}`; }
+  if (set.key) return `press ${d?.meta?.extraKeys?.find((k) => k.id === set.key)?.name ?? KEY_NAMES[set.key] ?? set.key} on ${name}`;
+  if ('raw' in set) return `send “${set.raw}” to ${name}`;
+  if ('muted' in set) return set.muted ? `mute ${name}` : `turn the sound back on for ${name}`;
+  if ('volume' in set && !('on' in set)) return `set ${name} volume to ${set.volume}${d?.meta?.maxVolume ? '' : '%'}`;
   const extra = [set.brightness && `at ${set.brightness}%`, set.speed && `on ${speedName(set.speed, d?.meta?.speeds).toLowerCase()}`, set.color && `in ${colorName(set.color)}`].filter(Boolean).join(' ');
   return `turn on ${name}${extra ? ` ${extra}` : ''}`;
 }
@@ -89,9 +94,16 @@ export function setWords(d, set, home) {
 export function actionWords(a, home) {
   if (a.type === 'device') return setWords(home.devices.find((d) => d.id === a.deviceId), a.set, home.home);
   if (a.type === 'scene') return `start the ${home.scenes.find((s) => s.id === a.sceneId)?.name ?? 'removed'} scene`;
+  if (a.type === 'activity') return a.activityId ? `start “${home.activities.find((x) => x.id === a.activityId)?.name ?? 'a removed activity'}”` : `end what’s on in ${home.rooms.find((r) => r.id === a.roomId)?.name ?? 'a removed room'}`;
   if (a.type === 'wait') return `wait ${a.minutes} ${a.minutes === 1 ? 'minute' : 'minutes'}`;
   const room = home.rooms.find((r) => r.id === a.roomId)?.name;
   return `turn ${a.on ? 'on' : 'off'} ${a.target === 'lights' ? 'all the lights' : 'everything'}${a.roomId ? ` in ${room ?? 'a removed room'}` : ''}`;
+}
+
+/** One step of an activity as a sentence: "Turn on Living room TV" */
+export function stepWords(s, home) {
+  const text = s.type === 'wait' ? `wait ${s.seconds} ${s.seconds === 1 ? 'second' : 'seconds'}` : s.type === 'web' ? `send a web request to ${s.url?.replace(/^https?:\/\//, '').split('/')[0]}` : s.type ? actionWords(s, home) : 'choose what to do';
+  return `${text.replace(/^./, (c) => c.toUpperCase())}${s.times > 1 ? `, ${s.times} times` : ''}`;
 }
 
 export function daysWords(days) {

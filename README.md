@@ -25,9 +25,21 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Bond | Ceiling fans, fireplaces and shades that use a remote | Restart the Bond first |
 | Roku | Power, apps, remote buttons | "Control by mobile apps" set to Enabled |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
+| Apple TV | Power, apps, remote buttons | Type the number it shows |
+| Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Sonos | Play, pause, skip, volume | Nothing |
 | Google Cast | Play, pause, volume | Nothing |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
+
+## Media zones
+
+One button gets a room ready: “Watch Apple TV” turns on the TV and receiver, sets both to the right input and opens the Apple TV remote.
+
+1. Add your devices, then open Settings, Rooms and tick what belongs in each room.
+2. Open Settings, Media zones, choose *Add an activity*, and answer the questions: devices, inputs, which one changes the volume, whose remote to show.
+3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
+
+Its button is now on the home screen. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
 
 ### Known limits
 
@@ -35,6 +47,10 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Some recent LG TVs may refuse to pair.
 - Switching on a sleeping TV needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac.
+- An Apple TV can be woken from Docker Desktop, and can switch the TV and receiver on with it if HDMI-CEC is enabled on all of them.
+- Switching inputs on Samsung TVs doesn't work on every model.
+- Pioneer receivers from before about 2016 use a different language and aren't supported.
+- Infrared-only devices need a hub that accepts web requests.
 - Cameras, voice assistants, Matter and Z-Wave aren't supported yet.
 - Traffic between your browser and the app is plain HTTP. Use it at home, and don't forward its port to the internet. To reach it from outside, use a VPN.
 

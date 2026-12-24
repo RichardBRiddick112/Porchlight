@@ -1,7 +1,8 @@
 // Stand-ins for real devices, each speaking its brand's own protocol, so connections can be tested without the hardware.
 // Also runs on its own with the real port numbers: node test/fakes.js roku
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, diffieHellman, generateKeyPairSync, randomBytes, sign, verify } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import dgram from 'node:dgram';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -9,6 +10,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tls from 'node:tls';
 import { WebSocketServer } from 'ws';
+import { derive, FRAME, Frames, publicKey, rawPublic, readTags, seal, srp, unseal, writeTags } from '../server/lib/companion.js';
+import { unwrapper, wrap } from '../server/drivers/onkyo.js';
 import { decode, encode } from '../server/lib/cast-channel.js';
 import { scramble, unscramble } from '../server/lib/tplink.js';
 
@@ -333,9 +336,154 @@ export async function zigbee(port = 0, { login } = {}) {
   return { port: at, state: s, say, close: () => { broker.close(); server.close(); } };
 }
 
-const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], cast: [8009, 8008], zigbee: [1883] };
+/** An Apple TV: answers the network question, shows a number, checks it, and then only listens to remotes it knows. */
+export async function appletv(port = 0, findPort = 0, { pin = '4821' } = {}) {
+  const s = { on: false, pressed: [], app: null, paired: new Map(), pin };
+  const id = Buffer.from('APPLE-TV-ID');
+  const tv = generateKeyPairSync('ed25519');
+  const one = (n) => Buffer.from([n]);
+  const clients = new Set();
+  const server = net.createServer((sock) => {
+    sock.on('error', () => {});
+    let setup;
+    let session;
+    let check;
+    const reply = (type, tags) => frames.send(type, { _pd: writeTags(tags) });
+    const auth = (type, m) => {
+      const t = readTags(m._pd);
+      if (type <= FRAME.setupNext) {
+        if (t.step[0] === 1) { setup = srp.server(s.pin); return reply(FRAME.setupNext, { step: one(2), salt: setup.salt, key: setup.public }); }
+        if (t.step[0] === 3) { session = setup.check(t.key, t.proof); return reply(FRAME.setupNext, session ? { step: one(4), proof: session.answer } : { step: one(4), error: one(2) }); }
+        const key = derive(session.key, 'Pair-Setup-Encrypt-Salt', 'Pair-Setup-Encrypt-Info');
+        const them = readTags(unseal(key, 'PS-Msg05', t.sealed));
+        const good = verify(null, Buffer.concat([derive(session.key, 'Pair-Setup-Controller-Sign-Salt', 'Pair-Setup-Controller-Sign-Info'), them.id, them.key]), publicKey('ed25519', them.key), them.signature);
+        if (!good) return reply(FRAME.setupNext, { step: one(6), error: one(2) });
+        s.paired.set(them.id.toString(), them.key);
+        const ours = rawPublic(tv.privateKey);
+        const signature = sign(null, Buffer.concat([derive(session.key, 'Pair-Setup-Accessory-Sign-Salt', 'Pair-Setup-Accessory-Sign-Info'), id, ours]), tv.privateKey);
+        return reply(FRAME.setupNext, { step: one(6), sealed: seal(key, 'PS-Msg06', writeTags({ id, key: ours, signature })) });
+      }
+      if (t.step[0] === 1) {
+        const mine = generateKeyPairSync('x25519');
+        const ours = rawPublic(mine.privateKey);
+        const shared = diffieHellman({ privateKey: mine.privateKey, publicKey: publicKey('x25519', t.key) });
+        const key = derive(shared, 'Pair-Verify-Encrypt-Salt', 'Pair-Verify-Encrypt-Info');
+        check = { shared, key, ours, theirs: t.key };
+        return reply(FRAME.verifyNext, { step: one(2), key: ours, sealed: seal(key, 'PV-Msg02', writeTags({ id, signature: sign(null, Buffer.concat([ours, id, t.key]), tv.privateKey) })) });
+      }
+      const them = readTags(unseal(check.key, 'PV-Msg03', t.sealed));
+      const known = s.paired.get(them.id.toString());
+      if (!known || !verify(null, Buffer.concat([check.theirs, them.id, check.ours]), publicKey('ed25519', known), them.signature)) return reply(FRAME.verifyNext, { step: one(4), error: one(2) });
+      reply(FRAME.verifyNext, { step: one(4) });
+      frames.secure(derive(check.shared, '', 'ServerEncrypt-main'), derive(check.shared, '', 'ClientEncrypt-main'));
+      clients.add(frames);
+      sock.on('close', () => clients.delete(frames));
+      return undefined;
+    };
+    const frames = new Frames(sock, (type, m) => {
+      if (type <= FRAME.verifyNext) return auth(type, m);
+      if (m._t !== 2) return undefined;
+      const c = m._c;
+      let answer = {};
+      if (m._i === '_sessionStart') answer = { _sid: 7 };
+      if (m._i === 'FetchAttentionState') answer = { state: s.on ? 3 : 1 };
+      if (m._i === 'FetchLaunchableApplicationsEvent') answer = { 'com.netflix.Netflix': 'Netflix', 'com.apple.TVMusic': 'Music' };
+      if (m._i === '_launchApp') s.app = c._bundleID;
+      if (m._i === '_mcc') s.pressed.push(`media${c._mcc}`);
+      if (m._i === '_hidC' && c._hBtS === 2) {
+        if (c._hidC === 13) s.on = true; else if (c._hidC === 12) s.on = false; else s.pressed.push(c._hidC);
+        if (c._hidC === 12 || c._hidC === 13) for (const f of clients) f.send(FRAME.sealed, { _i: 'TVSystemStatus', _t: 1, _c: { state: s.on ? 3 : 1 }, _x: 1 });
+      }
+      return frames.send(FRAME.sealed, { _t: 3, _x: m._x, _c: answer });
+    }, () => sock.destroy());
+  });
+  const at = await listen(server, port);
+  const finder = dgram.createSocket('udp4');
+  finder.on('message', (_, from) => {
+    const name = (...l) => Buffer.concat([...l.map((x) => Buffer.concat([one(x.length), Buffer.from(x)])), one(0)]);
+    const service = name('_companion-link', '_tcp', 'local');
+    const owner = name('Living Room TV', '_companion-link', '_tcp', 'local');
+    const record = (who, type, data) => { const h = Buffer.alloc(10); h.writeUInt16BE(type); h.writeUInt16BE(1, 2); h.writeUInt32BE(120, 4); h.writeUInt16BE(data.length, 8); return Buffer.concat([who, h, data]); };
+    const where = Buffer.alloc(6);
+    where.writeUInt16BE(at, 4);
+    const text = Buffer.concat(['rpMd=AppleTV11,1', 'rpMRtID=ATV-1', 'rpFl=0x36782'].map((x) => Buffer.concat([one(x.length), Buffer.from(x)])));
+    // The later names point back at the first one, as real answers do.
+    finder.send(Buffer.concat([Buffer.from([0x35, 0xff, 0x84, 0, 0, 0, 0, 1, 0, 0, 0, 2]), record(service, 12, owner), record(Buffer.from([0xc0, 12 + service.length + 10]), 33, Buffer.concat([where, name('atv', 'local')])), record(owner, 16, text)]), from.port, from.address);
+  });
+  await new Promise((r) => { finder.bind(findPort, r); });
+  return { port: at, findPort: finder.address().port, state: s, close: () => { if (!server.listening) return; server.close(); finder.close(); for (const f of clients) f.socket.destroy(); } };
+}
+
+/** A Denon receiver that needs a second to wake, and ignores an input change if asked too soon. */
+export async function denon(port = 0, { deaf = 0 } = {}) {
+  const s = { on: false, volume: '455', muted: false, source: 'TV', got: [], deaf };
+  const clients = new Set();
+  const say = (l) => { for (const c of clients) c.write(`${l}\r`); };
+  const server = net.createServer((sock) => {
+    clients.add(sock);
+    sock.on('error', () => {});
+    sock.on('close', () => clients.delete(sock));
+    let buffer = '';
+    sock.on('data', (d) => {
+      const lines = (buffer + d).split('\r');
+      buffer = lines.pop();
+      for (const l of lines) {
+        if (!/\?$/.test(l)) s.got.push(l);
+        if (l === 'PW?') say(s.on ? 'PWON' : 'PWSTANDBY');
+        else if (l === 'ZM?') say(s.on ? 'ZMON' : 'ZMOFF');
+        else if (l === 'ZMON') { s.on = true; say('PWON'); say('ZMON'); } else if (l === 'ZMOFF') { s.on = false; say('ZMOFF'); }
+        else if (l === 'MV?') { say(`MV${s.volume}`); say('MVMAX 80'); } else if (l === 'MU?') say(`MU${s.muted ? 'ON' : 'OFF'}`);
+        else if (l === 'SI?') say(`SI${s.source}`);
+        else if (l === 'SSFUN ?') { for (const x of ['MPLAY Apple TV', 'GAME PlayStation', 'TV TV Audio', 'CD CD']) say(`SSFUN${x}`); say('SSFUN END'); }
+        else if (l === 'SSSOD ?') { say('SSSODCD DEL'); say('SSSOD END'); }
+        else if (/^MV\d+$/.test(l)) { s.volume = l.slice(2); say(l); } else if (/^MU(ON|OFF)$/.test(l)) { s.muted = l === 'MUON'; say(l); }
+        else if (/^SI/.test(l)) { if (s.deaf-- > 0) continue; s.source = l.slice(2); say(l); }
+      }
+    });
+  });
+  return { port: await listen(server, port), state: s, say, close: () => { for (const c of clients) c.destroy(); server.close(); } };
+}
+
+export async function yamaha(port = 0) {
+  const s = { power: 'standby', volume: 80, max_volume: 160, mute: false, input: 'tv', got: [] };
+  const w = await web(port, ({ path, q, json }) => {
+    const m = /^\/YamahaExtendedControl\/v1\/(.+)$/.exec(path)?.[1];
+    if (!m) return undefined;
+    const ok = (x = {}) => json({ response_code: 0, ...x }) ?? true;
+    if (m === 'system/getDeviceInfo') return ok({ model_name: 'RX-V6A', device_id: 'YAMAHA1' });
+    if (m === 'system/getNetworkStatus') return ok({ network_name: 'Den receiver' });
+    if (m === 'system/getFeatures') return ok({ zone: [{ id: 'main', input_list: ['hdmi1', 'hdmi2', 'tv', 'net_radio'], sound_program_list: ['straight', 'movie'], scene_num: 2, range_step: [{ id: 'volume', min: 0, max: 160, step: 1 }] }] });
+    if (m === 'system/getNameText') return ok({ input_list: [{ id: 'hdmi1', text: 'Apple TV' }] });
+    if (m === 'main/getStatus') return ok({ power: s.power, volume: s.volume, max_volume: 160, mute: s.mute, input: s.input });
+    s.got.push(`${m}?${q}`);
+    if (m === 'main/setPower') s.power = q.get('power');
+    if (m === 'main/setInput') s.input = q.get('input');
+    if (m === 'main/setVolume') s.volume = Number(q.get('volume'));
+    if (m === 'main/setMute') s.mute = q.get('enable') === 'true';
+    return ok();
+  });
+  return { ...w, state: s };
+}
+
+export async function onkyo(port = 0) {
+  const s = { PWR: '00', MVL: '3C', AMT: '00', SLI: '12', got: [] };
+  const server = net.createServer((sock) => {
+    sock.on('error', () => {});
+    const say = (t) => { const b = wrap(t, '\x1a\r\n'); sock.write(b.subarray(0, 9)); setTimeout(() => sock.write(b.subarray(9)), 3); };
+    sock.on('data', unwrapper((t) => {
+      const [k, v] = [t.slice(0, 3), t.slice(3)];
+      if (k === 'NRI') return setTimeout(() => say('NRI<?xml version="1.0"?><response><device id="TX-NR7100"><brand>ONKYO</brand><model>TX-NR7100</model><macaddress>ONKYO1</macaddress><friendlyname>Media room</friendlyname><zonelist><zone id="1" value="1" name="Main" volmax="82" volstep="0"/></zonelist><selectorlist><selector id="11" value="1" name="Apple TV"/><selector id="10" value="1" name="BD/DVD"/><selector id="22" value="0" name="PHONO"/></selectorlist></device></response>'), 20);
+      if (v !== 'QSTN') { s.got.push(t); if (k in s) s[k] = v; }
+      if (k in s) setTimeout(() => say(k + s[k]), 8 * ['PWR', 'MVL', 'AMT', 'SLI'].indexOf(k));
+      return undefined;
+    }));
+  });
+  return { port: await listen(server, port), state: s, close: () => server.close() };
+}
+
+const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], cast: [8009, 8008], zigbee: [1883], denon: [23], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
 if (process.argv[1]?.endsWith('fakes.js')) {
-  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, cast, zigbee }[process.argv[2]];
+  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, cast, zigbee, denon, yamaha, onkyo, appletv }[process.argv[2]];
   const fake = await make(...REAL_PORTS[process.argv[2]]);
   if (process.argv[2] === 'hue') fake.state.pressed = true;
   console.log(process.argv[2], 'ready');

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, Palette, Plus, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, Plus, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { DeviceSheet } from './device.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, status } from './words.js';
+import { ZonesSection } from './zones.jsx';
 import { theme, setTheme, motion, setMotion } from './theme.js';
 
 export function TownPicker({ value, onPick }) {
@@ -33,14 +34,22 @@ function HomeSection({ home }) {
   </div>;
 }
 
-function RoomSheet({ room, onClose }) {
+/** Name, icon, and which devices are in the room. */
+export function RoomSheet({ room, home, onClose }) {
   const [name, setName] = useState(room.name ?? '');
   const [icon, setIcon] = useState(room.icon ?? 'home');
+  const [inside, setInside] = useState(() => new Set(room.id ? home.devices.filter((d) => d.roomId === room.id).map((d) => d.id) : []));
+  const toggle = (id) => { const next = new Set(inside); if (next.has(id)) next.delete(id); else next.add(id); setInside(next); };
+  // Keep the order steady while ticking: what's here now, then what has no room, then the rest.
+  const rank = (d) => (room.id && d.roomId === room.id ? 0 : d.roomId ? 2 : 1);
+  const devices = [...home.devices].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const [deleting, setDeleting] = useState(false);
-  const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon }, 'Room saved')) onClose(); };
-  return <Sheet title={room.id ? room.name : 'New room'} onClose={onClose}><form onSubmit={save}>
+  const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon, deviceIds: [...inside] }, 'Room saved')) onClose(); };
+  return <Sheet wide title={room.id ? room.name : 'New room'} onClose={onClose}><form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={30} placeholder="Living room" required />
     <p class="label">Icon</p><IconPicker label="Icon" icons={ROOM_ICONS} value={icon} onChange={setIcon} />
+    <p class="label">What’s in this room?</p>
+    {devices.length ? <ul class="ticks">{devices.map((d) => <li key={d.id}><label><input type="checkbox" checked={inside.has(d.id)} onChange={() => toggle(d.id)} /><KindIcon device={d} /><span>{d.name}<span class="muted">{d.roomId === room.id && room.id ? 'In this room' : d.roomId ? `Now in ${home.rooms.find((r) => r.id === d.roomId)?.name}` : 'Not in a room yet'}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
     <div class="form-end">{room.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary">Save room</Button></div></form>
     {deleting && <Confirm title={`Delete ${room.name}?`} text="Its devices stay connected. They move to “Not in a room yet”." yes="Delete room" onYes={async () => { if (await attempt('room.delete', { id: room.id }, 'Room deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
   </Sheet>;
@@ -54,7 +63,7 @@ function RoomsSection({ home }) {
       <button type="button" class="list-main" onClick={() => setEditing(r)}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{r.name}</strong><span class="muted">{n === 1 ? '1 device' : `${n} devices`}</span></span></button>
       <button type="button" class="round" aria-label={`Move ${r.name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={18} /></button><button type="button" class="round" aria-label={`Move ${r.name} down`} disabled={i === home.rooms.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button></li>; })}</ul>
     <Button tone="primary" icon={Plus} onClick={() => setEditing({})}>Add a room</Button>
-    {editing && <RoomSheet room={editing} onClose={() => setEditing(null)} />}
+    {editing && <RoomSheet room={editing} home={home} onClose={() => setEditing(null)} />}
   </>;
 }
 
@@ -150,9 +159,9 @@ function LookSection({ home }) {
     <div class="row-line"><div><strong>Reduce movement</strong><p class="help">Turns off animations like spinning fans.</p></div><Switch on={still} label="Reduce movement" onChange={(v) => { setMotion(!v); setStill(v); }} /></div></div>;
 }
 
-function ActivitySection({ home }) {
+function HistorySection({ home }) {
   const [items, setItems] = useState(null);
-  useEffect(() => { const load = () => rpc('activity.list').then(setItems, () => {}); load(); return onActivity(load); }, []);
+  useEffect(() => { const load = () => rpc('history.list').then(setItems, () => {}); load(); return onActivity(load); }, []);
   if (!items) return null;
   if (!items.length) return <Empty icon={History} title="Nothing yet" text="When lights are switched or automations run, you’ll see it here." />;
   return <ul class="log">{items.map((a) => <li key={a.id}><NoteIcon name={a.icon} /><span>{a.text}{a.by && <span class="muted"> by {a.by}</span>}</span><time>{ago(a.at, home.home)}</time></li>)}</ul>;
@@ -177,7 +186,7 @@ function BackupSection() {
     try { setPending(JSON.parse(await f.text())); } catch { toast("That file isn't a Porchlight backup.", 'bad'); }
   };
   return <div class="card stack">
-    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
+    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, activities, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
     <div><h2>Bring back a backup</h2><p>Use this after moving to a new computer, or if something went wrong.</p><Button onClick={() => file.current.click()}>Choose a backup file</Button><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div>
     {pending && <Confirm title="Replace everything with this backup?" text="Your current rooms, devices, scenes, automations and people are replaced. You’ll sign in again with the name and password from the backup." yes="Replace everything" onYes={async () => { if (await attempt('backup.restore', { backup: pending }, 'Backup restored. Please sign in.')) start(); }} onClose={() => setPending(null)} />}
   </div>;
@@ -185,11 +194,12 @@ function BackupSection() {
 
 const SECTIONS = {
   devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
-  rooms: ['Rooms', 'Names, icons and order', LayoutGrid, RoomsSection, true],
+  rooms: ['Rooms', 'Which devices are where, names and order', LayoutGrid, RoomsSection, true],
+  zones: ['Media zones', 'One-tap activities like “Watch Apple TV”', MonitorPlay, ZonesSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this app', Users, PeopleSection, false],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
-  activity: ['Activity', 'What happened and when', History, ActivitySection, false],
+  history: ['History', 'What happened and when', History, HistorySection, false],
   backup: ['Backup', 'Save or bring back your setup', DatabaseBackup, BackupSection, true],
 };
 

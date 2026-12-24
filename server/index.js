@@ -9,6 +9,7 @@ import { createApi } from './core/api.js';
 import { UserError } from './core/errors.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
+import { homeHost, request } from './lib/net.js';
 import { drivers } from './drivers/index.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
@@ -42,13 +43,22 @@ function readBody(req) {
   });
 }
 
+/** Lets an activity reach anything else in the home that listens for web requests. Never anything outside it. */
+async function web({ method, url, body }) {
+  const { hostname } = new URL(url);
+  await homeHost(hostname);
+  try {
+    await request(url, { method, timeout: 8000, ...(method === 'GET' ? {} : { body, headers: { 'Content-Type': /^\s*[[{]/.test(body) ? 'application/json' : 'text/plain' } }) });
+  } catch (e) { throw new UserError(e.status ? `${hostname} answered with an error (${e.status}).` : `${hostname} didn't answer.`); }
+}
+
 export function createServer({ dataDir, driverSet = drivers }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   accounts.applyReset(join(dataDir, 'password-reset.json'));
   const photo = join(dataDir, 'background.jpg');
   let discovery;
-  const hub = new Hub({ store, drivers: driverSet, log: debug, relocate: (c) => discovery.relocate(c) });
+  const hub = new Hub({ store, drivers: driverSet, log: debug, web, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
 
   const api = createApi(hub, {

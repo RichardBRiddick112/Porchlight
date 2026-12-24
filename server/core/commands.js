@@ -1,7 +1,8 @@
 // The one vocabulary every device speaks, whatever brand it is.
 //
-// kinds: light, switch, fan, tv, media, cover, lock, climate, sensor
-// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, keys, position, coverMove, locked, target, mode
+// kinds: light, switch, fan, tv, media, receiver, cover, lock, climate, sensor
+// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, keys, raw, position, coverMove, locked, target, mode
+// A device can offer more buttons than the usual ones in meta.extraKeys, and take its brand's own codes if it has "raw".
 // Temperatures are always stored in Celsius. Percentages are 0-100. Color is { h: 0-360, s: 0-100 }.
 import { UserError } from './errors.js';
 
@@ -37,7 +38,7 @@ export function cleanCommand(device, patch) {
         break;
       }
       case 'speed': need('speed'); out.speed = Math.round(clamp(value, 0, 100, 'speed')); break;
-      case 'volume': need('volume'); out.volume = Math.round(clamp(value, 0, 100, 'volume')); break;
+      case 'volume': need('volume'); out.volume = Math.round(clamp(value, 0, meta.maxVolume ?? 100, 'volume')); break;
       case 'muted': need('mute'); out.muted = Boolean(value); break;
       case 'playback':
         need(value === 'next' || value === 'previous' ? 'skip' : 'playback');
@@ -45,10 +46,19 @@ export function cleanCommand(device, patch) {
         out.playback = value;
         break;
       case 'key':
-        need('keys');
-        if (!KEYS.includes(value)) throw new UserError("That isn't a remote button.");
+        if (!(meta.extraKeys ?? []).some((k) => k.id === value)) {
+          need('keys');
+          if (!KEYS.includes(value)) throw new UserError("That isn't a remote button.");
+        }
         out.key = value;
         break;
+      case 'raw': {
+        need('raw');
+        const code = String(value ?? '').trim();
+        if (!/^[\x20-\x7e]{1,200}$/.test(code)) throw new UserError('Please type the code to send, in plain letters and numbers.');
+        out.raw = code;
+        break;
+      }
       case 'source':
         need('source');
         if (!(meta.sources ?? []).some((s) => s.id === value)) throw new UserError(`${device.name} doesn't have that app or input any more.`);
@@ -82,7 +92,7 @@ export function cleanCommand(device, patch) {
 
 /** What we expect the device to report once a command lands, so the screen can react at once. */
 export function predict(patch) {
-  const { key, playback, move, source, ...state } = patch;
+  const { key, raw, playback, move, source, ...state } = patch;
   if (playback === 'play') state.playback = 'playing';
   if (playback === 'pause') state.playback = 'paused';
   if (source) state.source = source;
@@ -107,7 +117,7 @@ export function captureState(device, state) {
   } else if (device.kind === 'cover' && has('position') && state.position !== undefined) set.position = state.position;
   else if (device.kind === 'cover' && has('coverMove')) set.move = state.position === 0 ? 'close' : 'open';
   else if (device.kind === 'climate' && state.target !== undefined) set.target = state.target;
-  else if ((device.kind === 'tv' || device.kind === 'media') && has('on') && state.on !== undefined) set.on = Boolean(state.on);
+  else if (['tv', 'media', 'receiver'].includes(device.kind) && has('on') && state.on !== undefined) set.on = Boolean(state.on);
   else if (device.kind === 'media' && has('volume') && state.volume !== undefined) set.volume = state.volume;
   return Object.keys(set).length ? set : null;
 }

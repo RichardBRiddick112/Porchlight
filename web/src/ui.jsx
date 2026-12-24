@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import {
-  Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Check, ChevronLeft, CircleAlert, Coffee, DoorOpen, Droplets, Fan, Film, Flame, House, Info, Lightbulb, Lock, LogOut, Minus, Moon,
-  Music, PartyPopper, PersonStanding, Plug, Plus, Power, Sofa, Sparkles, Speaker, Sun, Sunset, Thermometer, Trees, Tv, Utensils, WashingMachine, X,
+  Apple, Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplets, Fan, Film, Flame, Gamepad2, House, Info, Lightbulb, Lock, LogOut, Minus, MonitorPlay, Moon,
+  Music, PartyPopper, PersonStanding, Plug, Play, Plus, Power, Radio, RadioReceiver, Sofa, Sparkles, Speaker, Sun, Sunset, Thermometer, Trees, Tv, Utensils, WashingMachine, X, Zap,
 } from 'lucide-preact';
 
 export const ROOM_ICONS = { sofa: Sofa, utensils: Utensils, bed: Bed, door: DoorOpen, bath: Bath, baby: Baby, briefcase: Briefcase, car: Car, trees: Trees, washer: WashingMachine, armchair: Armchair, home: House };
 export const SCENE_ICONS = { sparkles: Sparkles, sun: Sun, moon: Moon, film: Film, utensils: Utensils, book: BookOpen, party: PartyPopper, coffee: Coffee, music: Music, sunset: Sunset, door: DoorOpen, sofa: Sofa };
-const KIND_ICONS = { light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer };
-const NOTE_ICONS = { ...KIND_ICONS, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, out: LogOut };
+export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game: Gamepad2, disc: Disc3, music: Music, film: Clapperboard, radio: Radio, party: PartyPopper, sofa: Sofa, moon: Moon, zap: Zap };
+const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer };
+const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, out: LogOut };
 
 export function KindIcon({ device, size = 22 }) {
   const s = device.state;
-  const I = KIND_ICONS[device.kind] ?? (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : Thermometer);
+  const I = (device.meta?.box && MonitorPlay) || KIND_ICONS[device.kind] || (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : Thermometer);
   return <I size={size} aria-hidden="true" />;
 }
 export const NoteIcon = ({ name }) => { const I = NOTE_ICONS[name] ?? Info; return <I size={18} aria-hidden="true" />; };
@@ -28,7 +29,7 @@ export const Switch = ({ on, label, onChange, disabled }) => (
 );
 
 /** A slider that follows the finger straight away and sends changes at a pace small devices can keep up with. */
-export function Slider({ value, min = 0, max = 100, step = 1, label, show, onChange, track, disabled }) {
+export function Slider({ name, value, min = 0, max = 100, step = 1, label, show, onChange, track, disabled }) {
   const [held, setHeld] = useState(null);
   const sent = useRef(0);
   const timer = useRef();
@@ -38,7 +39,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, label, show, onCha
   return (
     <label class="slider">
       <span class="slider-top"><span>{label}</span><output>{show ? show(shown) : `${Math.round(shown)}%`}</output></span>
-      <input type="range" min={min} max={max} step={step} value={shown} disabled={disabled}
+      <input type="range" aria-label={name} min={min} max={max} step={step} value={shown} disabled={disabled}
         class={track ? 'has-track' : ''} style={{ '--fill': `${((shown - min) / (max - min)) * 100}%`, ...(track ? { '--track': track } : {}) }}
         onInput={(e) => {
           const v = Number(e.currentTarget.value);

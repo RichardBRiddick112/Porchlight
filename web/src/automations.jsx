@@ -69,7 +69,7 @@ function choicesFor(d, units) {
   if (has('locked')) out.push(['Lock', { locked: true }]);
   if (has('playback')) out.push(['Play', { playback: 'play' }], ['Pause', { playback: 'pause' }]);
   if (has('volume')) for (const v of [10, 25, 40]) out.push([`Volume ${v}%`, { volume: v }]);
-  if (has('source')) for (const s of (d.meta.sources ?? []).slice(0, 30)) out.push([`Open ${s.name}`, { source: s.id }]);
+  if (has('source')) for (const s of (d.meta.sources ?? []).slice(0, 30)) out.push([`Switch to ${s.name}`, { source: s.id }]);
   if (has('target')) for (let c = units === 'F' ? 60 : 15; c <= (units === 'F' ? 80 : 27); c += units === 'F' ? 2 : 1) out.push([`Set to ${c}°`, { target: Math.round(fromUnit(c, units) * 10) / 10 }]);
   if (has('mode')) for (const m of d.meta.modes ?? []) out.push([`Mode: ${m}`, { mode: m }]);
   return out;
@@ -79,10 +79,12 @@ const canonical = (set) => JSON.stringify(Object.keys(set).sort().map((k) => [k,
 function Action({ a, set, remove, home, only }) {
   const { units } = home.home;
   const usable = home.devices.filter((d) => choicesFor(d, units).length);
-  const value = a.type === 'device' ? `d:${a.deviceId}` : a.type === 'scene' ? `s:${a.sceneId}` : a.type === 'group' ? `g:${a.target}:${a.roomId ?? ''}` : a.type === 'wait' ? 'wait' : '';
+  const value = a.type === 'device' ? `d:${a.deviceId}` : a.type === 'scene' ? `s:${a.sceneId}` : a.type === 'group' ? `g:${a.target}:${a.roomId ?? ''}` : a.type === 'activity' ? (a.activityId ? `a:${a.activityId}` : `e:${a.roomId}`) : a.type === 'wait' ? 'wait' : '';
   const pick = (v) => {
     const [k, ...rest] = v.split(':');
     if (k === 'wait') set({ type: 'wait', minutes: 5 });
+    if (k === 'a') set({ type: 'activity', activityId: rest[0] });
+    if (k === 'e') set({ type: 'activity', activityId: null, roomId: rest[0] });
     if (k === 's') set({ type: 'scene', sceneId: rest[0] });
     if (k === 'g') set({ type: 'group', target: rest[0], roomId: rest[1] || null, on: false });
     if (k === 'd') { const id = rest.join(':'); set({ type: 'device', deviceId: id, set: choicesFor(home.devices.find((d) => d.id === id), units)[0][1] }); }
@@ -97,6 +99,7 @@ function Action({ a, set, remove, home, only }) {
         {a.type === 'device' && !device && <option value={value}>Removed device</option>}
         <optgroup label="Devices">{byRoom(home, usable).map(([id, name]) => <option key={id} value={`d:${id}`}>{name}</option>)}</optgroup>
         {home.scenes.length > 0 && <optgroup label="Scenes">{home.scenes.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup>}
+        {home.activities.length > 0 && <optgroup label="Activities">{home.activities.map((x) => <option key={x.id} value={`a:${x.id}`}>Start {x.name}</option>)}{home.rooms.filter((r) => home.activities.some((x) => x.roomId === r.id)).map((r) => <option key={r.id} value={`e:${r.id}`}>End what’s on in {r.name}</option>)}</optgroup>}
         <optgroup label="Lots at once"><option value="g:lights:">All the lights</option><option value="g:everything:">Everything</option>{home.rooms.map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
         <optgroup label="Timing"><option value="wait">Wait a while</option></optgroup>
       </select>

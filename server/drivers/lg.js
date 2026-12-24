@@ -3,6 +3,7 @@ import { homeHost, portOpen, wakeOnLan } from '../lib/net.js';
 import { openSocket } from '../lib/socket.js';
 
 const BUTTON = { up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', select: 'ENTER', back: 'BACK', home: 'HOME', volumeUp: 'VOLUMEUP', volumeDown: 'VOLUMEDOWN', mute: 'MUTE', channelUp: 'CHANNELUP', channelDown: 'CHANNELDOWN' };
+const EXTRA = [['MENU', 'Settings menu'], ['QMENU', 'Quick menu'], ['EXIT', 'Exit'], ['INFO', 'Info'], ['GUIDE', 'Guide'], ['LIST', 'Channel list'], ['STOP', 'Stop'], ['REWIND', 'Rewind'], ['FASTFORWARD', 'Fast forward'], ['RED', 'Red'], ['GREEN', 'Green'], ['YELLOW', 'Yellow'], ['BLUE', 'Blue'], ...Array.from({ length: 10 }, (_, n) => [String(n), `Number ${n}`])].map(([id, name]) => ({ id, name }));
 
 // What we ask the TV's owner to allow, under our own name. The TV shows a question and nothing works until they accept.
 const registration = {
@@ -124,7 +125,7 @@ export default {
     let closed = false;
     let timer;
     let sources = [];
-    const show = () => ctx.setDevices([{ nativeId: 'main', name: 'LG TV', kind: 'tv', model: config.model ?? 'LG webOS', caps: ['on', 'volume', 'mute', 'playback', 'source', 'keys'], meta: { sources } }]);
+    const show = () => ctx.setDevices([{ nativeId: 'main', name: 'LG TV', kind: 'tv', model: config.model ?? 'LG webOS', caps: ['on', 'volume', 'mute', 'playback', 'source', 'keys', 'raw'], meta: { sources, extraKeys: EXTRA, rawHelp: 'An LG button such as 3D_MODE, or an address such as ssap://system.notifications/createToast {"message":"Hi"}.' } }]);
     const retry = (ms) => { clearTimeout(timer); if (!closed) timer = setTimeout(start, ms); };
 
     async function start() {
@@ -160,7 +161,7 @@ export default {
     start();
 
     return {
-      async command(_, set) {
+      async command(_, set, device) {
         if (set.on && !session) {
           if (!config.macs?.length) throw new UserError('This TV can only be switched on with its own remote.');
           await Promise.all(config.macs.map((m) => wakeOnLan(m, config.host)));
@@ -177,13 +178,19 @@ export default {
           throw new UserError('The TV is off. Switch it on first.');
         }
         const s = session;
-        if (set.on) await s.button('POWER');
+        if (set.on && device.state.on === false) await s.button('POWER');
         if (set.on === false) return void await s.call('system/turnOff');
         if ('volume' in set) await s.call('audio/setVolume', { volume: set.volume });
         if ('muted' in set) await s.call('audio/setMute', { mute: set.muted });
         if (set.source) await s.call('system.launcher/launch', { id: set.source });
         if (set.playback) await s.call(`media.controls/${set.playback}`);
-        if (set.key) await s.button(BUTTON[set.key]);
+        if (set.key) await s.button(BUTTON[set.key] ?? set.key);
+        if (set.raw) {
+          const [, uri, rest] = /^ssap:\/\/([\w./-]+)\s*(.*)$/.exec(set.raw) ?? [];
+          let payload = {};
+          try { if (rest) payload = JSON.parse(rest); } catch { throw new UserError('The part in { } isn’t written correctly.'); }
+          if (uri) await s.call(uri, payload); else await s.button(set.raw.toUpperCase());
+        }
       },
       close() { closed = true; clearTimeout(timer); session?.close(); },
     };

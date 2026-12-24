@@ -1,10 +1,12 @@
 // A pretend home, for trying the app out before connecting anything real.
-const APPS = [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'netflix', name: 'Netflix' }, { id: 'youtube', name: 'YouTube' }, { id: 'prime', name: 'Prime Video' }];
+const APPS = [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'hdmi2', name: 'HDMI 2' }, { id: 'netflix', name: 'Netflix' }, { id: 'youtube', name: 'YouTube' }, { id: 'prime', name: 'Prime Video' }];
 const whites = { ctRange: [2200, 6500] };
 const DEVICES = [
   { id: 'ceiling', name: 'Ceiling light', kind: 'light', room: 'Living room', caps: ['on', 'brightness', 'ct'], meta: whites, state: { on: true, brightness: 80, ct: 2900, colorMode: 'white' } },
   { id: 'corner', name: 'Corner lamp', kind: 'light', room: 'Living room', caps: ['on', 'brightness', 'color', 'ct'], meta: whites, state: { on: true, brightness: 45, color: { h: 28, s: 70 }, ct: 2700, colorMode: 'color' } },
   { id: 'tv', name: 'Living room TV', kind: 'tv', room: 'Living room', caps: ['on', 'volume', 'mute', 'playback', 'source', 'keys'], meta: { sources: APPS }, state: { on: true, volume: 24, muted: false, playback: 'playing', source: 'netflix' } },
+  { id: 'receiver', name: 'AV receiver', kind: 'receiver', room: 'Living room', caps: ['on', 'volume', 'mute', 'source', 'raw'], meta: { maxVolume: 80, sources: [['apple', 'Apple TV'], ['game', 'PlayStation'], ['disc', 'Blu-ray'], ['tv', 'TV audio']].map(([id, name]) => ({ id, name })), extraKeys: [['movie', 'Sound mode: Movie'], ['music', 'Sound mode: Music'], ['night', 'Night mode']].map(([id, name]) => ({ id, name })), rawHelp: 'A code from your receiver’s manual. The demo accepts anything.' }, state: { on: false, volume: 32, muted: false, source: 'tv' } },
+  { id: 'appletv', name: 'Apple TV', kind: 'media', room: 'Living room', caps: ['on', 'source', 'keys'], meta: { box: true, toggle: true, sources: [['tvapp', 'TV'], ['netflix', 'Netflix'], ['music', 'Music'], ['photos', 'Photos']].map(([id, name]) => ({ id, name })), extraKeys: [['playPause', 'Play or pause'], ['next', 'Next'], ['previous', 'Previous'], ['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds'], ['controlCenter', 'Control Center']].map(([id, name]) => ({ id, name })) }, state: { on: false } },
   { id: 'fan', name: 'Ceiling fan', kind: 'fan', room: 'Living room', caps: ['on', 'speed'], meta: { speeds: 4 }, state: { on: false, speed: 50 } },
   { id: 'blinds', name: 'Window blinds', kind: 'cover', room: 'Living room', caps: ['position', 'coverMove'], state: { position: 60 } },
   { id: 'counter', name: 'Counter lights', kind: 'light', room: 'Kitchen', caps: ['on', 'brightness'], state: { on: true, brightness: 100 } },
@@ -45,7 +47,7 @@ export default {
     stroll();
 
     return {
-      async command(id, { key, playback, source, move, ...rest }) {
+      async command(id, { key, raw, playback, source, move, ...rest }) {
         if (playback === 'next' || playback === 'previous') set(id, { title: state[id].title === 'Morning Coffee' ? 'Sunday Slow' : 'Morning Coffee', playback: 'playing' });
         else if (playback) set(id, { playback: playback === 'play' ? 'playing' : 'paused' });
         if (source) set(id, { source, on: true });
