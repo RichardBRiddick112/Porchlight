@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Boxes, ChevronRight, Lightbulb, Plus, RadioReceiver, RefreshCw, Trash2 } from 'lucide-preact';
 import { attempt, rpc } from './client.js';
+import { ConfigurationButton } from './configuration.jsx';
 import { DeviceSheet } from './device.jsx';
 import { NotesButton } from './notes.jsx';
 import { goTo } from './route.js';
@@ -148,7 +149,7 @@ export function EquipmentPage({ id, home }) {
   return <><PageHead title={c.name} text="Shared equipment" back={back} /><div class="section">
     {c.status === 'error' && <div class="notice"><p>{c.message}</p><Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button></div>}
     <EquipmentParts c={c} home={home} />
-    <NotesButton type={c.type} />
+    <div class="card-actions"><NotesButton type={c.type} /><ConfigurationButton c={c} /></div>
     {c.shared && <div><Button tone="quiet" onClick={async () => { if (await attempt('connection.share', { id: c.id, shared: false }, `${c.name} is an ordinary device again`)) goTo('#/settings/rooms'); }}>Stop sharing</Button><p class="help">{`Nothing is lost. What it controls goes back to the devices list. To remove ${c.name} completely, go to Settings, Devices.`}</p></div>}
   </div></>;
 }

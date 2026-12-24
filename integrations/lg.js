@@ -1,6 +1,6 @@
 /*
 LG TV
-Version 1.0.0
+Version 1.0.1
 
 For LG smart TVs with webOS.
 
@@ -16,6 +16,7 @@ For LG smart TVs with webOS.
 - This was tested against a simulated device, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-23): The app finds the TV again when its address changes.
 - 1.0.0 (2026-12-23): First version.
 */
 import { UserError } from '../server/core/errors.js';
@@ -135,7 +136,9 @@ export default {
       const link = await session.call('com.webos.service.connectionmanager/getinfo').catch(() => ({}));
       config.macs = [link.wiredInfo?.macAddress, link.wifiInfo?.macAddress].filter(Boolean);
       config.model = info.modelName;
-      return { uid: config.macs[0] ?? '', name: 'LG TV', config };
+      // The same id the search sees, so the TV is recognized when its address changes.
+      const hello = await this.probe({ host: config.host, port: config.port ?? 3000 }).catch(() => null);
+      return { uid: hello?.uid || config.macs[0] || '', name: 'LG TV', config };
     } finally { session.close(); }
   },
 

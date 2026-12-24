@@ -290,6 +290,11 @@ export function createApi(hub, services) {
       const conn = await hub.addConnection(type, config ?? {});
       return conn.ask ? { ask: conn.ask } : { id: conn.id, name: conn.name };
     },
+    'connection.config': ({ id }) => hub.configuration(id),
+    'connection.configure': ({ id, name, values, pair, anyway }) => {
+      const given = Object.fromEntries(Object.entries(values ?? {}).filter(([, v]) => typeof v === 'string' || Array.isArray(v)));
+      return hub.configure(id, { name: name === undefined ? undefined : text(name, 'name'), values: given, pair: Boolean(pair), anyway: Boolean(anyway), homeHost: services.homeHost });
+    },
     'connection.retry': ({ id }) => hub.reopen(id),
     'connection.rename': ({ id, name }) => { find(hub.data.connections, id, 'connection').name = text(name, 'name'); hub.changed(); },
     /** Marks something as shared by several rooms, or as an ordinary device again. */

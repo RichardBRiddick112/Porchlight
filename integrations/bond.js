@@ -1,6 +1,6 @@
 /*
 Bond
-Version 1.0.0
+Version 1.0.1
 
 For ceiling fans, fan lights, fireplaces and shades that came with a remote control, through a Bond Bridge.
 
@@ -17,6 +17,7 @@ For ceiling fans, fan lights, fireplaces and shades that came with a remote cont
 - This was tested against a simulated device, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-23): The saved token isn’t shown under Configuration.
 - 1.0.0 (2026-12-23): First version.
 */
 import { UserError } from '../server/core/errors.js';
@@ -30,7 +31,7 @@ export default {
   blurb: 'Ceiling fans, fireplaces and shades that came with a remote control.',
   fields: [
     { key: 'host', label: 'Bond address', type: 'address', required: true },
-    { key: 'token', label: 'Bond token', type: 'text', help: 'You can leave this empty if the Bond was plugged in during the last 10 minutes. Otherwise find it in the Bond app under your Bond’s settings, as “Local token”.' },
+    { key: 'token', label: 'Bond token', type: 'text', secret: true, help: 'You can leave this empty if the Bond was plugged in during the last 10 minutes. Otherwise find it in the Bond app under your Bond’s settings, as “Local token”.' },
   ],
   pairing: { title: 'Unplug your Bond, then plug it back in', text: 'Wait until its light is steady, then choose Connect. It only shares its key for the first few minutes after it starts.' },
 

@@ -1,0 +1,29 @@
+// What a brand asks for, such as an address or a password. Used when adding a device and when changing its configuration.
+import { useState } from 'preact/hooks';
+import { Field } from './ui.jsx';
+
+/** Several files at once, such as the keys that come out of pairing. Only their text is sent on. */
+function FilesField({ field, value, onChange }) {
+  const [names, setNames] = useState([]);
+  const pick = async (e) => {
+    const files = [...e.currentTarget.files].slice(0, 10);
+    setNames(files.map((f) => f.name));
+    onChange(files.some((f) => f.size > 100_000) ? [] : await Promise.all(files.map((f) => f.text())));
+  };
+  return <Field label={field.label} help={field.help}>{(id) => <><input id={id} class="files-input" type="file" multiple required={field.required && !value?.length} onChange={pick} />
+    {names.length > 1 && <p class="muted">{names.join(', ')}</p>}</>}</Field>;
+}
+
+const ADDRESS_HELP = 'Looks like 192.168.1.20. You can find it in the brand’s own app, or in your router’s list of devices.';
+
+export function DeviceFields({ fields, values, onChange }) {
+  return fields.map((f) => {
+    const set = (v) => onChange((old) => ({ ...old, [f.key]: v }));
+    const field = f.saved ? { ...f, label: f.type === 'files' ? `New files: ${f.label.toLowerCase()}` : f.label, help: f.type === 'files' ? `Only if you paired again. Leave this empty to keep the saved ones. ${f.help ?? ''}` : 'Saved, but not shown. Leave this empty to keep it.' } : f;
+    if (f.type === 'files') return <FilesField key={f.key} field={field} value={values[f.key]} onChange={set} />;
+    const plainAddress = f.type === 'address' && !f.help;
+    return <Field key={f.key} label={f.label + (f.required || plainAddress || f.saved ? '' : ' (optional)')} help={plainAddress ? ADDRESS_HELP : field.help}
+      type={f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} inputMode={f.type === 'address' ? 'decimal' : f.type === 'code' ? 'numeric' : undefined} autoComplete={f.type === 'code' ? 'one-time-code' : f.type === 'password' ? 'new-password' : 'off'}
+      placeholder={f.saved ? '••••••••' : f.placeholder} required={f.required} value={values[f.key] ?? ''} onInput={(e) => set(e.currentTarget.value)} />;
+  });
+}

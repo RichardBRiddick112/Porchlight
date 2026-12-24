@@ -63,7 +63,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
   discovery = createDiscovery(hub);
 
   const api = createApi(hub, {
-    cleanNetwork, searchCities, timeZone: (lat, lon) => tzLookup(lat, lon),
+    cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });
 

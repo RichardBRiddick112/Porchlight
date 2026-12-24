@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
 import { app, attempt, command } from './client.js';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
+import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton } from './notes.jsx';
 import { colorName, fromUnit, isOn, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
 
@@ -182,7 +183,7 @@ export function DeviceSheet({ id, home, onClose }) {
   const conn = home.connections.find((c) => c.id === d.connId);
   return (
     <Sheet title={d.name} sub={editing ? 'Change how this device appears' : [room, status(d, home.home)].filter(Boolean).join(', ')} onClose={onClose}
-      footer={!editing && home.user.role === 'owner' && <>{conn && <NotesButton type={conn.type} tone="quiet" />}<Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button></>}>
+      footer={!editing && home.user.role === 'owner' && <>{conn && <><NotesButton type={conn.type} tone="quiet" /><ConfigurationButton c={conn} tone="quiet" /></>}<Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button></>}>
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>

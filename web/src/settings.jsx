@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Boxes, ChevronRight, DatabaseBackup, History, House
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DeviceSheet } from './device.jsx';
+import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentList, EquipmentPage, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
@@ -79,7 +80,7 @@ function RoomsSection({ home }) {
 function ConnectionHead({ c, onRemove }) {
   return <>
     <div class="row-line"><div><h2>{c.name}</h2><p class={`state state-${c.status}`}>{c.status === 'ok' ? 'Working' : c.status === 'connecting' ? 'Connecting…' : 'Not working'}</p></div>
-      <div class="card-actions">{c.status === 'error' && <Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button>}<NotesButton type={c.type} tone="quiet" /><button type="button" class="round" aria-label={`Remove ${c.name}`} onClick={() => onRemove(c)}><Trash2 size={18} /></button></div></div>
+      <div class="card-actions">{c.status === 'error' && <Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button>}<NotesButton type={c.type} tone="quiet" /><ConfigurationButton c={c} tone="quiet" /><button type="button" class="round" aria-label={`Remove ${c.name}`} onClick={() => onRemove(c)}><Trash2 size={18} /></button></div></div>
     {c.message && <p class="notice">{c.message}</p>}
   </>;
 }

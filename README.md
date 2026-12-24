@@ -54,6 +54,8 @@ RadioRA 2 and 3 can list their loads by themselves, with names and rooms. If Rad
 
 Every integration comes with its own notes: how to connect it step by step, what to know, and what changed in each version. Read them with *Instructions* when adding a device, in Settings, Devices, or in Settings, Integrations. They're the comment at the top of each file.
 
+Next to it, *Configuration* has what's needed to reach the device: its address, and any sign-in or key. Change it there when your router gave the device a new address, or when you changed its password. Rooms, activities and scenes stay as they are. *Pair again* is for a device that was reset or replaced. It's easiest to reserve a fixed address for each device in your router.
+
 ## Add your own integrations
 
 Every brand is one JavaScript file in the `integrations` folder. Drop in a new file, or edit one, and the running app picks it up within seconds. Settings, Integrations lists them and points out mistakes. Start from `_template.js`, ideally in VS Code; the folder has [a short guide](integrations/README.md).

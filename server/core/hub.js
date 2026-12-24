@@ -19,6 +19,8 @@ export const emptyData = () => ({
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
+/** Never sent back to the screen: passwords, keys, and files from pairing. */
+const isSecret = (f) => f.type === 'password' || f.type === 'files' || Boolean(f.secret);
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Hub {
@@ -155,16 +157,11 @@ export class Hub {
       if (typeof config[f.key] === 'string' && f.type !== 'password') config[f.key] = config[f.key].trim();
       if (f.required && !config[f.key]) throw new UserError(`Please fill in "${f.label}".`);
     }
-    let found;
-    try { found = await driver.setup(config); } catch (e) {
-      if (e instanceof UserError) throw e;
-      this.log(`setup failed for ${type}:`, e.message);
-      throw new UserError(`Couldn't connect to ${driver.name}. Check that it's switched on, then try again.`);
-    }
+    const found = await this.setUp(driver, config);
     // Some devices need a second step, such as typing a number they're showing.
     if (found.ask) return found;
     const existing = this.data.connections.find((c) => c.type === type && found.uid && c.uid === found.uid);
-    if (driver.share) this.data.shared[type] = Object.fromEntries(driver.share.map((k) => [k, found.config[k]]).filter(([, v]) => v));
+    this.remember(driver, found.config);
     if (existing) {
       // Adding the same thing twice just refreshes it, so nobody ends up with doubles.
       existing.config = found.config;
@@ -177,6 +174,117 @@ export class Hub {
     this.note(`${conn.name} was added`, { icon: 'plus' });
     this.changed();
     return conn;
+  }
+
+  async setUp(driver, config) {
+    try { return await driver.setup(config); } catch (e) {
+      if (e instanceof UserError) throw e;
+      this.log(`setup failed for ${driver.type}:`, e.message);
+      throw new UserError(`Couldn't connect to ${driver.name}. Check that it's switched on, then try again.`);
+    }
+  }
+
+  /** Keeps what the next device of the same brand can use too, such as an account's email and password. */
+  remember(driver, config) {
+    if (driver.share) this.data.shared[driver.type] = Object.fromEntries(driver.share.map((k) => [k, config[k]]).filter(([, v]) => v));
+  }
+
+  connection(id) {
+    const conn = this.data.connections.find((c) => c.id === id);
+    if (!conn) throw new UserError('That connection was already removed.', 'missing');
+    const driver = this.drivers[conn.type];
+    if (!driver) throw new UserError('The integration for this device isn’t loaded. See Settings, Integrations.');
+    return { conn, driver, devices: Object.values(this.data.devices).filter((d) => d.connId === id) };
+  }
+
+  /** What someone can change about a connection. Secrets only say that there is one. */
+  configuration(id) {
+    const { conn, driver, devices } = this.connection(id);
+    // An integration that asks for a name uses the one at the top of the form.
+    const fields = (driver.fields ?? []).filter((f) => f.key !== 'name').map((f) => (isSecret(f)
+      ? { ...f, required: false, saved: f.type === 'files' || Boolean(conn.config[f.key]) }
+      : { ...f, value: conn.config[f.key] ?? '' }));
+    return { name: devices.length === 1 ? devices[0].name : conn.name, brand: driver.name, version: driver.version ?? '', devices: devices.length, fields, pairing: driver.pairing ?? null };
+  }
+
+  /**
+   * Changes how a device is reached, and keeps its rooms, activities and scenes.
+   * @param change.values only what's different, by field. An empty secret keeps the saved one.
+   * @param change.pair pairs again from the start, for a device that was reset or replaced
+   * @param change.anyway saves a new address even if the expected device didn't answer there
+   * @param change.homeHost checks an address, supplied by whichever host runs the hub
+   */
+  async configure(id, { name, values = {}, pair = false, anyway = false, homeHost }) {
+    const { conn, driver, devices } = this.connection(id);
+    const old = conn.config;
+    const next = { ...old };
+    const changed = [];
+    for (const f of driver.fields ?? []) {
+      let v = values[f.key];
+      if (f.key === 'name') v = name;
+      if (typeof v === 'string' && f.type !== 'password') v = v.trim();
+      const given = v !== undefined && !(isSecret(f) && !v?.length);
+      if (given && v !== (old[f.key] ?? '')) { next[f.key] = v || undefined; changed.push(f.key); }
+      else if (pair && isSecret(f)) delete next[f.key]; // a saved key may be the very thing that stopped working
+      if (f.required && f.type !== 'files' && !next[f.key]) throw new UserError(`Please fill in "${f.label}".`);
+    }
+    if (pair) for (const [k, v] of Object.entries(values)) if (!(driver.fields ?? []).some((f) => f.key === k)) next[k] = v; // such as a number on the TV
+
+    if (changed.length || pair) {
+      const moved = !pair && changed.length === 1 && changed[0] === 'host';
+      if (next.host) next.host = await homeHost(next.host);
+      // Setting up again would mean pairing again, so a device that only moved keeps its keys.
+      const keepKeys = moved && driver.pairing;
+      const result = await (keepKeys ? this.moveTo(conn, driver, next, anyway) : this.setUpAgain(conn, driver, next, { moved, anyway }));
+      if (result.ask) return result;
+      Object.assign(conn, { config: result.config, uid: result.uid });
+      this.remember(driver, conn.config);
+      this.note(`The settings of ${name ?? conn.name} were changed`, { icon: 'check' });
+    }
+    if (name !== undefined) {
+      if (devices.length === 1 && devices[0].name !== name) Object.assign(devices[0], { name, renamed: true });
+      conn.name = name;
+    }
+    if (changed.length || pair) await this.reopen(id); else this.changed();
+    return {};
+  }
+
+  async moveTo(conn, driver, config, anyway) {
+    if (driver.probe && !anyway) {
+      let found = null;
+      for (const port of config.port ? [config.port] : driver.ports ?? []) {
+        found ??= await Promise.resolve(driver.probe({ ...config, port })).catch(() => null);
+      }
+      if (!found) throw new UserError(`${conn.name} didn't answer at that address. Check the address, and that it's switched on.`, 'anyway');
+      if (found.uid && conn.uid && found.uid !== conn.uid) throw new UserError(`There's a different device at that address. To use that one instead of ${conn.name}, choose “Pair again”.`, 'different');
+    }
+    return { config, uid: conn.uid };
+  }
+
+  async setUpAgain(conn, driver, config, { moved, anyway }) {
+    // Some devices only talk to one app at a time, so let go of the old connection first.
+    await this.close(conn.id);
+    let done = false;
+    try {
+      let found;
+      try { found = await this.setUp(driver, config); } catch (e) {
+        if (!moved) throw e;
+        if (!anyway) throw new UserError(e.message, 'anyway');
+        found = { config, uid: conn.uid };
+      }
+      if (found.ask) return found;
+      const uid = found.uid ?? '';
+      const twin = uid && this.data.connections.find((c) => c !== conn && c.type === conn.type && c.uid === uid);
+      if (twin) throw new UserError(`That's ${twin.name}, which is already connected.`);
+      // Without a serial number, the address is what tells devices apart, so then a new one says nothing.
+      const known = conn.uid && uid && !conn.uid.includes(conn.config.host);
+      if (moved && !anyway && known && uid !== conn.uid) throw new UserError(`There's a different device at that address: ${found.name}.`, 'anyway');
+      done = true;
+      return { config: found.config, uid };
+    } finally {
+      if (!done && this.data.connections.includes(conn)) this.open(conn);
+      this.emit({ type: 'data' });
+    }
   }
 
   async removeConnection(id) {

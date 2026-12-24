@@ -16,21 +16,43 @@ Object.assign(store.data, {
 });
 const roomId = (name) => store.data.rooms.find((r) => r.name === name).id;
 store.data.connections.push(
-  { id: 'avr', type: 'denon', name: 'AV receiver', uid: 'avr', config: {}, shared: true, parts: [{ id: 'Z2', name: 'Kitchen ceiling speakers', kind: '', roomId: roomId('Kitchen') }] },
-  { id: 'ra2', type: 'lutron', name: 'RadioRA 2', uid: 'ra2', config: {}, shared: true, parts: [{ id: '4', name: 'Pendants', kind: 'dimmer', roomId: roomId('Kitchen') }, { id: '9', name: 'Wall sconces', kind: 'dimmer', roomId: roomId('Hallway') }] },
+  { id: 'avr', type: 'denon', name: 'AV receiver', uid: 'avr', config: { host: '192.168.1.30' }, shared: true, parts: [{ id: 'Z2', name: 'Kitchen ceiling speakers', kind: '', roomId: roomId('Kitchen') }] },
+  { id: 'ra2', type: 'lutron', name: 'RadioRA 2', uid: 'ra2', config: { host: '192.168.1.15', user: 'lutron', password: 'integration' }, shared: true, parts: [{ id: '4', name: 'Pendants', kind: 'dimmer', roomId: roomId('Kitchen') }, { id: '9', name: 'Wall sconces', kind: 'dimmer', roomId: roomId('Hallway') }] },
 );
+// The pretend devices come from the demo home, but look like they're connected the way real ones would be.
+const PRETEND = [
+  ['hue', 'hue', 'Hue Bridge', ['ceiling', 'corner', 'counter', 'bedside'], { host: '192.168.1.12' }],
+  ['tv', 'lg', 'Living room TV', ['tv'], { host: '192.168.1.31' }],
+  ['appletv', 'appletv', 'Apple TV', ['appletv'], { host: '192.168.1.32' }],
+  ['bond', 'bond', 'Bond', ['fan', 'bedfan', 'bedfanlight', 'blinds'], { host: '192.168.1.14', token: 'pretend' }],
+  ['coffee', 'tplink', 'Coffee maker', ['coffee'], { host: '192.168.1.45', email: 'alex@example.com', password: 'pretend' }],
+  ['speaker', 'sonos', 'Kitchen speaker', ['speaker'], { host: '192.168.1.50' }],
+  ['kitchentv', 'samsung', 'Kitchen TV', ['kitchentv'], { host: '192.168.1.33' }],
+  ['bedtv', 'roku', 'Bedroom TV', ['bedtv'], { host: '192.168.1.34' }],
+  ['bedappletv', 'appletv', 'Bedroom Apple TV', ['bedappletv'], { host: '192.168.1.35' }],
+  ['zigbee', 'zigbee', 'Zigbee hub', ['leak', 'door', 'lock', 'motion'], { host: '192.168.1.10', base: 'zigbee2mqtt' }],
+];
+store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 const user = { id: 'you', name: 'Alex', role: 'owner' };
 const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
 
-const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, setup() { throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
+let changing = false; // someone is changing a device that's already there, which works here
+const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
 stubs.denon.connect = receiver;
 stubs.lutron.connect = lighting;
+const part = (test) => (ctx) => demo.connect({ ...ctx, setDevices: (list) => ctx.setDevices(list.filter((d) => test(d.nativeId))) });
+const connect = (ctx) => {
+  const { id } = store.data.connections.find((c) => c.config === ctx.config);
+  return part((n) => PRETEND.find((p) => p[0] === id)[3].includes(n))(ctx);
+};
+for (const [, type] of PRETEND) stubs[type].connect = connect;
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
-const without = { ...demo, version, notes, connect: (ctx) => demo.connect({ ...ctx, setDevices: (list) => ctx.setDevices(list.filter((d) => d.nativeId !== 'receiver')) }) };
+const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };
 const hub = new Hub({ store, drivers: { ...stubs, demo: without } });
 const api = createApi(hub, {
   cleanNetwork: (v) => v,
+  homeHost: async (v) => v,
   searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),
   timeZone: (lat) => CITIES.find((c) => c[1] === lat)?.[3] ?? 'UTC',
   discover: async () => {
@@ -43,7 +65,7 @@ const api = createApi(hub, {
   },
 });
 hub.start();
-const id = (n) => (n === 'receiver' ? 'avr:main' : `demo:${n}`);
+const id = (n) => (n === 'receiver' ? 'avr:main' : `${PRETEND.find((p) => p[3].includes(n))?.[0] ?? 'demo'}:${n}`);
 const scene = (name, icon, items) => { const s = { id: newId(), name, icon, items: items.map(([d, set]) => ({ deviceId: id(d), set })) }; store.data.scenes.push(s); return s; };
 scene('Good morning', 'sun', [['counter', { on: true, brightness: 100 }], ['blinds', { position: 100 }], ['ceiling', { on: true, brightness: 70 }]]);
 scene('Movie night', 'film', [['ceiling', { on: false }], ['corner', { on: true, brightness: 20, color: { h: 265, s: 70 } }], ['blinds', { position: 0 }], ['tv', { on: true }]]);
@@ -80,6 +102,8 @@ const blocked = ['user.add', 'user.remove', 'user.password', 'backup.save', 'bac
 export async function rpc(name, args = {}) {
   await new Promise((r) => { setTimeout(r, 40); });
   if (blocked.includes(name)) throw new UserError('This is switched off in the preview.');
+  if (name === 'connection.configure' && args.pair) throw new UserError('This preview has nothing to pair with. Run the real app to pair your devices.');
+  changing = name === 'connection.configure';
   // Copy both ways, just like sending it over the network would.
   const result = local[name] ? local[name]() : await api.call(name, structuredClone(args), user);
   return result === undefined ? null : structuredClone(result);

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand } from 'lucide-preact';
 import { app, attempt, rpc } from './client.js';
+import { DeviceFields } from './fields.jsx';
 import { EquipmentParts } from './equipment.jsx';
 import { NotesButton } from './notes.jsx';
 import { goTo } from './route.js';
@@ -8,18 +9,6 @@ import { Button, Field, PageHead } from './ui.jsx';
 
 const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], hubs: ['Smart home hubs', Router], other: ['Other', Plug], demo: ['Just looking?', Wand] };
 const CategoryIcon = ({ category }) => { const I = CATEGORY[category]?.[1] ?? Plug; return <I size={22} aria-hidden="true" />; };
-
-/** Several files at once, such as the keys that come out of pairing. Only their text is sent on. */
-function FilesField({ field, value, onChange }) {
-  const [names, setNames] = useState([]);
-  const pick = async (e) => {
-    const files = [...e.currentTarget.files].slice(0, 10);
-    setNames(files.map((f) => f.name));
-    onChange(files.some((f) => f.size > 100_000) ? [] : await Promise.all(files.map((f) => f.text())));
-  };
-  return <Field label={field.label} help={field.help}>{(id) => <><input id={id} class="files-input" type="file" multiple required={field.required && !value?.length} onChange={pick} />
-    {names.length > 1 && <p class="muted">{names.join(', ')}</p>}</>}</Field>;
-}
 
 /** Fills in one brand's details, walks through any button to press, then connects. */
 function Connect({ type, start, onDone, onBack }) {
@@ -51,9 +40,7 @@ function Connect({ type, start, onDone, onBack }) {
       {!ask && type.note && <p class="muted">{type.note}</p>}
       {type.notes && <div><NotesButton type={type.type}>Step-by-step instructions</NotesButton></div>}
       {type.remembered?.length > 0 && <p class="muted">Your {type.name} sign-in is remembered from last time, so you can leave it empty.</p>}
-      {fields.map((f) => (f.type === 'files' ? <FilesField key={f.key} field={f} value={values[f.key]} onChange={(v) => setValues((old) => ({ ...old, [f.key]: v }))} /> : <Field key={f.key} label={f.label + (f.required || (f.type === 'address' && !f.help) ? '' : ' (optional)')} help={f.type === 'address' && !f.help ? 'Looks like 192.168.1.20. You can find it in the brand’s own app, or in your router’s list of devices.' : f.help}
-        type={f.type === 'password' ? 'password' : f.type === 'email' ? 'email' : 'text'} inputMode={f.type === 'address' ? 'decimal' : f.type === 'code' ? 'numeric' : undefined} autoComplete={f.type === 'code' ? 'one-time-code' : 'off'} placeholder={f.placeholder} required={f.required}
-        value={values[f.key] ?? ''} onInput={(e) => setValues({ ...values, [f.key]: e.currentTarget.value })} />))}
+      <DeviceFields fields={fields} values={values} onChange={setValues} />
       {error && <p class="notice" role="alert">{error}</p>}
       <div class="form-end"><Button onClick={onBack} disabled={busy}>Back</Button><Button type="submit" tone="primary" busy={busy}>{busy ? (type.pairing ? 'Waiting…' : 'Connecting…') : 'Connect'}</Button></div>
     </form>

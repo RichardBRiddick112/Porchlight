@@ -122,6 +122,8 @@ export interface Field {
   required?: boolean;
   help?: string;
   placeholder?: string;
+  /** For a key typed as ordinary text: once saved, it isn't shown again. Passwords and files are never shown. */
+  secret?: boolean;
 }
 
 /** A zone or load that someone added to shared equipment. */

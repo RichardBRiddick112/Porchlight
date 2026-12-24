@@ -1,6 +1,6 @@
 /*
 Lutron RadioRA 3
-Version 1.0.0
+Version 1.0.1
 
 For lights, fans and shades on a RadioRA 3 processor. HomeWorks QSX and Athena processors use the same system and may work too.
 
@@ -33,6 +33,7 @@ RadioRA 3 uses a system called LEAP: lines of JSON over an encrypted connection 
 A processor only talks to apps that hold a key it made itself. Asking for a key takes a certificate that belongs to Lutron. It isn't part of this app, which is why pairing is done with a separate tool, pylutron-caseta (https://github.com/gurumitts/pylutron-caseta). That project is also where the commands in this file come from.
 
 ## Version history
+- 1.0.1 (2026-12-23): The address can be changed under Configuration without choosing the files again.
 - 1.0.0 (2026-12-23): First version.
 */
 import { X509Certificate, createPrivateKey } from 'node:crypto';
@@ -148,7 +149,7 @@ export default {
   parts: { word: 'load', kinds: Object.entries(LOADS).map(([value, l]) => ({ value, name: l.name })) },
 
   async setup(input) {
-    const config = { host: await homeHost(input.host), port: input.port, ...readKeys(input.files) };
+    const config = { host: await homeHost(input.host), port: input.port, ...(input.key && !input.files ? { ca: input.ca, cert: input.cert, key: input.key } : readKeys(input.files)) };
     let link;
     try {
       link = await open(config, () => {});
