@@ -59,6 +59,20 @@ svg { flex: none; }
 @media (hover: hover) { .services :is(a, button):hover { background: color-mix(in srgb, var(--ink) 10%, transparent); } }
 .services [aria-current] svg { color: var(--accent); }
 .services span { display: flex; align-items: center; gap: 6px; }
+/* Icons that show what's going on */
+.services svg { overflow: visible; }
+.services svg svg { overflow: hidden; }
+.services svg.live-warm.live-warm, .services svg.live-bulb.live-bulb { color: var(--lamp); }
+.services svg.live-alarm.live-alarm { color: var(--bad); }
+.live-door { transition: transform 1.6s ease-in-out; }
+.live-slat { transition: opacity .8s; }
+.live-bulb { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--lamp) var(--lit), transparent)); }
+.live-bulb path:first-of-type { fill: color-mix(in srgb, var(--lamp) var(--lit), transparent); }
+.live-fan { animation: turn linear infinite; }
+.live-fan path:first-child { fill: color-mix(in srgb, currentColor 22%, transparent); }
+.live-bell { animation: ring 1.2s ease-in-out infinite; transform-origin: 50% 10%; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(9deg); } 20%, 40% { transform: rotate(-9deg); } }
 .services i { width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); }
 
 /* ---- the home screen: always dark glass over a picture ---- */

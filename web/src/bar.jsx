@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Blinds, Fan, Lightbulb, Music, Plug, ShieldCheck, Thermometer } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { attempt } from './client.js';
+import { liveLook } from './live-icons.jsx';
 import { recent, used } from './recent.js';
 import { DeviceSheet } from './device.jsx';
 import { Empty, KindIcon } from './ui.jsx';
@@ -38,15 +39,12 @@ function barName(group) {
   return TAKEN.includes(short.toLowerCase()) ? name : short.replace(/^./, (c) => c.toUpperCase());
 }
 
-/** Whether a garage door of an activity is open, or a sensor that belongs to it says so. */
-const garageOpen = (used) => used.some(isGarage) && used.some((d) => d.online && (isOpenGarage(d) || (d.kind === 'sensor' && d.state.contact === false)));
-
 /** Every button, in the arranged order. `keys` are the names it's saved under: one for each room's version of an activity. */
 function arranged(home) {
   const devices = visible(home);
   const items = [
-    ...sameActivities(home).map((group) => ({ keys: group.map(({ a }) => `activity:${a.id}`), name: barName(group), group, on: group.some(({ a, room }) => home.current[room.id] === a.id), rings: group.some(({ a }) => devices.some((d) => a.deviceIds.includes(d.id) && d.online && d.state.visitor)), open: group.some(({ a }) => garageOpen(devices.filter((d) => a.deviceIds.includes(d.id)))) })),
-    ...Object.entries(SERVICES).filter(([, s]) => devices.some(s.has)).map(([key, s]) => ({ keys: [key], name: s.name, service: key, on: devices.some((d) => s.has(d) && d.online && s.active(d)) })),
+    ...sameActivities(home).map((group) => ({ keys: group.map(({ a }) => `activity:${a.id}`), name: barName(group), group, on: group.some(({ a, room }) => home.current[room.id] === a.id), look: liveLook(group[0].a.icon, devices.filter((d) => group.some(({ a }) => a.deviceIds.includes(d.id)))) })),
+    ...Object.entries(SERVICES).filter(([, s]) => devices.some(s.has)).map(([key, s]) => ({ keys: [key], name: s.name, service: key, look: liveLook(key, devices.filter(s.has), s.active), on: key === 'music' && devices.some((d) => s.has(d) && d.online && s.active(d)) })),
     // Single devices are only here when someone ticked that in their settings.
     ...devices.filter((d) => d.inBar).map((d) => ({ keys: [`device:${d.id}`], name: d.name, device: d, on: d.online && isOn(d) })),
   ];
@@ -67,7 +65,7 @@ function readings(home) {
 }
 
 /** Climate shows the temperature instead of an icon. Several thermostats take turns, and the room says whose it is. */
-function ClimateFace({ list, on }) {
+function ClimateFace({ list }) {
   const [turn, setTurn] = useState(0);
   const many = list.length > 1;
   useEffect(() => {
@@ -76,8 +74,13 @@ function ClimateFace({ list, on }) {
     return () => clearInterval(t);
   }, [many]);
   const now = list[turn % list.length];
-  return <><strong class="bar-temp" key={`t-${now.id}`}>{now.temp}</strong><span>{on && <i aria-label="On" role="img" />}
-    {many ? <b class="bar-turns">{list.map((r) => <span key={r.id} class={r === now ? 'is-now' : ''}>{r.name}</span>)}</b> : <b>Climate</b>}</span></>;
+  return <><strong class="bar-temp" key={`t-${now.id}`}>{now.temp}</strong><span>{many ? <b class="bar-turns">{list.map((r) => <span key={r.id} class={r === now ? 'is-now' : ''}>{r.name}</span>)}</b> : <b>Climate</b>}</span></>;
+}
+
+/** The dot means that it's playing. Buttons that change along with the home say it with their icon. */
+function Face({ item: x }) {
+  const [I, props] = x.look ?? [];
+  return <>{I ? <I size={30} strokeWidth={1.35} aria-hidden="true" {...props} /> : <ItemIcon item={x} size={30} strokeWidth={1.35} />}<span>{x.on && !x.look && <i aria-label="On" role="img" />}<b>{x.name}</b></span></>;
 }
 
 /** @param props.service the page that's open, if it's one of the services. props.zone is the room whose activity is on screen, props.watching the camera activity that is. */
@@ -98,11 +101,12 @@ export function BottomBar({ home, service, zone, watching }) {
   return <>
     <nav class="services" aria-label="Activities and controls" ref={bar} onWheel={wheel}>{items.map((x) => {
       const showTemp = x.service === 'climate' && warm.length > 0;
-      const inside = showTemp ? <ClimateFace list={warm} on={x.on} /> : <><ItemIcon item={x} size={30} strokeWidth={1.35} /><span>{(x.on || x.rings || x.open) && <i aria-label={x.rings ? 'Someone is at the door' : x.open ? 'Open' : 'On'} role="img" />}<b>{x.name}</b></span></>;
-      if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-label={showTemp ? `Climate, ${warm.map((r) => `${r.name} ${r.temp}`).join(', ')}` : undefined} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
+      const inside = showTemp ? <ClimateFace list={warm} /> : <Face item={x} />;
+      const words = x.look?.[2] ? `${x.name}, ${x.look[2]}` : undefined;
+      if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-label={showTemp ? `Climate, ${warm.map((r) => `${r.name} ${r.temp}`).join(', ')}` : words} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
       if (x.device) return <button type="button" key={x.keys[0]} aria-haspopup="dialog" onClick={() => { used(x.keys[0]); setOpen(x.device.id); }}>{inside}</button>;
       const here = x.group.some(({ a, room }) => a.id === watching || room.id === zone && home.current[zone] === a.id);
-      return <button type="button" key={x.keys[0]} aria-current={here ? 'page' : undefined} onClick={() => (x.group.length > 1 ? setAsking(x) : openActivity(home, x.group[0].a))}>{inside}</button>;
+      return <button type="button" key={x.keys[0]} aria-label={words} aria-current={here ? 'page' : undefined} onClick={() => (x.group.length > 1 ? setAsking(x) : openActivity(home, x.group[0].a))}>{inside}</button>;
     })}</nav>
     {asking && <RoomPicker home={home} name={asking.name} group={asking.group} onClose={() => setAsking(null)} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
