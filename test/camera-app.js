@@ -36,14 +36,14 @@ export async function app() {
   };
   open.push(async () => { await it.close(); rmSync(dataDir, { recursive: true, force: true }); });
   await call('claim', { name: 'Alex', password: 'password1' });
-  const look = (query, headers = { cookie }) => {
+  const look = (query, headers = { cookie }, path = 'camera') => {
     const seen = { said: [], bytes: [], code: 0, closed: false };
-    const ws = new WebSocket(`ws://127.0.0.1:${port}/camera?${new URLSearchParams(query)}`, { headers });
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/${path}?${new URLSearchParams(query)}`, { headers });
     ws.on('message', (d, binary) => { if (binary) seen.bytes.push(d); else seen.said.push(JSON.parse(d)); });
     ws.on('unexpected-response', (_, res) => { seen.code = res.statusCode; ws.terminate(); });
     ws.on('error', () => {});
     ws.on('close', () => { seen.closed = true; });
     return Object.assign(seen, { ws });
   };
-  return { ...it, call, look, signedIn: () => ({ cookie }) };
+  return { ...it, call, look, talk: (query) => look(query, undefined, 'talk'), signedIn: () => ({ cookie }) };
 }

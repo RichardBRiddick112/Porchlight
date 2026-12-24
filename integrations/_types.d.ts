@@ -52,6 +52,8 @@ export interface Meta {
   sharp?: boolean;
   /** For a camera with a bell button: its activity is called Entry. */
   doorbell?: boolean;
+  /** The door can carry sound both ways. Needs `talk`. */
+  talk?: boolean;
   /** For a camera: why it can't report what it sees, as a sentence. */
   deaf?: string;
   /** Can be switched on but not off, so activities leave it alone when they end. */
@@ -225,6 +227,11 @@ export interface Connection {
    * `videoFeed` and `stillsFeed` in server/lib/camera-feed.js do the work.
    */
   watch?(nativeId: string, quality: 'small' | 'sharp' | 'stills', viewer: { start(codec: string, first: Uint8Array): void; data(bytes: Uint8Array, key: boolean): void; end(error?: any): void }): () => void;
+  /**
+   * For doors with a speaker and a microphone, with `meta.talk`: opens the sound both ways. Sound is G.711 µ-law, 8000 samples
+   * a second, in pieces of any size. `onSound` gets what the door hears, and `say` plays something there. Throw a UserError if it can't.
+   */
+  talk?(nativeId: string, onSound: (sound: Uint8Array) => void): Promise<{ say(sound: Uint8Array): void; close(): void; done: Promise<void> }>;
   /** With `network` in the integration: what's on it, letting new devices in for some seconds (0 stops), and removing one. */
   network?: {
     about(): { channel?: number; seconds: number; devices: { id: string; name: string; model: string; state: 'joining' | 'failed' | 'ready' | 'unused' | 'gone'; parts: string[] }[] };

@@ -1,8 +1,10 @@
-// Gets live H.264 video from a camera over RTSP, the language nearly every network camera speaks.
+// Gets live H.264 video from a camera over RTSP, the language nearly every network camera speaks. Can also carry sound both ways.
 // Everything goes over the one connection, so it also works from inside Docker.
+import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { digestAnswer } from './digest.js';
 
+const BACKCHANNEL = 'www.onvif.org/ver20/backchannel'; // how ONVIF calls the way to a camera's speaker
 const MAX_LEFT = 4 * 1024 * 1024;
 
 /** An error with a `code`: 'password', 'codec' (the video isn't H.264) or 'offline'. */
@@ -10,10 +12,11 @@ const problem = (code, message) => Object.assign(new Error(message), { code });
 
 /**
  * Opens a stream. `onPicture` gets every picture: { time, key, parts }, where `time` counts in 1/90000 s and `parts` are its H.264 pieces.
- * @param {{ host: string, port?: number, path: string, user: string, password: string, onPicture: (picture: any) => void }} options
- * @returns {Promise<{ close: () => void, done: Promise<void>, sets: Buffer[] }>} `sets` describe the video, if the camera said so up front
+ * @param {{ host: string, port?: number, path: string, user: string, password: string, onPicture?: (picture: any) => void, onSound?: (sound: Buffer) => void }} options
+ * With `onSound` it's about sound instead of video, which arrives as G.711 µ-law, and the result has `say(sound)` for the way back.
+ * @returns {Promise<{ close: () => void, done: Promise<void>, sets: Buffer[], say?: (sound: Buffer) => void }>} `sets` describe the video, if the camera said so up front
  */
-export async function openRtsp({ host, port = 554, path, user, password, onPicture }) {
+export async function openRtsp({ host, port = 554, path, user, password, onPicture, onSound }) {
   const url = `rtsp://${host}:${port}${path}`;
   const socket = net.connect({ host, port });
   socket.setNoDelay(true);
@@ -25,7 +28,7 @@ export async function openRtsp({ host, port = 554, path, user, password, onPictu
   let session = '';
   let left = Buffer.alloc(0);
   let beat;
-  const picture = pictures(onPicture);
+  const takers = new Map(); // channel -> who gets its packets
 
   const end = (e) => { clearInterval(beat); waiting?.reject(e ?? problem('offline', 'The camera closed the connection')); waiting = null; socket.destroy(); finish(); };
   socket.setTimeout(10_000, () => end(problem('offline', 'The camera went quiet')));
@@ -37,7 +40,7 @@ export async function openRtsp({ host, port = 554, path, user, password, onPictu
       if (left[0] === 0x24) { // a piece of video
         if (left.length < 4 || left.length < 4 + left.readUInt16BE(2)) return;
         const size = left.readUInt16BE(2);
-        if (left[1] === 0) picture(left.subarray(4, 4 + size));
+        takers.get(left[1])?.(left.subarray(4, 4 + size));
         left = left.subarray(4 + size);
         continue;
       }
@@ -65,7 +68,7 @@ export async function openRtsp({ host, port = 554, path, user, password, onPictu
   const write = (method, uri, headers) => {
     seq += 1;
     const auth = challenge && digestAnswer(challenge, { method, uri, user, password });
-    const lines = { CSeq: seq, 'User-Agent': 'Porchlight', ...(auth && { Authorization: auth }), ...(session && { Session: session }), ...headers };
+    const lines = { CSeq: seq, 'User-Agent': 'Porchlight', ...(onSound && { Require: BACKCHANNEL }), ...(auth && { Authorization: auth }), ...(session && { Session: session }), ...headers };
     socket.write(`${method} ${uri} RTSP/1.0\r\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n`);
   };
   const ask = (method, uri, headers = {}) => new Promise((resolve, reject) => { waiting = { resolve, reject }; write(method, uri, headers); });
@@ -73,28 +76,78 @@ export async function openRtsp({ host, port = 554, path, user, password, onPictu
     let r = await ask(method, uri, headers);
     if (r.status === 401 && !challenge) { challenge = r.all('www-authenticate'); r = await ask(method, uri, headers); }
     if (r.status === 401 || r.status === 403) throw problem('password', 'The camera refused the name or password');
-    if (r.status !== 200) throw problem('offline', `The camera answered ${method} with ${r.status}`);
+    if (r.status !== 200) throw Object.assign(problem('offline', `The camera answered ${method} with ${r.status}`), { status: r.status });
     return r;
   }
 
   try {
     await new Promise((resolve, reject) => { waiting = { resolve, reject }; socket.once('connect', () => { waiting = null; resolve(); }); });
     const about = await say('DESCRIBE', url, { Accept: 'application/sdp' });
-    const video = about.body.split(/^(?=m=)/m).find((m) => m.startsWith('m=video'));
-    if (!video || !/a=rtpmap:\d+ H264\//i.test(video)) throw problem('codec', 'The camera doesn’t send H.264');
-    const sets = (/sprop-parameter-sets=([^;\s]+)/.exec(video)?.[1] ?? '').split(',').filter(Boolean).map((s) => Buffer.from(s, 'base64'));
+    const tracks = about.body.split(/^(?=m=)/m);
+    const video = tracks.find((m) => m.startsWith('m=video'));
+    const sounds = tracks.filter((m) => /^m=audio \d+ \S+ (?:\d+ )*0\b/.test(m)); // 0 is G.711 µ-law
+    const speaker = sounds.find((m) => /^a=sendonly/m.test(m)); // the camera describes what we do: only send
+    const microphone = sounds.find((m) => m !== speaker);
+    if (onSound && !speaker) throw problem('codec', 'The camera has no way to its speaker');
+    if (!onSound && (!video || !/a=rtpmap:\d+ H264\//i.test(video))) throw problem('codec', 'The camera doesn’t send H.264');
+    const sets = (/sprop-parameter-sets=([^;\s]+)/.exec(onSound ? '' : video)?.[1] ?? '').split(',').filter(Boolean).map((s) => Buffer.from(s, 'base64'));
     const base = about.all('content-base')[0] ?? `${url}/`;
-    const control = /^a=control:(.*)$/m.exec(video)?.[1].trim() ?? '';
-    // The camera may name itself by an address that can't be reached from here, so only its path is used.
-    const track = control.startsWith('rtsp://') ? control : `${base.replace(/\/?$/, '/')}${control}`;
-    const setup = await say('SETUP', track.replace(/^rtsp:\/\/[^/]+/, `rtsp://${host}:${port}`), { Transport: 'RTP/AVP/TCP;unicast;interleaved=0-1' });
-    const [name, ...more] = (setup.all('session')[0] ?? '').split(';');
-    session = name;
+    let more = [];
+    /** Asks for one track, and resolves to the channel it's on. */
+    const setUp = async (about, wanted) => {
+      const control = /^a=control:(.*)$/m.exec(about)?.[1].trim() ?? '';
+      // The camera may name itself by an address that can't be reached from here, so only its path is used.
+      const at = control.startsWith('/') ? `rtsp://${host}:${port}${control}` : control.startsWith('rtsp://') ? control : `${base.replace(/\/?$/, '/')}${control}`;
+      const r = await say('SETUP', at.replace(/^rtsp:\/\/[^/]+/, `rtsp://${host}:${port}`), { Transport: `RTP/AVP/TCP;unicast;interleaved=${wanted}-${wanted + 1}` });
+      [session, ...more] = (r.all('session')[0] ?? session).split(';');
+      return Number(/interleaved=(\d+)/.exec(r.all('transport')[0] ?? '')?.[1] ?? wanted);
+    };
+    let out = null;
+    if (onSound) {
+      if (microphone) takers.set(await setUp(microphone, 0), (packet) => { const s = payload(packet); if (s?.length && (packet[1] & 127) === 0) onSound(Buffer.from(s)); });
+      else socket.setTimeout(0); // nothing will come in
+      out = speech(socket, await setUp(speaker, 2));
+    } else takers.set(await setUp(video, 0), pictures(onPicture));
     await say('PLAY', url, { Range: 'npt=0.000-' });
     const limit = Number(/timeout=(\d+)/.exec(more.join(';'))?.[1] ?? 60);
     beat = setInterval(() => write('GET_PARAMETER', url, {}), Math.max(5, limit / 2) * 1000);
-    return { sets, done, close() { if (!socket.destroyed) { write('TEARDOWN', url, {}); socket.end(); } end(); } };
+    return { sets, done, ...(out && { say: out }), close() { if (!socket.destroyed) { write('TEARDOWN', url, {}); socket.end(); } end(); } };
   } catch (e) { end(e); throw e; }
+}
+
+/** What's inside a packet, without the numbers around it. */
+function payload(packet) {
+  if (packet.length < 13 || packet[0] >> 6 !== 2) return null;
+  let at = 12 + (packet[0] & 15) * 4;
+  if (packet[0] & 16) at += 4 + packet.readUInt16BE(at + 2) * 4;
+  return packet.subarray(at, packet[0] & 32 ? packet.length - packet[packet.length - 1] : packet.length);
+}
+
+/** Sends sound in pieces of a fiftieth of a second. Its clock goes on during a silence, or the camera would play it at the wrong time. */
+function speech(socket, channel) {
+  const PIECE = 160;
+  const source = randomBytes(4);
+  let number = randomBytes(2).readUInt16BE();
+  let clock = 0;
+  let due = 0; // when the next piece should follow the last one
+  let rest = Buffer.alloc(0);
+  return (sound) => {
+    if (socket.destroyed || socket.writableLength > 32_000) return; // better a gap than an echo of a while ago
+    const now = Date.now();
+    const pause = now - due > 200;
+    if (pause) { if (due) clock += Math.round((now - due) * 8); due = now; rest = Buffer.alloc(0); }
+    rest = Buffer.concat([rest, sound]);
+    for (let first = pause; rest.length >= PIECE; first = false) {
+      const head = Buffer.alloc(16);
+      head[0] = 0x24; head[1] = channel; head.writeUInt16BE(12 + PIECE, 2);
+      head[4] = 0x80; head[5] = first ? 0x80 : 0; head.writeUInt16BE(number, 6); head.writeUInt32BE(clock >>> 0, 8); source.copy(head, 12);
+      socket.write(Buffer.concat([head, rest.subarray(0, PIECE)]));
+      rest = rest.subarray(PIECE);
+      number = (number + 1) & 0xffff;
+      clock += PIECE;
+      due += 20;
+    }
+  };
 }
 
 /** Puts the packets back together. A picture is complete when the next one starts, or when the camera marks the end. */
@@ -113,13 +166,11 @@ function pictures(onPicture) {
     parts = [];
   };
   return (packet) => {
-    if (packet.length < 13 || packet[0] >> 6 !== 2) return;
-    let at = 12 + (packet[0] & 15) * 4;
-    if (packet[0] & 16) at += 4 + packet.readUInt16BE(at + 2) * 4;
-    const end = packet[0] & 32 ? packet.length - packet[packet.length - 1] : packet.length;
+    const inner = payload(packet);
+    if (!inner) return;
     const now = packet.readUInt32BE(4);
     if (now !== last) { flush(); piece = []; last = now; }
-    const body = Buffer.from(packet.subarray(at, end)); // a copy, because the packet's memory is shared
+    const body = Buffer.from(inner); // a copy, because the packet's memory is shared
     const type = body[0] & 31;
     if (type >= 1 && type <= 23) parts.push(body);
     else if (type === 24) for (let i = 1; i + 2 < body.length;) { const n = body.readUInt16BE(i); parts.push(body.subarray(i + 2, i + 2 + n)); i += 2 + n; }

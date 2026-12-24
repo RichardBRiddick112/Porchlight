@@ -14,6 +14,6 @@ export default defineConfig(async ({ mode }) => {
     define: { __PREVIEW__: preview, __DRIVERS__: JSON.stringify(preview ? Object.values(drivers).map(publicDriver) : []) },
     build: { outDir: preview ? 'dist-preview' : 'dist', emptyOutDir: true, assetsInlineLimit: preview ? 1e8 : 0 },
     publicDir: preview ? false : 'public',
-    server: { proxy: { '/api': 'http://localhost:8300', '/live': { target: 'ws://localhost:8300', ws: true } } },
+    server: { proxy: { '/api': 'http://localhost:8300', '/live': { target: 'ws://localhost:8300', ws: true }, '/camera': { target: 'ws://localhost:8300', ws: true }, '/talk': { target: 'ws://localhost:8300', ws: true } } },
   };
 });

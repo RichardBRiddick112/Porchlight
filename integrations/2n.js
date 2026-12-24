@@ -1,8 +1,8 @@
 /*
 2N door intercoms
-Version 1.1.0
+Version 1.2.0
 
-For 2N IP intercoms, such as the IP Verso, IP Style, IP Solo and IP Force. Shows who’s at the door, opens it, and can start automations when someone rings.
+For 2N IP intercoms, such as the IP Verso, IP Style, IP Solo and IP Force. Shows who’s at the door, lets you talk to them, opens the door, and can start automations when someone rings.
 
 ## How to connect
 1. Open the intercom’s own web page by typing its address in a browser. 2N’s free program “2N IP Network Scanner” finds the address. It looks like 192.168.1.64.
@@ -10,10 +10,15 @@ For 2N IP intercoms, such as the IP Verso, IP Style, IP Solo and IP Force. Shows
 3. On the same page, open one of the accounts, switch it on, and make up a name and password. Give it these rights: Switch monitoring and control, Camera monitoring, Phone/Call monitoring, I/O monitoring, and Keypad monitoring if it’s listed. Save.
 4. Type the address and that name and password here, and choose Connect.
 
-## Smooth video
-Without anything extra, you see about one picture a second. Smooth video needs 2N’s Gold license on the intercom.
-1. On the intercom’s web page, go to Services, Streaming. Switch on the RTSP server, and make a user under ONVIF.
+## Smooth video and talking
+Without anything extra, you see about one picture a second, without sound. Smooth video and talking need 2N’s Gold license on the intercom. Its web page shows the license under System, License, and has a free trial of 800 hours there.
+1. On the intercom’s web page, go to Services, Streaming. Switch on the RTSP server and “Audio Stream Enabled”, and make a user under ONVIF.
 2. Type that name and password here as the video user. If the intercom is already connected, choose Configuration on it.
+
+## Talk at the door
+1. Open the Entry activity, or the intercom itself, and choose Talk. Your browser asks if it may use the microphone. Choose Allow. “Listen” only lets you hear the door.
+2. Browsers only allow the microphone on a secure address. If you’re not on it yet, the app shows how to get there. That’s once for each phone or computer.
+3. Choose “Mute” to keep listening without being heard, and “End” when you’re done.
 
 ## The Entry activity
 1. Give the intercom a room, and choose “Make an Entry activity” right after connecting. You can also do it later in Settings, Media zones: add an activity to a room and pick the intercom.
@@ -27,12 +32,14 @@ Without anything extra, you see about one picture a second. Smooth video needs 2
 - “Rings” means someone pressed a call button or started a call. Typing a code on the keypad doesn’t count.
 - Movement only works with the Gold license, and with motion detection switched on under Hardware, Camera.
 - If the intercom has a sensor that tells whether the door is open, it shows up here the first time the door opens or closes.
-- You can’t talk through this app. Calls keep going to the phones and screens they go to now.
+- This doesn’t answer the intercom’s own call. Calls keep going to the phones and screens they go to now, and talking here works next to that.
+- One person at a time can talk at a door.
 - If the intercom refuses the password, the app stops trying for half an hour. Correct it under Configuration.
 - Give the intercom a fixed address in your router, so it stays reachable.
 - This was tested against a simulated intercom, not a real one.
 
 ## Version history
+- 1.2.0 (2026-12-24): Hear who’s at the door, and talk back.
 - 1.1.0 (2026-12-24): Has an activity of its own, called Entry.
 - 1.0.0 (2026-12-24): First version.
 */
@@ -46,6 +53,7 @@ import { openRtsp } from '../server/lib/rtsp.js';
 
 const REFUSED = 'The intercom refused the name or password. It’s the one from Services, HTTP API on the intercom’s own web page.';
 const VIDEO = '/h264_stream';
+const SOUND = '/onvif/media?transport=unicast&profile=profile_h264_hq'; // only this one has a way to the speaker
 const EVENTS = ['KeyPressed', 'CallStateChanged', 'MotionDetected', 'TamperSwitchActivated', 'SwitchStateChanged', 'DoorStateChanged'];
 const WAIT = 20; // seconds the intercom may think about it before it says nothing happened
 
@@ -137,10 +145,11 @@ export default {
     const guard = passwordGuard(ctx, REFUSED);
     const seen = sightings(ctx);
     const ask = (path, options) => guard.run(() => call(config, path, options));
+    const talks = new Set();
     let deaf = '';
 
     const show = () => ctx.setDevices([
-      ...(config.size ? [{ nativeId: 'main', name: config.name, kind: 'camera', caps: [], model: config.model, meta: { video: config.video, sharp: false, doorbell: true, ...(deaf && { deaf }) } }] : []),
+      ...(config.size ? [{ nativeId: 'main', name: config.name, kind: 'camera', caps: [], model: config.model, meta: { video: config.video, sharp: false, doorbell: true, ...(config.video && { talk: true }), ...(deaf && { deaf }) } }] : []),
       ...config.switches.map((s) => ({ nativeId: `switch-${s.id}`, name: config.switches.length > 1 ? `${config.name} lock ${s.id}` : `${config.name} lock`, kind: 'lock', caps: ['locked'], model: config.model })),
       ...(config.doorSensor ? [{ nativeId: 'door', name: `${config.name} sensor`, kind: 'sensor', caps: [], model: config.model }] : []),
     ]);
@@ -227,7 +236,19 @@ export default {
         // The video has a user of its own, so when that's refused, the rest goes on.
         return feeds.small.watch({ ...viewer, end(e) { viewer.end(e?.code === 'password' ? new Error('The intercom refused the video user') : e); } });
       },
-      close() { closed = true; clearTimeout(timer); leave(); seen.close(); poll.close(); for (const f of Object.values(feeds)) f.close(); },
+      async talk(nativeId, onSound) {
+        let link;
+        try { link = await openRtsp({ host: config.host, port: config.rtsp, path: SOUND, user: config.videoUser, password: config.videoPassword ?? '', onSound }); } catch (e) {
+          ctx.log('no sound:', e.message);
+          if (e.code === 'password') throw new UserError('The intercom refused the video user or its password. Correct it under Configuration.');
+          if (e.code === 'codec' || e.status) throw new UserError('The intercom doesn’t offer sound. On its web page, under Services, Streaming, switch on the RTSP server and “Audio Stream Enabled”, and check that it has the Gold license.');
+          throw new UserError('The intercom didn’t answer. Please try again.');
+        }
+        talks.add(link);
+        link.done.then(() => talks.delete(link));
+        return link;
+      },
+      close() { closed = true; for (const t of talks) t.close(); clearTimeout(timer); leave(); seen.close(); poll.close(); for (const f of Object.values(feeds)) f.close(); },
     };
   },
 };

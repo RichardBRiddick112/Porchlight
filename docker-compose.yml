@@ -6,6 +6,8 @@ services:
     restart: unless-stopped
     ports:
       - "8300:8300"
+      # The secure address, which browsers require for the microphone: talking at the door.
+      - "8343:8343"
       # Where Govee lights with "LAN Control" send their answers. If another program on this computer, such as
       # Home Assistant, already uses it, remove this line.
       - "4002:4002/udp"

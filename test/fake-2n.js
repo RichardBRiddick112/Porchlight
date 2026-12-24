@@ -7,6 +7,7 @@ const md5 = (s) => createHash('md5').update(s).digest('hex');
 
 export async function intercom({ off = [], switches = [{ switch: 1, enabled: true, mode: 'monostable', switchOnDuration: 5, type: 'normal' }, { switch: 2, enabled: false }], mac = '7C-1E-B3-00-00-05' } = {}) {
   const video = await hikvision();
+  Object.assign(video, { speaker: true, talking: 0, spoken: [] });
   const cam = { video, off, password: 'secret1', wrong: 0, active: new Set(), actions: [], channels: new Set(), stills: 0, stuck: false };
   let pull = null;
   let round = 0;

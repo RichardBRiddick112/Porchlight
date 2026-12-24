@@ -41,7 +41,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
 | Hikvision cameras | Live picture, and automations when the camera sees something. Made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
-| 2N door intercoms | An Entry activity that shows who's at the door and opens it, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video needs 2N's Gold license |
+| 2N door intercoms | An Entry activity that shows who's at the door, lets you talk to them and opens it, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video and talking need 2N's Gold license |
 | Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Dahua, Amcrest, Reolink, Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
@@ -97,9 +97,10 @@ Only add files you trust: they run as part of the app.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
-- Cameras show their live picture without sound, and the app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
+- Talking at the door works with 2N intercoms so far. Other cameras show their live picture without sound. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - Voice assistants, Matter and Z-Wave aren't supported yet.
-- Traffic between your browser and the app is plain HTTP. Use it at home, and don't forward its port to the internet. To reach it from outside, use a VPN.
+- Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
+- Traffic between your browser and the app is plain HTTP, unless you use the secure address. Use it at home, and don't forward its ports to the internet. To reach it from outside, use a VPN.
 
 ## If something goes wrong
 

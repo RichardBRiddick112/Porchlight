@@ -12,6 +12,8 @@ import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
 import { homeHost, request } from './lib/net.js';
 import { Integrations } from './integrations.js';
+import { Secure } from './secure.js';
+import { talkAt } from './talk.js';
 import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
@@ -58,6 +60,7 @@ async function web({ method, url, body }) {
 export function createServer({ dataDir, integrations, checkEvery }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
+  const secure = new Secure(dataDir);
   accounts.applyReset(join(dataDir, 'password-reset.json'));
   const photo = join(dataDir, 'background.jpg');
   let discovery;
@@ -120,6 +123,8 @@ export function createServer({ dataDir, integrations, checkEvery }) {
       const { sessions, ...rest } = store.data;
       return { app: 'porchlight', savedAt: new Date().toISOString(), data: rest };
     },
+    /** Browsers only let a page use the microphone on a secure address. Says where that is for whoever asks. */
+    'secure.prepare': (args, user, req) => secure.prepare(req.headers.host ?? ''),
     'backup.restore': async ({ backup }, user) => {
       ownerOnly(user);
       const d = backup?.data;
@@ -157,7 +162,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
     const user = accounts.bySession(cookie(req));
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
     if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
-    if (Object.hasOwn(local, name)) return local[name](args, user);
+    if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
   }
 
@@ -174,11 +179,13 @@ export function createServer({ dataDir, integrations, checkEvery }) {
     res.end(req.method === 'HEAD' ? undefined : body);
   }
 
-  const server = http.createServer(async (req, res) => {
+  const onRequest = async (req, res) => {
     for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
     let path;
     try { path = decodeURIComponent(new URL(req.url, 'http://home').pathname); } catch { res.writeHead(400).end(); return; }
     if (path === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
+    // For phones that should trust the secure address. There's nothing private in it.
+    if (path === '/porchlight.crt') { res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="porchlight.crt"' }).end(secure.saved.authority.cert); return; }
     const isApi = path.startsWith('/api/');
     try {
       if (path === '/photo.jpg') {
@@ -197,17 +204,18 @@ export function createServer({ dataDir, integrations, checkEvery }) {
       res.writeHead(!known ? 500 : e.code === 'sign-in' ? 401 : e.code === 'forbidden' ? 403 : 400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: known ? e.message : 'Something went wrong. Please try again.', code: known ? e.code : 'failed' }));
     }
-  });
+  };
+  const server = http.createServer(onRequest);
 
   // One live connection per open screen, so a light switched on the wall shows up everywhere at once.
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
-  const cameras = new WebSocketServer({ noServer: true, maxPayload: 1024 }); // each screen that shows a camera has one more
-  server.on('upgrade', (req, socket, head) => {
+  const cameras = new WebSocketServer({ noServer: true, maxPayload: 1024 }); // each screen that shows a camera or talks at the door has one more
+  const onUpgrade = (req, socket, head) => {
     const user = accounts.bySession(cookie(req));
     const url = URL.parse(req.url, 'http://home');
-    if (!user || !sameSite(req) || !['/live', '/camera'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
-    if (url.pathname === '/camera') {
-      cameras.handleUpgrade(req, socket, head, (ws) => { ws.userId = user.id; showCamera(ws, hub, url.searchParams); });
+    if (!user || !sameSite(req) || !['/live', '/camera', '/talk'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+    if (url.pathname !== '/live') {
+      cameras.handleUpgrade(req, socket, head, (ws) => { ws.userId = user.id; (url.pathname === '/talk' ? talkAt : showCamera)(ws, hub, url.searchParams); });
       return;
     }
     sockets.handleUpgrade(req, socket, head, (ws) => {
@@ -216,7 +224,8 @@ export function createServer({ dataDir, integrations, checkEvery }) {
       ws.on('pong', () => { ws.alive = true; });
       ws.on('error', () => {});
     });
-  });
+  };
+  server.on('upgrade', onUpgrade);
   const beat = setInterval(() => {
     for (const ws of [...sockets.clients, ...cameras.clients]) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } }
   }, 30_000);
@@ -232,9 +241,11 @@ export function createServer({ dataDir, integrations, checkEvery }) {
   hub.start();
   const stopWatching = integrations.watch(applyIntegrations, checkEvery);
   return {
-    server, hub, store, accounts,
+    server, hub, store, accounts, secure,
+    listenSecurely: (port) => secure.listen(port, onRequest, onUpgrade),
     async close() {
       stopWatching();
+      secure.close();
       clearInterval(beat);
       clearTimeout(pending);
       for (const ws of [...sockets.clients, ...cameras.clients]) ws.terminate();
@@ -251,6 +262,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const app = createServer({ dataDir: process.env.DATA_DIR ?? './data', integrations });
   const port = Number(process.env.PORT) || 8300;
   app.server.listen(port, () => log(`Porchlight is running. Open http://localhost:${port}`));
+  // Everything but the microphone works without it.
+  const securePort = Number(process.env.SECURE_PORT) || 8343;
+  app.listenSecurely(securePort).catch((e) => log(`No secure address on port ${securePort}, so the microphone can't be used: ${e.message}`));
   app.server.on('error', (e) => { log(`Couldn't start: ${e.message}`); process.exit(1); });
   // A mistake in one brand's file shouldn't switch off the whole home.
   process.on('uncaughtException', (e) => log('Unexpected error:', e));

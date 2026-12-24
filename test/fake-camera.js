@@ -66,8 +66,10 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
     let left = '';
     let number = 65_500; // so the counters start over during the test
     let clock = 0xffffffff - 90_000;
+    let voice = null;
+    let speaker = false;
     s.on('error', () => {});
-    s.on('close', () => { if (timer) cam.playing -= 1; clearInterval(timer); timer = null; });
+    s.on('close', () => { if (timer) cam.playing -= 1; clearInterval(timer); timer = null; if (voice) cam.talking -= 1; clearInterval(voice); voice = null; });
     const packet = (body, marker) => {
       const head = Buffer.alloc(12);
       head[0] = 0x80; head[1] = 96 | (marker ? 0x80 : 0); head.writeUInt16BE(number, 2); head.writeUInt32BE(clock >>> 0, 4);
@@ -81,6 +83,12 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
     };
     s.on('data', (d) => {
       left += d.toString('latin1');
+      // What comes in on the way to the speaker: the numbers of each packet, and its sound.
+      while (left[0] === '$' && left.length >= 4 && left.length >= 4 + left.charCodeAt(2) * 256 + left.charCodeAt(3)) {
+        const p = Buffer.from(left, 'latin1').subarray(4, 4 + left.charCodeAt(2) * 256 + left.charCodeAt(3));
+        if (speaker) cam.spoken.push({ channel: left.charCodeAt(1), type: p[1] & 127, first: p[1] > 127, number: p.readUInt16BE(2), clock: p.readUInt32BE(4), sound: Buffer.from(p.subarray(12)) });
+        left = left.slice(4 + p.length);
+      }
       for (let stop = left.indexOf('\r\n\r\n'); stop >= 0; stop = left.indexOf('\r\n\r\n')) {
         const head = left.slice(0, stop);
         left = left.slice(stop + 4);
@@ -88,6 +96,20 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
         const cseq = /^CSeq: (\d+)/im.exec(head)[1];
         const reply = (status, headers = {}, body = '') => s.write(`RTSP/1.0 ${status} X\r\nCSeq: ${cseq}\r\n${Object.entries({ ...headers, ...(body && { 'Content-Length': body.length }) }).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n${body}`);
         if (!allowed(/^Authorization: (.*)$/im.exec(head)?.[1], method)) { reply(401, { 'WWW-Authenticate': challenge() }); continue; }
+        if (cam.speaker && url.includes('/onvif/media')) { // a 2N intercom wants to be told that it's about the speaker every time
+          const asked = /^Require: www\.onvif\.org\/ver20\/backchannel$/im.test(head);
+          const at = 'rtsp://10.9.9.9:554/onvif/media';
+          if (!asked) reply(400);
+          else if (method === 'DESCRIBE') reply(200, { 'Content-Base': `${at}/` }, `v=0\r\ns=HIP\r\nm=video 0 RTP/AVP 96\r\na=control:${at}/video\r\na=rtpmap:96 H264/90000\r\nm=audio 0 RTP/AVP 0\r\na=control:${at}/audio\r\na=rtpmap:0 PCMU/8000\r\nm=audio 0 RTP/AVP 0\r\na=control:${at}/audioback\r\na=rtpmap:0 PCMU/8000\r\na=sendonly\r\n`);
+          else if (method === 'SETUP') { if (url.endsWith('/audioback')) speaker = true; reply(200, { Transport: `RTP/AVP/TCP;unicast;interleaved=${url.endsWith('/audioback') ? '4-5' : '0-1'}`, Session: '77;timeout=60' }); }
+          else if (method === 'PLAY') {
+            reply(200, { Session: '77' });
+            cam.talking += 1;
+            voice = setInterval(() => { const h = Buffer.alloc(16); h[0] = 0x24; h.writeUInt16BE(172, 2); h[4] = 0x80; s.write(Buffer.concat([h, Buffer.alloc(160, 0x55)])); }, 20);
+          } else reply(200);
+          continue;
+        }
+        if (url.includes('/onvif/media')) { reply(551); continue; }
         const id = /Channels\/(10[12])/.exec(url)?.[1] ?? (/h264_stream/.test(url) && '102'); // the second is how a 2N intercom calls it
         // The camera calls itself by an address that can't be reached from the app, the way it does behind Docker or a router.
         const self = `rtsp://10.9.9.9:554/Streaming/Channels/${id}`;

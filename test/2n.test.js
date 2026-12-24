@@ -81,3 +81,38 @@ test('says what to switch on in the intercom, and stops after a wrong password',
   for (let i = 0; i < 3; i += 1) await a.call('device.command', { id: kind(a, 'lock').id, set: { locked: false } }).catch(() => {});
   assert.deepEqual([cam.wrong, cam.actions], [2, []]);
 });
+
+test('carries sound both ways, for one person at a time', async () => {
+  const [a, cam] = [await app(), await door()];
+  await add(a, cam, { videoUser: 'admin', videoPassword: 'secret1' });
+  const eye = await until(() => kind(a, 'camera'), 'the camera');
+  assert.equal(eye.meta.talk, true);
+  const one = a.talk({ id: eye.id });
+  await until(() => one.said[0]?.type === 'ready' && one.bytes.length > 3, 'sound from the door');
+  assert.ok(one.bytes[0].every((b) => b === 0x55));
+  const two = a.talk({ id: eye.id });
+  await until(() => two.closed, 'being turned away');
+  assert.match(two.said[0].message, /already talking/);
+
+  for (let n = 0; n < 3; n++) one.ws.send(Buffer.alloc(320, n + 1));
+  await until(() => cam.video.spoken.length === 6, 'speech');
+  const [first, second] = cam.video.spoken;
+  assert.deepEqual([first.channel, first.type, first.first, second.first, first.sound.length, (second.number - first.number) & 0xffff, second.clock - first.clock], [4, 0, true, false, 160, 1, 160]);
+  await new Promise((r) => { setTimeout(r, 500); });
+  one.ws.send(Buffer.alloc(320, 9));
+  await until(() => cam.video.spoken.length === 8, 'speech after a silence');
+  const [before, after] = cam.video.spoken.slice(5);
+  assert.ok(after.first && after.clock - before.clock > 2400 && after.clock - before.clock < 9000, `the clock went on: ${after.clock - before.clock}`);
+
+  one.ws.close();
+  await until(() => cam.video.talking === 0, 'hanging up');
+  const three = a.talk({ id: eye.id });
+  await until(() => three.said[0]?.type === 'ready', 'the next one');
+  cam.video.drop();
+  await until(() => three.closed, 'the end');
+  assert.match(three.said.at(-1).message, /was lost/);
+  cam.video.speaker = false;
+  const four = a.talk({ id: eye.id });
+  await until(() => four.closed, 'no sound');
+  assert.match(four.said[0].message, /doesn’t offer sound/);
+});

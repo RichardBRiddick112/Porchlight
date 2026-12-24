@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LockOpen, Maximize, ZoomIn, ZoomOut } from 'lucide-preact';
 import { command, pretendCamera } from './client.js';
+import { Talk } from './talk.jsx';
 import { Button, Confirm } from './ui.jsx';
 import { canPress } from './words.js';
 
@@ -139,14 +140,16 @@ export function CameraMove({ d }) {
   </div>;
 }
 
-/** What an intercom opens: the locks that came with this camera. */
+/** What you can do at a door: talk, and open the locks that came with this camera. */
 export function CameraDoors({ d, home }) {
   const [asking, setAsking] = useState(null);
   const locks = home.devices.filter((x) => x.kind === 'lock' && x.connId === d.connId && !x.hidden);
-  if (!locks.length) return null;
+  const talks = Boolean(d.meta.doorbell || d.meta.talk);
+  if (!locks.length && !talks) return null;
   const what = (x) => x.name.replace(/ lock$/i, '');
   return <div class="camera-move">
     {locks.map((x) => <Button key={x.id} tone="primary" icon={LockOpen} disabled={!x.online || x.state.locked === false} onClick={() => setAsking(x)}>{x.state.locked === false ? `${what(x)} is open` : `Open ${what(x)}`}</Button>)}
+    {talks && <Talk key={d.id} d={d} />}
     {asking && <Confirm title={`Open ${what(asking)}?`} text="Anyone at the door will be able to come in." yes="Open" danger={false} onYes={() => command(asking, { locked: false })} onClose={() => setAsking(null)} />}
   </div>;
 }

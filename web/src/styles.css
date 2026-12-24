@@ -598,6 +598,9 @@ div.list-main { cursor: default; }
 .camera-keys button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #000a; color: #fff; font-weight: 600; cursor: pointer; }
 .camera-keys button[aria-pressed="true"] { background: #fff; color: #111; }
 .camera-move { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; }
+.how { list-style: decimal; display: grid; gap: 14px; margin: 14px 0; padding-left: 22px; }
+.how .btn { margin-top: 8px; }
+.talk-note { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 100%; margin: 0; color: var(--muted); }
 .camera-move select { width: auto; min-height: 44px; flex: 1 1 140px; max-width: 220px; }
 .camera-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 18px; }
 .camera-wall > button { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none; color: #fff; text-align: left; cursor: pointer; }
