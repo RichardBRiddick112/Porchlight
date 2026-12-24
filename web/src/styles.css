@@ -310,6 +310,8 @@ details .inline-form { padding-top: 8px; max-width: 520px; }
 .wheel > i { position: absolute; width: 36px; height: 36px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .5); translate: -50% -50%; pointer-events: none; }
 /* On a short phone the wheel matters more than the links, which are in Settings too. */
 @media (max-width: 560px) and (max-height: 760px) {
+  .sheet:has(.key-group) :is(.fine, .sheet-in > footer .btn-quiet) { display: none; }
+  .controls:has(.key-group) { gap: 14px; }
   .sheet-in:has(.wheel) :is(.fine, footer > .btn-quiet) { display: none; }
   .controls:has(.wheel) { gap: 10px; }
   .wheel { width: 150px; }
@@ -336,6 +338,11 @@ details .inline-form { padding-top: 8px; max-width: 520px; }
 .dial .round { width: 60px; height: 60px; }
 .dial p { display: grid; text-align: center; min-width: 110px; }
 .dial strong { font-size: 3rem; line-height: 1; font-weight: 680; font-variant-numeric: tabular-nums; }
+.key-group { display: grid; grid-template-columns: 5rem 1fr; align-items: center; }
+.dials { display: grid; grid-template-columns: 1fr 1fr; }
+.dials .dial { flex-wrap: wrap; gap: 8px 20px; }
+.dials .dial p { order: -1; flex-basis: 100%; }
+.dials .round { width: 52px; height: 52px; }
 .dial span { color: var(--muted); order: -1; }
 .reading { font-size: 1.5rem; font-weight: 640; }
 .lines { display: grid; gap: 6px; }

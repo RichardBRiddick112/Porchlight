@@ -12,6 +12,8 @@ One JavaScript file per brand. Porchlight checks this folder every few seconds, 
 - **An adapter that sends infrared or serial codes?** Set `parts.outputs`, and people can add devices and teach them their buttons. The shared code is in `server/core/remote.js`, and `globalcache.js` shows how.
 - **A network of its own, such as Zigbee?** Set `network` on the integration and return `network` from `connect`, and people can let new devices in and remove them. `smlight.js` shows how.
 - **A camera?** Give it the kind `camera` and `meta: { video, sharp }`, and return `watch` from `connect`. `server/lib/camera-feed.js` turns the camera's own video into something a browser can play. `sightings` and `passwordGuard` in `server/lib/camera-events.js` keep track of what it sees and of refused passwords. `hikvision.js` shows how. A camera that speaks ONVIF already works with `onvif.js`.
+- **A thermostat with two temperatures?** Add the cap `range`, and report `heatTo` and `coolTo` while the mode is `auto`. Give buttons such as Away a `group`, and list the ones in effect in `state.active`. `ecobee.js` shows how.
+- **Only accepts one owner at a time?** Add `forget`, which runs when someone removes the device. A device that speaks HomeKit can use `server/lib/homekit.js`.
 - **Something to pick from?** Give a field the type `choice`, with `options`.
 - You can import from `../server/lib`, from Node itself, and the `ws` and `mqtt` packages. Other npm packages aren't available.
 - Keep a copy of files you changed before updating Porchlight. Unzipping a new version replaces the brands that came with it, but not files you added.

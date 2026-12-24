@@ -24,7 +24,7 @@ export function commandsFor(d) {
   add('Lock', [has('locked') && cmd('locked:true', 'Lock', { locked: true })]);
   add('Climate', [has('target') && cmd('target', 'Set the temperature to…', { target: 21 }, { temp: true }), ...(has('mode') ? (d.meta.modes ?? []).map((m) => cmd(`mode:${m}`, `Mode: ${m}`, { mode: m })) : [])]);
   add('Remote buttons', has('keys') ? Object.entries(KEY_NAMES).filter(([k]) => canPress(d, k)).map(([k, name]) => cmd(`key:${k}`, `Press ${name}`, { key: k })) : []);
-  add('More buttons', garage ? [] : (d.meta.extraKeys ?? []).map((k) => cmd(`key:${k.id}`, k.name, { key: k.id })));
+  add('More buttons', garage ? [] : (d.meta.extraKeys ?? []).map((k) => cmd(`key:${k.id}`, k.group ? `${k.group}: ${k.name}` : k.name, { key: k.id })));
   add('Anything else', [has('raw') && cmd('raw', 'Send a custom code…', { raw: '' })]);
   return groups;
 }

@@ -1,5 +1,6 @@
 // Talks to an Apple TV the way Apple's own remote app does ("Companion link").
 // Pairing shows a number on the TV once. After that both sides know each other by their keys.
+// HomeKit pairs in the same way, so homekit.js uses the pairing, keys and network question from here.
 // Worked out with the help of pyatv by Pierre Ståhl (MIT License), https://pyatv.dev
 import { createCipheriv, createDecipheriv, createHash, createPrivateKey, createPublicKey, diffieHellman, generateKeyPairSync, getDiffieHellman, hkdfSync, randomBytes, randomInt, randomUUID, sign, verify } from 'node:crypto';
 import dgram from 'node:dgram';
@@ -131,7 +132,7 @@ export const publicKey = (type, raw) => createPublicKey({ key: Buffer.concat([Bu
 export const rawPublic = (key) => createPublicKey(key).export({ format: 'der', type: 'spki' }).subarray(-32);
 const rawPrivate = (key) => key.export({ format: 'der', type: 'pkcs8' }).subarray(-32);
 export const derive = (secret, salt, info) => Buffer.from(hkdfSync('sha512', secret, salt, info, 32));
-const nonceOf = (n) => (typeof n === 'string' ? Buffer.concat([Buffer.alloc(12 - n.length), Buffer.from(n)]) : little(n, 12));
+const nonceOf = (n) => (Buffer.isBuffer(n) ? n : typeof n === 'string' ? Buffer.concat([Buffer.alloc(12 - n.length), Buffer.from(n)]) : little(n, 12));
 export function seal(key, nonce, data, aad) {
   const c = createCipheriv('chacha20-poly1305', key, nonceOf(nonce), { authTagLength: 16 });
   if (aad) c.setAAD(aad, { plaintextLength: data.length });
@@ -193,6 +194,50 @@ export const srp = {
   },
 };
 
+// ---- pairing --------------------------------------------------------------
+
+export class WrongPin extends Error {}
+
+/**
+ * The rest of pairing, once the device has shown its number. Resolves to the keys to keep.
+ * @param say sends tags to the device and resolves to the tags it answers with
+ */
+export async function introduce(say, start, pin, extra) {
+  const session = srp.client(pin, start.salt, toInt(start.key));
+  let reply;
+  try { reply = await say({ step: Buffer.from([3]), key: session.public, proof: session.proof }); } catch (e) {
+    throw e.refused === 2 ? new WrongPin() : e;
+  }
+  if (!reply.proof?.equals(session.answer)) throw new WrongPin();
+  const id = Buffer.from(randomUUID());
+  const { privateKey: mine } = generateKeyPairSync('ed25519');
+  const ours = rawPublic(mine);
+  const sealing = derive(session.key, 'Pair-Setup-Encrypt-Salt', 'Pair-Setup-Encrypt-Info');
+  const signature = sign(null, Buffer.concat([derive(session.key, 'Pair-Setup-Controller-Sign-Salt', 'Pair-Setup-Controller-Sign-Info'), id, ours]), mine);
+  const last = await say({ step: Buffer.from([5]), sealed: seal(sealing, 'PS-Msg05', writeTags({ id, key: ours, signature, ...extra })) });
+  const device = readTags(unseal(sealing, 'PS-Msg06', last.sealed));
+  return { id: id.toString(), secret: rawPrivate(mine).toString('hex'), tvId: device.id.toString('hex'), tvKey: Buffer.from(device.key).toString('hex') };
+}
+
+/** Proves to each other who we are with the keys from pairing. Resolves to the secret both sides now share. */
+export async function recognize(say, keys) {
+  const { privateKey: mine } = generateKeyPairSync('x25519');
+  const ours = rawPublic(mine);
+  const reply = await say({ step: Buffer.from([1]), key: ours });
+  const theirs = reply.key;
+  const shared = diffieHellman({ privateKey: mine, publicKey: publicKey('x25519', theirs) });
+  const sealing = derive(shared, 'Pair-Verify-Encrypt-Salt', 'Pair-Verify-Encrypt-Info');
+  const device = readTags(unseal(sealing, 'PV-Msg02', reply.sealed));
+  const deviceId = Buffer.from(keys.tvId, 'hex');
+  if (!device.id?.equals(deviceId) || !verify(null, Buffer.concat([theirs, deviceId, ours]), publicKey('ed25519', Buffer.from(keys.tvKey, 'hex')), device.signature)) {
+    throw Object.assign(new Error('A different device answered'), { refused: 0 });
+  }
+  const id = Buffer.from(keys.id);
+  const signature = sign(null, Buffer.concat([ours, id, theirs]), privateKey('ed25519', Buffer.from(keys.secret, 'hex')));
+  await say({ step: Buffer.from([3]), sealed: seal(sealing, 'PV-Msg03', writeTags({ id, signature })) });
+  return shared;
+}
+
 // ---- the connection -------------------------------------------------------
 
 export const FRAME = { setupStart: 3, setupNext: 4, verifyStart: 5, verifyNext: 6, sealed: 8 };
@@ -228,7 +273,6 @@ export class Frames {
   }
 }
 
-export class WrongPin extends Error {}
 const BUTTON = { up: 1, down: 2, left: 3, right: 4, back: 5, select: 6, home: 7, volumeUp: 8, volumeDown: 9, screensaver: 11, sleep: 12, wake: 13, playPause: 14, channelUp: 15, channelDown: 16, guide: 17, controlCenter: 19 };
 const MEDIA = { play: 1, pause: 2, next: 3, previous: 4 };
 
@@ -284,40 +328,12 @@ export class Companion {
   /** Makes the TV show its number. Call the result with what the person typed to get the keys to keep. */
   async pair(name) {
     const start = await this.auth(FRAME.setupStart, { method: Buffer.from([0]), step: Buffer.from([1]) }, { _pwTy: 1 });
-    return async (pin) => {
-      const session = srp.client(pin, start.salt, toInt(start.key));
-      let reply;
-      try { reply = await this.auth(FRAME.setupNext, { step: Buffer.from([3]), key: session.public, proof: session.proof }, { _pwTy: 1 }); } catch (e) {
-        throw e.refused === 2 ? new WrongPin() : e;
-      }
-      if (!reply.proof?.equals(session.answer)) throw new WrongPin();
-      const id = Buffer.from(randomUUID());
-      const { privateKey: mine } = generateKeyPairSync('ed25519');
-      const ours = rawPublic(mine);
-      const sealing = derive(session.key, 'Pair-Setup-Encrypt-Salt', 'Pair-Setup-Encrypt-Info');
-      const signature = sign(null, Buffer.concat([derive(session.key, 'Pair-Setup-Controller-Sign-Salt', 'Pair-Setup-Controller-Sign-Info'), id, ours]), mine);
-      const last = await this.auth(FRAME.setupNext, { step: Buffer.from([5]), sealed: seal(sealing, 'PS-Msg05', writeTags({ id, key: ours, signature, name: pack({ name }) })) }, { _pwTy: 1 });
-      const tv = readTags(unseal(sealing, 'PS-Msg06', last.sealed));
-      return { id: id.toString(), secret: rawPrivate(mine).toString('hex'), tvId: tv.id.toString('hex'), tvKey: Buffer.from(tv.key).toString('hex') };
-    };
+    return (pin) => introduce((tags) => this.auth(FRAME.setupNext, tags, { _pwTy: 1 }), start, pin, { name: pack({ name }) });
   }
 
   /** Proves who we are with the keys from pairing, then turns on encryption. */
   async signIn(keys) {
-    const { privateKey: mine } = generateKeyPairSync('x25519');
-    const ours = rawPublic(mine);
-    const reply = await this.auth(FRAME.verifyStart, { step: Buffer.from([1]), key: ours }, { _auTy: 4 });
-    const theirs = reply.key;
-    const shared = diffieHellman({ privateKey: mine, publicKey: publicKey('x25519', theirs) });
-    const sealing = derive(shared, 'Pair-Verify-Encrypt-Salt', 'Pair-Verify-Encrypt-Info');
-    const tv = readTags(unseal(sealing, 'PV-Msg02', reply.sealed));
-    const tvId = Buffer.from(keys.tvId, 'hex');
-    if (!tv.id?.equals(tvId) || !verify(null, Buffer.concat([theirs, tvId, ours]), publicKey('ed25519', Buffer.from(keys.tvKey, 'hex')), tv.signature)) {
-      throw Object.assign(new Error('A different Apple TV answered'), { refused: 0 });
-    }
-    const id = Buffer.from(keys.id);
-    const signature = sign(null, Buffer.concat([ours, id, theirs]), privateKey('ed25519', Buffer.from(keys.secret, 'hex')));
-    await this.auth(FRAME.verifyNext, { step: Buffer.from([3]), sealed: seal(sealing, 'PV-Msg03', writeTags({ id, signature })) });
+    const shared = await recognize((tags) => this.auth(tags.step[0] === 1 ? FRAME.verifyStart : FRAME.verifyNext, tags, tags.step[0] === 1 ? { _auTy: 4 } : {}), keys);
     this.frames.secure(derive(shared, '', 'ClientEncrypt-main'), derive(shared, '', 'ServerEncrypt-main'));
   }
 
@@ -359,7 +375,7 @@ export class Companion {
 
 const SERVICE = '_companion-link._tcp.local';
 const nameBytes = (name) => Buffer.concat([...name.split('.').map((l) => Buffer.concat([Buffer.from([Buffer.byteLength(l)]), Buffer.from(l)])), Buffer.from([0])]);
-const query = Buffer.concat([Buffer.from([0x35, 0xff, 0x01, 0x20, 0, 1, 0, 0, 0, 0, 0, 0]), nameBytes(SERVICE), Buffer.from([0, 12, 0x80, 1])]);
+const query = (service) => Buffer.concat([Buffer.from([0x35, 0xff, 0x01, 0x20, 0, 1, 0, 0, 0, 0, 0, 0]), nameBytes(service), Buffer.from([0, 12, 0x80, 1])]);
 
 function readName(b, from) {
   const labels = [];
@@ -374,8 +390,8 @@ function readName(b, from) {
   throw new Error('Bad name');
 }
 
-/** Picks the Companion link's name, port and details out of a DNS answer. */
-export function readAnswer(b) {
+/** Picks a service's name, port and details out of a DNS answer. */
+export function readAnswer(b, service = SERVICE) {
   const count = b.readUInt16BE(6) + b.readUInt16BE(8) + b.readUInt16BE(10);
   let at = 12;
   for (let i = b.readUInt16BE(4); i > 0; i--) at = readName(b, at).end + 4;
@@ -386,30 +402,33 @@ export function readAnswer(b) {
     const size = b.readUInt16BE(owner.end + 8);
     const start = owner.end + 10;
     at = start + size;
-    if (!owner.labels.slice(-3).join('.').endsWith(SERVICE) || owner.labels.length !== 4) continue;
+    if (!owner.labels.slice(-3).join('.').endsWith(service) || owner.labels.length !== 4) continue;
     if (type === 33) { out.port = b.readUInt16BE(start + 4); [out.name] = owner.labels; }
     if (type === 16) for (let p = start; p < at; p += 1 + b[p]) { const [, k, v] = /^([^=]+)=(.*)$/s.exec(b.toString('utf8', p + 1, p + 1 + b[p])) ?? []; if (k) out.info[k.toLowerCase()] = v; }
   }
   return out;
 }
 
-/**
- * Asks one address directly whether it's an Apple TV and which port it's using right now, since that changes with every restart.
- * Resolves to null when it isn't one.
- */
-export function lookUp(host, { port = 5353, timeout = 4000 } = {}) {
+/** Asks one address directly whether it offers a service, and on which port, since that can change with every restart. Resolves to null if not. */
+export function askService(host, service, { port = 5353, timeout = 4000 } = {}) {
   return new Promise((resolve) => {
     const socket = dgram.createSocket('udp4');
     const finish = (result) => { clearTimeout(timer); clearInterval(again); socket.close(); resolve(result); };
-    const ask = () => socket.send(query, port, host, () => {});
+    const ask = () => socket.send(query(service), port, host, () => {});
     const timer = setTimeout(() => finish(null), timeout);
     const again = setInterval(ask, 1000);
     socket.on('error', () => finish(null));
     socket.on('message', (m) => {
       let a;
-      try { a = readAnswer(m); } catch { return; }
-      if (a.port) finish(/^AppleTV/.test(a.info.rpmd ?? '') ? { name: a.name, port: a.port, model: a.info.rpmd, uid: a.info.rpmrtid ?? '' } : null);
+      try { a = readAnswer(m, service); } catch { return; }
+      if (a.port) finish(a);
     });
     ask();
   });
+}
+
+/** Whether there's an Apple TV at this address, and which port it's using right now. Resolves to null when there isn't. */
+export async function lookUp(host, options) {
+  const a = await askService(host, SERVICE, options);
+  return a && /^AppleTV/.test(a.info.rpmd ?? '') ? { name: a.name, port: a.port, model: a.info.rpmd, uid: a.info.rpmrtid ?? '' } : null;
 }

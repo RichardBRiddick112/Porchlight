@@ -7,7 +7,7 @@ import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton } from './notes.jsx';
-import { ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+import { aim, ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
 import { ColorWheel, lightLook, WhiteWheel } from './wheel.jsx';
 
 const glow = (d) => {
@@ -27,7 +27,7 @@ function TileControl({ d, onUnlock }) {
     const closed = d.state.position === 0;
     return <button type="button" class="pill" onClick={() => go({ move: closed ? 'open' : 'close' })}>{closed ? 'Open' : 'Close'}</button>;
   }
-  if (d.kind === 'climate' && d.caps.includes('target')) return <span class="pill pill-static">{d.state.target === undefined ? '' : temp(d.state.target, app.home.home.units)}</span>;
+  if (d.kind === 'climate' && d.caps.includes('target')) return <span class="pill pill-static">{aim(d, app.home.home.units)}</span>;
   if (d.kind === 'switch' && !d.caps.includes('on') && d.meta.extraKeys?.length === 1) return <button type="button" class="pill" aria-label={`${d.meta.extraKeys[0].name} ${d.name}`} onClick={() => go({ key: d.meta.extraKeys[0].id })}>{d.meta.extraKeys[0].name}</button>;
   if (d.caps.includes('on')) return <Switch on={d.state.on} label={`${d.name} on or off`} onChange={(on) => go({ on })} />;
   if (d.caps.includes('playback')) {
@@ -127,13 +127,33 @@ function MediaControls({ d, go }) {
   </>;
 }
 
+function Dial({ label, value, units, onChange }) {
+  const nudge = (by) => onChange(fromUnit(toUnit(value ?? 20, units) + by, units));
+  const step = units === 'F' ? 1 : 0.5;
+  const what = label === 'Set to' ? '' : `, ${label.toLowerCase()}`;
+  return <div class="dial"><button type="button" class="round round-fill" aria-label={`Cooler${what}`} onClick={() => nudge(-step)}><Minus /></button>
+    <p><strong>{value == null ? '…' : temp(value, units)}</strong><span>{label}</span></p>
+    <button type="button" class="round round-fill" aria-label={`Warmer${what}`} onClick={() => nudge(step)}><Plus /></button></div>;
+}
+
+/** A thermostat's own buttons, such as Home, Sleep and Away. The one in effect is lit. */
+function ClimateKeys({ d, go }) {
+  const keys = d.meta.extraKeys ?? [];
+  const active = d.state.active ?? [];
+  const groups = [...new Set(keys.map((k) => k.group).filter(Boolean))];
+  return <>
+    {groups.map((g) => { const list = keys.filter((k) => k.group === g); return <div class="key-group" key={g}><span class="muted">{g}</span><Choice label={g} value={list.find((k) => active.includes(k.id))?.id} options={list.map((k) => ({ value: k.id, name: k.name }))} onChange={(key) => go({ key })} /></div>; })}
+    {keys.filter((k) => !k.group).map((k) => <Button key={k.id} onClick={() => go({ key: k.id })}>{k.name}</Button>)}
+  </>;
+}
+
 function Controls({ d, home }) {
   const go = (set) => command(d, set);
   const has = (c) => d.caps.includes(c);
   const s = d.state;
   const { units } = home.home;
   const [asking, setAsking] = useState(false);
-  const nudge = (by) => go({ target: fromUnit(toUnit(s.target ?? 20, units) + by, units) });
+  const both = has('range') && s.mode === 'auto';
   return <div class="controls">
     {has('on') && <div class="row-line big-power"><span>{s.on ? 'On' : 'Off'}</span><Switch on={s.on} label={`${d.name} on or off`} onChange={(on) => go({ on })} /></div>}
     {(has('brightness') || has('color') || has('ct')) && <LightControls d={d} go={go} />}
@@ -143,10 +163,10 @@ function Controls({ d, home }) {
     {d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
     {has('coverMove') && !isGarage(d) && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
     {has('position') && !isGarage(d) && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
-    {has('target') && <div class="dial"><button type="button" class="round round-fill" aria-label="Cooler" onClick={() => nudge(units === 'F' ? -1 : -0.5)}><Minus /></button>
-      <p><strong>{s.target === undefined ? '…' : temp(s.target, units)}</strong><span>Set to</span></p>
-      <button type="button" class="round round-fill" aria-label="Warmer" onClick={() => nudge(units === 'F' ? 1 : 0.5)}><Plus /></button></div>}
+    {both ? <div class="dials"><Dial label="Heat to" value={s.heatTo} units={units} onChange={(heatTo) => go({ heatTo })} /><Dial label="Cool to" value={s.coolTo} units={units} onChange={(coolTo) => go({ coolTo })} /></div>
+      : has('target') && !(has('range') && s.mode === 'off') && <Dial label="Set to" value={s.target} units={units} onChange={(target) => go({ target })} />}
     {has('mode') && <Choice label="Mode" value={s.mode} options={d.meta.modes.map((m) => ({ value: m, name: m.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))} onChange={(mode) => go({ mode })} />}
+    {d.kind === 'climate' && <ClimateKeys d={d} go={go} />}
     {has('locked') && <Button tone={s.locked ? 'plain' : 'primary'} icon={s.locked ? LockOpen : Lock} onClick={() => (s.locked ? setAsking(true) : go({ locked: true }))}>{s.locked ? 'Unlock the door' : 'Lock the door'}</Button>}
     {d.kind === 'camera' && d.online && <><CameraView d={d} />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} />{d.meta.deaf && <p class="muted">{d.meta.deaf}</p>}</>}
     {!d.caps.length && d.kind !== 'camera' && <p class="reading">{status(d, home.home)}</p>}

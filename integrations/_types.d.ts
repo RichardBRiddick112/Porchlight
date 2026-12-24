@@ -7,18 +7,20 @@ export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'c
 export type Cap =
   | 'on' | 'brightness' | 'color' | 'ct' | 'speed'
   | 'volume' | 'mute' | 'playback' | 'skip' | 'source' | 'keys' | 'raw'
-  | 'position' | 'coverMove' | 'locked' | 'target' | 'mode';
+  | 'position' | 'coverMove' | 'locked' | 'target' | 'range' | 'mode';
 
 /** The usual remote buttons, sent as `set.key` to devices with the `keys` cap. */
 export type Key = 'up' | 'down' | 'left' | 'right' | 'select' | 'back' | 'home' | 'volumeUp' | 'volumeDown' | 'mute' | 'channelUp' | 'channelDown';
 
 export interface Named { id: string; name: string }
+/** A button. Those of a thermostat with the same `group` are shown together, and the ones in `state.active` light up. */
+export interface ExtraKey extends Named { group?: string }
 
 export interface Meta {
   /** Apps or inputs, for the `source` cap. */
   sources?: Named[];
   /** More buttons than the usual ones. The id arrives as `set.key`. */
-  extraKeys?: Named[];
+  extraKeys?: ExtraKey[];
   /** For the `raw` cap: one line that says what kind of code to type. */
   rawHelp?: string;
   /** Highest volume, when it isn't 100. */
@@ -93,9 +95,13 @@ export interface State {
   /** 0 is closed, 100 is open. */
   position?: number;
   locked?: boolean;
-  /** Celsius */
-  target?: number;
+  /** Celsius. A thermostat with the `range` cap has `heatTo` and `coolTo` instead while its mode is `auto`: send null for what doesn't apply. */
+  target?: number | null;
+  heatTo?: number | null;
+  coolTo?: number | null;
   mode?: string;
+  /** Ids from `meta.extraKeys` that are in effect now, such as a thermostat's Away. */
+  active?: string[];
   /** Celsius */
   temperature?: number;
   humidity?: number;
@@ -139,6 +145,9 @@ export interface Command {
   move?: 'open' | 'close' | 'stop';
   locked?: boolean;
   target?: number;
+  /** Only with the `range` cap. */
+  heatTo?: number;
+  coolTo?: number;
   mode?: string;
 }
 
@@ -255,6 +264,8 @@ export interface Integration {
   network?: { word: string };
   /** When the same device is added a second time: which settings to keep. Normally the new ones. */
   again?(old: Config, fresh: Config): Config;
+  /** The connection was removed. For devices that only accept one owner at a time, so they can be paired again. */
+  forget?(config: Config): Promise<void> | void;
   /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
   setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[] } }>;
   connect(ctx: Context): Connection;

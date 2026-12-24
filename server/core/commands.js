@@ -1,7 +1,7 @@
 // The one vocabulary every device speaks, whatever brand it is.
 //
 // kinds: light, switch, fan, tv, media, receiver, cover, lock, climate, sensor
-// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, keys, raw, position, coverMove, locked, target, mode
+// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, keys, raw, position, coverMove, locked, target, range, mode
 // A device can offer more buttons than the usual ones in meta.extraKeys, and take its brand's own codes if it has "raw".
 // Temperatures are always stored in Celsius. Percentages are 0-100. Color is { h: 0-360, s: 0-100 }.
 import { UserError } from './errors.js';
@@ -73,6 +73,7 @@ export function cleanCommand(device, patch) {
         break;
       case 'locked': need('locked'); out.locked = Boolean(value); break;
       case 'target': need('target'); out.target = Math.round(clamp(value, meta.min ?? 5, meta.max ?? 32, 'temperature') * 10) / 10; break;
+      case 'heatTo': case 'coolTo': need('range'); out[key] = Math.round(clamp(value, meta.min ?? 5, meta.max ?? 32, 'temperature') * 10) / 10; break;
       case 'mode':
         need('mode');
         if (!(meta.modes ?? []).includes(value)) throw new UserError(`${device.name} doesn't have that mode.`);
@@ -118,7 +119,8 @@ export function captureState(device, state) {
   } else if (isGarage(device)) return null;
   else if (device.kind === 'cover' && has('position') && state.position !== undefined) set.position = state.position;
   else if (device.kind === 'cover' && has('coverMove')) set.move = state.position === 0 ? 'close' : 'open';
-  else if (device.kind === 'climate' && state.target !== undefined) set.target = state.target;
+  else if (device.kind === 'climate' && state.mode === 'auto' && typeof state.heatTo === 'number' && typeof state.coolTo === 'number') Object.assign(set, { heatTo: state.heatTo, coolTo: state.coolTo });
+  else if (device.kind === 'climate' && typeof state.target === 'number') set.target = state.target;
   else if (['tv', 'media', 'receiver'].includes(device.kind) && has('on') && state.on !== undefined) set.on = Boolean(state.on);
   else if (device.kind === 'media' && has('volume') && state.volume !== undefined) set.volume = state.volume;
   return Object.keys(set).length ? set : null;

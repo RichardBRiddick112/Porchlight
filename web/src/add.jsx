@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Warehouse } from 'lucide-preact';
+import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { app, attempt, rpc } from './client.js';
 import { DeviceFields } from './fields.jsx';
@@ -11,7 +11,7 @@ import { RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
 import { Button, Field, PageHead } from './ui.jsx';
 
-const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], cameras: ['Cameras and door intercoms', Cctv], hubs: ['Smart home hubs', Router], other: ['Other', Plug], demo: ['Just looking?', Wand] };
+const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['AV receivers', RadioReceiver], media: ['Speakers and streaming', Speaker], climate: ['Thermostats', Thermometer], cameras: ['Cameras and door intercoms', Cctv], hubs: ['Smart home hubs', Router], other: ['Other', Plug], demo: ['Just looking?', Wand] };
 const CategoryIcon = ({ category }) => { const I = CATEGORY[category]?.[1] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */

@@ -29,6 +29,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Lutron RadioRA 2 | Dimmers, switches, fans, shades | The address of the main repeater, and its login if you changed it |
 | Lutron RadioRA 3 | Dimmers, switches, fans, shades | Three key files, made once by pairing. The app has the steps |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
+| ecobee thermostats | Temperature, mode, Home, Sleep and Away, fan, humidity and room sensors, over your Wi-Fi without an account | Type the code it shows under Settings, HomeKit. It can't be in Apple's Home app at the same time |
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Sonos | Play, pause, skip, volume | Nothing |
@@ -87,6 +88,7 @@ Only add files you trust: they run as part of the app.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Some recent LG TVs may refuse to pair.
 - Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac. A Samsung TV with IP Remote doesn't need it.
+- An ecobee thermostat is controlled through HomeKit, because ecobee no longer gives out keys for its own service. HomeKit doesn't pass on comfort settings you made yourself, the schedule or vacations.
 - An Apple TV can be woken from Docker Desktop, and can switch the TV and receiver on with it if HDMI-CEC is enabled on all of them.
 - Samsung TVs from 2024 on, such as the QN900F, need “IP Remote” turned on in the TV's Expert Settings, under Network. Older ones without it don't always switch inputs.
 - Lutron doesn't publish how RadioRA 3 is controlled, so one of its updates could break it. Caséta isn't supported.

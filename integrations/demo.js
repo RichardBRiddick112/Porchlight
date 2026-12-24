@@ -1,6 +1,6 @@
 /*
 Demo home
-Version 1.1.0
+Version 1.2.0
 
 A pretend home, for trying the app out before connecting anything real.
 
@@ -12,10 +12,12 @@ A pretend home, for trying the app out before connecting anything real.
 - Remove it in Settings, Devices, under “By connection”.
 
 ## Version history
+- 1.2.0 (2026-12-24): The thermostat in the hallway has two temperatures in Auto, comfort settings and a fan.
 - 1.1.0 (2026-12-24): Added a garage door.
 - 1.0.0 (2026-12-23): First version.
 */
 const APPS = [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'hdmi2', name: 'HDMI 2' }, { id: 'netflix', name: 'Netflix' }, { id: 'youtube', name: 'YouTube' }, { id: 'prime', name: 'Prime Video' }];
+const COMFORT = [['comfort:home', 'Home', 'Comfort'], ['comfort:sleep', 'Sleep', 'Comfort'], ['comfort:away', 'Away', 'Comfort'], ['fan:auto', 'Automatic', 'Fan'], ['fan:on', 'On', 'Fan'], ['resume', 'Back to the schedule']].map(([id, name, group]) => ({ id, name, group }));
 const whites = { ctRange: [2200, 6500] };
 const DEVICES = [
   { id: 'ceiling', name: 'Ceiling light', kind: 'light', room: 'Living room', caps: ['on', 'brightness', 'ct'], meta: whites, state: { on: true, brightness: 80, ct: 2900, colorMode: 'white' } },
@@ -35,7 +37,7 @@ const DEVICES = [
   { id: 'bedfanlight', name: 'Bedroom fan light', kind: 'light', room: 'Bedroom', caps: ['on', 'brightness'], state: { on: false, brightness: 60 } },
   { id: 'bedtv', name: 'Bedroom TV', kind: 'tv', room: 'Bedroom', caps: ['on', 'volume', 'mute', 'playback', 'source', 'keys'], meta: { sources: APPS }, state: { on: false, volume: 18, muted: false, playback: 'paused', source: 'hdmi1' } },
   { id: 'bedappletv', name: 'Bedroom Apple TV', kind: 'media', room: 'Bedroom', caps: ['on', 'source', 'keys'], meta: { box: true, toggle: true, sources: [['tvapp', 'TV'], ['netflix', 'Netflix'], ['music', 'Music'], ['photos', 'Photos']].map(([id, name]) => ({ id, name })), extraKeys: [['playPause', 'Play or pause'], ['next', 'Next'], ['previous', 'Previous'], ['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds'], ['controlCenter', 'Control Center']].map(([id, name]) => ({ id, name })) }, state: { on: false } },
-  { id: 'climate', name: 'Thermostat', kind: 'climate', room: 'Hallway', caps: ['target', 'mode'], meta: { min: 7, max: 30, modes: ['off', 'heat', 'cool', 'auto'] }, state: { target: 21, temperature: 20.4, mode: 'heat' } },
+  { id: 'climate', name: 'Thermostat', kind: 'climate', room: 'Hallway', caps: ['target', 'range', 'mode'], meta: { min: 7, max: 30, modes: ['off', 'heat', 'cool', 'auto'], extraKeys: COMFORT }, state: { target: 21, heatTo: 20, coolTo: 24, temperature: 20.4, mode: 'heat', active: ['comfort:home', 'fan:auto'] } },
   { id: 'bedclimate', name: 'Bedroom thermostat', kind: 'climate', room: 'Bedroom', caps: ['target', 'mode'], meta: { min: 7, max: 30, modes: ['off', 'heat', 'cool', 'auto'] }, state: { target: 19, temperature: 18.6, mode: 'heat' } },
   { id: 'garage', name: 'Garage door', kind: 'cover', room: 'Garage', caps: ['coverMove'], meta: { garage: true }, state: { position: 0 } },
   { id: 'door', name: 'Front door', kind: 'sensor', room: 'Hallway', caps: [], state: { contact: true, battery: 91 } },
@@ -79,6 +81,10 @@ export default {
         if (id === 'garage' && move) { clearTimeout(door); if (move === 'stop') set(id, { position: 50 }); else door = later(5000, () => set(id, { position: move === 'open' ? 100 : 0 })); } else if (move && move !== 'stop') set(id, { position: move === 'open' ? 100 : 0 });
         if (key === 'volumeUp' || key === 'volumeDown') set(id, { volume: Math.max(0, Math.min(100, state[id].volume + (key === 'volumeUp' ? 2 : -2))) });
         if (key === 'mute') set(id, { muted: !state[id].muted });
+        if (id === 'climate' && key) {
+          const [group] = key.split(':');
+          if (key === 'resume') set(id, { active: ['comfort:home', 'fan:auto'] }); else set(id, { active: [...state[id].active.filter((k) => !k.startsWith(group)), key] });
+        }
         set(id, rest);
         if (id === 'coffee' && 'on' in rest) set(id, { power: rest.on ? 900 : 0 });
       },

@@ -292,6 +292,8 @@ export class Hub {
     const conn = this.data.connections.find((c) => c.id === id);
     if (!conn) return;
     await this.close(id);
+    // Some devices only accept one owner at a time, so tell them they're free again. It's fine if they don't hear it.
+    Promise.resolve(this.drivers[conn.type]?.forget?.(conn.config)).catch((e) => this.log('forget failed', e.message));
     this.data.connections = this.data.connections.filter((c) => c.id !== id);
     for (const d of Object.values(this.data.devices)) if (d.connId === id) this.dropDevice(d.id);
     this.note(`${conn.name} was removed`, { icon: 'minus' });

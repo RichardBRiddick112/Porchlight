@@ -8,6 +8,13 @@ export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
 export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
 export const temp = (c, units) => `${Math.round(toUnit(c, units) * (units === 'F' ? 1 : 2)) / (units === 'F' ? 1 : 2)}°`;
 
+/** What a thermostat is set to: one temperature, or two when it both heats and cools. */
+export function aim(d, units) {
+  const s = d.state;
+  if (d.caps.includes('range') && s.mode === 'auto' && s.heatTo != null && s.coolTo != null) return `${temp(s.heatTo, units).slice(0, -1)}–${temp(s.coolTo, units)}`;
+  return s.target == null ? '' : temp(s.target, units);
+}
+
 export function clock(value, home) {
   const [h, m] = typeof value === 'string' ? value.split(':').map(Number)
     : new Intl.DateTimeFormat('en-US', { timeZone: home.tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(value).split(':').map(Number);
@@ -93,6 +100,7 @@ export function setWords(d, set, home) {
   if (set.move) return `${set.move} ${name}`;
   if ('position' in set) return set.position === 0 ? `close ${name}` : set.position === 100 ? `open ${name}` : `open ${name} to ${set.position}%`;
   if ('target' in set) return `set ${name} to ${temp(set.target, home.units)}`;
+  if ('heatTo' in set || 'coolTo' in set) return `set ${name} to ${[set.heatTo, set.coolTo].filter((x) => x !== undefined).map((x) => temp(x, home.units)).join('–')}`;
   if (set.mode) return `set ${name} to ${set.mode}`;
   if (set.on === false) return `turn off ${name}`;
   if (set.playback) return `${{ next: 'skip ahead on', previous: 'skip back on' }[set.playback] ?? set.playback} ${name}`;

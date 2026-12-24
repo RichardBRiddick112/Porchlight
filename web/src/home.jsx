@@ -9,7 +9,7 @@ import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isOpenGarage, isScreen, safety, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
 import { Button, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
-import { isOn, listedAs, shortActivity, temp } from './words.js';
+import { aim, isOn, listedAs, shortActivity, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -51,7 +51,7 @@ function statusTiles(home) {
     out.push({ to: 'security', alert: open.length > 0, icon: open.length ? ShieldAlert : ShieldCheck, title: open.length ? 'Check doors' : doors ? 'Home secure' : 'All clear', text: open.length ? open.map((d) => `${d.name} ${d.kind === 'lock' ? 'unlocked' : 'open'}`).join(', ') : doors ? 'Closed and locked' : 'Nothing to report' });
   }
   const heat = live.find((d) => d.kind === 'climate' && d.state.temperature !== undefined) ?? live.find((d) => d.state.temperature !== undefined);
-  if (heat) out.push({ to: 'climate', icon: Thermometer, title: `${temp(heat.state.temperature, home.home.units)} inside`, text: heat.state.target !== undefined ? `Set to ${temp(heat.state.target, home.home.units)}` : heat.name });
+  if (heat) out.push({ to: 'climate', icon: Thermometer, title: `${temp(heat.state.temperature, home.home.units)} inside`, text: heat.kind === 'climate' && aim(heat, home.home.units) ? `Set to ${aim(heat, home.home.units)}` : heat.name });
   const playing = live.find((d) => isMusic(d) && isOn(d));
   if (playing) out.push({ to: 'music', icon: Music, title: playing.state.title || 'Music playing', text: playing.name });
   return out;
