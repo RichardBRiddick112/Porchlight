@@ -67,18 +67,34 @@ function RoomsSection({ home }) {
   </>;
 }
 
+/** What a connection is up to, with a way to try again when it's broken. */
+function ConnectionHead({ c, onRemove }) {
+  return <>
+    <div class="row-line"><div><h2>{c.name}</h2><p class={`state state-${c.status}`}>{c.status === 'ok' ? 'Working' : c.status === 'connecting' ? 'Connecting…' : 'Not working'}</p></div>
+      <div class="card-actions">{c.status === 'error' && <Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button>}<button type="button" class="round" aria-label={`Remove ${c.name}`} onClick={() => onRemove(c)}><Trash2 size={18} /></button></div></div>
+    {c.message && <p class="notice">{c.message}</p>}
+  </>;
+}
+
 function DevicesSection({ home }) {
   const [open, setOpen] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [view, setView] = useState('room');
+  const roomOf = (d) => home.rooms.find((r) => r.id === d.roomId);
+  const rows = (list, line) => <ul class="list">{list.map((d) => <li key={d.id}><button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[line(d), d.hidden ? 'hidden' : status(d, home.home)].filter(Boolean).join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul>;
+  const inRoom = (r) => home.devices.filter((d) => roomOf(d)?.id === r?.id).sort((a, b) => a.name.localeCompare(b.name));
+  // Devices without a room come first, because those still need something done.
+  const rooms = [[{ id: 'none', name: 'Not in a room yet', icon: 'home' }, inRoom(undefined)], ...home.rooms.map((r) => [r, inRoom(r)])].filter(([, ds]) => ds.length);
+  const broken = home.connections.filter((c) => c.status === 'error');
   return <>
     <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add a device</a>
-    {!home.connections.length && <Empty icon={Lightbulb} title="Nothing connected yet" text="Everything you add shows up here." />}
-    {home.connections.map((c) => { const ds = home.devices.filter((d) => d.connId === c.id); return <section key={c.id} class="card conn">
-      <div class="row-line"><div><h2>{c.name}</h2><p class={`state state-${c.status}`}>{c.status === 'ok' ? 'Working' : c.status === 'connecting' ? 'Connecting…' : 'Not working'}</p></div>
-        <div class="card-actions">{c.status === 'error' && <Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button>}<button type="button" class="round" aria-label={`Remove ${c.name}`} onClick={() => setRemoving(c)}><Trash2 size={18} /></button></div></div>
-      {c.message && <p class="notice">{c.message}</p>}
-      <ul class="list">{ds.map((d) => <li key={d.id}><button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet', d.hidden ? 'hidden' : status(d, home.home)].join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul>
-    </section>; })}
+    {!home.connections.length ? <Empty icon={Lightbulb} title="Nothing connected yet" text="Everything you add shows up here." />
+      : <Choice label="Sort devices" value={view} options={[{ value: 'room', name: 'By room' }, { value: 'connection', name: 'By connection' }]} onChange={setView} />}
+    {view === 'room' ? <>
+      {broken.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} /></section>)}
+      {rooms.map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <section key={r.id} class="card conn"><h2 class="room-title"><I size={22} aria-hidden="true" />{r.name}</h2>{rows(ds, () => '')}</section>; })}
+      {home.connections.length > 0 && <p class="help">To remove a device, choose “By connection”.</p>}
+    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{rows(home.devices.filter((d) => d.connId === c.id), (d) => roomOf(d)?.name ?? 'No room yet')}</section>)}
     {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
     {removing && <Confirm title={`Remove ${removing.name}?`} text="Its devices disappear from this app, along with their names and rooms. The devices themselves keep working." yes="Remove" onYes={() => attempt('connection.remove', { id: removing.id }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;

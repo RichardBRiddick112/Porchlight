@@ -200,6 +200,7 @@ input::placeholder { color: color-mix(in oklab, var(--muted) 80%, transparent); 
 .disc-letter { font-weight: 700; font-size: 1.15rem; color: var(--ink); }
 .files .list-main { align-items: center; }
 .file-problem { color: var(--bad); overflow-wrap: anywhere; }
+.room-title { display: flex; align-items: center; gap: 10px; }
 .conn .list { margin-top: 12px; gap: 2px; }
 .conn .list > li { box-shadow: none; min-height: 64px; }
 .conn .list-main { padding-inline: 4px; }
