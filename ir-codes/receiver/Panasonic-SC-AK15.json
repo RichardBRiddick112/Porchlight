@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Panasonic",
+  "model": "SC-AK15",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "Kaseikyo 2002AC 3D1",
+    "volumeUp": "Kaseikyo 2002A0 200",
+    "volumeDown": "Kaseikyo 2002A0 210",
+    "mute": "Kaseikyo 2002A0 320",
+    "digit0": "Kaseikyo 2002AC 191",
+    "digit1": "Kaseikyo 2002AC 101",
+    "digit2": "Kaseikyo 2002AC 111",
+    "digit3": "Kaseikyo 2002AC 121",
+    "digit4": "Kaseikyo 2002AC 131",
+    "digit5": "Kaseikyo 2002AC 141",
+    "digit6": "Kaseikyo 2002AC 151",
+    "digit7": "Kaseikyo 2002AC 161",
+    "digit8": "Kaseikyo 2002AC 171",
+    "digit9": "Kaseikyo 2002AC 181",
+    "stop": "Kaseikyo 2002AC 01",
+    "input:Aux": "Kaseikyo 22002A0 1A0",
+    "input:Tape": "Kaseikyo 22002A8 160",
+    "input:CD": "Kaseikyo 22002A0 140",
+    "input:Radio": "Kaseikyo 22002A4 240",
+    "extra:Sleep": "Kaseikyo 22002AC 161"
+  }
+}

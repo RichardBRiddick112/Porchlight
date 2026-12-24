@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Samsung",
+  "model": "LN46C650L1F",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 34,
+  "notes": "Not from this remote, but used by most Samsung TVs: On, Off, HDMI 1, HDMI 2, HDMI 3, HDMI 4.",
+  "buttons": {
+    "on": "Samsung32 07 99",
+    "off": "Samsung32 07 98",
+    "power": "Samsung32 07 02",
+    "volumeUp": "Samsung32 07 07",
+    "volumeDown": "Samsung32 07 0B",
+    "mute": "Samsung32 07 0F",
+    "up": "Samsung32 07 60",
+    "down": "Samsung32 07 61",
+    "left": "Samsung32 07 65",
+    "right": "Samsung32 07 62",
+    "back": "Samsung32 07 58",
+    "home": "Samsung32 07 1A",
+    "channelUp": "Samsung32 07 12",
+    "channelDown": "Samsung32 07 10",
+    "enter": "Samsung32 07 68",
+    "input:HDMI 1": "Samsung32 07 E9",
+    "input:HDMI 2": "Samsung32 07 BE",
+    "input:HDMI 3": "Samsung32 07 C2",
+    "input:HDMI 4": "Samsung32 07 C5",
+    "extra:Exit": "Samsung32 07 2D",
+    "extra:Input button": "Samsung32 07 01"
+  }
+}

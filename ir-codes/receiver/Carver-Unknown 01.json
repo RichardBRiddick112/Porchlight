@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Carver",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "RC5 0E 0C",
+    "volumeUp": "RC5 10 10",
+    "volumeDown": "RC5 10 11",
+    "mute": "RC5 10 0D",
+    "up": "RC5 11 20",
+    "down": "RC5 11 21",
+    "left": "RC5 11 1F",
+    "right": "RC5 11 1E",
+    "select": "RC5 0E 35"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Paramax",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7F00 B946",
+    "volumeUp": "NECext 7F00 E31C",
+    "volumeDown": "NECext 7F00 E718",
+    "mute": "NECext 7F00 EB14"
+  }
+}

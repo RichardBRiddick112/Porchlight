@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Casio",
+  "model": "YT150",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F484 F40B",
+    "volumeUp": "NECext F484 D32C",
+    "volumeDown": "NECext F484 D02F",
+    "up": "NECext F484 B54A",
+    "down": "NECext F484 B44B",
+    "left": "NECext F484 B24D",
+    "right": "38000,1,1,50000,19,61,50000,19,24,19,24,19,24,62,24,19,24,19,24,62,24,19,24,62,24,61,24,61,24,62,24,19,24,62,24,62,24,62,24,19,24,19,24,62,24,19,24,62,24,19,24,19,24,19,24,62,24,62,24,19,24,62,24",
+    "home": "NECext F484 F30C",
+    "enter": "NECext F484 B34C",
+    "extra:Input button": "NECext F484 F50A",
+    "extra:Freeze": "NECext F484 C43B"
+  }
+}

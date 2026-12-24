@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NECext 586 F00F", "volumeUp": "NECext 586 F30C", "volumeDown": "NECext 586 F20D", "mute": "NECext 586 F10E", "up": "NECext 586 BD42", "down": "NECext 586 BC43", "left": "NECext 586 E916", "right": "NECext 586 EA15", "select": "NECext 586 E718", "back": "NECext 586 EF10", "home": "NECext 586 EB14", "channelUp": "NECext 586 F50A", "channelDown": "NECext 586 F40B", "digit0": "NECext 586 F609", "digit1": "NECext 586 FF00", "digit2": "NECext 586 FE01", "digit3": "NECext 586 FD02", "digit4": "NECext 586 FC03", "digit5": "NECext 586 FB04", "digit6": "NECext 586 FA05", "digit7": "NECext 586 F906", "digit8": "NECext 586 F807", "digit9": "NECext 586 F708", "extra:Info": "NECext 586 E817"} }
-]

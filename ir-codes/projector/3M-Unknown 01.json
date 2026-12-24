@@ -1,0 +1,19 @@
+{
+  "manufacturer": "3M",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 4587 E817",
+    "volumeUp": "NECext 4587 AE51",
+    "volumeDown": "NECext 4587 AF50",
+    "up": "NECext 4587 D728",
+    "down": "NECext 4587 D32C",
+    "left": "NECext 4587 D12E",
+    "right": "NECext 4587 D52A",
+    "select": "NECext 4587 DE21",
+    "back": "NECext 4587 2BD4",
+    "extra:List": "NECext 4587 DF20"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Hitachi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "SIRC15 54 15",
+    "volumeUp": "SIRC15 54 12",
+    "volumeDown": "SIRC15 54 13",
+    "up": "SIRC15 54 35",
+    "down": "SIRC15 54 36",
+    "left": "SIRC15 54 34",
+    "right": "SIRC15 54 33",
+    "select": "SIRC15 54 5A",
+    "home": "SIRC15 54 29",
+    "extra:Freeze": "SIRC20 55A 67",
+    "extra:Input button": "SIRC15 54 57"
+  }
+}

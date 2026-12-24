@@ -1,0 +1,28 @@
+{
+  "manufacturer": "Comverse",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 119 1C",
+    "volumeUp": "NEC42 119 1F",
+    "volumeDown": "NEC42 119 1E",
+    "mute": "NEC42 119 15",
+    "up": "NEC42 119 1B",
+    "down": "NEC42 119 1A",
+    "select": "NEC42 119 10",
+    "digit0": "NEC42 119 00",
+    "digit1": "NEC42 119 01",
+    "digit2": "NEC42 119 02",
+    "digit3": "NEC42 119 03",
+    "digit4": "NEC42 119 04",
+    "digit5": "NEC42 119 05",
+    "digit6": "NEC42 119 06",
+    "digit7": "NEC42 119 07",
+    "digit8": "NEC42 119 08",
+    "digit9": "NEC42 119 09",
+    "extra:Input button": "NEC42 119 0D",
+    "extra:Last channel": "NEC42 119 0E"
+  }
+}

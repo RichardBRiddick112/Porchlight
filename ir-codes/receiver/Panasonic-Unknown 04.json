@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Panasonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 2002A0 3D0",
+    "volumeUp": "Kaseikyo 2002A0 200",
+    "volumeDown": "Kaseikyo 2002A0 210",
+    "mute": "Kaseikyo 2002A0 320",
+    "input:Aux": "Kaseikyo 22002A0 1A0",
+    "input:TV": "Kaseikyo 22002A0 1C0"
+  }
+}

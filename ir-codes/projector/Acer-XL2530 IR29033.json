@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Acer",
+  "model": "XL2530 IR29033",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 32 81",
+    "mute": "NEC 32 92",
+    "up": "NEC 32 85",
+    "down": "NEC 32 84",
+    "left": "NEC 32 8F",
+    "right": "NEC 32 8C",
+    "home": "NEC 32 88",
+    "enter": "NEC 32 C5",
+    "input:Video": "NEC 32 CE",
+    "input:HDMI": "NEC 32 86",
+    "input:VGA": "NEC 32 8E",
+    "extra:Input button": "NEC 32 C3",
+    "extra:Freeze": "NEC 32 8B",
+    "extra:Zoom": "NEC 32 89"
+  }
+}

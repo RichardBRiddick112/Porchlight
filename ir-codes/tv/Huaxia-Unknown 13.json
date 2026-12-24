@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Huaxia",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42ext 3DC711C ED12",
+    "volumeUp": "NEC42ext 3DC711C EF10",
+    "volumeDown": "NEC42ext 3DC711C EB14",
+    "mute": "NEC42ext 3DC711C E916",
+    "up": "NEC42ext 3DC711C EC13",
+    "down": "NEC42ext 3DC711C E817",
+    "select": "NEC42ext 3DC711C E11E",
+    "back": "NEC42ext 3DC711C E51A",
+    "home": "NEC42ext 3DC711C E718",
+    "digit0": "NEC42ext 3DC711C FF00",
+    "digit1": "NEC42ext 3DC711C FE01",
+    "digit2": "NEC42ext 3DC711C FD02",
+    "digit3": "NEC42ext 3DC711C FC03",
+    "digit4": "NEC42ext 3DC711C FB04",
+    "digit5": "NEC42ext 3DC711C FA05",
+    "digit6": "NEC42ext 3DC711C F906",
+    "digit7": "NEC42ext 3DC711C F807",
+    "digit8": "NEC42ext 3DC711C F708",
+    "digit9": "NEC42ext 3DC711C F609",
+    "extra:Input button": "NEC42ext 3DC711C F40B",
+    "extra:Display": "NEC42ext 3DC711C E41B"
+  }
+}

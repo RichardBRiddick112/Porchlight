@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Sanyo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NECext 33 FF00",
+    "volumeUp": "NECext 33 F609",
+    "volumeDown": "NECext 33 F50A",
+    "mute": "NECext 33 F40B",
+    "up": "NECext 33 738C",
+    "down": "NECext 33 728D",
+    "left": "NECext 33 E11E",
+    "right": "NECext 33 E21D",
+    "select": "NECext 33 F00F",
+    "back": "NECext 33 748B",
+    "home": "NECext 33 E31C",
+    "input:Computer 2": "NECext 33 C639",
+    "input:Video": "NECext 33 C23D",
+    "input:Component": "NECext 33 7C83",
+    "input:Computer 1": "NECext 33 C738",
+    "extra:Freeze": "NECext 33 BC43",
+    "extra:Info": "NECext 33 E916",
+    "extra:List": "NECext 33 E31C"
+  }
+}

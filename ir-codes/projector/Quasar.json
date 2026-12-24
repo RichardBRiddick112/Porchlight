@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NECext 33 FF00", "volumeUp": "NECext 33 F609", "volumeDown": "NECext 33 F50A", "mute": "NECext 33 F40B", "up": "NECext 33 738C", "down": "NECext 33 728D", "left": "NECext 33 E11E", "right": "NECext 33 E21D", "select": "NECext 33 E31C", "home": "NECext 33 E31C", "input:Video": "NECext 33 C23D", "input:Computer": "NECext 33 C738", "input:Component 1": "NECext 33 7C83", "input:HDMI 1": "NECext 33 C837", "input:Component 2": "NECext 33 7E81", "input:HDMI 2": "NECext 33 EC13", "extra:Freeze": "NECext 33 BC43", "extra:Exit": "NECext 33 ED12", "extra:Page up": "NECext 33 A659", "extra:Page down": "NECext 33 A55A"} }
-]

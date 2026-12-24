@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Watson",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 96 0C",
+    "volumeUp": "NEC 96 0F",
+    "volumeDown": "NEC 96 0D",
+    "mute": "NEC 96 0A",
+    "home": "NEC 96 0E",
+    "channelUp": "NEC 96 0B",
+    "channelDown": "NEC 96 11",
+    "digit0": "NEC 96 00",
+    "digit1": "NEC 96 01",
+    "digit2": "NEC 96 02",
+    "digit3": "NEC 96 03",
+    "digit4": "NEC 96 04",
+    "digit5": "NEC 96 05",
+    "digit6": "NEC 96 06",
+    "digit7": "NEC 96 07",
+    "digit8": "NEC 96 08",
+    "digit9": "NEC 96 09",
+    "extra:Freeze": "NEC 96 31",
+    "extra:Exit": "NEC 96 34",
+    "extra:Display": "NEC 96 33",
+    "extra:Sleep": "NEC 96 1E"
+  }
+}

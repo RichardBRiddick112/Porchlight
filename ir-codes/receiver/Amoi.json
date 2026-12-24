@@ -1,7 +1,0 @@
-[
-  { "buttons": {"power": "NEC 12 0C", "volumeUp": "NEC 12 07", "volumeDown": "NEC 12 02", "mute": "NEC 12 0A", "up": "NEC 12 44", "down": "NEC 12 48", "left": "NEC 12 4C", "right": "NEC 12 40", "select": "NEC 12 06", "digit0": "NEC 12 45", "digit1": "NEC 12 09", "digit2": "NEC 12 05", "digit3": "NEC 12 01", "digit4": "NEC 12 4B", "digit5": "NEC 12 47", "digit6": "NEC 12 43", "digit7": "NEC 12 4A", "digit8": "NEC 12 46", "digit9": "NEC 12 42", "input:Aux": "NEC 12 5B", "input:VCR 2": "NEC 12 5E", "input:CD": "NEC 12 5F", "input:DVD": "NEC 12 5D", "input:Tape": "NEC 12 5A", "input:VCR 1": "NEC 12 59", "input:Radio": "NEC 12 18"} },
-  { "buttons": {"power": "NEC 00 45", "volumeUp": "NEC 00 09", "volumeDown": "NEC 00 15", "mute": "NEC 00 47", "rewind": "NEC 00 44", "fastForward": "NEC 00 FF"} },
-  { "buttons": {"power": "NEC 00 05", "volumeUp": "NEC 00 00", "volumeDown": "NEC 00 11", "mute": "NEC 00 0F", "rewind": "NEC 00 0C", "fastForward": "NEC 00 FF"} },
-  { "buttons": {"power": "NEC 00 45", "volumeUp": "NEC 00 5E", "mute": "NEC 00 46", "rewind": "NEC 00 0C", "fastForward": "NEC 00 FF"} },
-  { "buttons": {"power": "NEC 00 05", "mute": "NEC 00 47", "fastForward": "NEC 00 FF"} }
-]

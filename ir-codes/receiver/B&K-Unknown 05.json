@@ -1,0 +1,19 @@
+{
+  "manufacturer": "B&K",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4E1B 5DA2",
+    "volumeUp": "NECext 4E1B DB24",
+    "volumeDown": "NECext 4E1B DC23",
+    "mute": "NECext 4E1B FC03",
+    "up": "NECext 4E1B D12E",
+    "down": "NECext 4E1B D22D",
+    "left": "NECext 4E1B E01F",
+    "right": "NECext 4E1B DF20",
+    "select": "NECext 4E1B CF30",
+    "home": "NECext 4E1B D02F"
+  }
+}

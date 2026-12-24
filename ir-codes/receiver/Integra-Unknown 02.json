@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Integra",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 12D2 34CB",
+    "volumeUp": "NECext 11D2 FD02",
+    "volumeDown": "NECext 11D2 FC03",
+    "mute": "NECext 11D2 FA05",
+    "previous": "NECext 11D2 FE01",
+    "next": "NECext 11D2 FF00",
+    "input:Aux": "NECext 11D2 609F",
+    "input:Satellite": "NECext 11D2 F10E",
+    "input:Computer": "NECext 11D2 639C",
+    "input:Game": "NECext 11D2 F20D",
+    "input:CD": "NECext 11D2 F609",
+    "input:USB": "NECext 13D2 619E"
+  }
+}

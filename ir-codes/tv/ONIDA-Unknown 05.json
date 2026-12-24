@@ -1,0 +1,30 @@
+{
+  "manufacturer": "ONIDA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 00 0C",
+    "volumeUp": "RC5 00 12",
+    "volumeDown": "RC5 00 11",
+    "mute": "RC5 00 0D",
+    "up": "RC5 00 0A",
+    "down": "RC5 00 0B",
+    "left": "RC5 00 11",
+    "right": "RC5 00 12",
+    "select": "RC5 00 18",
+    "back": "RC5 00 22",
+    "home": "RC5 00 18",
+    "channelUp": "RC5 00 0A",
+    "channelDown": "RC5 00 0B",
+    "digit0": "RC5 00 00",
+    "digit1": "RC5 00 01",
+    "digit4": "RC5 00 02",
+    "digit5": "RC5 00 04",
+    "digit6": "RC5 00 06",
+    "digit7": "RC5 00 07",
+    "digit8": "RC5 00 08",
+    "digit9": "RC5 00 09"
+  }
+}

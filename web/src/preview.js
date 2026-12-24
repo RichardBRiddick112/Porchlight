@@ -53,10 +53,11 @@ const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
 const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };
 const hub = new Hub({ store, drivers: { ...stubs, demo: without } });
 // Only a few brands' infrared codes fit in here. The real app has over 900.
-const FILES = import.meta.glob('../../ir-codes/{tv,receiver,box,player}/{Samsung,LG,Sony,Vizio,Denon,Yamaha,Xfinity}.json', { eager: true, import: 'default' });
+const FILES = import.meta.glob('../../ir-codes/{tv,receiver,box,player}/{Samsung,LG,Sony,Vizio,Denon,Yamaha,Xfinity}-*.json', { eager: true, import: 'default' });
+const brandOf = (f) => f.split('/').pop().split('-')[0];
 const codes = {
-  brands: async (kind) => Object.keys(FILES).filter((f) => f.includes(`/${kind}/`)).map((f) => f.split('/').pop().slice(0, -5)).sort(),
-  sets: async (kind, brand) => FILES[`../../ir-codes/${kind}/${brand}.json`] ?? [],
+  brands: async (kind) => [...new Set(Object.keys(FILES).filter((f) => f.includes(`/${kind}/`)).map(brandOf))].sort(),
+  sets: async (kind, brand) => Object.entries(FILES).filter(([f]) => f.includes(`/${kind}/`) && brandOf(f) === brand).map(([f, set]) => ({ ...set, file: f.slice(16, -5) })),
 };
 const api = createApi(hub, {
   codes,

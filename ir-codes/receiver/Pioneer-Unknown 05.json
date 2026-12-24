@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Pioneer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC A5 1C",
+    "volumeUp": "NEC A5 0A",
+    "volumeDown": "NEC A5 0B",
+    "mute": "NEC A5 12",
+    "fastForward": "NEC A5 FF"
+  }
+}

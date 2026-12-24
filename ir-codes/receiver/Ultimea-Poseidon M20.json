@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Ultimea",
+  "model": "Poseidon M20",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext B00 3DBB",
+    "volumeUp": "NECext B00 2CBB",
+    "volumeDown": "NECext B00 3BBB",
+    "mute": "NECext B00 2BBB",
+    "playPause": "NECext B00 2EBB",
+    "previous": "NECext B00 2DBB",
+    "next": "NECext B00 3ABB",
+    "input:Bluetooth": "NECext B00 3DBB",
+    "input:Aux": "NECext B00 3CBB",
+    "input:USB": "NECext B00 4EBB",
+    "input:Game": "NECext B00 5DBB",
+    "extra:Input button": "NECext B00 3EBB"
+  }
+}

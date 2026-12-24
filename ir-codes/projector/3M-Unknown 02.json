@@ -1,0 +1,22 @@
+{
+  "manufacturer": "3M",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1DCC DA25",
+    "volumeUp": "NECext 1DCC D629",
+    "volumeDown": "NECext 1DCC FA05",
+    "mute": "NECext 1DCC D52A",
+    "up": "NECext 1DCC EB14",
+    "down": "NECext 1DCC D827",
+    "left": "NECext 1DCC FE01",
+    "right": "NECext 1DCC E817",
+    "select": "NECext 1DCC D728",
+    "back": "NECext 1DCC D52A",
+    "home": "NECext 1DCC F906",
+    "input:Video": "NECext 1DCC D926",
+    "extra:Freeze": "NECext 1DCC F807"
+  }
+}

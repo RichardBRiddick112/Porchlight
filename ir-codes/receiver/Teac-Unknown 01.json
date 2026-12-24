@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC B0 1E",
+    "volumeUp": "NEC B0 40",
+    "volumeDown": "NEC B0 41",
+    "mute": "NEC B0 51",
+    "home": "NEC B0 42",
+    "play": "NEC B0 15",
+    "pause": "NEC B0 15",
+    "stop": "NEC B0 13",
+    "rewind": "NEC B0 11",
+    "fastForward": "NEC B0 12",
+    "input:TV": "NEC B0 4E",
+    "input:Video": "NEC B0 50",
+    "input:Radio": "NEC B0 4D",
+    "extra:Exit": "NEC B0 5D",
+    "extra:Record": "NEC B0 16",
+    "extra:Display": "NEC B0 19",
+    "extra:Input button": "NEC B0 5D",
+    "extra:Guide": "NEC B0 4B",
+    "extra:Last channel": "NEC B0 11",
+    "extra:Sleep": "NEC B0 10"
+  }
+}

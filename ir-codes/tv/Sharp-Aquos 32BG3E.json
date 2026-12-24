@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Sharp",
+  "model": "Aquos 32BG3E",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7F00 F50A",
+    "volumeUp": "NECext 7F00 E11E",
+    "volumeDown": "NECext 7F00 A05F",
+    "mute": "NECext 7F00 AF50",
+    "up": "NECext 7F00 A15E",
+    "down": "NECext 7F00 A956",
+    "left": "NECext 7F00 A45B",
+    "right": "NECext 7F00 A758",
+    "select": "NECext 7F00 A55A",
+    "home": "NECext 7F00 A857",
+    "channelUp": "NECext 7F00 E01F",
+    "channelDown": "NECext 7F00 A35C",
+    "extra:Input button": "NECext 7F00 AC53",
+    "extra:Exit": "NECext 7F00 B14E",
+    "extra:Info": "NECext 7F00 F40B"
+  }
+}

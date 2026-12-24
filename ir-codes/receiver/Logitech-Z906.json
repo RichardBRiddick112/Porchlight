@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Logitech",
+  "model": "Z906",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext A002 7F80",
+    "volumeUp": "NECext A002 55AA",
+    "volumeDown": "NECext A002 956A",
+    "mute": "NECext A002 15EA",
+    "channelUp": "NECext A002 F708",
+    "input:Coaxial": "NECext A002 FD02",
+    "input:Aux": "NECext A002 BD42"
+  }
+}

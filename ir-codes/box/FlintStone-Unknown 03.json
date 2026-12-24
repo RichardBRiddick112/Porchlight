@@ -1,0 +1,23 @@
+{
+  "manufacturer": "FlintStone",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4040 B24D",
+    "volumeUp": "NECext 4040 E718",
+    "volumeDown": "NECext 4040 E817",
+    "mute": "NECext 4040 BC43",
+    "up": "NECext 4040 F40B",
+    "down": "NECext 4040 F10E",
+    "left": "NECext 4040 EF10",
+    "right": "NECext 4040 EE11",
+    "select": "NECext 4040 F20D",
+    "back": "NECext 4040 BA45",
+    "home": "NECext 4040 E51A",
+    "previous": "NECext 4040 E01F",
+    "next": "NECext 4040 E11E",
+    "extra:Menu": "NECext 4040 E21D"
+  }
+}

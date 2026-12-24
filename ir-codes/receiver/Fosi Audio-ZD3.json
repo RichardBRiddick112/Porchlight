@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Fosi Audio",
+  "model": "ZD3",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1FA FA05",
+    "volumeUp": "NECext 1FA FC03",
+    "volumeDown": "NECext 1FA F807",
+    "mute": "NECext 1FA FD02",
+    "playPause": "NECext 1FA F50A",
+    "previous": "NECext 1FA FB04",
+    "next": "NECext 1FA F906",
+    "input:Coaxial": "NECext 1FA F609",
+    "input:Optical": "NECext 1FA F708",
+    "input:USB": "NECext 1FA EE11",
+    "input:HDMI": "NECext 1FA EC13",
+    "input:Bluetooth": "NECext 1FA EA15"
+  }
+}

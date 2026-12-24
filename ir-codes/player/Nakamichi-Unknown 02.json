@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Nakamichi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 5D82 6B94",
+    "volumeUp": "NECext 5D82 6996",
+    "volumeDown": "NECext 5D82 6897",
+    "mute": "NECext 5D82 6D92",
+    "enter": "NECext 5D82 6B94",
+    "play": "NECext 5D82 708F",
+    "next": "NECext 5D82 748B",
+    "rewind": "NECext 5D82 7689",
+    "fastForward": "NECext 5D82 748B",
+    "extra:Input button": "NECext 5D82 6B94",
+    "extra:Page down": "NECext 5D82 748B"
+  }
+}

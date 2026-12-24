@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Omnifi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 2512 FF00",
+    "volumeUp": "NECext 2512 FF",
+    "volumeDown": "NECext 2512 FF",
+    "mute": "NECext 2512 E11E",
+    "down": "NECext 2512 EF10",
+    "left": "NECext 2512 EE11",
+    "right": "NECext 2512 ED12",
+    "select": "NECext 2512 EC13",
+    "back": "NECext 2512 E817",
+    "extra:Last channel": "NECext 2512 E718"
+  }
+}

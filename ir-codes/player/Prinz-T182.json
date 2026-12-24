@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Prinz",
+  "model": "T182",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 C5",
+    "mute": "NEC 00 96",
+    "up": "NEC 00 D1",
+    "down": "NEC 00 D0",
+    "left": "NEC 00 90",
+    "right": "NEC 00 D2",
+    "digit0": "NEC 00 8C",
+    "digit1": "NEC 00 81",
+    "digit2": "NEC 00 83",
+    "digit3": "NEC 00 C1",
+    "digit4": "NEC 00 82",
+    "digit5": "NEC 00 80",
+    "digit6": "NEC 00 C0",
+    "digit7": "NEC 00 8D",
+    "digit8": "NEC 00 8F",
+    "digit9": "NEC 00 CD",
+    "enter": "NEC 00 93",
+    "play": "NEC 00 8B",
+    "stop": "NEC 00 C9",
+    "previous": "NEC 00 95",
+    "next": "NEC 00 CA",
+    "rewind": "NEC 00 88",
+    "extra:Zoom": "NEC 00 CE",
+    "extra:Display": "NEC 00 91"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "manufacturer": "Hyundai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 2B 12",
+    "volumeUp": "NEC 2B 1A",
+    "volumeDown": "NEC 2B 1E",
+    "mute": "NEC 2B 10",
+    "home": "NEC 2B 0C",
+    "channelUp": "NEC 2B 1B",
+    "channelDown": "NEC 2B 1F",
+    "digit0": "NEC 2B 00",
+    "digit1": "NEC 2B 01",
+    "digit2": "NEC 2B 02",
+    "digit3": "NEC 2B 03",
+    "digit4": "NEC 2B 04",
+    "digit5": "NEC 2B 05",
+    "digit6": "NEC 2B 06",
+    "digit7": "NEC 2B 07",
+    "digit8": "NEC 2B 08",
+    "digit9": "NEC 2B 09",
+    "extra:Input button": "NEC 2B 14",
+    "extra:Favorites": "NEC 2B 40"
+  }
+}

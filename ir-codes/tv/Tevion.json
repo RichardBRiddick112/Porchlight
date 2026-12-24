@@ -1,3 +1,0 @@
-[
-  { "remote": "3221TS", "buttons": {"power": "NEC 00 1C", "volumeUp": "NEC 00 4B", "volumeDown": "NEC 00 4F", "mute": "NEC 00 08", "up": "NEC 00 1A", "down": "NEC 00 48", "left": "NEC 00 47", "right": "NEC 00 07", "select": "NEC 00 06", "back": "NEC 00 49", "home": "NEC 00 18", "channelUp": "NEC 00 09", "extra:Input button": "NEC 00 17", "extra:Exit": "NEC 00 0A", "extra:Subtitles": "NEC 00 57"} }
-]

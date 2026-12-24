@@ -1,0 +1,24 @@
+{
+  "manufacturer": "BBK",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 42 0A",
+    "volumeUp": "NEC 42 07",
+    "volumeDown": "NEC 42 16",
+    "mute": "NEC 42 06",
+    "up": "NEC 42 09",
+    "down": "NEC 42 0B",
+    "left": "NEC 42 13",
+    "right": "NEC 42 11",
+    "select": "NEC 42 00",
+    "digit1": "NEC 42 02",
+    "digit2": "NEC 42 04",
+    "digit3": "NEC 42 03",
+    "digit4": "NEC 42 05",
+    "digit5": "NEC 42 0D",
+    "digit6": "NEC 42 08"
+  }
+}

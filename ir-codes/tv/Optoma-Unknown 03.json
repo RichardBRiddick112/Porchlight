@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Optoma",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 32 81",
+    "volumeUp": "NEC 32 8C",
+    "volumeDown": "NEC 32 8F",
+    "mute": "NEC 32 8A",
+    "digit1": "NEC 32 87",
+    "digit2": "NEC 32 88",
+    "digit3": "NEC 32 89",
+    "digit4": "NEC 32 86",
+    "digit5": "NEC 32 8B",
+    "digit6": "NEC 32 8A",
+    "digit7": "NEC 32 83",
+    "digit8": "NEC 32 8E",
+    "digit9": "NEC 32 8D",
+    "input:Video": "NEC 32 8D",
+    "input:HDMI": "NEC 32 86",
+    "input:VGA": "NEC 32 8E",
+    "extra:Input button": "NEC 32 C8"
+  }
+}

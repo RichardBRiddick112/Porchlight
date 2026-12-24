@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Emerson",
+  "model": "32FNT004",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext E084 DF20",
+    "volumeUp": "NECext E084 9F60",
+    "volumeDown": "NECext E084 9E61",
+    "mute": "NECext E084 9B64",
+    "up": "NECext E084 8C73",
+    "down": "NECext E084 8B74",
+    "left": "NECext E084 8976",
+    "right": "NECext E084 8A75",
+    "select": "NECext E084 8877",
+    "back": "NECext E084 8778",
+    "home": "NECext E084 8F70",
+    "channelUp": "NECext E084 AF50",
+    "channelDown": "NECext E084 AE51",
+    "extra:Input button": "NECext E084 BF40",
+    "extra:Info": "NECext E084 649B",
+    "extra:Freeze": "NECext E084 619E",
+    "extra:Sleep": "NECext E084 DD22"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Harman Kardon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 00 0C",
+    "volumeUp": "RC5 00 10",
+    "volumeDown": "RC5 00 11",
+    "up": "RC5 00 1C",
+    "down": "RC5 00 1D",
+    "select": "RC5X 00 17",
+    "extra:List": "RC5 00 2E"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "manufacturer": "KLH",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 41 0A",
+    "volumeUp": "NEC 41 1F",
+    "volumeDown": "NEC 41 1E",
+    "mute": "NEC 41 15"
+  }
+}

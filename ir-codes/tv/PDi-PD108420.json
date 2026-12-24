@@ -1,0 +1,28 @@
+{
+  "manufacturer": "PDi",
+  "model": "PD108420",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 00 0C",
+    "mute": "RC5 00 0D",
+    "select": "RC5 00 25",
+    "digit0": "RC5 00 00",
+    "digit1": "RC5 00 01",
+    "digit2": "RC5 00 02",
+    "digit3": "RC5 00 03",
+    "digit4": "RC5 00 04",
+    "digit5": "RC5 00 05",
+    "digit6": "RC5 00 06",
+    "digit7": "RC5 00 07",
+    "digit8": "RC5 00 08",
+    "digit9": "RC5 00 09",
+    "extra:Sleep": "RC5 00 26",
+    "extra:Last channel": "RC5 00 2B",
+    "extra:Subtitles": "RC5 00 3C",
+    "extra:Red": "RC5 00 2A",
+    "extra:Green": "RC5 00 12",
+    "extra:Blue": "RC5 00 14"
+  }
+}

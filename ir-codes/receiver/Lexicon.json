@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NECext B82 FA05", "volumeUp": "NECext B82 A857", "volumeDown": "NECext B82 A956", "mute": "NECext B82 AA55", "up": "NECext B82 BE41", "down": "NECext B82 A25D", "left": "NECext B82 B54A", "right": "NECext B82 B748", "home": "NECext B82 B649", "input:Aux": "NECext B82 946B", "input:TV": "NECext B82 9C63", "input:VCR": "NECext B82 9A65", "input:DVD 1": "NECext B82 9F60", "input:Game": "NECext B82 9768", "input:CD": "NECext B82 9966", "input:Satellite": "NECext B82 9B64", "input:DVD 2": "NECext B82 9E61", "extra:Blue": "NECext B82 BC43"} },
-  { "buttons": {"power": "NECext B82 FA05", "volumeUp": "NECext B82 E817", "volumeDown": "NECext B82 E916", "mute": "NECext B82 EA15", "fastForward": "NECext B82 FF"} }
-]

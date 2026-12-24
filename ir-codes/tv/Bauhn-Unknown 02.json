@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Bauhn",
+  "model": null,
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7201 E11E",
+    "volumeUp": "NECext 7201 F50A",
+    "volumeDown": "NECext 7201 F906",
+    "mute": "NECext 7201 A35C",
+    "channelUp": "NECext 7201 B748",
+    "channelDown": "NECext 7201 BB44",
+    "digit0": "NECext 7201 EC13",
+    "digit1": "NECext 7201 E51A",
+    "digit2": "NECext 7201 E01F",
+    "digit3": "NECext 7201 A758",
+    "digit4": "NECext 7201 E916",
+    "digit5": "NECext 7201 E41B",
+    "digit6": "NECext 7201 AB54",
+    "digit7": "NECext 7201 ED12",
+    "digit8": "NECext 7201 E817",
+    "digit9": "NECext 7201 AF50",
+    "extra:Input button": "NECext 7201 F807"
+  }
+}

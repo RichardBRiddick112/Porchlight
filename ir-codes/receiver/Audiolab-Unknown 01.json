@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Audiolab",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "RC5 13 0C",
+    "volumeUp": "RC5 13 10",
+    "volumeDown": "RC5 13 11",
+    "mute": "RC5 13 39",
+    "up": "RC5X 13 01",
+    "down": "RC5X 13 02",
+    "left": "RC5 13 1B",
+    "right": "RC5 13 1A",
+    "select": "RC5X 13 17",
+    "home": "RC5X 13 12"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 2C 1E",
+    "up": "Samsung32 2C A7",
+    "down": "Samsung32 2C A6",
+    "left": "Samsung32 2C A8",
+    "right": "Samsung32 2C A9",
+    "select": "Samsung32 2C AA",
+    "back": "Samsung32 2C 12",
+    "home": "Samsung32 2C A4",
+    "play": "Samsung32 2C 04",
+    "pause": "Samsung32 2C 04",
+    "stop": "Samsung32 2C 05",
+    "next": "Samsung32 2C 13",
+    "rewind": "Samsung32 2C 53",
+    "fastForward": "Samsung32 2C 52",
+    "extra:Input button": "Samsung32 2C CC"
+  }
+}

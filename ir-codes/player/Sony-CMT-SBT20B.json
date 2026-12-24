@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Sony",
+  "model": "CMT-SBT20B",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "SIRC 10 15",
+    "volumeUp": "SIRC 10 12",
+    "volumeDown": "SIRC 10 13",
+    "mute": "SIRC 10 14",
+    "up": "SIRC20 73A 78",
+    "down": "SIRC20 73A 79",
+    "left": "SIRC20 73A 7A",
+    "right": "SIRC20 73A 7B",
+    "play": "SIRC20 73A 39",
+    "pause": "SIRC20 73A 32",
+    "stop": "SIRC20 73A 38",
+    "extra:Display": "SIRC 10 4B",
+    "extra:Sleep": "SIRC 10 60"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Hiplus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 48 00",
+    "volumeUp": "NEC 48 48",
+    "volumeDown": "NEC 48 1C",
+    "mute": "NEC 48 13",
+    "up": "NEC 48 44",
+    "down": "NEC 48 1D",
+    "left": "NEC 48 1C",
+    "right": "NEC 48 48",
+    "select": "NEC 48 15",
+    "home": "NEC 48 51",
+    "channelUp": "NEC 48 44",
+    "channelDown": "NEC 48 1D",
+    "digit0": "NEC 48 03",
+    "digit1": "NEC 48 04",
+    "digit2": "NEC 48 05",
+    "digit3": "NEC 48 5F",
+    "digit4": "NEC 48 07",
+    "digit5": "NEC 48 08",
+    "digit6": "NEC 48 09",
+    "digit7": "NEC 48 0A",
+    "digit8": "NEC 48 0B",
+    "digit9": "NEC 48 0C",
+    "extra:Display": "NEC 48 19",
+    "extra:Sleep": "NEC 48 12"
+  }
+}

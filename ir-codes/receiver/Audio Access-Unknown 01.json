@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Audio Access",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 5385 7C83",
+    "volumeUp": "NECext 5385 718E",
+    "volumeDown": "NECext 5385 728D",
+    "mute": "NECext 5385 708F",
+    "down": "NECext 5385 629D",
+    "right": "NECext 5385 609F",
+    "select": "NECext 5385 619E",
+    "pause": "NECext 5385 6897",
+    "rewind": "NECext 5385 639C",
+    "fastForward": "NECext 5385 FF",
+    "input:Aux": "NECext 5385 7A85",
+    "input:CD": "NECext 5385 7E81",
+    "input:VCR 1": "NECext 5385 7986",
+    "input:Radio": "NECext 5385 7F80",
+    "extra:Last channel": "NECext 5385 639C"
+  }
+}

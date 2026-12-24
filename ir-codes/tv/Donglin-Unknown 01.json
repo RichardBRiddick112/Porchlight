@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Donglin",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E700 B14E",
+    "volumeUp": "NECext E700 AB54",
+    "volumeDown": "NECext E700 F916",
+    "mute": "NECext E700 B44B",
+    "up": "NECext E700 BF40",
+    "down": "NECext E700 FD02",
+    "left": "NECext E700 F916",
+    "right": "NECext E700 AB54",
+    "select": "NECext E700 F609",
+    "home": "NECext E700 AC53",
+    "channelUp": "NECext E700 BF40",
+    "channelDown": "NECext E700 FD02",
+    "digit0": "NECext E700 F807",
+    "digit1": "NECext E700 F00F",
+    "digit2": "NECext E700 F40B",
+    "digit3": "NECext E700 EC13",
+    "digit4": "NECext E700 F10E",
+    "digit5": "NECext E700 F50A",
+    "digit6": "NECext E700 ED12",
+    "digit7": "NECext E700 BC43",
+    "digit8": "NECext E700 B847",
+    "digit9": "NECext E700 A857",
+    "extra:Input button": "NECext E700 AD52",
+    "extra:Last channel": "NECext E700 E817"
+  }
+}

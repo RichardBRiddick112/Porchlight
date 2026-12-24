@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Klipsch",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6DA5 619E",
+    "volumeUp": "NECext 6DA5 BB44",
+    "volumeDown": "NECext 6DA5 B34C",
+    "mute": "NECext 6DA5 B24D"
+  }
+}

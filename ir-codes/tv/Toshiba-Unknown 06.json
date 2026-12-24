@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 53 17",
+    "volumeUp": "NEC 53 12",
+    "volumeDown": "NEC 53 15",
+    "mute": "NEC 53 1B",
+    "back": "NEC 53 10",
+    "home": "NEC 53 07",
+    "channelUp": "NEC 53 19",
+    "channelDown": "NEC 53 18",
+    "digit0": "NEC 53 06",
+    "digit1": "NEC 53 0D",
+    "digit2": "NEC 53 0E",
+    "digit3": "NEC 53 0F",
+    "digit4": "NEC 53 1C",
+    "digit5": "NEC 53 1D",
+    "digit6": "NEC 53 1E",
+    "digit7": "NEC 53 1F",
+    "digit8": "NEC 53 04",
+    "digit9": "NEC 53 05",
+    "enter": "NEC 53 08",
+    "extra:Input button": "NEC 53 09",
+    "extra:Last channel": "NEC 53 10",
+    "extra:Sleep": "NEC 53 11",
+    "extra:Menu": "NEC 53 1A"
+  }
+}

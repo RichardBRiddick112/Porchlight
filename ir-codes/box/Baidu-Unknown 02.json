@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Baidu",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FD01 23DC",
+    "volumeUp": "NECext FD01 7A85",
+    "volumeDown": "NECext FD01 7986",
+    "up": "NECext FD01 35CA",
+    "down": "NECext FD01 2DD2",
+    "left": "NECext FD01 6699",
+    "right": "NECext FD01 3EC1",
+    "select": "NECext FD01 31CE",
+    "back": "NECext FD01 3AC5",
+    "home": "NECext FD01 6798",
+    "extra:Menu": "NECext FD01 6A95"
+  }
+}

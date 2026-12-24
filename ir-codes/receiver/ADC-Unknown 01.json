@@ -1,0 +1,17 @@
+{
+  "manufacturer": "ADC",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 77 0F",
+    "volumeUp": "NEC 77 06",
+    "volumeDown": "NEC 77 07",
+    "mute": "NEC 77 05",
+    "down": "NEC 77 18",
+    "right": "NEC 77 1E",
+    "select": "NEC 77 19",
+    "rewind": "NEC 77 1F"
+  }
+}

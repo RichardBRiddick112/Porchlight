@@ -1,0 +1,15 @@
+{
+  "manufacturer": "BenQ",
+  "model": "W1050",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "off": "NECext 3000 B14E",
+    "power": "NECext 3000 B04F",
+    "volumeUp": "NECext 3000 F10E",
+    "volumeDown": "NECext 3000 F20D",
+    "input:HDMI 1": "NECext 3000 A758",
+    "input:HDMI 2": "NECext 3000 A659"
+  }
+}

@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NECext EB80 ED12", "volumeUp": "NECext EB80 FC03", "volumeDown": "NECext EB80 F906", "down": "NECext EB80 BE41", "left": "NECext EB80 BD42", "right": "NECext EB80 BC43", "select": "NECext EB80 EC13", "home": "NECext EB80 E41B", "extra:Freeze": "NECext EB80 BA45", "extra:Input button": "NECext EB80 EB14"} },
-  { "buttons": {"power": "NECext EB80 ED12", "volumeUp": "NECext EB80 FC03", "volumeDown": "NECext EB80 F906", "up": "NECext EB80 BF40", "down": "NECext EB80 BE41", "right": "NECext EB80 BD42", "home": "NECext EB80 E41B"} }
-]

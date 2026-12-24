@@ -1,0 +1,26 @@
+{
+  "manufacturer": "LG",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 0C",
+    "mute": "NEC 00 00",
+    "up": "NEC 00 44",
+    "down": "NEC 00 48",
+    "left": "NEC 00 40",
+    "right": "NEC 00 4C",
+    "select": "NEC 00 06",
+    "home": "NEC 00 07",
+    "play": "NEC 00 4D",
+    "pause": "NEC 00 49",
+    "stop": "NEC 00 45",
+    "previous": "NEC 00 5F",
+    "next": "NEC 00 0A",
+    "rewind": "NEC 00 14",
+    "fastForward": "NEC 00 18",
+    "extra:Subtitles": "NEC 00 0B",
+    "extra:Open or close": "NEC 00 FF"
+  }
+}

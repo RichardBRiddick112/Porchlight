@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Costar",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NECext 4E87 E817",
+    "volumeUp": "NECext 4E87 F708",
+    "volumeDown": "NECext 4E87 FB04",
+    "mute": "NECext 4E87 D629",
+    "up": "NECext 4E87 EC13",
+    "down": "NECext 4E87 EB14",
+    "left": "NECext 4E87 EE11",
+    "right": "NECext 4E87 ED12",
+    "select": "NECext 4E87 CD32",
+    "back": "NECext 4E87 AF50",
+    "home": "NECext 4E87 FD02",
+    "input:Video": "NECext 4E87 E51A",
+    "input:Computer": "NECext 4E87 E619",
+    "extra:List": "NECext 4E87 FD02",
+    "extra:Freeze": "NECext 4E87 F10E",
+    "extra:Input button": "NECext 4E87 EF10"
+  }
+}

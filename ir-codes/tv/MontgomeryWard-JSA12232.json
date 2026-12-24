@@ -1,0 +1,18 @@
+{
+  "manufacturer": "MontgomeryWard",
+  "model": "JSA12232",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7A83 08",
+    "volumeUp": "NECext 7A83 02",
+    "volumeDown": "NECext 7A83 03",
+    "mute": "NECext 7A83 09",
+    "home": "NECext 7A83 0B",
+    "channelUp": "NECext 7A83 00",
+    "channelDown": "NECext 7A83 01",
+    "extra:Display": "NECext 7A83 04",
+    "extra:Sleep": "NECext 7A83 0E"
+  }
+}

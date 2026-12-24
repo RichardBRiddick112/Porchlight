@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Samsung",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 30 00",
+    "volumeUp": "NEC 30 09",
+    "volumeDown": "NEC 30 0A",
+    "mute": "NEC 30 0B",
+    "up": "Pioneer 30 8C",
+    "down": "NEC 30 8D",
+    "left": "NEC 30 1E",
+    "right": "NEC 30 1D",
+    "select": "NEC 30 0F",
+    "home": "Pioneer 30 1C",
+    "input:Video": "NEC 30 0C",
+    "input:Computer": "NEC 30 07",
+    "extra:Freeze": "Pioneer 30 43",
+    "extra:Input button": "Pioneer 30 89"
+  }
+}

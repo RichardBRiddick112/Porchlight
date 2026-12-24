@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Realistic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 75CA E21D",
+    "volumeUp": "NECext 75CA E41B",
+    "volumeDown": "NECext 75CA E51A",
+    "mute": "NECext 75CA E01F"
+  }
+}

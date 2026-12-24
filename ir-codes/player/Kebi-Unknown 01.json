@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Kebi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 00 0B",
+    "up": "NEC 00 01",
+    "down": "NEC 00 07",
+    "left": "NEC 00 4A",
+    "right": "NEC 00 05",
+    "home": "NEC 00 02",
+    "digit0": "NEC 00 59",
+    "digit1": "NEC 00 15",
+    "digit2": "NEC 00 51",
+    "digit3": "NEC 00 52",
+    "digit4": "NEC 00 00",
+    "digit5": "NEC 00 1F",
+    "digit6": "NEC 00 1C",
+    "digit7": "NEC 00 1D",
+    "digit8": "NEC 00 53",
+    "digit9": "NEC 00 1A",
+    "enter": "NEC 00 04",
+    "pause": "NEC 00 08",
+    "stop": "NEC 00 09",
+    "next": "NEC 00 19",
+    "rewind": "NEC 00 0D",
+    "fastForward": "NEC 00 4B",
+    "extra:Title": "NEC 00 41",
+    "extra:Info": "NEC 00 0C"
+  }
+}

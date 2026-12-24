@@ -1,0 +1,13 @@
+{
+  "manufacturer": "PeachTree",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 16",
+    "volumeUp": "NEC 00 00",
+    "volumeDown": "NEC 00 01",
+    "mute": "NEC 00 14"
+  }
+}

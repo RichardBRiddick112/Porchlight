@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC 0B 15",
+    "channelUp": "SIRC 0B 10",
+    "channelDown": "SIRC 0B 11",
+    "play": "SIRC15 BA 18",
+    "pause": "SIRC15 BA 0E",
+    "stop": "SIRC15 BA 0F",
+    "previous": "SIRC 0B 57",
+    "next": "SIRC 0B 56",
+    "rewind": "SIRC15 BA 10",
+    "fastForward": "SIRC15 BA 11",
+    "extra:Record": "SIRC 0B 1D"
+  }
+}

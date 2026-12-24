@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Mediasonic",
+  "model": "Homeworx HW180STB",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 5A",
+    "volumeUp": "NEC 00 1B",
+    "volumeDown": "NEC 00 5B",
+    "select": "NEC 00 1A",
+    "home": "NEC 00 46",
+    "channelUp": "NEC 00 06",
+    "channelDown": "NEC 00 16",
+    "extra:Exit": "NEC 00 05"
+  }
+}

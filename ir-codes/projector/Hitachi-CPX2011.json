@@ -1,0 +1,12 @@
+{
+  "manufacturer": "Hitachi",
+  "model": "CPX2011",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4587 E817",
+    "mute": "NECext 4587 AD52",
+    "extra:Freeze": "NECext 4587 4BB4"
+  }
+}

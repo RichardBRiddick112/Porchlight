@@ -1,0 +1,13 @@
+{
+  "manufacturer": "CAV",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 01 04",
+    "volumeUp": "NEC 01 4C",
+    "volumeDown": "NEC 01 50",
+    "fastForward": "NEC 01 FF"
+  }
+}

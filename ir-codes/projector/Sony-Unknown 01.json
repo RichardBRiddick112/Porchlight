@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Sony",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5706 EF10",
+    "volumeUp": "NECext 5706 AE51",
+    "volumeDown": "NECext 5706 AD52",
+    "mute": "NECext 5706 B24D",
+    "up": "NECext 5706 F50A",
+    "down": "NECext 5706 F30C",
+    "left": "NECext 5706 F10E",
+    "right": "NECext 5706 F20D",
+    "select": "NECext 5706 E51A",
+    "home": "NECext 5706 AF50",
+    "play": "NECext 5706 ED12",
+    "stop": "NECext 5706 EB14",
+    "extra:Title": "NECext 5706 B847",
+    "extra:Input button": "NEC 04 0B"
+  }
+}

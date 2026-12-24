@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Nikon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 0E 13",
+    "volumeUp": "Samsung32 0E 10",
+    "volumeDown": "Samsung32 0E 14",
+    "mute": "Samsung32 0E 0C",
+    "up": "Samsung32 0E 12",
+    "down": "Samsung32 0E 16",
+    "left": "Samsung32 0E 14",
+    "right": "Samsung32 0E 10",
+    "select": "Samsung32 0E FF",
+    "home": "Samsung32 0E 15",
+    "channelUp": "Samsung32 0E 12",
+    "channelDown": "Samsung32 0E 16",
+    "digit0": "Samsung32 0E 09",
+    "digit1": "Samsung32 0E 00",
+    "digit2": "Samsung32 0E 01",
+    "digit3": "Samsung32 0E 02",
+    "digit4": "Samsung32 0E 03",
+    "digit5": "Samsung32 0E 04",
+    "digit6": "Samsung32 0E 05",
+    "digit7": "Samsung32 0E 06",
+    "digit8": "Samsung32 0E 07",
+    "digit9": "Samsung32 0E 08",
+    "extra:Input button": "Samsung32 0E 1B",
+    "extra:Last channel": "Samsung32 0E 1F"
+  }
+}

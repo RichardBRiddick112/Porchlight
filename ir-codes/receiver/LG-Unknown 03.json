@@ -1,0 +1,25 @@
+{
+  "manufacturer": "LG",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 10 1E",
+    "volumeUp": "Samsung32 10 17",
+    "volumeDown": "Samsung32 10 16",
+    "mute": "Samsung32 10 1F",
+    "up": "Samsung32 2C A7",
+    "down": "Samsung32 2C A6",
+    "left": "Samsung32 2C A8",
+    "right": "Samsung32 2C A9",
+    "select": "Samsung32 2C AA",
+    "play": "Samsung32 2C 04",
+    "stop": "Samsung32 10 04",
+    "previous": "Samsung32 2C 06",
+    "next": "Samsung32 2C 07",
+    "rewind": "Samsung32 10 06",
+    "fastForward": "Samsung32 10 07",
+    "extra:Input button": "Samsung32 2D B0"
+  }
+}

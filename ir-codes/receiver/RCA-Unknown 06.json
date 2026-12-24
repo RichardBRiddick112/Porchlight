@@ -1,0 +1,18 @@
+{
+  "manufacturer": "RCA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6A85 6897",
+    "volumeUp": "NECext 6A85 609F",
+    "volumeDown": "NECext 6A85 619E",
+    "mute": "NECext 6A85 6699",
+    "input:Aux": "NECext 6A85 DB24",
+    "input:VCR": "NECext 6A85 D926",
+    "input:CD": "NECext 6A85 DA25",
+    "input:DVD": "NECext 9A85 F00F",
+    "input:Radio": "NECext 6A85 DA25"
+  }
+}

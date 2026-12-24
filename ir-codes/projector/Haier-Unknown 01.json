@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Haier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4040 F50A",
+    "volumeUp": "NECext 4040 EA15",
+    "volumeDown": "NECext 4040 E31C",
+    "up": "NECext 4040 F40B",
+    "down": "NECext 4040 F10E",
+    "left": "NECext 4040 EF10",
+    "right": "NECext 4040 EE11",
+    "select": "NECext 4040 D629",
+    "back": "NECext 4040 C837",
+    "home": "NECext 4040 E916",
+    "extra:Menu": "NECext 4040 BF40"
+  }
+}

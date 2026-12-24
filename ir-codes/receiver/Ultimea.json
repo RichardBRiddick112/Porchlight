@@ -1,4 +1,0 @@
-[
-  { "remote": "Poseidon M20", "buttons": {"power": "NECext B00 3DBB", "volumeUp": "NECext B00 2CBB", "volumeDown": "NECext B00 3BBB", "mute": "NECext B00 2BBB", "playPause": "NECext B00 2EBB", "previous": "NECext B00 2DBB", "next": "NECext B00 3ABB", "input:Bluetooth": "NECext B00 3DBB", "input:Aux": "NECext B00 3CBB", "input:USB": "NECext B00 4EBB", "input:Game": "NECext B00 5DBB", "extra:Input button": "NECext B00 3EBB"} },
-  { "remote": "Poseidon M60", "buttons": {"power": "NECext BB00 D52A", "volumeUp": "NECext BB00 D32C", "volumeDown": "NECext BB00 C43B", "mute": "NECext BB00 D42B", "playPause": "NECext BB00 D12E", "previous": "NECext BB00 D22D", "next": "NECext BB00 C53A", "input:Optical": "NECext BB00 A35C", "input:Bluetooth": "NECext BB00 C33C", "input:USB": "NECext BB00 B14E", "input:Game": "NECext BB00 728D", "extra:Input button": "NECext BB00 C23D"} }
-]

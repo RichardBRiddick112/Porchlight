@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Vito",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1708 F708",
+    "volumeUp": "NECext 1708 FF00",
+    "volumeDown": "NECext 1708 FE01",
+    "mute": "NECext 1708 F30C",
+    "up": "NECext 1708 BF40",
+    "down": "NECext 1708 BE41",
+    "left": "NECext 1708 F807",
+    "right": "NECext 1708 F906",
+    "select": "NECext 1708 F10E",
+    "home": "NECext 1708 AF50",
+    "channelUp": "NECext 1708 FD02",
+    "channelDown": "NECext 1708 FC03",
+    "digit0": "NECext 1708 EF10",
+    "digit1": "NECext 1708 EE11",
+    "digit2": "NECext 1708 ED12",
+    "digit3": "NECext 1708 EC13",
+    "digit4": "NECext 1708 EB14",
+    "digit5": "NECext 1708 EA15",
+    "digit6": "NECext 1708 E916",
+    "digit7": "NECext 1708 E817",
+    "digit8": "NECext 1708 E718",
+    "digit9": "NECext 1708 E619",
+    "extra:Input button": "NECext 1708 F00F"
+  }
+}

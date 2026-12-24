@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Panasonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 2002AC 3D1",
+    "volumeUp": "Kaseikyo 2002A0 200",
+    "volumeDown": "Kaseikyo 2002A0 210",
+    "mute": "Kaseikyo 2002A0 320",
+    "up": "Kaseikyo 22002B0 50",
+    "down": "Kaseikyo 22002B0 60",
+    "left": "Kaseikyo 22002B0 70",
+    "right": "Kaseikyo 22002B0 80",
+    "select": "Kaseikyo 22002B0 20",
+    "home": "Kaseikyo 22002B0 1B0",
+    "play": "Kaseikyo 2002B0 A0",
+    "pause": "Kaseikyo 2002B0 A0",
+    "stop": "Kaseikyo 2002B0 00",
+    "previous": "Kaseikyo 12002B0 90",
+    "next": "Kaseikyo 12002B0 A0",
+    "rewind": "Kaseikyo 2002B0 40",
+    "fastForward": "Kaseikyo 2002B0 50",
+    "extra:Input button": "Kaseikyo 22002B0 30"
+  }
+}

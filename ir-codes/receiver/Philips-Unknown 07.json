@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Philips",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 11 0C",
+    "volumeUp": "RC5 10 10",
+    "volumeDown": "RC5 10 11",
+    "mute": "RC5 10 0D",
+    "input:Aux": "RC5 15 3F",
+    "input:TV": "RC5 00 3F",
+    "input:VCR": "RC5 05 3F",
+    "input:Tape 1": "RC5 12 3F",
+    "input:Satellite": "RC5 16 3F",
+    "input:Tape 2": "RC5 12 3F",
+    "input:Tape": "RC5 1A 3F",
+    "input:CD 2": "RC5 14 38",
+    "input:CD 3": "RC5 14 39",
+    "input:Radio": "RC5 11 3F",
+    "input:Phono": "RC5 15 3F",
+    "input:CD 1": "RC5 14 37"
+  }
+}

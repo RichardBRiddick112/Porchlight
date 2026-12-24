@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Magnavox",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 2040 FC03",
+    "volumeUp": "NECext 2040 A758",
+    "volumeDown": "NECext 2040 A35C",
+    "mute": "NECext 2040 ED12",
+    "down": "NECext 2040 FD02",
+    "right": "NECext 2040 AB54",
+    "select": "NECext 2040 A659",
+    "rewind": "NECext 2040 F30C",
+    "extra:Input button": "NECext 2040 A25D"
+  }
+}

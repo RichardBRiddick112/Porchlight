@@ -1,0 +1,26 @@
+{
+  "manufacturer": "SET",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 71 08",
+    "volumeUp": "NEC 71 02",
+    "volumeDown": "NEC 71 03",
+    "mute": "NEC 71 09",
+    "channelUp": "NEC 71 13",
+    "channelDown": "NEC 71 12",
+    "digit0": "NEC 71 1B",
+    "digit1": "NEC 71 11",
+    "digit4": "NEC 71 14",
+    "digit5": "NEC 71 15",
+    "digit6": "NEC 71 16",
+    "digit7": "NEC 71 17",
+    "digit8": "NEC 71 18",
+    "digit9": "NEC 71 1A",
+    "enter": "NEC 71 0B",
+    "extra:Sleep": "NEC 71 11",
+    "extra:Display": "NEC 71 12"
+  }
+}

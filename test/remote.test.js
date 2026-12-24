@@ -1,5 +1,6 @@
 process.env.PORCHLIGHT_ALLOW_LOOPBACK = '1';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { after, test } from 'node:test';
 
 const fakes = await import('./fakes.js');
@@ -7,7 +8,7 @@ const { Hub, emptyData } = await import('../server/core/hub.js');
 const { createApi } = await import('../server/core/api.js');
 const { readIr, readSerial } = await import('../server/core/remote.js');
 const { expand } = await import('../server/core/ir-codes.js');
-const { libraryButtons } = await import('../server/core/remote.js');
+const { libraryButtons, orderToTry } = await import('../server/core/remote.js');
 const { codes } = await import('../server/ir-codes.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const open = [];
@@ -232,29 +233,39 @@ test('short codes become what the remote really sends', () => {
 
 test('every file of the code library can be used', async () => {
   let n = 0;
+  for (const folder of ['tv', 'projector', 'receiver', 'box', 'player']) for (const f of readdirSync(new URL(`../ir-codes/${folder}`, import.meta.url))) assert.match(f, /^[^-]+-.+\.json$/, `${folder}/${f} is named Manufacturer-Model.json`);
   for (const kind of ['tv', 'receiver', 'box', 'player']) {
     for (const brand of await codes.brands(kind)) {
       const sets = await codes.sets(kind, brand);
       assert.ok(sets.length, brand);
+      assert.deepEqual(sets.broken, []);
       for (const set of sets) {
         const buttons = libraryButtons(set, [], () => String(n++));
-        assert.equal(buttons.length, Object.keys(set.buttons).length, `${kind}/${brand}`);
-        assert.ok(buttons.some((b) => ['power', 'on', 'volumeUp'].includes(b.id)), `${kind}/${brand} has something to test`);
+        assert.equal(buttons.length, Object.keys(set.buttons).length, `${set.file}: every button has a name the app knows`);
+        assert.ok(buttons.some((b) => ['power', 'on', 'volumeUp'].includes(b.id)), `${set.file} has something to test`);
+        assert.match(set.version, /^\d+\.\d+\.\d+$/, set.file);
+        assert.ok(set.source && set.manufacturer.replaceAll('-', ' ').toLowerCase() === brand.toLowerCase(), set.file);
+        // The name of the file says what's in it.
+        if (set.model) assert.equal(set.file.slice(set.file.indexOf('-') + 1), set.model.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/, ''), set.file); else assert.match(set.file, /-Unknown \d\d$/);
       }
     }
   }
   assert.ok((await codes.brands('tv')).includes('Epson'), 'projectors are with the TVs');
-  assert.deepEqual(await codes.sets('tv', '../../package'), []);
+  assert.equal((await codes.sets('tv', '../../package')).length, 0);
+  const samsung = await codes.sets('tv', 'Samsung');
+  const order = orderToTry(samsung);
+  assert.ok(order.length < samsung.length / 2 && order[0].buttons.volumeUp === 'Samsung32 07 07', 'the usual codes first, and nothing twice');
 });
 
 test('adding a TV with codes from the library', async () => {
   const { fake, call, id, room, dev, go } = await home();
-  const pick = { kind: 'tv', brand: 'LG', set: 0 };
-  const sets = await call('codes.sets', pick);
-  assert.ok(sets[0].count > 20 && sets[0].has.includes('power'));
+  const pick = { kind: 'tv', brand: 'LG', file: 'tv/LG-AKB76040302' };
+  const { models, order } = await call('codes.sets', pick);
+  assert.ok(models.find((m) => m.model === 'AKB76040302').count > 20 && models.some((m) => m.model === '43UM7510PSB'));
+  assert.ok(order[0].has.includes('power'));
   await call('codes.try', { id, output: '1:3', ...pick, button: 'off' });
   assert.deepEqual(fake.state.got, [['1:3', expand('NEC 04 C5')[0].slice(13)]]);
-  await assert.rejects(call('codes.try', { id, output: '1:3', ...pick, set: 999, button: 'off' }), /any more/);
+  await assert.rejects(call('codes.try', { id, output: '1:3', ...pick, file: 'tv/../../package', button: 'off' }), /any more/);
   await assert.rejects(call('codes.brands', { kind: '../tv' }), /no codes/);
 
   const save = (part) => call('part.save', { id, parts: [{ kind: 'tv', roomId: room.id, output: '1:3', link: 'ir', ...part }] });

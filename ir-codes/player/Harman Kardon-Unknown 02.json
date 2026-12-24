@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Harman Kardon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7080 A857",
+    "digit0": "NECext 7080 BF40",
+    "digit1": "NECext 7080 EE11",
+    "digit2": "NECext 7080 ED12",
+    "digit3": "NECext 7080 EC13",
+    "digit4": "NECext 7080 EB14",
+    "digit5": "NECext 7080 EA15",
+    "digit6": "NECext 7080 E916",
+    "digit7": "NECext 7080 E817",
+    "digit8": "NECext 7080 E718",
+    "digit9": "NECext 7080 E619",
+    "play": "NECext 7080 FD02",
+    "pause": "NECext 7080 FD02",
+    "stop": "NECext 7080 FE01"
+  }
+}

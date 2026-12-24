@@ -1,0 +1,27 @@
+{
+  "manufacturer": "McIntosh",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 55CA BF40",
+    "volumeUp": "NECext 55CA BD42",
+    "volumeDown": "NECext 55CA BC43",
+    "mute": "NECext 55CA B946",
+    "up": "NECext 55CA E619",
+    "down": "NECext 55CA E41B",
+    "left": "NECext 55CA E718",
+    "right": "NECext 55CA E51A",
+    "select": "NECext 55CA E31C",
+    "back": "NECext 55CA FC03",
+    "home": "NECext 55CA E01F",
+    "play": "NECext 55CA FE01",
+    "pause": "NECext 55CA FE01",
+    "stop": "NECext 55CA FB04",
+    "next": "NECext 55CA FD02",
+    "rewind": "NECext 55CA A55A",
+    "fastForward": "NECext 55CA A45B",
+    "extra:Input button": "NECext 55CA F807"
+  }
+}

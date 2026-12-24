@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Vizio",
+  "model": "E70UD3",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 12,
+  "buttons": {
+    "power": "NEC 04 08",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 04 09",
+    "channelUp": "NEC 04 00",
+    "channelDown": "NEC 04 01",
+    "playPause": "NEC 04 37",
+    "extra:Input button": "NEC 04 2F"
+  }
+}

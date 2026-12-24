@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Yamaha",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC D1 C2",
+    "up": "NEC D1 CC",
+    "down": "NEC D1 CD",
+    "left": "NEC D1 CE",
+    "right": "NEC D1 CF",
+    "select": "NEC D1 D0",
+    "back": "NEC D1 D0",
+    "home": "NEC D1 D3",
+    "digit1": "NEC D1 DB",
+    "digit2": "NEC D1 E2",
+    "digit3": "NEC D1 E3",
+    "digit4": "NEC D1 DD",
+    "digit5": "NEC D1 E5",
+    "digit6": "NEC D1 E6",
+    "enter": "NEC D1 D6",
+    "input:Video": "NEC D1 D9",
+    "extra:List": "NEC D1 D3",
+    "extra:Input button": "NEC D1 D6"
+  }
+}

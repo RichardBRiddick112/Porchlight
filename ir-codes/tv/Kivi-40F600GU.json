@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Kivi",
+  "model": "40F600GU",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "on": "NEC A0 1C",
+    "off": "NEC A0 1C",
+    "volumeUp": "NEC A0 40",
+    "volumeDown": "NEC A0 5D",
+    "mute": "NEC A0 5F"
+  }
+}

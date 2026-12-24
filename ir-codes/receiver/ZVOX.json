@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NEC 00 07", "volumeUp": "NEC 00 17", "volumeDown": "NEC 00 1B", "mute": "NEC 00 18", "extra:Input button": "NEC 00 04"} },
-  { "buttons": {"power": "NECext F500 E817", "volumeUp": "NECext F500 E916", "volumeDown": "NECext F500 FD02", "mute": "NECext F500 F906"} }
-]

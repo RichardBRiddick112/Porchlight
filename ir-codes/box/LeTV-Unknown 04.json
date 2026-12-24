@@ -1,0 +1,22 @@
+{
+  "manufacturer": "LeTV",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 00",
+    "volumeUp": "NEC 00 10",
+    "up": "NEC 00 10",
+    "down": "NEC 00 14",
+    "left": "NEC 00 11",
+    "right": "NEC 00 13",
+    "select": "NEC 00 12",
+    "back": "NEC 00 0E",
+    "home": "NEC 00 29",
+    "pause": "NEC 00 12",
+    "previous": "NEC 00 11",
+    "next": "NEC 00 13",
+    "extra:Menu": "NEC 00 2A"
+  }
+}

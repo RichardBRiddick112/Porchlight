@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Vivitek",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 30 18",
+    "left": "NEC 30 00",
+    "right": "NEC 30 02",
+    "home": "NEC 30 20",
+    "extra:Exit": "NEC 30 0A",
+    "extra:Page up": "NEC 30 02",
+    "extra:Input button": "NEC 30 08",
+    "extra:Page down": "NEC 30 00",
+    "extra:Menu": "NEC 30 20"
+  }
+}

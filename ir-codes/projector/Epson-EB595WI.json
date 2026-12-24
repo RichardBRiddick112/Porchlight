@@ -1,0 +1,12 @@
+{
+  "manufacturer": "Epson",
+  "model": "EB595WI",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "extra:Freeze": "NECext 5583 6D92",
+    "extra:Zoom": "NECext 5583 7788"
+  }
+}

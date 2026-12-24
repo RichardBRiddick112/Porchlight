@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Panasonic",
+  "model": "TX L42E5E",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 15,
+  "buttons": {
+    "power": "Kaseikyo 200280 3D0",
+    "volumeUp": "Kaseikyo 200280 200",
+    "volumeDown": "Kaseikyo 200280 210",
+    "channelUp": "Kaseikyo 200280 340",
+    "channelDown": "Kaseikyo 200280 350",
+    "input:AV": "Kaseikyo 200280 50"
+  }
+}

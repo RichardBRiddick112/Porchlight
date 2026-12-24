@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Casio",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F484 FB04",
+    "up": "NECext F484 BC43",
+    "down": "NECext F484 9C63",
+    "left": "NECext F484 AD52",
+    "right": "NECext F484 AB54",
+    "select": "NECext F484 BD42",
+    "home": "NECext F484 BD42",
+    "extra:Freeze": "NECext F484 ED12",
+    "extra:Exit": "NECext F484 9B64",
+    "extra:Input button": "NECext F484 FE01"
+  }
+}

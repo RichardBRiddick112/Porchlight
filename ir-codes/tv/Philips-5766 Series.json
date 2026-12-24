@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Philips",
+  "model": "5766 Series",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 5,
+  "buttons": {
+    "power": "RC6 00 0C",
+    "volumeUp": "RC6 00 10",
+    "volumeDown": "RC6 00 11",
+    "mute": "RC6 00 0D",
+    "up": "RC6 00 58",
+    "down": "RC6 00 59",
+    "left": "RC6 00 5A",
+    "right": "RC6 00 5B",
+    "select": "RC6 00 5C",
+    "back": "RC6 00 41",
+    "home": "RC6 00 54",
+    "channelUp": "RC6 00 20",
+    "channelDown": "RC6 00 21",
+    "extra:Guide": "RC6 00 CC",
+    "extra:Options": "RC6 00 40",
+    "extra:YouTube": "RC6 00 79",
+    "extra:Red": "RC6 00 6D",
+    "extra:Green": "RC6 00 6E",
+    "extra:Yellow": "RC6 00 6F",
+    "extra:Blue": "RC6 00 70"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "manufacturer": "General",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 15 12",
+    "volumeDown": "NEC 15 17",
+    "mute": "NEC 15 15",
+    "select": "NEC 15 FF",
+    "home": "NEC 15 14",
+    "channelUp": "NEC 15 1C",
+    "channelDown": "NEC 15 1D",
+    "digit0": "NEC 15 0A",
+    "digit1": "NEC 15 01",
+    "digit2": "NEC 15 02",
+    "digit3": "NEC 15 03",
+    "digit4": "NEC 15 04",
+    "digit5": "NEC 15 05",
+    "digit6": "NEC 15 06",
+    "digit7": "NEC 15 07",
+    "digit8": "NEC 15 08",
+    "digit9": "NEC 15 09",
+    "enter": "NEC 15 13",
+    "rewind": "NEC 15 16",
+    "extra:Sleep": "NEC 15 1F",
+    "extra:Guide": "NEC 15 14",
+    "extra:Open or close": "NEC 15 11"
+  }
+}

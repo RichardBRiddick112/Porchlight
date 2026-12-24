@@ -1,0 +1,14 @@
+{
+  "manufacturer": "CRE",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 20 09",
+    "up": "NEC 20 1F",
+    "down": "NEC 20 16",
+    "right": "NEC 20 15",
+    "extra:List": "NEC 20 11"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "manufacturer": "B&K",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 40FB 5DA2",
+    "up": "NECext 40FB D12E",
+    "down": "NECext 40FB D22D",
+    "left": "NECext 40FB E01F",
+    "right": "NECext 40FB DF20",
+    "select": "NECext 40FB CF30",
+    "home": "NECext 40FB D02F"
+  }
+}

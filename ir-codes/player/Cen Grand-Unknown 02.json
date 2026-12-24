@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Cen-Grand",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 10 00",
+    "mute": "NEC 10 46",
+    "up": "NEC 10 52",
+    "down": "NEC 10 50",
+    "left": "NEC 10 4D",
+    "right": "NEC 10 55",
+    "select": "NEC 10 51",
+    "home": "NEC 10 53",
+    "play": "NEC 10 11",
+    "pause": "NEC 10 11",
+    "stop": "NEC 10 0D",
+    "previous": "NEC 10 4C",
+    "next": "NEC 10 54",
+    "rewind": "NEC 10 0E",
+    "fastForward": "NEC 10 16",
+    "extra:Subtitles": "NEC 10 4F",
+    "extra:Display": "NEC 10 4E"
+  }
+}

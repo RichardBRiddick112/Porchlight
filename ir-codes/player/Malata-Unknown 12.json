@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Malata",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 01 14",
+    "volumeUp": "NEC 01 4D",
+    "volumeDown": "NEC 01 4E",
+    "mute": "NEC 01 01",
+    "up": "NEC 01 0F",
+    "select": "NEC 01 48",
+    "home": "NEC 01 0C",
+    "digit0": "NEC 01 50",
+    "digit1": "NEC 01 56",
+    "digit2": "NEC 01 54",
+    "digit3": "NEC 01 16",
+    "digit4": "NEC 01 15",
+    "digit5": "NEC 01 53",
+    "digit6": "NEC 01 51",
+    "digit7": "NEC 01 13",
+    "digit8": "NEC 01 11",
+    "digit9": "NEC 01 52",
+    "stop": "NEC 01 05",
+    "previous": "NEC 01 0F",
+    "next": "NEC 01 0B",
+    "rewind": "NEC 01 4C",
+    "fastForward": "NEC 01 09",
+    "extra:Open or close": "NEC 01 57",
+    "extra:Display": "NEC 01 55"
+  }
+}

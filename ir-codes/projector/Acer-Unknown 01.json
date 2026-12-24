@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Acer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 1308 7887",
+    "volumeUp": "NECext 1308 FF",
+    "volumeDown": "NECext 1308 FF",
+    "mute": "NECext 1308 748B",
+    "up": "NECext 1308 7D82",
+    "down": "NECext 1308 7A85",
+    "left": "NECext 1308 7C83",
+    "right": "NECext 1308 7E81",
+    "select": "NECext 1308 FF",
+    "back": "NECext 1308 FF",
+    "home": "NECext 1308 7B84",
+    "pause": "NECext 1308 718E",
+    "input:Video": "NECext 1308 FF",
+    "input:Computer": "NECext 1308 FF",
+    "extra:Input button": "NECext 1308 738C"
+  }
+}

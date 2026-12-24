@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Nakamichi",
+  "model": "RM 4TA",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 5C 00",
+    "volumeUp": "NEC 5C 02",
+    "volumeDown": "NEC 5C 03",
+    "mute": "NEC 5C 01",
+    "input:Phono": "NEC 5C 44",
+    "input:CD": "NEC 5C 45",
+    "input:Radio": "NEC 5C 46",
+    "input:Video 1": "NEC 5C 47",
+    "input:Video 2": "NEC 5C 48",
+    "input:Tape 1": "NEC 5C 49",
+    "input:Tape 2": "NEC 5C 4A"
+  }
+}

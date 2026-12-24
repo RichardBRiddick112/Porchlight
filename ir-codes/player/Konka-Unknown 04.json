@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Konka",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 08 E1",
+    "mute": "NEC 08 E1",
+    "up": "NEC 08 06",
+    "down": "NEC 08 0D",
+    "left": "NEC 08 09",
+    "right": "NEC 08 0A",
+    "select": "NEC 08 E1",
+    "home": "NEC 08 00",
+    "play": "NEC 08 1B",
+    "pause": "NEC 08 19",
+    "stop": "NEC 08 16",
+    "previous": "NEC 08 0C",
+    "next": "NEC 08 0F",
+    "rewind": "NEC 08 08",
+    "fastForward": "NEC 08 0B",
+    "extra:Subtitles": "NEC 08 10",
+    "extra:Open or close": "NEC 08 03"
+  }
+}

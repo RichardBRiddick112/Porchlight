@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 44 12",
+    "volumeUp": "NEC 44 4D",
+    "volumeDown": "NEC 44 51",
+    "up": "NEC 44 1B",
+    "down": "NEC 44 1F",
+    "home": "NEC 44 A6",
+    "digit0": "NEC 44 0A",
+    "digit1": "NEC 44 01",
+    "digit2": "NEC 44 02",
+    "digit3": "NEC 44 03",
+    "digit4": "NEC 44 04",
+    "digit5": "NEC 44 05",
+    "digit6": "NEC 44 06",
+    "digit7": "NEC 44 07",
+    "digit8": "NEC 44 08",
+    "digit9": "NEC 44 09",
+    "play": "NEC 44 15",
+    "pause": "NEC 44 15",
+    "stop": "NEC 44 14",
+    "rewind": "NEC 44 19",
+    "fastForward": "NEC 44 13",
+    "extra:Open or close": "NEC 44 F5",
+    "extra:Record": "NEC 44 18"
+  }
+}

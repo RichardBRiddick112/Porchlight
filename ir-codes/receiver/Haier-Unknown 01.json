@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Haier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 20 09",
+    "volumeUp": "NEC 20 0E",
+    "volumeDown": "NEC 20 1A",
+    "mute": "NEC 20 1F",
+    "up": "NEC 20 0D",
+    "down": "NEC 20 11",
+    "select": "NEC 20 0F",
+    "channelUp": "NEC 20 17",
+    "channelDown": "NEC 20 0F",
+    "digit1": "NEC 20 12",
+    "digit2": "NEC 20 03",
+    "digit3": "NEC 20 00",
+    "play": "NEC 20 15",
+    "pause": "NEC 20 1D",
+    "stop": "NEC 20 1B",
+    "previous": "NEC 20 17",
+    "next": "NEC 20 1B",
+    "rewind": "NEC 20 01",
+    "fastForward": "NEC 20 11",
+    "extra:Record": "NEC 20 19",
+    "extra:Input button": "NEC 20 0D"
+  }
+}

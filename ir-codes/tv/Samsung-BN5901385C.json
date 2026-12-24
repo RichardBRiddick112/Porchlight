@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Samsung",
+  "model": "BN5901385C",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 9,
+  "buttons": {
+    "power": "Samsung32 07 E6",
+    "up": "Samsung32 07 60",
+    "down": "Samsung32 07 61",
+    "left": "Samsung32 07 65",
+    "right": "Samsung32 07 62",
+    "select": "Samsung32 07 68",
+    "back": "Samsung32 07 58",
+    "home": "Samsung32 07 79",
+    "channelUp": "Samsung32 07 12",
+    "channelDown": "Samsung32 07 10",
+    "playPause": "Samsung32 07 B9",
+    "extra:Netflix": "Samsung32 07 F3",
+    "extra:Prime Video": "Samsung32 07 F4"
+  }
+}

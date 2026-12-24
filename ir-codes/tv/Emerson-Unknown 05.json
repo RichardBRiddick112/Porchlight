@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Emerson",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5F80 F50A",
+    "mute": "NECext 5F80 EC13",
+    "digit0": "NECext 5F80 FF00",
+    "digit1": "NECext 5F80 FE01",
+    "digit2": "NECext 5F80 FD02",
+    "digit3": "NECext 5F80 FC03",
+    "digit4": "NECext 5F80 FB04",
+    "digit5": "NECext 5F80 FA05",
+    "digit6": "NECext 5F80 F906",
+    "digit7": "NECext 5F80 F807",
+    "digit8": "NECext 5F80 F708",
+    "digit9": "NECext 5F80 F609",
+    "enter": "NECext 5F80 EF10"
+  }
+}

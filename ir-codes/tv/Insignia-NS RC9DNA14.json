@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Insignia",
+  "model": "NS RC9DNA14",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 586 F00F",
+    "volumeUp": "NECext 586 F30C",
+    "volumeDown": "NECext 586 F20D",
+    "mute": "NECext 586 F10E",
+    "up": "NECext 586 BD42",
+    "down": "NECext 586 BC43",
+    "left": "NECext 586 E916",
+    "right": "NECext 586 EA15",
+    "select": "NECext 586 E718",
+    "home": "NECext 586 EB14",
+    "channelUp": "NECext 586 F50A",
+    "channelDown": "NECext 586 F40B",
+    "extra:Input button": "NECext 586 E21D",
+    "extra:Exit": "NECext 586 E41B"
+  }
+}

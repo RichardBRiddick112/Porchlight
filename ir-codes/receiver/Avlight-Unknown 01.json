@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Avlight",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4887 758A",
+    "volumeUp": "NECext 4887 659A",
+    "volumeDown": "NECext 4887 7C83",
+    "mute": "NECext 4887 6D92",
+    "input:Aux": "NECext 4887 6A95",
+    "input:DVD": "NECext 4887 6B94",
+    "extra:Display": "NECext 4887 619E"
+  }
+}

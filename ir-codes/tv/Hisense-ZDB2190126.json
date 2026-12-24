@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Hisense",
+  "model": "ZDB2190126",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "buttons": {
+    "power": "NECext BF00 F20D",
+    "volumeUp": "NECext BF00 BB44",
+    "volumeDown": "NECext BF00 BC43",
+    "mute": "NECext BF00 F10E",
+    "up": "NECext BF00 E916",
+    "down": "NECext BF00 E817",
+    "left": "NECext BF00 E619",
+    "right": "NECext BF00 E718",
+    "select": "NECext BF00 EA15",
+    "back": "NECext BF00 B748",
+    "home": "NECext BF00 DF20",
+    "channelUp": "NECext BF00 B54A",
+    "channelDown": "NECext BF00 B44B",
+    "extra:Exit": "NECext BF00 A35C",
+    "extra:Input button": "NECext BF00 ED12",
+    "extra:YouTube": "NECext BF00 A55A"
+  }
+}

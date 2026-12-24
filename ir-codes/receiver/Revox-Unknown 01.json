@@ -1,0 +1,12 @@
+{
+  "manufacturer": "Revox",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 11 0C",
+    "volumeUp": "RC5 11 10",
+    "volumeDown": "RC5 11 11"
+  }
+}

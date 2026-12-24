@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Coby",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 08 01",
+    "volumeUp": "NEC 08 17",
+    "volumeDown": "NEC 08 4D",
+    "mute": "NEC 08 0E",
+    "channelUp": "NEC 08 06",
+    "channelDown": "NEC 08 0D",
+    "digit0": "NEC 08 45",
+    "digit1": "NEC 08 1C",
+    "digit2": "NEC 08 1D",
+    "digit3": "NEC 08 1E",
+    "digit4": "NEC 08 1F",
+    "digit5": "NEC 08 40",
+    "digit6": "NEC 08 41",
+    "digit7": "NEC 08 42",
+    "digit8": "NEC 08 43",
+    "digit9": "NEC 08 44",
+    "pause": "NEC 08 08",
+    "stop": "NEC 08 0B",
+    "rewind": "NEC 08 1B",
+    "fastForward": "NEC 08 16"
+  }
+}

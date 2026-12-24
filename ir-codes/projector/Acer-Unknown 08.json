@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Acer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1308 7887",
+    "up": "NECext 1308 7D82",
+    "down": "NECext 1308 7C83",
+    "left": "NECext 1308 7E81",
+    "right": "NECext 1308 7A85",
+    "select": "NECext 1308 B24D",
+    "back": "NECext 1308 B34C",
+    "extra:List": "NECext 1308 7B84"
+  }
+}

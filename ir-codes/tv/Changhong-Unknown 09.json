@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Changhong",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 40 0F",
+    "volumeUp": "NEC 40 0A",
+    "volumeDown": "NEC 40 4E",
+    "mute": "NEC 40 11",
+    "up": "NEC 40 15",
+    "down": "NEC 40 16",
+    "left": "NEC 40 42",
+    "right": "NEC 40 43",
+    "select": "NEC 40 18",
+    "home": "NEC 40 14",
+    "channelUp": "NEC 40 49",
+    "channelDown": "NEC 40 0C",
+    "digit0": "NEC 40 09",
+    "digit1": "NEC 40 00",
+    "digit2": "NEC 40 01",
+    "digit3": "NEC 40 02",
+    "digit4": "NEC 40 03",
+    "digit5": "NEC 40 04",
+    "digit6": "NEC 40 05",
+    "digit7": "NEC 40 06",
+    "digit8": "NEC 40 07",
+    "digit9": "NEC 40 08",
+    "extra:Exit": "NEC 40 17"
+  }
+}

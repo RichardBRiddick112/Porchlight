@@ -1,0 +1,22 @@
+{
+  "manufacturer": "HiMedia",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 10 5D",
+    "volumeUp": "NEC 10 17",
+    "volumeDown": "NEC 10 13",
+    "up": "NEC 10 45",
+    "down": "NEC 10 55",
+    "left": "NEC 10 07",
+    "right": "NEC 10 01",
+    "select": "NEC 10 41",
+    "back": "NEC 10 00",
+    "home": "NEC 10 46",
+    "play": "NEC 10 1B",
+    "pause": "NEC 10 1B",
+    "extra:Menu": "NEC 10 05"
+  }
+}

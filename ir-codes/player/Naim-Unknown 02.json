@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Naim",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 19 0C",
+    "up": "RC5X 19 16",
+    "down": "RC5X 19 15",
+    "left": "RC5X 19 11",
+    "right": "RC5X 19 10",
+    "select": "RC5X 19 17",
+    "home": "RC5X 19 03",
+    "play": "RC5 19 35",
+    "pause": "RC5 19 30",
+    "stop": "RC5 19 36",
+    "next": "RC5 19 20",
+    "rewind": "RC5 19 32",
+    "fastForward": "RC5 19 34"
+  }
+}

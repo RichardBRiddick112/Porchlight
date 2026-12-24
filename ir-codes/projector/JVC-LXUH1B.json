@@ -1,0 +1,18 @@
+{
+  "manufacturer": "JVC",
+  "model": "LXUH1B",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6A00 BF40",
+    "up": "NECext 6A00 B847",
+    "down": "NECext 6A00 B748",
+    "left": "NECext 6A00 B649",
+    "right": "NECext 6A00 B54A",
+    "select": "NECext 6A00 A55A",
+    "back": "NECext 6A00 6F90",
+    "home": "NECext 6A00 BE41",
+    "extra:Input button": "NECext 6A00 A15E"
+  }
+}

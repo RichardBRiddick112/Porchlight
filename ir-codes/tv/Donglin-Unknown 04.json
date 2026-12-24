@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Donglin",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 03 11",
+    "volumeUp": "NEC 03 08",
+    "volumeDown": "NEC 03 5E",
+    "mute": "NEC 03 13",
+    "up": "NEC 03 48",
+    "down": "NEC 03 4D",
+    "left": "NEC 03 5E",
+    "right": "NEC 03 08",
+    "select": "NEC 03 04",
+    "home": "NEC 03 43",
+    "channelUp": "NEC 03 48",
+    "channelDown": "NEC 03 4D",
+    "digit0": "NEC 03 1E",
+    "digit1": "NEC 03 1D",
+    "digit2": "NEC 03 1C",
+    "digit3": "NEC 03 46",
+    "digit4": "NEC 03 15",
+    "digit5": "NEC 03 14",
+    "digit6": "NEC 03 45",
+    "digit7": "NEC 03 00",
+    "digit8": "NEC 03 1F",
+    "digit9": "NEC 03 1B",
+    "extra:Input button": "NEC 03 58",
+    "extra:Last channel": "NEC 03 1A"
+  }
+}

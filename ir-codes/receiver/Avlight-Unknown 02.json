@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Avlight",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 60 4C",
+    "volumeUp": "NEC 60 5D",
+    "volumeDown": "NEC 60 0A",
+    "mute": "NEC 60 06",
+    "enter": "NEC 60 03",
+    "extra:Display": "NEC 60 02"
+  }
+}

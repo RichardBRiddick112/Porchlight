@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Philips",
+  "model": "PicoPix Max PPX620",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 02 12",
+    "volumeUp": "NEC 02 00",
+    "volumeDown": "NEC 02 06",
+    "up": "NEC 02 1F",
+    "down": "NEC 02 41",
+    "left": "NEC 02 0F",
+    "right": "NEC 02 09",
+    "select": "NEC 02 44",
+    "back": "NEC 02 50",
+    "home": "NEC 02 02",
+    "extra:List": "NEC 02 13"
+  }
+}

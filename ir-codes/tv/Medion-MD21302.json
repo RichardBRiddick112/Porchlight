@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Medion",
+  "model": "MD21302",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 19 18",
+    "volumeUp": "NEC 19 4F",
+    "volumeDown": "NEC 19 0D",
+    "mute": "NEC 19 56",
+    "channelUp": "NEC 19 4C",
+    "channelDown": "NEC 19 0F",
+    "playPause": "NEC 19 46",
+    "stop": "NEC 19 07",
+    "extra:Input button": "NEC 19 0A",
+    "extra:Info": "NEC 19 1A",
+    "extra:Exit": "NEC 19 12"
+  }
+}

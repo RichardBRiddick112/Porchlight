@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NEC 80 98", "volumeUp": "NEC 80 94", "volumeDown": "NEC 80 90", "mute": "NEC 80 9C", "input:AV 1": "NEC 80 9D", "input:Component": "NEC 80 84"} },
-  { "buttons": {"power": "NEC 18 1C", "volumeUp": "NEC 18 10", "volumeDown": "NEC 18 0D", "mute": "NEC 18 18", "up": "NEC 18 08", "down": "NEC 18 1D", "left": "NEC 18 04", "right": "NEC 18 15", "select": "NEC 18 FF", "home": "NEC 18 FF", "channelUp": "NEC 18 05", "channelDown": "NEC 18 09", "play": "NEC 18 FF", "pause": "NEC 18 19", "stop": "NEC 18 FF", "rewind": "NEC 18 11", "fastForward": "NEC 18 00", "extra:Record": "NEC 18 0C", "extra:Input button": "NEC 18 14", "extra:Last channel": "NEC 18 FF"} }
-]

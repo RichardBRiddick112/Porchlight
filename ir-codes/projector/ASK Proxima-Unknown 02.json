@@ -1,0 +1,17 @@
+{
+  "manufacturer": "ASK Proxima",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 30 00",
+    "up": "NEC 30 8C",
+    "down": "NEC 30 8D",
+    "left": "NEC 30 1E",
+    "right": "NEC 30 1D",
+    "select": "NEC 30 02",
+    "home": "NEC 30 1C",
+    "extra:Input button": "NEC 30 05"
+  }
+}

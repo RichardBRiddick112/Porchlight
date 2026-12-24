@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Parasound",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 1B 0C",
+    "volumeUp": "RC5 1B 22",
+    "volumeDown": "RC5 1B 25",
+    "mute": "RC5 1B 0D"
+  }
+}

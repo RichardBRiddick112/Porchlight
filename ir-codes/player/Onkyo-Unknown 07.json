@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Onkyo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 2BD2 738C",
+    "up": "NECext 2BD2 AF50",
+    "down": "NECext 2BD2 AE51",
+    "left": "NECext 2BD2 AD52",
+    "right": "NECext 2BD2 AC53",
+    "select": "NECext 2BD2 F708",
+    "home": "NECext 2BD2 B04F",
+    "play": "NECext 2BD2 E41B",
+    "pause": "NECext 2BD2 E01F",
+    "stop": "NECext 2BD2 E31C",
+    "next": "NECext 2BD2 E21D",
+    "rewind": "NECext 2BD2 F20D",
+    "fastForward": "NECext 2BD2 F30C",
+    "extra:Info": "NECext 2BD2 F906"
+  }
+}

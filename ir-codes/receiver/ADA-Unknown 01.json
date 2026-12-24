@@ -1,0 +1,21 @@
+{
+  "manufacturer": "ADA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 C0 19",
+    "volumeUp": "Samsung32 C0 1A",
+    "volumeDown": "Samsung32 C0 1B",
+    "mute": "Samsung32 C0 19",
+    "up": "Samsung32 C0 0A",
+    "down": "Samsung32 C0 0B",
+    "left": "Samsung32 C0 13",
+    "right": "Samsung32 C0 12",
+    "input:Tape 1": "37910,1,1,168,174,20,23,19,24,20,24,19,24,20,23,19,24,19,66,19,66,20,23,19,24,19,24,19,24,19,24,19,24,19,66,20,66,20,23,19,67,19,67,19,67,19,24,20,24,19,24,20,23,19,67,19,24,19,23,19,24,20,66,20,66,20,66,20,66,20,1859,168,174,19,66,19,3632",
+    "input:AV": "Samsung32 C0 E0",
+    "input:DVD": "Samsung32 C0 1E",
+    "input:Radio": "Samsung32 C0 20"
+  }
+}

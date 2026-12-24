@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Vito",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 80 0A",
+    "volumeUp": "NEC 80 02",
+    "volumeDown": "NEC 80 03",
+    "mute": "NEC 80 0F",
+    "up": "NECext 1E0 FB04",
+    "down": "NECext 1E0 F906",
+    "left": "NECext 1E0 D22D",
+    "right": "NECext 1E0 F20D",
+    "select": "NECext 1E0 FA05",
+    "home": "NEC 80 1F",
+    "channelUp": "NEC 80 00",
+    "channelDown": "NEC 80 01",
+    "digit0": "NEC 80 1A",
+    "digit1": "NEC 80 11",
+    "digit2": "NEC 80 12",
+    "digit3": "NEC 80 13",
+    "digit4": "NEC 80 14",
+    "digit5": "NEC 80 15",
+    "digit6": "NEC 80 16",
+    "digit7": "NEC 80 17",
+    "digit8": "NEC 80 18",
+    "digit9": "NEC 80 19",
+    "extra:Exit": "NEC 80 09",
+    "extra:Input button": "NEC 80 0C"
+  }
+}

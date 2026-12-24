@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext CB6 7689",
+    "up": "NECext CB6 29D6",
+    "down": "NECext CB6 28D7",
+    "left": "NECext CB6 27D8",
+    "right": "NECext CB6 26D9",
+    "select": "NECext CB6 2CD3",
+    "home": "NECext CB6 3DC2",
+    "digit0": "NECext CB6 FF00",
+    "digit1": "NECext CB6 FE01",
+    "digit2": "NECext CB6 FD02",
+    "digit3": "NECext CB6 FC03",
+    "digit4": "NECext CB6 FB04",
+    "digit5": "NECext CB6 FA05",
+    "digit6": "NECext CB6 F906",
+    "digit7": "NECext CB6 F807",
+    "digit8": "NECext CB6 F708",
+    "digit9": "NECext CB6 F609",
+    "play": "NECext CB6 EC13",
+    "pause": "NECext CB6 EC13",
+    "stop": "NECext CB6 EE11",
+    "extra:Display": "NECext CB6 738C"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Zenith",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 70 03",
+    "volumeUp": "NEC42 70 0B",
+    "volumeDown": "NEC42 70 0F",
+    "mute": "NEC42 70 07",
+    "down": "NEC42 70 0E",
+    "right": "NEC42 70 01",
+    "pause": "NEC42 70 0A",
+    "extra:Sleep": "NEC42 70 02",
+    "extra:Open or close": "NEC42 70 13",
+    "extra:Last channel": "NEC42 70 00"
+  }
+}

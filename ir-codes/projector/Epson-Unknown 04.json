@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Epson",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5583 6E91",
+    "volumeUp": "NECext 5583 6798",
+    "volumeDown": "NECext 5583 6699",
+    "mute": "NECext 5583 52AD",
+    "up": "NECext 5583 4FB0",
+    "down": "NECext 5583 4DB2",
+    "left": "NECext 5583 4CB3",
+    "right": "NECext 5583 4EB1",
+    "select": "NECext 5583 7A85",
+    "back": "NECext 5583 7B84",
+    "home": "NECext 5583 659A",
+    "play": "NECext 5583 A15E",
+    "pause": "NECext 5583 A45B",
+    "stop": "NECext 5583 A659",
+    "previous": "NECext 5583 A25D",
+    "next": "NECext 5583 A05F",
+    "rewind": "NECext 5583 A55A",
+    "fastForward": "NECext 5583 A35C",
+    "input:Video": "NECext 5583 8F70",
+    "input:Computer": "NECext 5583 629D",
+    "input:HDMI 1": "NECext 5583 8C73",
+    "input:HDMI 2": "NECext 5583 8877",
+    "extra:Input button": "NECext 5583 6F90"
+  }
+}

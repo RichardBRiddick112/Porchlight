@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "RC5 0B 2F", "volumeUp": "RC5 0B 2A", "volumeDown": "RC5 0B 2D", "mute": "RC5 0B 2E", "up": "RC5 0B 11", "down": "RC5 0B 16", "left": "RC5 0B 18", "right": "RC5 0B 17", "home": "RC5 0B 12", "digit0": "RC5 0B 27", "digit1": "RC5 0B 30", "digit2": "RC5 0B 31", "digit3": "RC5 0B 32", "digit4": "RC5 0B 33", "digit5": "RC5 0B 34", "digit6": "RC5 0B 35", "digit7": "RC5 0B 36", "digit8": "RC5 0B 1F", "digit9": "RC5 0B 26", "next": "RC5 0B 1D", "input:TV": "RC5 0B 19", "input:VCR": "RC5 0B 38", "input:Video": "RC5 0B 3C", "input:DVD": "RC5 0B 37", "extra:Exit": "RC5 0B 13", "extra:Guide": "RC5 0B 10", "extra:Last channel": "RC5 0B 1E", "extra:Favorites": "RC5 0B 1B"} }
-]

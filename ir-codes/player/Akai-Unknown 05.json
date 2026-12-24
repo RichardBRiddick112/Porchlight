@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Akai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F70A FF00",
+    "up": "NECext F70A B847",
+    "down": "NECext F70A B44B",
+    "left": "NECext F70A B14E",
+    "right": "NECext F70A BD42",
+    "select": "NECext F70A B54A",
+    "home": "NECext F70A BE41",
+    "play": "NECext F70A AB54",
+    "pause": "NECext F70A E817",
+    "stop": "NECext F70A AA55",
+    "next": "NECext F70A F20D",
+    "rewind": "NECext F70A A35C",
+    "fastForward": "NECext F70A E01F",
+    "extra:Record": "NECext F70A E718",
+    "extra:Info": "NECext F70A F00F"
+  }
+}

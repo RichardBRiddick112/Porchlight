@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Infocus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F484 FB04",
+    "volumeUp": "NECext F484 FF",
+    "volumeDown": "NECext F484 FF",
+    "mute": "NECext F484 FF",
+    "up": "NECext F484 BC43",
+    "down": "NECext F484 9C63",
+    "left": "NECext F484 AD52",
+    "right": "NECext F484 AB54",
+    "select": "NECext F484 AC53",
+    "back": "NECext F484 9B64",
+    "home": "NECext F484 BD42",
+    "pause": "NECext F484 ED12",
+    "input:Video": "NECext F484 FF",
+    "input:Computer": "NECext F484 FF",
+    "extra:Input button": "NECext F484 FE01"
+  }
+}

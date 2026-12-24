@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Tmbox",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 9F00 A857",
+    "volumeUp": "NECext 9F00 FF",
+    "volumeDown": "NECext 9F00 A25D",
+    "up": "NECext 9F00 BC43",
+    "down": "NECext 9F00 F50A",
+    "left": "NECext 9F00 F906",
+    "right": "NECext 9F00 F10E",
+    "select": "NECext 9F00 FD02",
+    "back": "NECext 9F00 B04F",
+    "home": "NECext 9F00 B847",
+    "play": "NECext 9F00 FD02",
+    "pause": "NECext 9F00 FD02",
+    "rewind": "NECext 9F00 F10E",
+    "fastForward": "NECext 9F00 F906",
+    "extra:Menu": "NECext 9F00 E916"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Samsung",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "37790,1,1,171,170,22,63,22,63,22,20,22,20,22,20,22,20,22,63,22,20,22,63,22,63,22,20,22,20,22,63,22,20,22,63,22,20,22,63,22,20,22,20,22,20,22,20,22,20,22,20,22,20,22,20,22,63,22,63,22,63,22,63,22,63,22,63,22,63,22,1716",
+    "volumeUp": "Samsung32 07 07",
+    "volumeDown": "Samsung32 07 0B",
+    "mute": "Samsung32 07 0F",
+    "up": "Samsung32 07 60",
+    "down": "Samsung32 07 61",
+    "left": "Samsung32 07 65",
+    "right": "Samsung32 07 62",
+    "select": "Samsung32 07 68",
+    "home": "Samsung32 07 1A",
+    "digit0": "Samsung32 07 11",
+    "digit1": "Samsung32 07 04",
+    "digit2": "Samsung32 07 05",
+    "digit3": "Samsung32 07 06",
+    "digit4": "Samsung32 07 08",
+    "digit5": "Samsung32 07 09",
+    "digit6": "Samsung32 07 0A",
+    "digit7": "Samsung32 07 0C",
+    "digit8": "Samsung32 07 0D",
+    "digit9": "Samsung32 07 0E",
+    "play": "Samsung32 07 47",
+    "stop": "Samsung32 07 46",
+    "extra:Exit": "Samsung32 07 2D"
+  }
+}

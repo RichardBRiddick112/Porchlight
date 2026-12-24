@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "Pioneer A4 1B",
+    "down": "Pioneer A4 57",
+    "right": "Pioneer A4 4A",
+    "select": "Pioneer A4 13",
+    "pause": "Pioneer A4 56",
+    "rewind": "Pioneer A4 4A",
+    "extra:Last channel": "Pioneer A4 4A"
+  }
+}

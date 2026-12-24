@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Hyundai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 80 03",
+    "volumeUp": "NEC 80 08",
+    "volumeDown": "NEC 80 10",
+    "mute": "NEC 80 02",
+    "enter": "NEC 80 05"
+  }
+}

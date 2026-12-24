@@ -1,0 +1,19 @@
+{
+  "manufacturer": "RCA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RCA 0F 54",
+    "volumeUp": "RCA 0F F4",
+    "volumeDown": "RCA 0F 74",
+    "mute": "RCA 0F FC",
+    "input:VCR 2": "RCA 0B 5C",
+    "input:TV": "RCA 0F 5C",
+    "input:CD": "RCA 01 5C",
+    "input:Satellite": "RCA 0E 5C",
+    "input:DVD": "RCA 0A 5C",
+    "input:VCR 1": "RCA 07 5C"
+  }
+}

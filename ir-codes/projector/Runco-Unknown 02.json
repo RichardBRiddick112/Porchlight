@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Runco",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F718 F708",
+    "up": "NECext F718 A35C",
+    "down": "NECext F718 A25D",
+    "left": "NECext F718 A05F",
+    "right": "NECext F718 A15E",
+    "select": "NECext F718 BF40",
+    "extra:Input button": "NECext F718 E31C"
+  }
+}

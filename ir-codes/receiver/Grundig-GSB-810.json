@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Grundig",
+  "model": "GSB-810",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 80 12",
+    "volumeUp": "NEC 80 06",
+    "volumeDown": "NEC 80 09",
+    "mute": "NEC 80 1E",
+    "input:Bluetooth": "NEC 80 01",
+    "input:Aux": "NEC 80 04",
+    "input:TV": "NEC 80 07"
+  }
+}

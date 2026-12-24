@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NEC 00 16", "volumeUp": "NEC 00 00", "volumeDown": "NEC 00 01", "mute": "NEC 00 14"} },
-  { "buttons": {"power": "NEC 10 16", "volumeUp": "NEC 10 00", "volumeDown": "NEC 10 01", "mute": "NEC 10 14"} }
-]

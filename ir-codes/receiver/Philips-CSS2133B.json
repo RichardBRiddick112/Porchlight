@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Philips",
+  "model": "CSS2133B",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC6 15 0C",
+    "volumeUp": "RC6 10 10",
+    "volumeDown": "RC6 10 11",
+    "mute": "RC6 10 0D",
+    "input:Aux": "RC6 15 38",
+    "input:Bluetooth": "RC6 10 69"
+  }
+}

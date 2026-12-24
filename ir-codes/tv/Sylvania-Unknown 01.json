@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Sylvania",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E084 DF20",
+    "volumeUp": "NECext E084 9F60",
+    "volumeDown": "NECext E084 9E61",
+    "mute": "NECext E084 9B64",
+    "up": "NECext E084 8C73",
+    "down": "NECext E084 8B74",
+    "left": "NECext E084 8976",
+    "right": "NECext E084 8A75",
+    "select": "NECext E084 8877",
+    "home": "NECext E084 8F70",
+    "channelUp": "NECext E084 AF50",
+    "channelDown": "NECext E084 A857",
+    "digit0": "NECext E084 FF00",
+    "digit1": "NECext E084 FE01",
+    "digit2": "NECext E084 FD02",
+    "digit3": "NECext E084 FC03",
+    "digit4": "NECext E084 FB04",
+    "digit5": "NECext E084 FA05",
+    "digit6": "NECext E084 F906",
+    "digit7": "NECext E084 F807",
+    "digit8": "NECext E084 F708",
+    "digit9": "NECext E084 F609",
+    "extra:Exit": "NECext E084 8778",
+    "extra:Input button": "NECext E084 BF40"
+  }
+}

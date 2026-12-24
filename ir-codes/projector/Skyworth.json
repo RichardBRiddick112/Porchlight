@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NECext FF02 FE01", "volumeUp": "NECext FF02 EC13", "volumeDown": "NECext FF02 ED12", "mute": "NECext FF02 FA05", "left": "NECext FF02 BD42", "right": "NECext FF02 BC43", "select": "NECext FF02 EB14", "channelUp": "NECext FF02 BE41", "channelDown": "NECext FF02 BF40", "digit0": "NECext FF02 A55A", "digit1": "NECext FF02 FF00", "digit2": "NECext FF02 FD02", "digit3": "NECext FF02 E916", "digit4": "NECext FF02 FB04", "digit5": "NECext FF02 FC03", "digit6": "NECext FF02 AB54", "digit7": "NECext FF02 F906", "digit8": "NECext FF02 F807", "digit9": "NECext FF02 A758", "extra:Display": "NECext FF02 F40B", "extra:Input button": "NECext FF02 B54A", "extra:Last channel": "NECext FF02 A45B"} }
-]

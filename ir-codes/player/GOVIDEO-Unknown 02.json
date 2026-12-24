@@ -1,0 +1,20 @@
+{
+  "manufacturer": "GOVIDEO",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 05 02",
+    "up": "Samsung32 05 2C",
+    "down": "Samsung32 05 2D",
+    "left": "Samsung32 05 17",
+    "right": "Samsung32 05 13",
+    "select": "Samsung32 05 43",
+    "home": "Samsung32 05 1F",
+    "play": "Samsung32 05 19",
+    "pause": "Samsung32 05 19",
+    "rewind": "Samsung32 05 15",
+    "fastForward": "Samsung32 05 1A"
+  }
+}

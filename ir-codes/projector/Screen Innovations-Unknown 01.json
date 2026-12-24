@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Screen Innovations",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "on": "NEC 00 0D",
+    "off": "NEC 00 1F",
+    "digit1": "NEC 00 11",
+    "digit2": "NEC 00 16",
+    "digit3": "NEC 00 04",
+    "digit4": "NEC 00 0E",
+    "digit5": "NEC 00 0F"
+  }
+}

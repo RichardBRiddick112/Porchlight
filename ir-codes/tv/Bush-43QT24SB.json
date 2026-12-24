@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Bush",
+  "model": "43QT24SB",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "RC5 01 0C",
+    "volumeUp": "RC5 01 10",
+    "volumeDown": "RC5 01 11",
+    "mute": "RC5 01 0D",
+    "up": "RC5 01 14",
+    "down": "RC5 01 13",
+    "left": "RC5 01 15",
+    "right": "RC5 01 16",
+    "select": "RC5 01 35",
+    "back": "RC5 01 0A",
+    "play": "RC5 01 19",
+    "pause": "RC5 01 31",
+    "extra:Exit": "RC5 01 25",
+    "extra:Input button": "RC5 01 38"
+  }
+}

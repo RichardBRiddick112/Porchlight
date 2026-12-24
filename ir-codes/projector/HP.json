@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NECext 504F FD02", "volumeUp": "NECext 504F F708", "volumeDown": "NECext 504F F40B", "mute": "NECext 504F FF", "up": "NECext 504F EC13", "down": "NECext 504F EB14", "left": "NECext 504F E916", "right": "NECext 504F EA15", "select": "NECext 504F EA15", "back": "NECext 504F FF", "home": "NECext 504F EE11", "pause": "NECext 504F FF", "input:Video": "NECext 504F FC03", "input:Computer": "NECext 504F FF", "extra:Input button": "NECext 504F FB04"} },
-  { "buttons": {"power": "NECext 5048 FD02", "volumeUp": "NECext 5048 FF", "mute": "NECext 5048 D827", "up": "NECext 5048 EC13", "down": "NECext 5048 EB14", "left": "NECext 5048 E916", "right": "NECext 5048 EA15", "select": "NECext 5048 FF", "back": "NECext 5048 ED12", "home": "NECext 5048 FF", "pause": "NECext 5048 FF", "input:Video": "NECext 5048 FF", "input:Computer": "NECext 5048 FF", "extra:Input button": "NECext 5048 E916"} }
-]

@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Optoma",
+  "model": "DH1011",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 32 81",
+    "volumeUp": "NEC 32 8C",
+    "volumeDown": "NEC 32 8F",
+    "mute": "NEC 32 8A",
+    "home": "NEC 32 88",
+    "input:HDMI 1": "NEC 32 86",
+    "input:HDMI 2": "NEC 32 9B",
+    "input:VGA 1": "NEC 32 8E",
+    "input:Video": "NEC 32 8D",
+    "input:VGA 2": "NEC 32 9A",
+    "extra:Input button": "NEC 32 C3",
+    "extra:Zoom": "NEC 32 89",
+    "extra:Freeze": "NEC 32 8B"
+  }
+}

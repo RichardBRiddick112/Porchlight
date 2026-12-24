@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Insignia",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext ED85 F708",
+    "volumeUp": "NECext ED85 9E61",
+    "volumeDown": "NECext ED85 9F60",
+    "mute": "NECext ED85 956A",
+    "enter": "NECext ED85 8778",
+    "extra:Input button": "NECext ED85 8778"
+  }
+}

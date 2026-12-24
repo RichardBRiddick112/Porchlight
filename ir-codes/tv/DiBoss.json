@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NEC 12 08", "volumeUp": "NEC 12 17", "volumeDown": "NEC 12 0E", "mute": "NEC 12 0B", "up": "NEC 12 06", "down": "NEC 12 07", "left": "NEC 12 0E", "right": "NEC 12 17", "select": "NEC 12 0F", "home": "NEC 12 4A", "channelUp": "NEC 12 06", "channelDown": "NEC 12 07", "digit0": "NEC 12 1E", "digit1": "NEC 12 03", "digit2": "NEC 12 13", "digit3": "NEC 12 1B", "digit4": "NEC 12 04", "digit5": "NEC 12 14", "digit6": "NEC 12 1C", "digit7": "NEC 12 05", "digit8": "NEC 12 15", "digit9": "NEC 12 1D", "input:Video 1": "NEC 12 47", "input:Video 2": "NEC 12 4B", "extra:Exit": "NEC 12 0A", "extra:Yellow": "NEC 12 44", "extra:Green": "NEC 12 02", "extra:Red": "NEC 12 01", "extra:Blue": "NEC 12 0C"} }
-]

@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Denon",
+  "model": "RC-1236",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "Kaseikyo 325452 83",
+    "volumeUp": "Kaseikyo 325452 84",
+    "volumeDown": "Kaseikyo 325452 85",
+    "mute": "Kaseikyo 325452 86",
+    "input:TV": "Kaseikyo 325452 99",
+    "input:HDMI": "Kaseikyo 325452 9B",
+    "input:Bluetooth": "Kaseikyo 325452 C0",
+    "input:Aux": "Kaseikyo 325452 88"
+  }
+}

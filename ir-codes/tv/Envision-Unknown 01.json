@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Envision",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 20 0A",
+    "volumeUp": "NEC 20 1A",
+    "volumeDown": "NEC 20 19",
+    "mute": "NEC 20 0B",
+    "up": "NEC 20 17",
+    "down": "NEC 20 18",
+    "home": "NEC 20 1E",
+    "digit0": "NEC 20 00",
+    "digit1": "NEC 20 01",
+    "digit2": "NEC 20 02",
+    "digit3": "NEC 20 03",
+    "digit4": "NEC 20 04",
+    "digit5": "NEC 20 05",
+    "digit6": "NEC 20 06",
+    "digit7": "NEC 20 07",
+    "digit8": "NEC 20 08",
+    "digit9": "NEC 20 09",
+    "input:Video": "NEC 20 23",
+    "extra:Exit": "NEC 20 16",
+    "extra:Display": "NEC 20 22"
+  }
+}

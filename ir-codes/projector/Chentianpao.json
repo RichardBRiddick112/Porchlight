@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NECext 6B86 E01F", "volumeUp": "NECext 6B86 A35C", "volumeDown": "NECext 6B86 A05F", "up": "NECext 6B86 FD02", "down": "NECext 6B86 F906", "left": "NECext 6B86 EA15", "right": "NECext 6B86 F807", "back": "NECext 6B86 BF40", "extra:List": "NECext 6B86 FE01"} },
-  { "buttons": {"power": "NECext 6B86 E01F", "up": "NECext 6B86 FD02", "down": "NECext 6B86 F906", "left": "NECext 6B86 FB04", "right": "NECext 6B86 F807", "back": "NECext 6B86 F00F", "extra:List": "NECext 6B86 FE01"} }
-]

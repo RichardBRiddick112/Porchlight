@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Daystar",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC AA 1C",
+    "volumeUp": "NEC AA 0B",
+    "volumeDown": "Pioneer AA 94",
+    "mute": "Pioneer AA 94",
+    "up": "Pioneer AA 96",
+    "down": "Pioneer AA 97",
+    "left": "Pioneer AA 95",
+    "right": "Pioneer AA 94",
+    "select": "Pioneer AA 8A",
+    "back": "NEC AA FF",
+    "home": "Pioneer AA 8B",
+    "pause": "NEC AA D5",
+    "input:Video": "Pioneer AA DE",
+    "input:Computer": "NEC AA D3",
+    "extra:Input button": "NEC AA D5"
+  }
+}

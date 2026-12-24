@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Hitachi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 60 17",
+    "volumeUp": "NEC 50 12",
+    "volumeDown": "NEC 50 15",
+    "mute": "NEC 50 0B",
+    "home": "NECext 9E60 BF40",
+    "channelUp": "NEC 60 19",
+    "channelDown": "NEC 60 18",
+    "play": "NEC 60 1A",
+    "pause": "NEC 60 14",
+    "stop": "NEC 60 0B",
+    "rewind": "NEC 60 0A",
+    "fastForward": "NEC 60 09",
+    "extra:Record": "NEC 61 14",
+    "extra:Display": "NEC 60 42",
+    "extra:Input button": "NECext 9E60 CB34"
+  }
+}

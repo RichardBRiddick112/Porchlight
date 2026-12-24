@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Proscan",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RCA 0A DC",
+    "up": "RCA 0A 9A",
+    "down": "RCA 0A 1A",
+    "left": "RCA 0A 6A",
+    "right": "RCA 0A EA",
+    "home": "RCA 0A 10",
+    "digit0": "RCA 0A 0C",
+    "digit1": "RCA 0A 8C",
+    "digit2": "RCA 0A 4C",
+    "digit3": "RCA 0A CC",
+    "digit4": "RCA 0A 2C",
+    "digit5": "RCA 0A AC",
+    "digit6": "RCA 0A 6C",
+    "digit7": "RCA 0A EC",
+    "digit8": "RCA 0A 1C",
+    "digit9": "RCA 0A 9C",
+    "play": "RCA 0A 98",
+    "pause": "RCA 0A A8",
+    "stop": "RCA 0A F8",
+    "rewind": "RCA 0A B8",
+    "fastForward": "RCA 0A 38",
+    "extra:Subtitles": "RCA 0A 1E",
+    "extra:Guide": "RCA 0A 58",
+    "extra:Record": "RCA 0A E8"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "manufacturer": "JBL",
+  "model": "CINEMA SB150",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FF86 E41B",
+    "volumeUp": "NECext FF86 EB14",
+    "volumeDown": "NECext FF86 EC13",
+    "mute": "NECext FF86 D52A",
+    "input:Bluetooth": "NECext FF86 EF10",
+    "input:Aux 2": "NECext FF86 DA25",
+    "input:Optical": "NECext FF86 DB24"
+  }
+}

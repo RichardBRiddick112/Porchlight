@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Philips",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3708 EA15",
+    "volumeUp": "NECext 3708 EB14",
+    "volumeDown": "NECext 3708 E718",
+    "input:Aux": "NECext 3708 F708",
+    "input:TV": "NECext 3708 FD02",
+    "input:CD": "NECext 3708 FE01"
+  }
+}

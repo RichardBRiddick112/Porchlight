@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Viewsonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 2D10 E01F",
+    "volumeUp": "NECext 2D10 F708",
+    "volumeDown": "NECext 2D10 F40B",
+    "mute": "NECext 2D10 BC43",
+    "select": "NECext 2D10 B649",
+    "home": "NECext 2D10 F807",
+    "channelUp": "NECext 2D10 B54A",
+    "channelDown": "NECext 2D10 B44B",
+    "digit0": "NECext 2D10 E619",
+    "digit1": "NECext 2D10 A35C",
+    "digit2": "NECext 2D10 E11E",
+    "digit3": "NECext 2D10 A15E",
+    "digit4": "NECext 2D10 A758",
+    "digit5": "NECext 2D10 E51A",
+    "digit6": "NECext 2D10 A45B",
+    "digit7": "NECext 2D10 E41B",
+    "digit8": "NECext 2D10 A659",
+    "digit9": "NECext 2D10 A55A",
+    "extra:Exit": "NECext 2D10 BA45",
+    "extra:Guide": "NECext 2D10 FB04",
+    "extra:Input button": "NECext 2D10 E31C",
+    "extra:Display": "NECext 2D10 AF50",
+    "extra:Last channel": "NECext 2D10 E718",
+    "extra:Sleep": "NECext 2D10 FC03"
+  }
+}

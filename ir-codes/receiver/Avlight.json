@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NECext 4887 758A", "volumeUp": "NECext 4887 659A", "volumeDown": "NECext 4887 7C83", "mute": "NECext 4887 6D92", "input:Aux": "NECext 4887 6A95", "input:DVD": "NECext 4887 6B94", "extra:Display": "NECext 4887 619E"} },
-  { "buttons": {"power": "NEC 60 4C", "volumeUp": "NEC 60 5D", "volumeDown": "NEC 60 0A", "mute": "NEC 60 06", "enter": "NEC 60 03", "extra:Display": "NEC 60 02"} }
-]

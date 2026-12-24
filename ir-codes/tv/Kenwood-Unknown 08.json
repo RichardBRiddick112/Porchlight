@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 04 08",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 19 08",
+    "up": "NEC 19 0E",
+    "down": "NEC 19 04",
+    "left": "NEC 19 0D",
+    "right": "NEC 19 0C",
+    "select": "NEC 19 05",
+    "channelUp": "NEC 04 00",
+    "channelDown": "NEC 04 01",
+    "digit0": "NEC 04 10",
+    "digit1": "NEC 04 11",
+    "digit2": "NEC 04 12",
+    "digit3": "NEC 04 13",
+    "digit4": "NEC 04 14",
+    "digit5": "NEC 04 15",
+    "digit6": "NEC 04 16",
+    "digit7": "NEC 04 17",
+    "digit8": "NEC 04 18",
+    "digit9": "NEC 04 19",
+    "extra:Input button": "NEC 04 09"
+  }
+}

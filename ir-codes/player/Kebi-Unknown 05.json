@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Kebi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 04",
+    "up": "NEC 00 4F",
+    "down": "NEC 00 55",
+    "left": "NEC 00 51",
+    "right": "NEC 00 53",
+    "select": "NEC 00 52",
+    "back": "NEC 00 49",
+    "home": "NEC 00 56",
+    "play": "NEC 00 4C",
+    "pause": "NEC 00 4C",
+    "stop": "NEC 00 4D",
+    "next": "NEC 00 4A",
+    "rewind": "NEC 00 47",
+    "fastForward": "NEC 00 48"
+  }
+}

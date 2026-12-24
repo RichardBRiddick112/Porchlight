@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Grundig",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 00 0C",
+    "volumeUp": "RC5 00 10",
+    "volumeDown": "RC5 00 11",
+    "mute": "RC5 00 0D",
+    "up": "RC5 00 16",
+    "down": "RC5 00 17",
+    "left": "RC5 00 13",
+    "right": "RC5 00 12",
+    "select": "RC5 00 35",
+    "back": "RC5 00 22",
+    "home": "RC5 00 19",
+    "channelUp": "RC5 00 20",
+    "channelDown": "RC5 00 21",
+    "extra:Guide": "RC5 00 25",
+    "extra:Netflix": "RC5 00 2E",
+    "extra:Exit": "RC5 00 1B"
+  }
+}

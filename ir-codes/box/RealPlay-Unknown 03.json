@@ -1,0 +1,19 @@
+{
+  "manufacturer": "RealPlay",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 18",
+    "volumeUp": "NEC 00 57",
+    "volumeDown": "NEC 00 5F",
+    "up": "NEC 00 1A",
+    "down": "NEC 00 59",
+    "left": "NEC 00 17",
+    "right": "NEC 00 1F",
+    "select": "NEC 00 1B",
+    "back": "NEC 00 54",
+    "home": "NEC 00 19"
+  }
+}

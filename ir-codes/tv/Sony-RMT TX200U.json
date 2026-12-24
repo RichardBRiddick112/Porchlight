@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Sony",
+  "model": "RMT TX200U",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "notes": "Not from this remote, but used by most Sony TVs: On, Off, HDMI 1, HDMI 2, HDMI 3, HDMI 4.",
+  "buttons": {
+    "on": "SIRC 01 2E",
+    "off": "SIRC 01 2F",
+    "power": "SIRC 01 15",
+    "volumeUp": "SIRC 01 12",
+    "volumeDown": "SIRC 01 13",
+    "mute": "SIRC 01 14",
+    "up": "SIRC 01 74",
+    "down": "38000,2,1,94,19,49,20,25,20,49,19,26,20,49,19,50,18,50,18,50,18,27,18,27,18,27,18,27,931",
+    "left": "SIRC 01 34",
+    "right": "SIRC 01 33",
+    "back": "SIRC15 97 23",
+    "input:HDMI 1": "SIRC15 1A 5A",
+    "input:HDMI 2": "SIRC15 1A 5B",
+    "input:HDMI 3": "SIRC15 1A 5C",
+    "input:HDMI 4": "SIRC15 1A 5D",
+    "extra:Input button": "SIRC 01 25"
+  }
+}

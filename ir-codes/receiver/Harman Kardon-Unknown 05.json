@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Harman Kardon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7080 3FC0",
+    "volumeUp": "NECext 7080 38C7",
+    "volumeDown": "NECext 7080 37C8",
+    "mute": "NECext 7080 3EC1",
+    "fastForward": "NECext 7080 FF"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Bose",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4BBA B34C",
+    "volumeUp": "NECext 4BBA FC03",
+    "volumeDown": "NECext 4BBA FD02",
+    "mute": "NECext 4BBA FE01",
+    "down": "NECext 4BBA DF20",
+    "select": "NECext 4BBA 1FE0",
+    "home": "NECext 4BBA 6F90",
+    "channelUp": "NECext 4BBA E619",
+    "channelDown": "NECext 4BBA E718",
+    "digit0": "NECext 4BBA BF40",
+    "digit1": "NECext 4BBA BE41",
+    "digit2": "NECext 4BBA BD42",
+    "digit3": "NECext 4BBA BC43",
+    "digit4": "NECext 4BBA BB44",
+    "digit5": "NECext 4BBA BA45",
+    "digit6": "NECext 4BBA B946",
+    "digit7": "NECext 4BBA B847",
+    "digit8": "NECext 4BBA B748",
+    "digit9": "NECext 4BBA B649",
+    "play": "NECext 4BBA AA55",
+    "pause": "NECext 4BBA C936",
+    "stop": "NECext 4BBA E51A",
+    "rewind": "NECext 4BBA A857",
+    "fastForward": "NECext 4BBA A758"
+  }
+}

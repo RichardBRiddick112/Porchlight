@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Hiplus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext EF00 FD02",
+    "volumeUp": "NECext EF00 B34C",
+    "volumeDown": "NECext EF00 F10E",
+    "mute": "NECext EF00 FE01",
+    "up": "NECext EF00 F00F",
+    "down": "NECext EF00 EF10",
+    "left": "NECext EF00 B24D",
+    "right": "NECext EF00 B04F",
+    "select": "NECext EF00 B14E",
+    "home": "NECext EF00 ED12",
+    "channelUp": "NECext EF00 F20D",
+    "channelDown": "NECext EF00 F30C",
+    "digit0": "NECext EF00 B54A",
+    "digit1": "NECext EF00 BB44",
+    "digit2": "NECext EF00 BA45",
+    "digit3": "NECext EF00 B946",
+    "digit4": "NECext EF00 B847",
+    "digit5": "NECext EF00 F708",
+    "digit6": "NECext EF00 F609",
+    "digit7": "NECext EF00 F50A",
+    "digit8": "NECext EF00 F40B",
+    "digit9": "NECext EF00 B748",
+    "extra:Zoom": "NECext EF00 AE51"
+  }
+}

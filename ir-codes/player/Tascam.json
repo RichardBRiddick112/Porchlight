@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NECext 2481 FF00", "select": "NECext 2481 E31C", "home": "NECext 2481 EE11", "digit0": "NECext 2481 BF40", "digit1": "NECext 2481 BE41", "digit2": "NECext 2481 BD42", "digit3": "NECext 2481 BC43", "digit4": "NECext 2481 BB44", "digit5": "NECext 2481 BA45", "digit6": "NECext 2481 B946", "digit7": "NECext 2481 B847", "digit8": "NECext 2481 B748", "digit9": "NECext 2481 B649", "play": "NECext 2481 FC03", "pause": "NECext 2481 FB04", "stop": "NECext 2481 FD02", "extra:Open or close": "NECext 2481 FE01", "extra:Record": "NECext 2481 FA05", "extra:Display": "NECext 2481 F10E"} }
-]

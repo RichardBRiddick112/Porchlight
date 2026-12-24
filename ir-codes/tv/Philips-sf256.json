@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Philips",
+  "model": "sf256",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 8,
+  "buttons": {
+    "power": "RC6 00 0C",
+    "volumeUp": "RC6 00 10",
+    "volumeDown": "RC6 00 11",
+    "mute": "RC6 00 0D",
+    "pause": "RC6 00 2C"
+  }
+}

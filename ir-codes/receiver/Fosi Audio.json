@@ -1,4 +1,0 @@
-[
-  { "remote": "ZD3", "buttons": {"power": "NECext 1FA FA05", "volumeUp": "NECext 1FA FC03", "volumeDown": "NECext 1FA F807", "mute": "NECext 1FA FD02", "playPause": "NECext 1FA F50A", "previous": "NECext 1FA FB04", "next": "NECext 1FA F906", "input:Coaxial": "NECext 1FA F609", "input:Optical": "NECext 1FA F708", "input:USB": "NECext 1FA EE11", "input:HDMI": "NECext 1FA EC13", "input:Bluetooth": "NECext 1FA EA15"} },
-  { "remote": "Fossi Audio ZH3", "buttons": {"power": "NECext 82EA 8D72", "volumeUp": "NECext 82EA 8976", "volumeDown": "NECext 82EA 8679", "mute": "NECext 82EA 8A75", "left": "NECext 82EA 8877", "right": "NECext 82EA 8778", "select": "NECext 82EA 7986", "home": "NECext 82EA 7A85"} }
-]

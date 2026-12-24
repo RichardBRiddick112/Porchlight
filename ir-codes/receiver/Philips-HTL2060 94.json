@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Philips",
+  "model": "HTL2060 94",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC6 20 0C",
+    "volumeUp": "RC6 20 10",
+    "volumeDown": "RC6 20 11",
+    "mute": "RC6 20 0D",
+    "playPause": "RC6 20 30",
+    "previous": "RC6 20 21",
+    "next": "RC6 20 20",
+    "input:USB": "RC6 20 87"
+  }
+}

@@ -37,7 +37,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 
 ## Infrared, RS-232 and contact closure
 
-Older TVs, receivers and cable boxes can be controlled through a Global Caché adapter (iTach, iTach Flex or Global Connect). Add the adapter, then open it in Settings, Rooms and add each device it controls. Choose the brand and test which codes it listens to: remotes of over 900 brands are included, in the `ir-codes` folder. Anything that's missing can be taught from the device's own remote or pasted. After that it works like any other device, in activities too. Infrared only goes one way, so the app shows what it last sent. Models with relays work screens, shades, gates and garage doors.
+Older TVs, receivers and cable boxes can be controlled through a Global Caché adapter (iTach, iTach Flex or Global Connect). Add the adapter, then open it in Settings, Rooms and add each device it controls. Choose the brand and test which codes it listens to: codes for over 900 brands are included, in the `ir-codes` folder, with one file per model where the model is known. Anything that's missing can be taught from the device's own remote or pasted. After that it works like any other device, in activities too. Infrared only goes one way, so the app shows what it last sent. Models with relays work screens, shades, gates and garage doors.
 
 ## Media zones
 

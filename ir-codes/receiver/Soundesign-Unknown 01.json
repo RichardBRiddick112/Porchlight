@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Soundesign",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 54 00",
+    "volumeUp": "NEC42 54 03",
+    "volumeDown": "NEC42 54 02",
+    "mute": "NEC42 54 01"
+  }
+}

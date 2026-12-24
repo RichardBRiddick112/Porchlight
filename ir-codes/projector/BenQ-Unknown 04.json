@@ -1,0 +1,28 @@
+{
+  "manufacturer": "BenQ",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3000 FD02",
+    "volumeUp": "NECext 3000 7D82",
+    "volumeDown": "NECext 3000 7C83",
+    "mute": "NECext 3000 EB14",
+    "up": "NECext 3000 F40B",
+    "down": "NECext 3000 F30C",
+    "left": "NECext 3000 F20D",
+    "right": "NECext 3000 F10E",
+    "select": "NECext 3000 EF10",
+    "back": "NECext 3000 F00F",
+    "home": "NECext 3000 F00F",
+    "play": "NECext 3000 FC03",
+    "pause": "NECext 3000 FC03",
+    "extra:Freeze": "NECext 3000 FC03",
+    "extra:Exit": "NECext 3000 F00F",
+    "extra:Input button": "NECext 3000 FB04",
+    "extra:Info": "NECext 3000 DF20",
+    "extra:Page up": "NECext 3000 FA05",
+    "extra:Page down": "NECext 3000 F906"
+  }
+}

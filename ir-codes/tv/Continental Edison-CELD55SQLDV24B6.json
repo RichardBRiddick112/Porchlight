@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Continental Edison",
+  "model": "CELD55SQLDV24B6",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7F00 EA15",
+    "volumeUp": "NECext 7F00 E41B",
+    "volumeDown": "NECext 7F00 E51A",
+    "mute": "NECext 7F00 E916",
+    "up": "NECext 7F00 F30C",
+    "down": "NECext 7F00 F20D",
+    "left": "NECext 7F00 F00F",
+    "right": "NECext 7F00 F10E",
+    "select": "NECext 7F00 EE11",
+    "home": "NECext 7F00 BD42",
+    "channelUp": "NECext 7F00 E619",
+    "extra:Input button": "NECext 7F00 ED12",
+    "extra:Settings": "NECext 7F00 E817",
+    "extra:Exit": "NECext 7F00 CD32",
+    "extra:Record": "NECext 7F00 DB24",
+    "extra:Netflix": "NECext 7F00 AF50",
+    "extra:YouTube": "NECext 7F00 B04F"
+  }
+}

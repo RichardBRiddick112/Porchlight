@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Acer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1308 7887",
+    "up": "NECext 1308 7D82",
+    "down": "NECext 1308 7A85",
+    "left": "NECext 1308 7C83",
+    "right": "NECext 1308 7E81",
+    "select": "NECext 1308 7B84",
+    "home": "NECext 1308 7B84",
+    "digit0": "NECext 1308 7F80",
+    "digit1": "NECext 1308 5CA3",
+    "digit2": "NECext 1308 5BA4",
+    "digit3": "NECext 1308 5AA5",
+    "digit4": "NECext 1308 728D",
+    "digit5": "NECext 1308 748B",
+    "digit6": "NECext 1308 738C",
+    "digit7": "NECext 1308 718E",
+    "digit8": "NECext 1308 9F60",
+    "digit9": "NECext 1308 708F",
+    "input:Video": "NECext 1308 5BA4",
+    "input:VGA": "NECext 1308 5CA3",
+    "extra:Zoom": "NECext 1308 748B",
+    "extra:Freeze": "NECext 1308 718E",
+    "extra:Input button": "NECext 1308 738C"
+  }
+}

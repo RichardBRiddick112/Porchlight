@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Haier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 49 07",
+    "mute": "NEC 49 57",
+    "up": "NEC 49 13",
+    "down": "NEC 49 40",
+    "left": "NEC 49 0B",
+    "right": "NEC 49 44",
+    "select": "NEC 49 17",
+    "home": "NEC 49 06",
+    "play": "NEC 49 01",
+    "pause": "NEC 49 05",
+    "stop": "NEC 49 15",
+    "previous": "NEC 49 02",
+    "next": "NEC 49 11",
+    "rewind": "NEC 49 09",
+    "fastForward": "NEC 49 0D",
+    "extra:Subtitles": "NEC 49 50",
+    "extra:Open or close": "NEC 49 47"
+  }
+}

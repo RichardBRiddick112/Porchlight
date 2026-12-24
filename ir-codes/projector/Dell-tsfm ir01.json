@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Dell",
+  "model": "tsfm ir01",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 504F FD02",
+    "volumeUp": "NECext 504F F708",
+    "volumeDown": "NECext 504F F40B",
+    "mute": "NECext 504F F00F",
+    "up": "NECext 504F EC13",
+    "down": "NECext 504F EB14",
+    "select": "NECext 504F E817",
+    "extra:Input button": "NECext 504F FB04"
+  }
+}

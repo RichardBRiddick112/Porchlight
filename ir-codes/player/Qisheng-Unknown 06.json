@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Qisheng",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 08 E1",
+    "mute": "NEC 08 E1",
+    "up": "NEC 08 48",
+    "down": "NEC 08 46",
+    "left": "NEC 08 5A",
+    "right": "NEC 08 45",
+    "select": "NEC 08 50",
+    "home": "NEC 08 1E",
+    "play": "NEC 08 1F",
+    "pause": "NEC 08 18",
+    "stop": "NEC 08 19",
+    "previous": "NEC 08 4C",
+    "next": "NEC 08 4F",
+    "rewind": "NEC 08 4B",
+    "fastForward": "NEC 08 51",
+    "extra:Subtitles": "NEC 08 47",
+    "extra:Open or close": "NEC 08 09"
+  }
+}

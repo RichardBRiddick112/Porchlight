@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7587 F40B",
+    "volumeUp": "NECext 7587 F609",
+    "volumeDown": "NECext 7587 F50A",
+    "mute": "NECext 7587 F30C",
+    "down": "NECext 7587 EC13",
+    "right": "NECext 7587 E916",
+    "select": "NECext 7587 EB14",
+    "play": "NECext 7587 E619",
+    "pause": "NECext 7587 EA15",
+    "stop": "NECext 7587 E718",
+    "rewind": "NECext 7587 FD02",
+    "fastForward": "NECext 7587 FC03",
+    "input:CD": "NECext 7587 FB04",
+    "input:Radio": "NECext 7587 FC03",
+    "extra:Record": "NECext 7587 E41B",
+    "extra:Display": "NECext 7587 E51A",
+    "extra:Guide": "NECext 7587 EE11",
+    "extra:Last channel": "NECext 7587 E817"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Epson",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 5583 6798",
+    "volumeDown": "NECext 5583 6699",
+    "up": "NECext 5583 4FB0",
+    "down": "NECext 5583 4DB2",
+    "left": "NECext 5583 4CB3",
+    "right": "NECext 5583 4EB1",
+    "select": "NECext 5583 7A85",
+    "home": "NECext 5583 659A",
+    "digit0": "NECext 5583 7689",
+    "digit1": "NECext 5583 6C93",
+    "digit2": "NECext 5583 6D92",
+    "digit3": "NECext 5583 609F",
+    "digit4": "NECext 5583 619E",
+    "digit5": "NECext 5583 758A",
+    "digit6": "NECext 5583 708F",
+    "digit7": "NECext 5583 7986",
+    "digit8": "NECext 5583 7788",
+    "digit9": "NECext 5583 649B",
+    "input:Video": "NECext 5583 8F70",
+    "input:Computer": "NECext 5583 6B94",
+    "extra:Freeze": "NECext 5583 6D92",
+    "extra:Page up": "NECext 5583 7986",
+    "extra:Page down": "NECext 5583 7887"
+  }
+}

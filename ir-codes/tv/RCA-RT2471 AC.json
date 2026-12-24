@@ -1,0 +1,29 @@
+{
+  "manufacturer": "RCA",
+  "model": "RT2471 AC",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC A0 5F",
+    "volumeUp": "NEC A0 40",
+    "volumeDown": "NEC A0 5D",
+    "mute": "NEC A0 1C",
+    "up": "NEC A0 59",
+    "down": "NEC A0 51",
+    "left": "NEC A0 56",
+    "right": "NEC A0 14",
+    "select": "NEC A0 55",
+    "back": "NEC A0 10",
+    "home": "NEC A0 13",
+    "channelUp": "NEC A0 03",
+    "channelDown": "NEC A0 1F",
+    "play": "NEC A0 4D",
+    "pause": "NEC A0 4D",
+    "stop": "NEC A0 0D",
+    "previous": "NEC A0 4A",
+    "next": "NEC A0 49",
+    "extra:Input button": "NEC A0 1A",
+    "extra:Info": "NEC A0 1B"
+  }
+}

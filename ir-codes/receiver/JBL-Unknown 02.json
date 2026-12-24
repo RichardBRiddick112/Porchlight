@@ -1,0 +1,30 @@
+{
+  "manufacturer": "JBL",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7080 3FC0",
+    "volumeUp": "NECext 7080 38C7",
+    "volumeDown": "NECext 7080 37C8",
+    "mute": "NECext 7080 3EC1",
+    "digit0": "NECext 7080 619E",
+    "digit1": "NECext 7080 7887",
+    "digit2": "NECext 7080 7788",
+    "digit3": "NECext 7080 7689",
+    "digit4": "NECext 7080 758A",
+    "digit5": "NECext 7080 748B",
+    "digit6": "NECext 7080 738C",
+    "digit7": "NECext 7080 728D",
+    "digit8": "NECext 7080 718E",
+    "digit9": "NECext 7080 629D",
+    "input:VCR 2": "NECext 7080 34CB",
+    "input:TV": "NECext 7080 31CE",
+    "input:CD": "NECext 7080 3BC4",
+    "input:Component": "NECext 7282 649B",
+    "input:VCR 1": "NECext 7080 35CA",
+    "input:Radio": "NECext 7080 3CC3",
+    "extra:Sleep": "NECext 7080 24DB"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "manufacturer": "TCL",
+  "model": "32S327",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext C7EA E817",
+    "volumeUp": "NECext C7EA F00F",
+    "volumeDown": "NECext C7EA EF10",
+    "up": "NECext C7EA E619",
+    "down": "NECext C7EA CC33",
+    "left": "NECext C7EA E11E",
+    "right": "NECext C7EA D22D",
+    "home": "NECext C7EA FC03",
+    "enter": "NECext C7EA D52A",
+    "extra:Exit": "NECext C7EA 9966"
+  }
+}

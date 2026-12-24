@@ -1,0 +1,26 @@
+{
+  "manufacturer": "MINIX",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext BD02 BA45",
+    "volumeUp": "NECext BD02 22DD",
+    "volumeDown": "NECext BD02 738C",
+    "mute": "NECext BD02 7F80",
+    "up": "NECext BD02 35CA",
+    "down": "NECext BD02 2DD2",
+    "left": "NECext BD02 6699",
+    "right": "NECext BD02 3EC1",
+    "select": "NECext BD02 31CE",
+    "back": "NECext BD02 2FD0",
+    "home": "NECext BD02 6A95",
+    "play": "NECext BD02 31CE",
+    "pause": "NECext BD02 31CE",
+    "stop": "NECext BD02 31CE",
+    "rewind": "NECext BD02 6699",
+    "fastForward": "NECext BD02 3EC1",
+    "extra:Menu": "NECext BD02 29D6"
+  }
+}

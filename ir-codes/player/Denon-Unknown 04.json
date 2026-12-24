@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Denon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 2002B0 3D0",
+    "up": "Kaseikyo 22002B0 110",
+    "down": "Kaseikyo 22002B0 60",
+    "left": "Kaseikyo 22002B0 1B0",
+    "right": "Kaseikyo 22002B0 70",
+    "select": "Kaseikyo 22002B0 20",
+    "home": "Kaseikyo 22002B0 00",
+    "digit0": "Kaseikyo 2002B0 190",
+    "digit1": "Kaseikyo 2002B0 100",
+    "digit2": "Kaseikyo 2002B0 110",
+    "digit3": "Kaseikyo 2002B0 120",
+    "digit4": "Kaseikyo 2002B0 130",
+    "digit5": "Kaseikyo 2002B0 140",
+    "digit6": "Kaseikyo 2002B0 150",
+    "digit7": "Kaseikyo 2002B0 160",
+    "digit8": "Kaseikyo 2002B0 170",
+    "digit9": "Kaseikyo 2002B0 180",
+    "enter": "Kaseikyo 2002B0 10",
+    "play": "Kaseikyo 2002B0 A0",
+    "pause": "Kaseikyo 2002B0 60",
+    "stop": "Kaseikyo 2002B0 00",
+    "rewind": "Kaseikyo 12002B0 90",
+    "fastForward": "Kaseikyo 12002B0 A0",
+    "extra:Info": "Kaseikyo 22002B0 120"
+  }
+}

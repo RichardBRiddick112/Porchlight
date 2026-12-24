@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Sony",
+  "model": "RM-PJ30 ID-2",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "on": "SIRC20 D9A 2E",
+    "up": "SIRC20 D9A 35",
+    "down": "SIRC20 D9A 36",
+    "left": "SIRC20 D9A 34",
+    "right": "SIRC20 D9A 33",
+    "home": "SIRC20 D9A 29",
+    "enter": "SIRC20 D9A 5A",
+    "extra:Zoom": "SIRC20 F9A 62",
+    "extra:Freeze": "SIRC20 F9A 67",
+    "extra:Input button": "SIRC20 D9A 57"
+  }
+}

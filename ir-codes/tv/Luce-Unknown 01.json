@@ -1,0 +1,28 @@
+{
+  "manufacturer": "Luce",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 08 15",
+    "volumeUp": "NEC 08 0C",
+    "volumeDown": "NEC 08 0D",
+    "mute": "NEC 08 01",
+    "up": "NEC 08 0A",
+    "down": "NEC 08 0B",
+    "select": "NEC 08 10",
+    "home": "NEC 08 1E",
+    "digit0": "NEC 08 1A",
+    "digit1": "NEC 08 11",
+    "digit2": "NEC 08 12",
+    "digit3": "NEC 08 13",
+    "digit4": "NEC 08 14",
+    "digit5": "NEC 08 1C",
+    "digit6": "NEC 08 16",
+    "digit7": "NEC 08 17",
+    "digit8": "NEC 08 18",
+    "digit9": "NEC 08 19",
+    "extra:Input button": "NEC 08 04"
+  }
+}

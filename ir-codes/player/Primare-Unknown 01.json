@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Primare",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "RC5 0C 08",
+    "up": "RC5 0C 1A",
+    "down": "RC5 0C 1B",
+    "left": "RC5 0C 18",
+    "right": "RC5 0C 19",
+    "select": "RC5 0C 3C",
+    "home": "RC5 0C 31",
+    "play": "RC5 0C 05",
+    "pause": "RC5 0C 06",
+    "stop": "RC5 0C 00",
+    "rewind": "RC5 0C 02",
+    "fastForward": "RC5 0C 01",
+    "extra:Info": "RC5 0C 33",
+    "extra:Exit": "RC5 0C 3D",
+    "extra:Display": "RC5 0C 33",
+    "extra:Last channel": "RC5 0C 02"
+  }
+}

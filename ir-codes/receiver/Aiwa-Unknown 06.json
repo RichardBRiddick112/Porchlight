@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 6D 00",
+    "volumeUp": "NEC42 6D 0E",
+    "volumeDown": "NEC42 6D 0F",
+    "mute": "NEC42 6D 12",
+    "play": "NEC42 6D 19",
+    "pause": "NEC42 6D 1D",
+    "stop": "NEC42 6D 1C",
+    "fastForward": "NEC42 6D 1A",
+    "input:Radio": "NEC42 6D 03",
+    "extra:Sleep": "NEC42 6D 02",
+    "extra:Record": "NEC42 6D 1E",
+    "extra:Guide": "NEC42 6D 08",
+    "extra:Last channel": "NEC42 6D 1B"
+  }
+}

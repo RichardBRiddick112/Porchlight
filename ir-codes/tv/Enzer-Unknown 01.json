@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Enzer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 08 0F",
+    "volumeUp": "Samsung32 08 10",
+    "volumeDown": "Samsung32 08 11",
+    "mute": "Samsung32 08 0E",
+    "back": "Samsung32 08 17",
+    "channelUp": "Samsung32 08 12",
+    "channelDown": "Samsung32 08 13",
+    "digit0": "Samsung32 08 09",
+    "digit1": "Samsung32 08 00",
+    "digit2": "Samsung32 08 01",
+    "digit3": "Samsung32 08 02",
+    "digit4": "Samsung32 08 03",
+    "digit5": "Samsung32 08 04",
+    "digit6": "Samsung32 08 05",
+    "digit7": "Samsung32 08 06",
+    "digit8": "Samsung32 08 07",
+    "digit9": "Samsung32 08 08"
+  }
+}

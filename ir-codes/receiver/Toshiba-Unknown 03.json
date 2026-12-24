@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext D32D ED12",
+    "volumeUp": "NECext D32D EE11",
+    "volumeDown": "NECext D32D EF10",
+    "mute": "NECext D32D EC13",
+    "play": "NEC 3C D4",
+    "pause": "NECext D32D FE01",
+    "stop": "NEC 3C D1",
+    "fastForward": "NEC 3C D5",
+    "input:CD": "NECext D32D F50A",
+    "extra:Sleep": "NECext D32D FB04",
+    "extra:Record": "NEC 3C D7",
+    "extra:Last channel": "NECext D32D F807"
+  }
+}

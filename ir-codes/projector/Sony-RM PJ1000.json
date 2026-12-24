@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Sony",
+  "model": "RM PJ1000",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 4,
+  "buttons": {
+    "on": "SIRC15 54 2E",
+    "off": "SIRC15 54 2F",
+    "volumeUp": "SIRC15 54 12",
+    "volumeDown": "SIRC15 54 13",
+    "up": "SIRC15 54 35",
+    "down": "SIRC15 54 36",
+    "left": "SIRC15 54 34",
+    "right": "SIRC15 54 33",
+    "home": "SIRC15 54 29",
+    "enter": "SIRC15 54 5A"
+  }
+}

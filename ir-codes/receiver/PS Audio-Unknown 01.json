@@ -1,0 +1,13 @@
+{
+  "manufacturer": "PS Audio",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 04 40",
+    "volumeUp": "NEC 04 48",
+    "volumeDown": "NEC 04 49",
+    "mute": "NEC 04 44"
+  }
+}

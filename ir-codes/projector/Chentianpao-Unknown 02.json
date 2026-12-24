@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Chentianpao",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6B86 E01F",
+    "up": "NECext 6B86 FD02",
+    "down": "NECext 6B86 F906",
+    "left": "NECext 6B86 FB04",
+    "right": "NECext 6B86 F807",
+    "back": "NECext 6B86 F00F",
+    "extra:List": "NECext 6B86 FE01"
+  }
+}

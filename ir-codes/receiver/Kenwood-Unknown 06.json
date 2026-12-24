@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext B8 28D7",
+    "volumeUp": "NECext B8 649B",
+    "volumeDown": "NECext B8 659A",
+    "mute": "NECext B8 639C",
+    "down": "NECext 2B8 FD02",
+    "right": "NECext B8 38C7",
+    "select": "NECext 2B8 FB04",
+    "pause": "NECext 2B8 FC03",
+    "rewind": "NECext B8 39C6",
+    "input:Aux": "NECext B8 6C93",
+    "input:CD": "NECext 2B8 F807",
+    "input:Radio": "NECext 2B8 F906",
+    "extra:Exit": "NECext B8 F00F",
+    "extra:Sleep": "NECext 2B8 FB04",
+    "extra:Open or close": "NECext B8 20DF",
+    "extra:Guide": "NECext 2B8 FF00",
+    "extra:Last channel": "NECext B8 39C6"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Videocon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 1C 12",
+    "volumeUp": "NEC 1C 1A",
+    "volumeDown": "NEC 1C 1E",
+    "mute": "NEC 1C 10",
+    "up": "NEC 1C 1B",
+    "down": "NEC 1C 1F",
+    "left": "NEC 1C 1E",
+    "select": "NEC 1C 0A",
+    "home": "NEC 1C 1C",
+    "channelUp": "NEC 1C 1B",
+    "channelDown": "NEC 1C 1F",
+    "digit0": "NEC 1C 00",
+    "digit1": "NEC 1C 01",
+    "digit2": "NEC 1C 02",
+    "digit3": "NEC 1C 03",
+    "digit4": "NEC 1C 04",
+    "digit5": "NEC 1C 05",
+    "digit6": "NEC 1C 06",
+    "digit7": "NEC 1C 07",
+    "digit8": "NEC 1C 08",
+    "digit9": "NEC 1C 09"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 76 00",
+    "digit0": "NEC42 76 0A",
+    "digit1": "NEC42 76 01",
+    "digit2": "NEC42 76 02",
+    "digit3": "NEC42 76 03",
+    "digit4": "NEC42 76 04",
+    "digit5": "NEC42 76 05",
+    "digit6": "NEC42 76 06",
+    "digit7": "NEC42 76 07",
+    "digit8": "NEC42 76 08",
+    "digit9": "NEC42 76 09",
+    "pause": "NEC42 76 15",
+    "stop": "NEC42 76 1A",
+    "extra:Info": "NEC42 76 1F"
+  }
+}

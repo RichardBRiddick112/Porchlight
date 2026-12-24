@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Sanyo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 30 00",
+    "volumeUp": "NEC 30 09",
+    "volumeDown": "NEC 30 0A",
+    "mute": "NEC 30 0B",
+    "up": "NEC 30 4A",
+    "down": "NEC 30 4B",
+    "left": "NEC 30 1E",
+    "right": "NEC 30 1D",
+    "select": "NEC 30 FF",
+    "back": "NEC 30 87",
+    "home": "NEC 30 1C",
+    "pause": "NEC 30 43",
+    "input:Video": "NEC 30 05",
+    "input:Computer": "NEC 30 FF",
+    "extra:Input button": "NEC 30 07"
+  }
+}

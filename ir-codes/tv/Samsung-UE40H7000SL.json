@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Samsung",
+  "model": "UE40H7000SL",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 9,
+  "buttons": {
+    "on": "Samsung32 07 99",
+    "off": "Samsung32 07 98",
+    "volumeUp": "Samsung32 07 07",
+    "volumeDown": "Samsung32 07 0B",
+    "mute": "Samsung32 07 0F",
+    "channelUp": "38000,1,1,169,172,19,66,20,67,20,65,19,24,19,25,16,27,14,29,17,27,17,67,17,68,19,67,17,25,20,23,17,25,19,24,19,24,19,24,19,66,20,24,17,25,19,67,17,25,19,24,17,25,17,67,20,24,17,68,19,67,20,23,19,66,20,67,19,67,17,3857",
+    "channelDown": "38000,1,1,169,172,19,67,19,67,19,67,20,23,19,25,17,25,17,25,19,24,17,68,19,67,19,67,17,25,17,27,16,27,17,24,17,27,16,25,17,27,16,25,20,24,16,68,19,24,17,25,17,25,17,68,17,69,17,68,19,66,20,23,20,66,21,65,19,67,19,3857",
+    "digit0": "Samsung32 07 11",
+    "digit1": "Samsung32 07 04",
+    "digit2": "Samsung32 07 05",
+    "digit3": "Samsung32 07 06",
+    "digit4": "Samsung32 07 08",
+    "digit5": "Samsung32 07 09",
+    "digit6": "Samsung32 07 0A",
+    "digit7": "Samsung32 07 0C",
+    "digit8": "Samsung32 07 0D",
+    "digit9": "Samsung32 07 0E",
+    "input:HDMI 1": "Samsung32 07 E9",
+    "input:HDMI 2": "Samsung32 07 BE",
+    "input:HDMI 3": "Samsung32 07 C2",
+    "input:HDMI 4": "Samsung32 07 C5",
+    "input:HDMI": "Samsung32 07 8B"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Youzhuan",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 14",
+    "volumeUp": "NEC 00 11",
+    "volumeDown": "NEC 00 19",
+    "mute": "NEC 00 46",
+    "home": "NEC 00 40",
+    "digit0": "NEC 00 07",
+    "digit1": "NEC 00 50",
+    "digit2": "NEC 00 55",
+    "digit3": "NEC 00 48",
+    "digit4": "NEC 00 4A",
+    "digit5": "NEC 00 5E",
+    "digit6": "NEC 00 06",
+    "digit7": "NEC 00 05",
+    "digit8": "NEC 00 03",
+    "digit9": "NEC 00 47",
+    "play": "NEC 00 1B",
+    "pause": "NEC 00 1B",
+    "stop": "NEC 00 1A",
+    "previous": "NEC 00 1D",
+    "next": "NEC 00 12",
+    "extra:Record": "NEC 00 15",
+    "extra:Sleep": "NEC 00 0A"
+  }
+}

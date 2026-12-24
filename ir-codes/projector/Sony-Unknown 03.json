@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Sony",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC 14 0A",
+    "volumeUp": "SIRC 14 04",
+    "volumeDown": "SIRC 14 0C",
+    "up": "SIRC 14 4A",
+    "down": "SIRC 14 46",
+    "left": "SIRC 14 42",
+    "right": "SIRC 14 4C",
+    "select": "SIRC 14 25",
+    "extra:List": "SIRC 14 49"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Vito",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 11 16",
+    "volumeUp": "NEC 11 5D",
+    "volumeDown": "NEC 11 05",
+    "mute": "NEC 11 1F",
+    "up": "NEC 11 01",
+    "down": "NEC 11 09",
+    "left": "NEC 11 19",
+    "right": "NEC 11 11",
+    "select": "NEC 11 40",
+    "home": "NEC 11 0B",
+    "channelUp": "NEC 11 5F",
+    "channelDown": "NEC 11 5E",
+    "digit0": "NEC 11 08",
+    "digit1": "NEC 11 41",
+    "digit2": "NEC 11 4D",
+    "digit3": "NEC 11 45",
+    "digit4": "NEC 11 42",
+    "digit5": "NEC 11 4E",
+    "digit6": "NEC 11 46",
+    "digit7": "NEC 11 43",
+    "digit8": "NEC 11 4F",
+    "digit9": "NEC 11 47",
+    "extra:Input button": "NEC 11 51"
+  }
+}

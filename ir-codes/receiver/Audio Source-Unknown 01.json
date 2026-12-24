@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Audio Source",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 87 1B",
+    "volumeUp": "Samsung32 87 0D",
+    "volumeDown": "Samsung32 87 0C",
+    "mute": "Samsung32 87 1C",
+    "fastForward": "Samsung32 87 FF"
+  }
+}

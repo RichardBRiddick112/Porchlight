@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Kawachi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 10",
+    "mute": "NEC 00 13",
+    "up": "NEC 00 06",
+    "down": "NEC 00 44",
+    "left": "NEC 00 40",
+    "right": "NEC 00 47",
+    "select": "NEC 00 07",
+    "home": "NEC 00 5E",
+    "play": "NEC 00 0A",
+    "pause": "NEC 00 0F",
+    "stop": "NEC 00 0A",
+    "previous": "NEC 00 1A",
+    "next": "NEC 00 02",
+    "rewind": "NEC 00 1E",
+    "fastForward": "NEC 00 03",
+    "extra:Subtitles": "NEC 00 45",
+    "extra:Open or close": "NEC 00 14"
+  }
+}

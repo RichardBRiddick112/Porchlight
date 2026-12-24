@@ -1,0 +1,12 @@
+{
+  "manufacturer": "Huiwei",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FD00 E01F",
+    "mute": "NECext FD00 A05F",
+    "select": "NECext FD00 A15E"
+  }
+}

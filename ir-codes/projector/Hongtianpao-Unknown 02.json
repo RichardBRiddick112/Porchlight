@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Hongtianpao",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6B86 AE51",
+    "volumeUp": "NECext 6B86 44BB",
+    "volumeDown": "NECext 6B86 42BD",
+    "mute": "NECext 6B86 B24D",
+    "up": "NECext 6B86 D926",
+    "down": "NECext 6B86 D728",
+    "left": "NECext 6B86 DA25",
+    "right": "NECext 6B86 D827",
+    "select": "NECext 6B86 F20D",
+    "back": "NECext 6B86 AD52",
+    "home": "NECext 6B86 CD32",
+    "play": "NECext 6B86 C738",
+    "pause": "NECext 6B86 C738",
+    "stop": "NECext 6B86 CF30",
+    "previous": "NECext 6B86 A758",
+    "next": "NECext 6B86 BB44",
+    "rewind": "NECext 6B86 C837",
+    "fastForward": "NECext 6B86 C639",
+    "extra:Yellow": "NECext 6B86 AB54",
+    "extra:Green": "NECext 6B86 EE11",
+    "extra:Red": "NECext 6B86 F609",
+    "extra:Blue": "NECext 6B86 B04F",
+    "extra:Display": "NECext 6B86 CE31",
+    "extra:Menu": "NECext 6B86 B649"
+  }
+}

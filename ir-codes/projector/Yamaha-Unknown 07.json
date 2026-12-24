@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Yamaha",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC D1 62",
+    "up": "NEC D1 6C",
+    "down": "NEC D1 6D",
+    "left": "NEC D1 6E",
+    "right": "NEC D1 6F",
+    "select": "NEC D1 70",
+    "home": "NEC D1 73",
+    "extra:Input button": "NEC D1 76"
+  }
+}

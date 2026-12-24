@@ -1,0 +1,24 @@
+{
+  "manufacturer": "BenQ",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 30 00",
+    "volumeUp": "NEC 30 FF",
+    "volumeDown": "NEC 30 FF",
+    "mute": "NEC 30 FF",
+    "up": "NEC 30 0C",
+    "down": "NEC 30 0D",
+    "left": "NEC 30 0B",
+    "right": "NEC 30 09",
+    "select": "NEC 30 03",
+    "back": "NEC 30 FF",
+    "home": "NEC 30 04",
+    "pause": "NEC 30 14",
+    "input:Video": "NEC 30 02",
+    "input:Computer": "NEC 30 10",
+    "extra:Input button": "NEC 30 24"
+  }
+}

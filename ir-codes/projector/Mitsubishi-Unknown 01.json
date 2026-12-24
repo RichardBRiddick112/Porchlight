@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Mitsubishi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 5583 6798",
+    "volumeDown": "NECext 5583 6699",
+    "mute": "NECext 5583 EE11",
+    "up": "NECext 5583 4FB0",
+    "down": "NECext 5583 4DB2",
+    "left": "NECext 5583 4CB3",
+    "right": "NECext 5583 4EB1",
+    "select": "NECext 5583 7A85",
+    "back": "NECext 5583 7B84",
+    "home": "NECext 5583 659A",
+    "pause": "NECext 5583 6D92",
+    "input:Video": "NECext 5583 6996",
+    "input:Computer": "NECext 5583 6A95",
+    "extra:Input button": "NECext 5583 738C"
+  }
+}

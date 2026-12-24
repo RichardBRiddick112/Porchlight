@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC B6 91",
+    "select": "NEC B6 D3",
+    "digit0": "NEC B6 00",
+    "digit1": "NEC B6 01",
+    "digit2": "NEC B6 02",
+    "digit3": "NEC B6 03",
+    "digit4": "NEC B6 04",
+    "digit5": "NEC B6 05",
+    "digit6": "NEC B6 06",
+    "digit7": "NEC B6 07",
+    "digit8": "NEC B6 08",
+    "digit9": "NEC B6 09",
+    "play": "NEC B6 13",
+    "pause": "NEC B6 13",
+    "stop": "NEC B6 11",
+    "rewind": "NEC B6 14",
+    "fastForward": "NEC B6 15",
+    "extra:Display": "NEC B6 18"
+  }
+}

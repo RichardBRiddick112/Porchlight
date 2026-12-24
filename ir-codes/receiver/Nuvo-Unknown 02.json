@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Nuvo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 9555 EA15",
+    "up": "NECext 9555 E11E",
+    "down": "NECext 9555 E01F",
+    "left": "NECext 9555 CB34",
+    "right": "NECext 9555 CC33",
+    "rewind": "NECext 9555 E01F",
+    "fastForward": "NECext 9555 E11E"
+  }
+}

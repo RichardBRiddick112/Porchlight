@@ -1,0 +1,24 @@
+{
+  "manufacturer": "HP",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 504F FD02",
+    "volumeUp": "NECext 504F F708",
+    "volumeDown": "NECext 504F F40B",
+    "mute": "NECext 504F FF",
+    "up": "NECext 504F EC13",
+    "down": "NECext 504F EB14",
+    "left": "NECext 504F E916",
+    "right": "NECext 504F EA15",
+    "select": "NECext 504F EA15",
+    "back": "NECext 504F FF",
+    "home": "NECext 504F EE11",
+    "pause": "NECext 504F FF",
+    "input:Video": "NECext 504F FC03",
+    "input:Computer": "NECext 504F FF",
+    "extra:Input button": "NECext 504F FB04"
+  }
+}

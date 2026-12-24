@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Fosi Audio",
+  "model": "ZH3",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 82EA 8D72",
+    "volumeUp": "NECext 82EA 8976",
+    "volumeDown": "NECext 82EA 8679",
+    "mute": "NECext 82EA 8A75",
+    "left": "NECext 82EA 8877",
+    "right": "NECext 82EA 8778",
+    "select": "NECext 82EA 7986",
+    "home": "NECext 82EA 7A85"
+  }
+}

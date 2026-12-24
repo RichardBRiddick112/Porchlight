@@ -1,0 +1,28 @@
+{
+  "manufacturer": "ONIDA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BF00 FC03",
+    "volumeUp": "NECext BF00 BD42",
+    "volumeDown": "NECext BF00 BF40",
+    "mute": "NECext BF00 EA15",
+    "select": "NECext BF00 B946",
+    "home": "NECext BF00 B946",
+    "channelUp": "NECext BF00 E21D",
+    "channelDown": "NECext BF00 BA45",
+    "digit0": "NECext BF00 F20D",
+    "digit1": "NECext BF00 FF00",
+    "digit2": "NECext BF00 FE01",
+    "digit3": "NECext BF00 FD02",
+    "digit4": "NECext BF00 FB04",
+    "digit5": "NECext BF00 FA05",
+    "digit6": "NECext BF00 F906",
+    "digit7": "NECext BF00 FB04",
+    "digit8": "NECext BF00 F609",
+    "digit9": "NECext BF00 F50A",
+    "enter": "NECext BF00 BE41"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Canon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 5,
+  "buttons": {
+    "power": "NEC 50 17",
+    "volumeUp": "NEC 50 12",
+    "volumeDown": "NEC 50 15",
+    "mute": "NEC 50 0B",
+    "up": "NEC 50 70",
+    "down": "NEC 50 71",
+    "left": "NEC 50 73",
+    "right": "NEC 50 72",
+    "select": "NEC 50 21",
+    "back": "NEC 50 10",
+    "home": "NEC 50 53",
+    "pause": "NEC 50 FF",
+    "input:Video": "NEC 50 09",
+    "input:Computer": "NEC 50 FF",
+    "extra:Input button": "NEC 50 09"
+  }
+}

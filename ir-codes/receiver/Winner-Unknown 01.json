@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Winner",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 5F20 EF10",
+    "volumeUp": "NECext 5F20 B44B",
+    "volumeDown": "NECext 5F20 B04F",
+    "mute": "NECext 5F20 F20D",
+    "up": "NECext 5F20 E916",
+    "down": "NECext 5F20 ED12",
+    "left": "NECext 5F20 E817",
+    "right": "NECext 5F20 F30C",
+    "select": "NECext 5F20 E718",
+    "back": "NECext 5F20 B649",
+    "home": "NECext 5F20 EB14",
+    "stop": "NECext 5F20 B847",
+    "previous": "NECext 5F20 BC43",
+    "next": "NECext 5F20 A857",
+    "rewind": "NECext 5F20 AE51",
+    "fastForward": "NECext 5F20 AD52",
+    "input:TV": "NECext 5F20 E01F",
+    "input:HDMI 1": "NECext 5F20 FC03",
+    "input:Satellite": "NECext 5F20 F906",
+    "input:Bluetooth": "NECext 5F20 F807",
+    "input:HDMI 2": "NECext 5F20 FB04",
+    "extra:Exit": "NECext 5F20 EA15"
+  }
+}

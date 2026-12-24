@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 4E 00",
+    "volumeUp": "NEC42 4E 10",
+    "volumeDown": "NEC42 4E 16",
+    "mute": "NEC42 4E 17",
+    "right": "NEC42 4E 0C",
+    "select": "NEC42 4E 06",
+    "play": "NEC42 4E 0D",
+    "pause": "NEC42 4E 0D",
+    "stop": "NEC42 4E 0F",
+    "rewind": "NEC42 4E 09",
+    "fastForward": "NEC42 4E 11"
+  }
+}

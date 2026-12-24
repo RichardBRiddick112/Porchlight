@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC B8 9D",
+    "volumeUp": "NEC B8 9B",
+    "volumeDown": "NEC B8 9A",
+    "mute": "NEC B8 9C",
+    "stop": "NEC B8 C9",
+    "previous": "NEC B8 CE",
+    "next": "NEC B8 CF",
+    "rewind": "NEC B8 06",
+    "fastForward": "NEC B8 07"
+  }
+}

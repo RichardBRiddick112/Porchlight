@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Samsung",
+  "model": "AA5900786A",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 35,
+  "notes": "Not from this remote, but used by most Samsung TVs: On, Off, HDMI 1, HDMI 2, HDMI 3, HDMI 4.",
+  "buttons": {
+    "on": "Samsung32 07 99",
+    "off": "Samsung32 07 98",
+    "power": "Samsung32 07 02",
+    "volumeUp": "Samsung32 07 07",
+    "volumeDown": "Samsung32 07 0B",
+    "mute": "Samsung32 07 0F",
+    "home": "Samsung32 07 1A",
+    "channelUp": "Samsung32 07 12",
+    "channelDown": "Samsung32 07 10",
+    "input:HDMI 1": "Samsung32 07 E9",
+    "input:HDMI 2": "Samsung32 07 BE",
+    "input:HDMI 3": "Samsung32 07 C2",
+    "input:HDMI 4": "Samsung32 07 C5",
+    "extra:Input button": "Samsung32 07 01",
+    "extra:Exit": "Samsung32 07 2D",
+    "extra:Info": "Samsung32 07 2D"
+  }
+}

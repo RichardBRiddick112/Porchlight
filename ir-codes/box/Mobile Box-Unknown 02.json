@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Mobile Box",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC B2 DC",
+    "volumeUp": "NEC B2 80",
+    "volumeDown": "NEC B2 81",
+    "mute": "NEC B2 9C",
+    "up": "NEC B2 CA",
+    "down": "NEC B2 D2",
+    "left": "NEC B2 99",
+    "right": "NEC B2 C1",
+    "select": "NEC B2 CE",
+    "back": "NEC B2 C5",
+    "home": "NEC B2 82",
+    "digit0": "NEC B2 87",
+    "digit1": "NEC B2 92",
+    "digit2": "NEC B2 93",
+    "digit3": "NEC B2 CC",
+    "digit4": "NEC B2 8E",
+    "digit5": "NEC B2 8F",
+    "digit6": "NEC B2 C8",
+    "digit7": "NEC B2 8A",
+    "digit8": "NEC B2 8B",
+    "digit9": "NEC B2 C4",
+    "play": "NEC B2 95",
+    "pause": "NEC B2 95",
+    "extra:Menu": "NEC B2 88"
+  }
+}

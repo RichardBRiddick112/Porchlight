@@ -1,0 +1,33 @@
+{
+  "manufacturer": "10moons",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E708 BC43",
+    "volumeUp": "NECext E708 EE11",
+    "volumeDown": "NECext E708 E21D",
+    "mute": "NECext E708 B44B",
+    "up": "NECext E708 EB14",
+    "down": "NECext E708 E916",
+    "left": "NECext E708 EE11",
+    "right": "NECext E708 E21D",
+    "back": "NECext E708 E01F",
+    "home": "NECext E708 EA15",
+    "channelUp": "NECext E708 EB14",
+    "channelDown": "NECext E708 EB14",
+    "digit0": "NECext E708 B24D",
+    "digit1": "NECext E708 BD42",
+    "digit2": "NECext E708 BE41",
+    "digit3": "NECext E708 BF40",
+    "digit4": "NECext E708 B946",
+    "digit5": "NECext E708 BA45",
+    "digit6": "NECext E708 BB44",
+    "digit7": "NECext E708 B54A",
+    "digit8": "NECext E708 B649",
+    "digit9": "NECext E708 B748",
+    "extra:Exit": "NECext E708 E01F",
+    "extra:Input button": "NECext E708 B847"
+  }
+}

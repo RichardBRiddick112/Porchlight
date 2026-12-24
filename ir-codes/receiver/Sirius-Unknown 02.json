@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Sirius",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 01 00",
+    "volumeUp": "NEC 01 0A",
+    "volumeDown": "NEC 01 0E",
+    "mute": "NEC 01 1C"
+  }
+}

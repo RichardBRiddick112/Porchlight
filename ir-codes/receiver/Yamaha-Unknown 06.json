@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Yamaha",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 7A 1F",
+    "volumeUp": "NEC 7A 1A",
+    "volumeDown": "NEC 7A 1B",
+    "mute": "NEC 7A 1C",
+    "enter": "NEC 7A DE",
+    "input:VCR": "NEC 7A 0F",
+    "input:CD": "NEC 7A 15",
+    "input:DVD": "NEC 7A C1",
+    "input:Radio": "NEC 7A 16",
+    "extra:Sleep": "NEC 7A 57"
+  }
+}

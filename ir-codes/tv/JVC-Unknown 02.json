@@ -1,0 +1,23 @@
+{
+  "manufacturer": "JVC",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 01 0C",
+    "volumeUp": "RC5 01 10",
+    "volumeDown": "RC5 01 11",
+    "mute": "RC5 01 0D",
+    "up": "RC5 01 14",
+    "down": "RC5 01 13",
+    "left": "RC5 01 15",
+    "right": "RC5 01 16",
+    "select": "RC5 01 35",
+    "back": "RC5 01 0A",
+    "home": "RC5 01 2E",
+    "channelUp": "RC5 01 20",
+    "channelDown": "RC5 01 21",
+    "extra:Menu": "RC5 01 30"
+  }
+}

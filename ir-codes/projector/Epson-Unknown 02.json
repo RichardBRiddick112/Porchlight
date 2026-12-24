@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Epson",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 5,
+  "buttons": {
+    "power": "NECext AE7 ED12",
+    "volumeUp": "NECext AE7 BC43",
+    "volumeDown": "NECext AE7 BD42",
+    "mute": "NECext AE7 EE11",
+    "up": "NECext AE7 BF40",
+    "down": "NECext AE7 BE41",
+    "left": "NECext AE7 BD42",
+    "right": "NECext AE7 BC43",
+    "select": "NECext AE7 EC13",
+    "back": "NECext AE7 E21D",
+    "home": "NECext AE7 E41B",
+    "pause": "NECext AE7 BA45",
+    "input:Video": "NECext AE7 6996",
+    "input:Computer": "NECext AE7 6A95",
+    "extra:Input button": "NECext AE7 EB14"
+  }
+}

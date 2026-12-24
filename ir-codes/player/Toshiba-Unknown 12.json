@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 45 12",
+    "mute": "NEC 45 FF",
+    "up": "NECext BA45 8E81",
+    "down": "NEC 45 4D",
+    "left": "NEC 45 51",
+    "right": "NEC 45 21",
+    "select": "NEC 45 19",
+    "home": "NEC 45 F5",
+    "play": "NEC 45 80",
+    "pause": "NEC 45 00",
+    "stop": "NEC 45 15",
+    "previous": "NEC 45 24",
+    "next": "NEC 45 27",
+    "rewind": "NEC 45 13",
+    "fastForward": "NEC 45 23",
+    "extra:Subtitles": "NEC 45 A7",
+    "extra:Open or close": "NEC 45 4E",
+    "extra:Last channel": "NEC 45 22"
+  }
+}

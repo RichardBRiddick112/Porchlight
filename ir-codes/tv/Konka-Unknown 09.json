@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Konka",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 119 01",
+    "volumeUp": "NEC42 119 04",
+    "volumeDown": "NEC42 119 05",
+    "mute": "NEC42 119 0A",
+    "up": "NEC42 119 02",
+    "down": "NEC42 119 03",
+    "home": "NEC42 119 1D",
+    "digit0": "NEC42 119 10",
+    "digit1": "NEC42 119 11",
+    "digit2": "NEC42 119 12",
+    "digit3": "NEC42 119 13",
+    "digit4": "NEC42 119 14",
+    "digit5": "NEC42 119 15",
+    "digit6": "NEC42 119 16",
+    "digit7": "NEC42 119 17",
+    "digit8": "NEC42 119 18",
+    "digit9": "NEC42 119 19",
+    "extra:Input button": "NEC42 119 0E",
+    "extra:Display": "NEC42 119 0B",
+    "extra:Sleep": "NEC42 119 0D"
+  }
+}

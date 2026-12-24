@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Hisense",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BC00 F20D",
+    "volumeUp": "NECext BC00 55AA",
+    "volumeDown": "NECext BC00 619E",
+    "up": "NECext BC00 E916",
+    "down": "NECext BC00 E817",
+    "left": "NECext BC00 E619",
+    "right": "NECext BC00 E718",
+    "select": "NECext BC00 EA15",
+    "back": "NECext BC00 B748",
+    "home": "NECext BC00 EB14"
+  }
+}

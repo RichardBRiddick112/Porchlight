@@ -117,7 +117,22 @@ export function cleanButton(part, { id, name, own, code }, makeId) {
   return { id: old?.id ?? `${own === 'input' ? 'input' : 'extra'}-${makeId()}`, name: label, code: clean, ...(alt ? { alt } : {}) };
 }
 
-/** One set of the code library, as buttons: { "power": "NEC 04 08", "input:HDMI 1": [code, alternate], … }. Keeps the other buttons in `old`. */
+/**
+ * The order to try a brand's code files in when the model isn't known: the codes most remotes share first, and
+ * each combination of power, volume and mute only once, because that's what people can see and hear.
+ */
+export function orderToTry(sets) {
+  const size = (s) => Object.keys(s.buttons).length;
+  const seen = new Map();
+  for (const s of sets) {
+    const key = JSON.stringify(['power', 'volumeUp', 'mute'].map((b) => s.buttons[b] ?? s.buttons.off));
+    const best = seen.get(key);
+    seen.set(key, { set: !best || size(s) > size(best.set) ? s : best.set, alike: Math.max(best?.alike ?? 0, s.alike ?? 1) });
+  }
+  return [...seen.values()].sort((a, b) => b.alike - a.alike || size(b.set) - size(a.set)).map((x) => x.set);
+}
+
+/** One file of the code library, as buttons: { "power": "NEC 04 08", "input:HDMI 1": [code, alternate], … }. Keeps the other buttons in `old`. */
 export function libraryButtons(set, old, makeId) {
   const out = [...old];
   for (const [key, value] of Object.entries(set.buttons)) {

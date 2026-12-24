@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Kaleidescape",
+  "model": "Strato V",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 45 12",
+    "volumeUp": "NEC 45 67",
+    "volumeDown": "NEC 45 68",
+    "up": "NEC 45 80",
+    "down": "NEC 45 81",
+    "left": "NEC 45 51",
+    "right": "NEC 45 4D",
+    "select": "NEC 45 21",
+    "back": "NEC 45 1C",
+    "home": "NEC 45 16",
+    "playPause": "NEC 45 55",
+    "rewind": "NEC 45 23",
+    "extra:Subtitles": "NEC 45 2F"
+  }
+}

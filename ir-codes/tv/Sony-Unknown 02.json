@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Sony",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC15 54 2F",
+    "volumeUp": "SIRC15 54 12",
+    "volumeDown": "SIRC15 54 13",
+    "mute": "SIRC15 54 14",
+    "down": "SIRC15 54 36",
+    "right": "SIRC15 54 33",
+    "select": "SIRC15 54 5E",
+    "channelUp": "SIRC15 54 31",
+    "channelDown": "SIRC15 54 32",
+    "digit1": "SIRC15 54 0A",
+    "digit2": "SIRC15 54 0B",
+    "digit3": "SIRC15 54 0C",
+    "digit4": "SIRC15 54 0D",
+    "digit5": "SIRC15 54 0E",
+    "digit6": "SIRC15 54 0F",
+    "digit7": "SIRC15 54 10",
+    "digit8": "SIRC15 54 11",
+    "enter": "SIRC15 54 48",
+    "pause": "SIRC15 54 35",
+    "rewind": "SIRC15 54 34",
+    "extra:Sleep": "SIRC15 54 29",
+    "extra:Guide": "SIRC15 54 24",
+    "extra:Open or close": "SIRC15 54 58",
+    "extra:Display": "SIRC15 54 2B"
+  }
+}

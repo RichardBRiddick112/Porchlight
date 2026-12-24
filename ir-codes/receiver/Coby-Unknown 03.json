@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Coby",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 00",
+    "volumeUp": "NEC 00 0C",
+    "volumeDown": "NEC 00 0D",
+    "mute": "NEC 00 0E",
+    "up": "NEC 00 53",
+    "down": "NEC 00 18",
+    "left": "NEC 00 4F",
+    "right": "NEC 00 57",
+    "select": "NEC 00 50",
+    "home": "NEC 00 50",
+    "enter": "NEC 00 49",
+    "play": "NEC 00 46",
+    "stop": "NEC 00 47",
+    "fastForward": "NEC 00 42",
+    "input:Radio": "NEC 00 4C",
+    "extra:Last channel": "NEC 00 43"
+  }
+}

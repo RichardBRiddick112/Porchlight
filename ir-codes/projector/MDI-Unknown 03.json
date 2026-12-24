@@ -1,0 +1,20 @@
+{
+  "manufacturer": "MDI",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext B7A0 BA45",
+    "volumeUp": "NECext B7A0 F708",
+    "volumeDown": "NECext B7A0 BD42",
+    "up": "NECext B7A0 BF40",
+    "down": "NECext B7A0 E619",
+    "left": "NECext B7A0 F807",
+    "right": "NECext B7A0 F609",
+    "select": "NECext B7A0 EA15",
+    "back": "NECext B7A0 BB44",
+    "home": "NECext B7A0 B946",
+    "extra:Menu": "NECext B7A0 E916"
+  }
+}

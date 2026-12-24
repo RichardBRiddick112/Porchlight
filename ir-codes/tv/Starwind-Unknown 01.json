@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Starwind",
+  "model": null,
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7F00 CF3",
+    "volumeUp": "NECext 7F00 10EF",
+    "volumeDown": "NECext 7F00 FF0",
+    "mute": "NECext 7F00 11EE",
+    "up": "NECext 7F00 13EC",
+    "down": "NECext 7F00 14EB",
+    "left": "NECext 7F00 15EA",
+    "right": "NECext 7F00 16E9",
+    "select": "NECext 7F00 17E8",
+    "back": "NECext 7F00 1CE3",
+    "home": "NECext 7F00 1FE0",
+    "playPause": "NECext 7F00 43BC",
+    "extra:Input button": "NECext 7F00 18E7",
+    "extra:Menu": "NECext 7F00 12ED"
+  }
+}

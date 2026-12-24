@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Polytron",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 91 17",
+    "mute": "NEC 91 15",
+    "up": "NEC 91 0C",
+    "down": "NEC 91 0D",
+    "left": "NEC 91 0F",
+    "right": "NEC 91 0E",
+    "select": "NEC 91 14",
+    "home": "NEC 91 0B",
+    "play": "NEC 91 1C",
+    "pause": "NEC 91 14",
+    "stop": "NEC 91 46",
+    "previous": "NEC 91 1A",
+    "next": "NEC 91 1B",
+    "rewind": "NEC 91 19",
+    "fastForward": "NEC 91 18",
+    "extra:Subtitles": "NEC 91 43",
+    "extra:Open or close": "NEC 91 41"
+  }
+}

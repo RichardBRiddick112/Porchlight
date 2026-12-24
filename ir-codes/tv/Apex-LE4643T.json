@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Apex",
+  "model": "LE4643T",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7F00 F50A",
+    "up": "NECext 7F00 A15E",
+    "down": "NECext 7F00 A956",
+    "left": "NECext 7F00 A45B",
+    "right": "NECext 7F00 A758",
+    "home": "NECext 7F00 A55A",
+    "digit0": "NECext 7F00 E51A",
+    "digit2": "NECext 7F00 F906",
+    "digit5": "NECext 7F00 F807",
+    "digit8": "NECext 7F00 FD02",
+    "extra:Input button": "NECext 7F00 AC53"
+  }
+}

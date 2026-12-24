@@ -1,0 +1,31 @@
+{
+  "manufacturer": "YueMe",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC B3 DC",
+    "volumeUp": "NEC B3 80",
+    "volumeDown": "NEC B3 81",
+    "mute": "NEC B3 9C",
+    "up": "NEC B3 CA",
+    "down": "NEC B3 D2",
+    "left": "NEC B3 99",
+    "right": "NEC B3 C1",
+    "select": "NEC B3 CE",
+    "back": "NEC B3 C5",
+    "home": "NEC B3 82",
+    "digit0": "NEC B3 87",
+    "digit1": "NEC B3 92",
+    "digit2": "NEC B3 93",
+    "digit3": "NEC B3 CC",
+    "digit4": "NEC B3 8E",
+    "digit5": "NEC B3 8F",
+    "digit6": "NEC B3 C8",
+    "digit7": "NEC B3 8A",
+    "digit8": "NEC B3 8B",
+    "digit9": "NEC B3 C4",
+    "extra:Menu": "NEC B3 88"
+  }
+}

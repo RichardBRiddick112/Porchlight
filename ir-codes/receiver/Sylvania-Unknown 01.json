@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Sylvania",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 1E 3E",
+    "volumeUp": "RC5 1E 3E",
+    "volumeDown": "RC5 1E 3E",
+    "digit1": "RC5 1E 3E",
+    "digit2": "RC5 1E 3E",
+    "digit4": "RC5 1E 3E",
+    "digit5": "RC5 1E 3E"
+  }
+}

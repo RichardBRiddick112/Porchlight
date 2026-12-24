@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Edifier",
+  "model": "R2000DB",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E710 FF00",
+    "volumeUp": "NECext E710 F609",
+    "volumeDown": "NECext E710 F30C",
+    "mute": "NECext E710 FE01",
+    "input:Optical": "NECext E710 F50A",
+    "input:Bluetooth": "NECext E710 EA15"
+  }
+}

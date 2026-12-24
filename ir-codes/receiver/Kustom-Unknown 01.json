@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Kustom",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "Samsung32 80 20",
+    "volumeDown": "Samsung32 80 60",
+    "mute": "Samsung32 80 1A",
+    "fastForward": "Samsung32 80 FF"
+  }
+}

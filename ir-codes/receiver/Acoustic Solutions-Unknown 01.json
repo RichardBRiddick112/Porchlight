@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Acoustic Solutions",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 20 5C",
+    "volumeUp": "NEC 20 13",
+    "volumeDown": "NEC 20 17",
+    "mute": "NEC 20 1B",
+    "extra:Input button": "NEC 20 40"
+  }
+}

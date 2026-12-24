@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Yadi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 40 16",
+    "volumeUp": "NEC 40 03",
+    "volumeDown": "NEC 40 06",
+    "mute": "NEC 40 17",
+    "up": "NEC 40 44",
+    "down": "NEC 40 01",
+    "left": "NEC 40 50",
+    "right": "NEC 40 40",
+    "select": "NEC 40 4C",
+    "play": "NEC 40 1A",
+    "pause": "NEC 40 1A",
+    "stop": "NEC 40 07",
+    "rewind": "NEC 40 57",
+    "fastForward": "NEC 40 56"
+  }
+}

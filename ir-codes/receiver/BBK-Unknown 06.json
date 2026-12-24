@@ -1,0 +1,13 @@
+{
+  "manufacturer": "BBK",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 42 0A",
+    "volumeUp": "NEC 42 0E",
+    "volumeDown": "NEC 42 14",
+    "mute": "NEC 42 10"
+  }
+}

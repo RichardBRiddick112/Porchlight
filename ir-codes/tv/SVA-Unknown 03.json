@@ -1,0 +1,30 @@
+{
+  "manufacturer": "SVA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext EE00 FF00",
+    "volumeUp": "NECext EE00 EA15",
+    "volumeDown": "NECext EE00 E916",
+    "mute": "NECext EE00 E619",
+    "up": "NECext EE00 EC13",
+    "down": "NECext EE00 EB14",
+    "home": "NECext EE00 E21D",
+    "digit0": "NECext EE00 F50A",
+    "digit1": "NECext EE00 FE01",
+    "digit2": "NECext EE00 FD02",
+    "digit3": "NECext EE00 FC03",
+    "digit4": "NECext EE00 FB04",
+    "digit5": "NECext EE00 FA05",
+    "digit6": "NECext EE00 F906",
+    "digit7": "NECext EE00 F807",
+    "digit8": "NECext EE00 F708",
+    "digit9": "NECext EE00 F609",
+    "extra:Input button": "NECext EE00 F20D",
+    "extra:Display": "NECext EE00 E41B",
+    "extra:Last channel": "NECext EE00 F30C",
+    "extra:Sleep": "NECext EE00 E51A"
+  }
+}

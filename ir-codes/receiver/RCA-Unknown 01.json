@@ -1,0 +1,25 @@
+{
+  "manufacturer": "RCA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "RCA 03 DC",
+    "volumeUp": "RCA 03 F4",
+    "volumeDown": "RCA 03 74",
+    "mute": "RCA 03 FC",
+    "up": "RCA 03 C6",
+    "down": "RCA 03 46",
+    "left": "RCA 03 26",
+    "right": "RCA 03 A6",
+    "select": "RCA 03 2F",
+    "back": "RCA 03 E4",
+    "home": "RCA 03 1E",
+    "play": "RCA 03 A8",
+    "pause": "RCA 03 A8",
+    "stop": "RCA 03 F8",
+    "rewind": "RCA 03 B8",
+    "fastForward": "RCA 03 38"
+  }
+}

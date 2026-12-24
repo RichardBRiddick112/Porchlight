@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Wimius",
+  "model": "K1",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 08 0B",
+    "volumeUp": "NEC 08 48",
+    "volumeDown": "NEC 08 49",
+    "mute": "NEC 08 14",
+    "up": "NEC 08 50",
+    "down": "NEC 08 53",
+    "left": "NEC 08 51",
+    "right": "NEC 08 52",
+    "select": "NEC 08 1C",
+    "home": "NEC 08 1A",
+    "rewind": "NEC 08 4A",
+    "fastForward": "NEC 08 54",
+    "extra:Input button": "NEC 08 0C",
+    "extra:Menu": "NEC 08 17"
+  }
+}

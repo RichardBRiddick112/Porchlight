@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Yamaha",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 7C 80",
+    "up": "NEC 7C B4",
+    "down": "NEC 7C B3",
+    "left": "NEC 7C B5",
+    "right": "NEC 7C B6",
+    "select": "NEC 7C CF",
+    "home": "NEC 7C CF",
+    "play": "NEC 7C 82",
+    "pause": "NEC 7C 83",
+    "stop": "NEC 7C 85",
+    "previous": "NEC 7C B9",
+    "next": "NEC 7C BA",
+    "rewind": "NEC 7C 86",
+    "fastForward": "NEC 7C 87",
+    "extra:Exit": "NEC 7C B7",
+    "extra:Yellow": "NEC 7C EC",
+    "extra:Green": "NEC 7C EA",
+    "extra:Red": "NEC 7C E9",
+    "extra:Blue": "NEC 7C EB",
+    "extra:Page up": "NEC 7C B9",
+    "extra:Page down": "NEC 7C BA",
+    "extra:Last channel": "NEC 7C 86"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "manufacturer": "3M",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 2002AC 3D1",
+    "volumeUp": "Kaseikyo 2002A0 200",
+    "volumeDown": "Kaseikyo 2002A0 210",
+    "mute": "Kaseikyo 2002A0 320",
+    "up": "Kaseikyo 32002AC 331",
+    "down": "Kaseikyo 32002AC 321",
+    "left": "Kaseikyo 32002AC 3D1",
+    "right": "Kaseikyo 32002AC 3C1",
+    "select": "Kaseikyo 32002AC 3B1",
+    "digit0": "Kaseikyo 2002AC 191",
+    "digit1": "Kaseikyo 2002AC 101",
+    "digit2": "Kaseikyo 2002AC 111",
+    "digit3": "Kaseikyo 2002AC 121",
+    "digit4": "Kaseikyo 2002AC 131",
+    "digit5": "Kaseikyo 2002AC 141",
+    "digit6": "Kaseikyo 2002AC 151",
+    "digit7": "Kaseikyo 2002AC 161",
+    "digit8": "Kaseikyo 2002AC 171",
+    "digit9": "Kaseikyo 2002AC 181",
+    "previous": "Kaseikyo 12002AC 91",
+    "next": "Kaseikyo 12002AC A1"
+  }
+}

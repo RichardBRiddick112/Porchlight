@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Epson",
+  "model": "EMP822H",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 5583 4EB1",
+    "volumeDown": "NECext 5583 4CB3",
+    "up": "NECext 5583 4FB0",
+    "down": "NECext 5583 4DB2",
+    "left": "NECext 5583 4CB3",
+    "right": "NECext 5583 4EB1",
+    "home": "NECext 5583 659A",
+    "enter": "NECext 5583 7A85",
+    "extra:Input button": "NECext 5583 738C",
+    "extra:Freeze": "NECext 5583 6D92"
+  }
+}

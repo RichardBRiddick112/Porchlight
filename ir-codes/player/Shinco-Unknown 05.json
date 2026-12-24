@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Shinco",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 77 00",
+    "mute": "NEC42 77 1E",
+    "up": "NEC42 77 64",
+    "down": "NEC42 77 67",
+    "left": "NEC42 77 67",
+    "right": "NEC42 77 66",
+    "select": "NEC42 77 62",
+    "home": "NEC42 77 61",
+    "play": "NEC42 77 15",
+    "pause": "NEC42 77 17",
+    "stop": "NEC42 77 1A",
+    "previous": "NEC42 77 19",
+    "next": "NEC42 77 18",
+    "rewind": "NEC42 77 36",
+    "fastForward": "NEC42 77 35",
+    "extra:Subtitles": "NEC42 77 60",
+    "extra:Open or close": "NEC42 77 67"
+  }
+}

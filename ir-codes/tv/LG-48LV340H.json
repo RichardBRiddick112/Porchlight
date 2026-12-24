@@ -1,0 +1,13 @@
+{
+  "manufacturer": "LG",
+  "model": "48LV340H",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 04 08",
+    "home": "NEC 04 0C",
+    "extra:Guide": "NEC 04 AB",
+    "extra:Netflix": "NEC D3 01"
+  }
+}

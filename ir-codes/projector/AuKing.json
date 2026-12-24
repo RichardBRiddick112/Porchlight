@@ -1,3 +1,0 @@
-[
-  { "remote": "Mini", "buttons": {"power": "NEC FE FF", "volumeUp": "NEC FE B7", "volumeDown": "NEC FE BF", "mute": "NEC FE BB", "up": "NEC FE FA", "down": "NEC FE FB", "left": "NEC FE FD", "right": "NEC FE F5", "select": "NEC FE F9", "home": "NEC FE FE", "playPause": "NEC FE FC", "extra:Input button": "NEC FE F6", "extra:Exit": "NEC FE F4"} }
-]

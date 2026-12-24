@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Panasonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 2002A4 3D0",
+    "volumeUp": "Kaseikyo 2002A0 200",
+    "volumeDown": "Kaseikyo 2002A0 210",
+    "mute": "Kaseikyo 2002A0 320",
+    "down": "Kaseikyo 12002A0 210",
+    "select": "Kaseikyo 32002A0 20",
+    "pause": "Kaseikyo 12002A0 200",
+    "input:CD": "Kaseikyo 32002A4 00",
+    "input:Radio": "Kaseikyo 32002A4 20",
+    "input:VCR 1": "Kaseikyo 22002A0 1E0",
+    "extra:Sleep": "Kaseikyo 22002A4 160",
+    "extra:Guide": "Kaseikyo 22002A0 F1"
+  }
+}

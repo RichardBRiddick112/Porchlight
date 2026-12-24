@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Epson",
+  "model": "RC151506800",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "NECext 5583 6798",
+    "volumeDown": "NECext 5583 6699",
+    "up": "NECext 5583 7986",
+    "down": "NECext 5583 7887",
+    "left": "NECext 5583 4CB3",
+    "right": "NECext 5583 4EB1",
+    "home": "NECext 5583 659A",
+    "enter": "NECext 5583 7A85",
+    "input:Computer": "NECext 5583 6B94",
+    "input:Video": "NECext 5583 8F70",
+    "extra:Freeze": "NECext 5583 6D92"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Daystar",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC AA 1C",
+    "volumeUp": "NEC AA 0B",
+    "volumeDown": "NEC AA 94",
+    "mute": "NEC AA 94",
+    "up": "NEC AA 96",
+    "down": "NEC AA 97",
+    "left": "NEC AA 95",
+    "right": "NEC AA 94",
+    "select": "NEC AA 8A",
+    "back": "NEC AA FF",
+    "home": "NEC AA 8B",
+    "pause": "NEC AA D5",
+    "input:Video": "NEC AA DE",
+    "input:Computer": "NEC AA D3",
+    "extra:Input button": "NEC AA D5"
+  }
+}

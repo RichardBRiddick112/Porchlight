@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Sony",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC15 E4 15",
+    "down": "SIRC15 E4 71",
+    "right": "SIRC15 E4 78",
+    "select": "SIRC15 E4 75",
+    "channelUp": "SIRC15 E4 6F",
+    "channelDown": "SIRC15 E4 70",
+    "pause": "SIRC15 E4 7A",
+    "rewind": "SIRC15 E4 79",
+    "extra:Exit": "SIRC15 E4 6E",
+    "extra:Guide": "SIRC15 E4 73",
+    "extra:Open or close": "SIRC15 E4 72",
+    "extra:Display": "SIRC15 E4 7B"
+  }
+}

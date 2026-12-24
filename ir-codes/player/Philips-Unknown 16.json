@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Philips",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 4C",
+    "mute": "NEC 00 10",
+    "up": "NEC 00 46",
+    "down": "NEC 00 16",
+    "left": "NEC 00 47",
+    "right": "NEC 00 15",
+    "select": "NEC 00 55",
+    "home": "NEC 00 40",
+    "play": "NEC 00 03",
+    "pause": "NEC 00 FF",
+    "stop": "NEC 00 02",
+    "previous": "NEC 00 51",
+    "next": "NEC 00 11",
+    "rewind": "NEC 00 41",
+    "fastForward": "NEC 00 01",
+    "extra:Subtitles": "NEC 00 53",
+    "extra:Open or close": "NEC 00 0D"
+  }
+}

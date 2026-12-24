@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Epson",
+  "model": "EBL510U",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "mute": "NECext 5583 6C93",
+    "home": "NECext 5583 6A95",
+    "extra:Freeze": "NECext 5583 6D92"
+  }
+}

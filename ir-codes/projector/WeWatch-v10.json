@@ -1,0 +1,20 @@
+{
+  "manufacturer": "WeWatch",
+  "model": "v10",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "NEC 01 48",
+    "volumeDown": "NEC 01 40",
+    "mute": "NEC 01 44",
+    "up": "NEC 01 05",
+    "down": "NEC 01 04",
+    "left": "NEC 01 02",
+    "right": "NEC 01 0A",
+    "select": "NEC 01 06",
+    "home": "NEC 01 01",
+    "play": "NEC 01 03",
+    "extra:Input button": "NEC 01 09"
+  }
+}

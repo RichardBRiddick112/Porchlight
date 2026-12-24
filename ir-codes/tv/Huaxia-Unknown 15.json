@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Huaxia",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 11A 0A",
+    "volumeUp": "NEC42 11A 04",
+    "volumeDown": "NEC42 11A 1D",
+    "mute": "NEC42 11A 0D",
+    "up": "NEC42 11A 1B",
+    "down": "NEC42 11A 09",
+    "select": "NEC42 11A 1E",
+    "back": "NEC42 11A 1A",
+    "home": "NEC42 11A 08",
+    "digit0": "NEC42 11A 10",
+    "digit1": "NEC42 11A 01",
+    "digit2": "NEC42 11A 12",
+    "digit3": "NEC42 11A 13",
+    "digit4": "NEC42 11A 14",
+    "digit5": "NEC42 11A 05",
+    "digit6": "NEC42 11A 16",
+    "digit7": "NEC42 11A 17",
+    "extra:Display": "NEC42 11A 02"
+  }
+}

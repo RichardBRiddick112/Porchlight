@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Heran",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 09 45",
+    "volumeDown": "NEC 09 1C",
+    "mute": "NEC 09 10",
+    "up": "NEC 09 44",
+    "down": "NEC 09 1D",
+    "right": "NEC 09 48",
+    "select": "NEC 09 51",
+    "channelUp": "NEC 09 44",
+    "channelDown": "NEC 09 1D",
+    "digit0": "NEC 09 03",
+    "digit1": "NEC 09 04",
+    "digit3": "NEC 09 5F",
+    "digit4": "NEC 09 07",
+    "digit5": "NEC 09 08",
+    "digit6": "NEC 09 09",
+    "digit7": "NEC 09 0A",
+    "digit8": "NEC 09 0B",
+    "digit9": "NEC 09 0C",
+    "enter": "NEC 09 00",
+    "extra:Input button": "NEC 09 00"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Epson",
+  "model": "EB735f",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 381 FF0",
+    "volumeDown": "NECext 5583 6699",
+    "up": "NECext 381 FF0",
+    "down": "NECext 381 FF0",
+    "left": "NECext 381 FF0",
+    "right": "NECext 381 FF0",
+    "home": "NECext 381 FF0",
+    "digit1": "NECext 5583 DE21",
+    "digit2": "NECext 381 FF0",
+    "digit3": "NECext 381 FF0",
+    "digit4": "NECext 381 FF0",
+    "digit5": "NECext 381 FF0",
+    "digit6": "NECext 381 FF0",
+    "digit7": "NECext 381 FF0",
+    "digit8": "NECext 381 FF0",
+    "digit9": "NECext 381 FF0",
+    "input:HDMI": "NECext 381 FF0",
+    "input:Computer": "NECext 381 FF0",
+    "extra:Menu": "NECext 381 FF0",
+    "extra:Freeze": "NECext 381 FF0"
+  }
+}

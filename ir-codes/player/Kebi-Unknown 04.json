@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Kebi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BB00 A45B",
+    "up": "NECext BB00 F00F",
+    "down": "NECext BB00 F30C",
+    "left": "NECext BB00 B34C",
+    "right": "NECext BB00 F10E",
+    "select": "NECext BB00 F20D",
+    "back": "NECext BB00 EE11",
+    "home": "NECext BB00 A659",
+    "play": "NECext BB00 AE51",
+    "pause": "NECext BB00 AE51",
+    "stop": "NECext BB00 ED12",
+    "next": "NECext BB00 EC13",
+    "rewind": "NECext BB00 AF50",
+    "fastForward": "NECext BB00 AD52",
+    "extra:Title": "NECext BB00 E41B",
+    "extra:Info": "NECext BB00 A758"
+  }
+}

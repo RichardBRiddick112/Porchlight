@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7381 F807",
+    "volumeUp": "NECext 7381 FA05",
+    "volumeDown": "NECext 7381 F906",
+    "mute": "NECext 7381 F708",
+    "fastForward": "NECext 7381 FF"
+  }
+}

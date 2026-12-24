@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Canon",
+  "model": "LV-X320",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 681 BF40",
+    "volumeUp": "NECext 681 AD52",
+    "volumeDown": "NECext 681 AC53",
+    "mute": "NECext 681 AB54",
+    "up": "NECext 681 B847",
+    "down": "NECext 681 B748",
+    "left": "NECext 681 B649",
+    "right": "NECext 681 B54A",
+    "select": "NECext 681 A55A",
+    "home": "NECext 681 BE41",
+    "extra:Input button": "NECext 681 A15E",
+    "extra:Freeze": "NECext 681 AE51"
+  }
+}

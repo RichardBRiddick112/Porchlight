@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Donglin",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4040 F50A",
+    "volumeUp": "NECext 4040 EA15",
+    "volumeDown": "NECext 4040 E31C",
+    "mute": "NECext 4040 F00F",
+    "up": "NECext 4040 E01F",
+    "down": "NECext 4040 E11E",
+    "left": "NECext 4040 E31C",
+    "right": "NECext 4040 EA15",
+    "select": "NECext 4040 FF",
+    "home": "NECext 4040 F20D",
+    "channelUp": "NECext 4040 E01F",
+    "channelDown": "NECext 4040 E11E",
+    "digit0": "NECext 4040 FF00",
+    "digit1": "NECext 4040 FE01",
+    "digit2": "NECext 4040 FD02",
+    "digit3": "NECext 4040 FC03",
+    "digit4": "NECext 4040 FB04",
+    "digit5": "NECext 4040 FA05",
+    "digit6": "NECext 4040 F906",
+    "digit7": "NECext 4040 F807",
+    "digit8": "NECext 4040 F708",
+    "digit9": "NECext 4040 F609",
+    "extra:Input button": "NECext 4040 BF40",
+    "extra:Last channel": "NECext 4040 E21D"
+  }
+}

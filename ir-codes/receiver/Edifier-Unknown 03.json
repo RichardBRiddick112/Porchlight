@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Edifier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E78 FF00",
+    "mute": "NECext E78 F30C",
+    "up": "NECext E78 F708",
+    "down": "NECext E78 EB14",
+    "left": "NECext E78 EF10",
+    "right": "NECext E78 F20D",
+    "select": "NECext E78 F30C",
+    "input:Aux": "NECext E78 E718",
+    "input:Bluetooth": "NECext E78 E31C"
+  }
+}

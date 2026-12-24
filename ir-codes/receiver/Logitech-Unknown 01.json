@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Logitech",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext A002 7F80",
+    "volumeUp": "NECext A002 55AA",
+    "volumeDown": "NECext A002 956A",
+    "mute": "NECext A002 15EA",
+    "enter": "NECext A002 F708",
+    "input:Aux": "NECext A002 BD42",
+    "input:Optical 1": "NECext A002 F30C",
+    "input:Optical 2": "NECext A002 738C",
+    "input:Coaxial": "NECext A002 FD02"
+  }
+}

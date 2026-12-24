@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Denon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 325452 83",
+    "volumeUp": "Kaseikyo 325452 84",
+    "volumeDown": "Kaseikyo 325452 85",
+    "mute": "Kaseikyo 325452 86",
+    "input:HDMI": "Kaseikyo 325452 9B"
+  }
+}

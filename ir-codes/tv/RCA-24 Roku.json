@@ -1,0 +1,22 @@
+{
+  "manufacturer": "RCA",
+  "model": "24 Roku",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext C7EA E817",
+    "up": "NECext C7EA E619",
+    "down": "NECext C7EA CC33",
+    "left": "NECext C7EA E11E",
+    "right": "NECext C7EA D22D",
+    "select": "NECext C7EA D52A",
+    "back": "NECext C7EA 9966",
+    "home": "NECext C7EA FC03",
+    "play": "NECext C7EA B34C",
+    "rewind": "NECext C7EA CB34",
+    "extra:Options": "NECext C7EA 9E61",
+    "extra:Sleep": "NECext C7EA 9D62",
+    "extra:Netflix": "NECext C7EA AD52"
+  }
+}

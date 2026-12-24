@@ -1,0 +1,24 @@
+{
+  "manufacturer": "PPTV",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext D815 E51A",
+    "volumeUp": "NECext D815 F50A",
+    "volumeDown": "NECext D815 F40B",
+    "mute": "NECext D815 E41B",
+    "up": "NECext D815 D926",
+    "down": "NECext D815 D827",
+    "left": "NECext D815 DB24",
+    "right": "NECext D815 DA25",
+    "select": "NECext D815 D728",
+    "back": "NECext D815 A35C",
+    "home": "NECext D815 A45B",
+    "channelUp": "NECext D815 EF10",
+    "channelDown": "NECext D815 EE11",
+    "extra:Input button": "NECext D815 E21D",
+    "extra:Menu": "NECext D815 A55A"
+  }
+}

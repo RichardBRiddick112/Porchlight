@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Premier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 00",
+    "volumeUp": "NEC 00 06",
+    "up": "NEC 00 01",
+    "down": "NEC 00 03",
+    "left": "NEC 00 05",
+    "right": "NEC 00 07",
+    "extra:List": "NEC 00 04"
+  }
+}

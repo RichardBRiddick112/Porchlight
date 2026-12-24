@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Jiahua",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 00 32",
+    "volumeUp": "RC5 00 31",
+    "mute": "RC5 00 34",
+    "up": "RC5 00 20",
+    "down": "RC5 00 19",
+    "digit0": "RC5 00 00",
+    "digit3": "RC5 00 30",
+    "digit4": "RC5 00 04",
+    "digit5": "RC5 00 28",
+    "digit6": "RC5 00 06",
+    "digit8": "RC5 00 08",
+    "digit9": "RC5 00 09",
+    "extra:Exit": "RC5 00 36",
+    "extra:Input button": "RC5 00 38",
+    "extra:Display": "RC5 00 12",
+    "extra:Sleep": "RC5 00 26"
+  }
+}

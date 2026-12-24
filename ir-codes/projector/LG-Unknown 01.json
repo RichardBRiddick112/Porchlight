@@ -1,0 +1,22 @@
+{
+  "manufacturer": "LG",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F04 52AD",
+    "volumeUp": "NECext F04 FD02",
+    "volumeDown": "NECext F04 FC03",
+    "mute": "NECext F04 F609",
+    "up": "NECext F04 BF40",
+    "left": "NECext F04 F807",
+    "right": "NECext F04 F906",
+    "select": "NECext F04 BB44",
+    "back": "NECext F04 D728",
+    "home": "NECext F04 BC43",
+    "input:Video": "NECext F04 10EF",
+    "extra:Page up": "NECext F04 FF00",
+    "extra:Page down": "NECext F04 FE01"
+  }
+}

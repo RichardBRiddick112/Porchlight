@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "RC5 1C 39", "volumeUp": "RC5 1C 3C", "volumeDown": "RC5 1C 3C", "mute": "RC5 1C 3D", "up": "RC5 1C 11", "down": "RC5 1C 0B", "left": "RC5 1C 0F", "right": "RC5 1C 0D", "home": "RC5 1C 0C", "previous": "RC5 1C 12", "input:Video": "RC5 1C 04"} },
-  { "buttons": {"power": "RC5 1C 38", "volumeUp": "RC5 1C 3C", "volumeDown": "RC5 1C 3D", "mute": "RC5 1C 3B"} }
-]

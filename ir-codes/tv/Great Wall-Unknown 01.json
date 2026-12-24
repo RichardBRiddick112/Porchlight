@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Great Wall",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BA04 E31C",
+    "volumeUp": "NECext BA04 F00F",
+    "volumeDown": "NECext BA04 BC43",
+    "mute": "NECext BA04 EB14",
+    "up": "NECext BA04 FC03",
+    "down": "NECext BA04 FD02",
+    "left": "NECext BA04 F10E",
+    "right": "NECext BA04 E51A",
+    "home": "NECext BA04 F807",
+    "channelUp": "NECext BA04 F30C",
+    "channelDown": "NECext BA04 F708",
+    "digit0": "NECext BA04 BB44",
+    "digit1": "NECext BA04 F609",
+    "digit2": "NECext BA04 E21D",
+    "digit3": "NECext BA04 E01F",
+    "digit4": "NECext BA04 F20D",
+    "digit5": "NECext BA04 E619",
+    "digit6": "NECext BA04 E41B",
+    "digit7": "NECext BA04 EE11",
+    "digit8": "NECext BA04 EA15",
+    "digit9": "NECext BA04 E817",
+    "extra:Input button": "NECext BA04 FB04",
+    "extra:Last channel": "NECext BA04 FF00"
+  }
+}

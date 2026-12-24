@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Maige TV",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 24 12",
+    "up": "NEC 24 13",
+    "down": "NEC 24 15",
+    "left": "NEC 24 44",
+    "right": "NEC 24 04",
+    "select": "NEC 24 14",
+    "back": "NEC 24 46",
+    "home": "NEC 24 02",
+    "extra:Menu": "NEC 24 06"
+  }
+}

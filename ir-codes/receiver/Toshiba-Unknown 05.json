@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BD45 ED12",
+    "volumeUp": "NECext BD45 9F60",
+    "volumeDown": "NECext BD45 9E61",
+    "mute": "NECext BD45 42BD",
+    "play": "NECext BD45 E01F",
+    "pause": "NECext BD45 E01F",
+    "extra:Input button": "NECext BD45 15EA"
+  }
+}

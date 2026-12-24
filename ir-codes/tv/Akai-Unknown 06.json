@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Akai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 60 07",
+    "volumeDown": "NEC 60 0E",
+    "mute": "NEC 60 03",
+    "up": "NEC 60 1C",
+    "down": "NEC 60 19",
+    "left": "NEC 60 1B",
+    "right": "NEC 60 1E",
+    "select": "NEC 60 18",
+    "home": "NEC 60 00",
+    "channelUp": "NEC 60 51",
+    "channelDown": "NEC 60 1F",
+    "digit0": "NEC 60 06",
+    "digit1": "NEC 60 45",
+    "digit2": "NEC 60 10",
+    "digit3": "NEC 60 11",
+    "digit4": "NEC 60 0B",
+    "digit5": "NEC 60 08",
+    "digit6": "NEC 60 09",
+    "digit7": "NEC 60 47",
+    "digit8": "NEC 60 4B",
+    "digit9": "NEC 60 4F",
+    "extra:Last channel": "NEC 60 17"
+  }
+}

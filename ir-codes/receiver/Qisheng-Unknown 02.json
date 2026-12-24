@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Qisheng",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 20 41",
+    "volumeUp": "NEC 20 42",
+    "volumeDown": "NEC 20 43",
+    "up": "NEC 20 4D",
+    "down": "NEC 20 51",
+    "left": "NEC 20 56",
+    "right": "NEC 20 14",
+    "play": "NEC 20 1B",
+    "pause": "NEC 20 1B",
+    "rewind": "NEC 20 1A",
+    "fastForward": "NEC 20 4F"
+  }
+}

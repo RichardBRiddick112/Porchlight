@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Apex",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext ED10 E01F",
+    "up": "NECext ED10 B54A",
+    "down": "NECext ED10 B44B",
+    "left": "NECext ED10 F40B",
+    "right": "NECext ED10 F708",
+    "select": "NECext ED10 B649",
+    "home": "NECext ED10 BE41",
+    "play": "NECext ED10 B649",
+    "pause": "NECext ED10 F50A",
+    "stop": "NECext ED10 F609",
+    "next": "NECext ED10 BA45",
+    "rewind": "NECext ED10 B847",
+    "fastForward": "NECext ED10 FA05",
+    "extra:Record": "NECext ED10 AB54",
+    "extra:Info": "NECext ED10 AF50"
+  }
+}

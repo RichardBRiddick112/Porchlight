@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Infocus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F483 FD02",
+    "up": "NECext F483 F40B",
+    "down": "NECext F483 F30C",
+    "left": "NECext F483 F20D",
+    "right": "NECext F483 F10E",
+    "select": "NECext F483 EF10",
+    "home": "NECext F483 F00F",
+    "play": "NECext F483 FC03",
+    "pause": "NECext F483 FC03",
+    "extra:Exit": "NECext F483 F00F",
+    "extra:Input button": "NECext F483 FB04"
+  }
+}

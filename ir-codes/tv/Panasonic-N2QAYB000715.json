@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Panasonic",
+  "model": "N2QAYB000715",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 7,
+  "buttons": {
+    "power": "Kaseikyo 200280 3D0",
+    "volumeUp": "Kaseikyo 200280 200",
+    "volumeDown": "Kaseikyo 200280 210",
+    "mute": "Kaseikyo 200280 320",
+    "up": "Kaseikyo 1200280 A0",
+    "down": "Kaseikyo 1200280 B0",
+    "left": "Kaseikyo 1200280 E0",
+    "right": "Kaseikyo 1200280 F0",
+    "select": "Kaseikyo 1200280 90",
+    "home": "Kaseikyo 1200280 120",
+    "channelUp": "Kaseikyo 200280 340",
+    "channelDown": "Kaseikyo 200280 350",
+    "extra:Options": "Kaseikyo 2200289 270",
+    "extra:Red": "Kaseikyo 1200280 300",
+    "extra:Green": "Kaseikyo 1200280 310",
+    "extra:Yellow": "Kaseikyo 1200280 320",
+    "extra:Blue": "Kaseikyo 1200280 330"
+  }
+}

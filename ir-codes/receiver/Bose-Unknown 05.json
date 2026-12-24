@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Bose",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 47BA B34C",
+    "volumeUp": "NECext 47BA FC03",
+    "volumeDown": "NECext 47BA FD02",
+    "mute": "NECext 47BA FE01",
+    "up": "NECext A0BA 3FC0",
+    "down": "NECext 4FBA FC03",
+    "left": "NECext 4BBA 5FA0",
+    "right": "NECext 47BA F40B",
+    "pause": "NECext 43BA FC03",
+    "input:Aux": "NECext 47BA EA15",
+    "input:TV": "NECext 47BA EA15",
+    "input:CD": "NECext 47BA F10E",
+    "input:VCR 1": "NECext 47BA F20D",
+    "input:Radio": "NECext 47BA F00F",
+    "input:Satellite": "NECext 47BA E916",
+    "extra:Guide": "NECext 47BA B04F",
+    "extra:Last channel": "NECext 47BA F50A"
+  }
+}

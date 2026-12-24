@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Teac",
+  "model": "RC 1223",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 81 03",
+    "volumeUp": "Samsung32 81 0B",
+    "volumeDown": "Samsung32 81 13",
+    "mute": "Samsung32 81 1B",
+    "select": "Samsung32 81 1D",
+    "back": "Samsung32 81 19",
+    "home": "Samsung32 81 15",
+    "playPause": "Samsung32 81 01",
+    "stop": "Samsung32 81 09",
+    "next": "Samsung32 81 11",
+    "extra:Input button": "38000,1,1,173,168,24,61,26,17,25,18,24,18,25,18,24,19,24,18,25,62,23,62,23,20,23,19,24,19,23,20,23,19,24,19,23,62,24,19,23,62,24,19,23,20,23,62,23,20,23,19,24,19,23,62,24,19,23,62,24,62,23,19,24,62,23,62,23,62,24,1852,173,169,23,20,23,1520",
+    "extra:Sleep": "Samsung32 81 1F"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Onkyo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6DD2 FB04",
+    "volumeUp": "NECext 6DD2 FD02",
+    "volumeDown": "NECext 6DD2 FC03",
+    "mute": "NECext 6DD2 FA05",
+    "fastForward": "NECext 6DD2 FF"
+  }
+}

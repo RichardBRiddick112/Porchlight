@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Sony",
+  "model": "RMV310",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC 01 15",
+    "volumeUp": "SIRC 10 12",
+    "volumeDown": "SIRC 10 13",
+    "mute": "SIRC 10 14",
+    "channelUp": "SIRC 0D 10",
+    "channelDown": "SIRC 0D 11",
+    "digit0": "SIRC 10 7D",
+    "digit1": "SIRC 10 22",
+    "digit2": "SIRC 10 1E",
+    "digit3": "SIRC 10 1D",
+    "digit4": "SIRC 10 21",
+    "digit5": "SIRC 10 25",
+    "digit6": "SIRC 10 23",
+    "digit7": "SIRC 10 46",
+    "digit8": "SIRC 10 6A",
+    "digit9": "SIRC 10 20",
+    "enter": "SIRC 0D 0C",
+    "play": "SIRC 11 32",
+    "pause": "SIRC 11 39",
+    "stop": "SIRC 11 38",
+    "rewind": "SIRC 11 33"
+  }
+}

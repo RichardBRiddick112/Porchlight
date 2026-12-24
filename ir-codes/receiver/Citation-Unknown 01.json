@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Citation",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4284 AE51",
+    "volumeUp": "NECext 4284 A758",
+    "volumeDown": "NECext 4284 E619",
+    "mute": "NECext 4284 AF50",
+    "down": "NECext 4284 B44B",
+    "right": "NECext 4284 B649",
+    "select": "NECext 4284 E01F",
+    "rewind": "NECext 4284 BE41"
+  }
+}

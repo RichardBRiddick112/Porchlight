@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Promethean",
+  "model": "USTP1",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 31 81",
+    "up": "NEC 31 C6",
+    "down": "NEC 31 C1",
+    "left": "NEC 31 C8",
+    "right": "NEC 31 C9",
+    "home": "NEC 31 87",
+    "enter": "NEC 31 CA",
+    "extra:Input button": "NEC 31 83",
+    "extra:Freeze": "NEC 31 8E"
+  }
+}

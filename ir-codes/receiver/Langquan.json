@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "RC5 14 0C", "volumeUp": "NEC 80 1F", "volumeDown": "NEC 80 1E", "mute": "NEC 80 1B", "up": "NEC 80 5C", "left": "NEC 80 1E", "right": "NEC 80 1F", "play": "NECext BD00 A15E", "pause": "NECext BD00 A15E", "stop": "NECext BD00 A25D", "previous": "NECext BD00 A35C", "next": "NECext BD00 A05F", "rewind": "NECext BD00 F609", "fastForward": "NECext BD00 BF40"} },
-  { "buttons": {"power": "RC5 14 0C", "volumeUp": "RC5 10 10", "volumeDown": "RC5 10 11", "mute": "RC5 10 0D"} }
-]

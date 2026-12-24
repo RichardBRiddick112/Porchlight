@@ -1,0 +1,33 @@
+{
+  "manufacturer": "BenQ",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 30 43",
+    "up": "NEC 30 41",
+    "down": "NEC 30 49",
+    "left": "NEC 30 44",
+    "right": "NEC 30 46",
+    "select": "NEC 30 58",
+    "home": "NEC 30 58",
+    "digit0": "NEC 60 03",
+    "digit1": "NEC 60 04",
+    "digit2": "NEC 60 05",
+    "digit3": "NEC 60 5F",
+    "digit4": "NEC 60 07",
+    "digit5": "NEC 60 08",
+    "digit6": "NEC 60 09",
+    "digit7": "NEC 60 0A",
+    "digit8": "NEC 60 0B",
+    "play": "NEC 30 42",
+    "pause": "NEC 30 40",
+    "stop": "NEC 30 42",
+    "rewind": "NEC 30 44",
+    "fastForward": "NEC 30 46",
+    "extra:Page up": "NEC 30 48",
+    "extra:Page down": "NEC 30 4A",
+    "extra:Last channel": "NEC 30 44"
+  }
+}

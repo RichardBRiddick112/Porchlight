@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Polk Audio",
+  "model": "Polk Signa S4 RE6214 1",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 91C8 FF00",
+    "volumeUp": "NECext 91C8 E11E",
+    "volumeDown": "NECext 91C8 E01F",
+    "mute": "NECext 91C8 DF20"
+  }
+}

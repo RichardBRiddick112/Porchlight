@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Infocus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4E87 E817",
+    "volumeUp": "NECext 4E87 F708",
+    "volumeDown": "NECext 4E87 FB04",
+    "up": "NECext 4E87 EC13",
+    "down": "NECext 4E87 EB14",
+    "select": "NECext 4E87 CD32",
+    "back": "NECext 4E87 FF",
+    "extra:List": "NECext 4E87 FD02"
+  }
+}

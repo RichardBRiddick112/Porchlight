@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Allsonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 2D 30",
+    "mute": "Samsung32 2D FF",
+    "up": "Samsung32 2D 47",
+    "down": "Samsung32 2D 48",
+    "left": "Samsung32 2D 59",
+    "right": "Samsung32 2D 5A",
+    "select": "Samsung32 2D 58",
+    "home": "Samsung32 2D 4B",
+    "play": "Samsung32 2D 38",
+    "pause": "Samsung32 2D 31",
+    "stop": "Samsung32 2D 39",
+    "previous": "Samsung32 2D 35",
+    "next": "Samsung32 2D 34",
+    "rewind": "Samsung32 2D 32",
+    "fastForward": "Samsung32 2D 33",
+    "extra:Subtitles": "Samsung32 2D 4A",
+    "extra:Open or close": "Samsung32 2D 36",
+    "extra:Last channel": "Samsung32 2D 50"
+  }
+}

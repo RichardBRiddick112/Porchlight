@@ -1,0 +1,23 @@
+{
+  "manufacturer": "DYON",
+  "model": "MOVIE SMART 40 VX-2 V3",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BD00 FE01",
+    "volumeUp": "NECext BD00 F30C",
+    "volumeDown": "NECext BD00 EF10",
+    "mute": "NECext BD00 F708",
+    "up": "NECext BD00 F40B",
+    "down": "NECext BD00 F00F",
+    "left": "NECext BD00 B649",
+    "right": "NECext BD00 B54A",
+    "back": "NECext BD00 BB44",
+    "home": "NECext BD00 F50A",
+    "channelUp": "NECext BD00 E718",
+    "channelDown": "NECext BD00 E31C",
+    "extra:Input button": "NECext BD00 FD02",
+    "extra:Exit": "NECext BD00 F807"
+  }
+}

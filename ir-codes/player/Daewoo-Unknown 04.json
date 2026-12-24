@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Daewoo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 0C",
+    "volumeUp": "NEC 00 50",
+    "volumeDown": "NEC 00 51",
+    "mute": "NEC 00 08",
+    "up": "NEC 00 44",
+    "down": "NEC 00 48",
+    "left": "NEC 00 4C",
+    "right": "NEC 00 40",
+    "home": "NEC 00 0A",
+    "digit1": "NEC 00 09",
+    "digit2": "NEC 00 05",
+    "digit3": "NEC 00 01",
+    "digit4": "NEC 00 4B",
+    "digit5": "NEC 00 47",
+    "digit6": "NEC 00 43",
+    "digit7": "NEC 00 4A",
+    "digit8": "NEC 00 46",
+    "digit9": "NEC 00 42",
+    "pause": "NEC 00 5B",
+    "stop": "NEC 00 57",
+    "next": "NEC 00 10",
+    "rewind": "NEC 00 1C",
+    "fastForward": "NEC 00 18",
+    "extra:Title": "NEC 00 0F"
+  }
+}

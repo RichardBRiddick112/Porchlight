@@ -1,3 +1,0 @@
-[
-  { "remote": "Y3", "buttons": {"power": "NEC 00 A8", "volumeUp": "NEC 00 8C", "volumeDown": "NEC 00 9C", "mute": "NEC 00 88", "up": "NEC 00 95", "down": "NEC 00 9A", "left": "NEC 00 9B", "right": "NEC 00 99", "select": "NEC 00 9E", "home": "NEC 00 91", "playPause": "NEC 00 93", "extra:Input button": "NEC 00 97"} }
-]

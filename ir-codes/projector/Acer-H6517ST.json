@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Acer",
+  "model": "H6517ST",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 7,
+  "buttons": {
+    "power": "NECext 1308 7887",
+    "up": "NECext 1308 7D82",
+    "down": "NECext 1308 7A85",
+    "left": "NECext 1308 7C83",
+    "right": "NECext 1308 7E81",
+    "home": "NECext 1308 7B84",
+    "extra:Input button": "NECext 1308 738C",
+    "extra:Zoom": "NECext 1308 748B",
+    "extra:Freeze": "NECext 1308 718E"
+  }
+}

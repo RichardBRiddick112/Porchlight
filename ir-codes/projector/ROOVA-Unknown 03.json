@@ -1,0 +1,15 @@
+{
+  "manufacturer": "ROOVA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 20 09",
+    "up": "NEC 20 1F",
+    "down": "NEC 20 16",
+    "left": "NEC 20 0C",
+    "right": "NEC 20 15",
+    "extra:List": "NEC 20 11"
+  }
+}

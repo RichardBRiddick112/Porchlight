@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Oppo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Pioneer AF BC",
+    "up": "Pioneer A1 84",
+    "down": "Pioneer A1 85",
+    "left": "Pioneer A1 87",
+    "right": "Pioneer A1 86",
+    "select": "Pioneer AF EF",
+    "home": "Pioneer A1 81",
+    "play": "Pioneer A1 81",
+    "pause": "Pioneer A1 81",
+    "stop": "Pioneer A1 81",
+    "previous": "Pioneer A1 81",
+    "next": "Pioneer A1 81",
+    "rewind": "Pioneer A1 81",
+    "fastForward": "Pioneer A1 81",
+    "extra:Subtitles": "Pioneer A1 81",
+    "extra:Open or close": "Pioneer AF B6"
+  }
+}

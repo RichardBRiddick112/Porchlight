@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Runco",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E918 EB14",
+    "down": "NECext E918 A25D",
+    "select": "NECext E918 F807",
+    "digit0": "NECext E918 A05F",
+    "digit1": "NECext E918 F40B",
+    "digit3": "NECext E918 F609",
+    "digit4": "NECext E918 F30C",
+    "digit5": "NECext E918 A15E",
+    "digit6": "NECext E918 F50A",
+    "digit7": "NECext E918 7A85",
+    "digit9": "NECext E918 7B84",
+    "pause": "NECext E918 A35C",
+    "extra:Exit": "NECext E918 B847",
+    "extra:Sleep": "NECext E918 7887",
+    "extra:Guide": "NECext E918 EE11",
+    "extra:Display": "NECext E918 6E91"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Pangoo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 8000 FF00",
+    "volumeUp": "NECext 8000 E01F",
+    "volumeDown": "NECext 8000 BF40",
+    "mute": "NECext 8000 AF50",
+    "up": "NECext 8000 EE11",
+    "down": "NECext 8000 EA15",
+    "left": "NECext 8000 ED12",
+    "right": "NECext 8000 EB14",
+    "select": "NECext 8000 EC13",
+    "home": "NECext 8000 E41B",
+    "channelUp": "NECext 8000 B649",
+    "channelDown": "NECext 8000 B54A",
+    "digit0": "NECext 8000 F30C",
+    "digit1": "NECext 8000 FC03",
+    "digit2": "NECext 8000 FB04",
+    "digit3": "NECext 8000 FA05",
+    "digit4": "NECext 8000 F906",
+    "digit5": "NECext 8000 F807",
+    "digit6": "NECext 8000 F708",
+    "digit7": "NECext 8000 F609",
+    "digit8": "NECext 8000 F50A",
+    "digit9": "NECext 8000 F40B",
+    "extra:Exit": "NECext 8000 F10E",
+    "extra:Input button": "NECext 8000 BE41"
+  }
+}

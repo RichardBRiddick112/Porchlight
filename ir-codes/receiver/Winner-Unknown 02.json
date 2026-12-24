@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Winner",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FFC0 F906",
+    "select": "NECext FFC0 F609",
+    "digit0": "NECext FFC0 A25D",
+    "digit1": "NECext FFC0 B14E",
+    "digit2": "NECext FFC0 F00F",
+    "digit3": "NECext FFC0 F30C",
+    "digit4": "NECext FFC0 B54A",
+    "digit5": "NECext FFC0 F40B",
+    "digit6": "NECext FFC0 F708",
+    "digit7": "NECext FFC0 B946",
+    "digit8": "NECext FFC0 F50A",
+    "digit9": "NECext FFC0 FB04"
+  }
+}

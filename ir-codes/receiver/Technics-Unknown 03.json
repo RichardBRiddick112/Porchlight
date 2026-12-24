@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Technics",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 2002A2 3D1",
+    "volumeUp": "Kaseikyo 2002A2 201",
+    "volumeDown": "Kaseikyo 2002A2 211",
+    "mute": "Kaseikyo 2002A2 321",
+    "up": "Kaseikyo 22002A2 41",
+    "down": "Kaseikyo 22002A2 51",
+    "left": "Kaseikyo 2002A2 261",
+    "right": "Kaseikyo 2002A2 271",
+    "select": "Kaseikyo 22002A2 2B1",
+    "home": "Kaseikyo 22002A2 2B1",
+    "previous": "Kaseikyo 32002A2 81",
+    "extra:Exit": "Kaseikyo 32002A2 91",
+    "extra:Sleep": "Kaseikyo 22002A2 3F1"
+  }
+}

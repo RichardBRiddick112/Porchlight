@@ -1,0 +1,21 @@
+{
+  "manufacturer": "BenQ",
+  "model": "MH856UST",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "off": "NECext 3000 B14E",
+    "power": "NECext 3000 B04F",
+    "volumeUp": "NECext 3000 6897",
+    "volumeDown": "NECext 3000 6798",
+    "mute": "NECext 3000 EB14",
+    "up": "NECext 3000 F40B",
+    "down": "NECext 3000 F30C",
+    "left": "NECext 3000 F20D",
+    "right": "NECext 3000 F10E",
+    "home": "NECext 3000 F00F",
+    "extra:Input button": "NECext 3000 FB04",
+    "extra:Freeze": "NECext 3000 FC03"
+  }
+}

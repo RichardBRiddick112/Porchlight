@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NEC 20 04", "volumeUp": "NEC 20 02", "volumeDown": "NEC 20 01", "mute": "NEC 20 45", "digit0": "NEC 20 42", "digit1": "NEC 20 43", "digit2": "NEC 20 0F", "digit3": "NEC 20 1E", "digit4": "NEC 20 1D", "digit5": "NEC 20 1C", "digit6": "NEC 20 18", "digit7": "NEC 20 15", "digit8": "NEC 20 16", "digit9": "NEC 20 17", "input:Aux": "NEC 20 5E", "input:Optical": "NEC 20 40", "input:DVD": "NEC 20 4B", "input:VCR": "NEC 20 1B", "input:Coaxial": "NEC 20 44"} }
-]

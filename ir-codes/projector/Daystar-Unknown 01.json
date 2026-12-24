@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Daystar",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 31 81",
+    "volumeUp": "NEC 31 8C",
+    "volumeDown": "NEC 31 0D",
+    "mute": "NEC 31 49",
+    "up": "NEC 31 0B",
+    "down": "NEC 31 06",
+    "left": "NEC 31 02",
+    "right": "NEC 31 0D",
+    "select": "NEC 31 03",
+    "back": "NEC 31 0F",
+    "home": "NEC 31 8C",
+    "pause": "NEC 31 8E",
+    "input:Video": "NEC 31 FF",
+    "input:Computer": "NEC 31 FF",
+    "extra:Input button": "NEC 31 83"
+  }
+}

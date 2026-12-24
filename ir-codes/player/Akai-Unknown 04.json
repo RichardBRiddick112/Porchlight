@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Akai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7789 EC13",
+    "channelUp": "NECext 7789 F20D",
+    "channelDown": "NECext 7789 F10E",
+    "digit0": "NECext 7789 B649",
+    "digit1": "NECext 7789 BF40",
+    "digit2": "NECext 7789 BE41",
+    "digit3": "NECext 7789 BD42",
+    "digit4": "NECext 7789 BC43",
+    "digit5": "NECext 7789 BB44",
+    "digit6": "NECext 7789 BA45",
+    "digit7": "NECext 7789 B946",
+    "digit8": "NECext 7789 B847",
+    "digit9": "NECext 7789 B748",
+    "play": "NECext 7789 F00F",
+    "pause": "NECext 7789 F00F",
+    "stop": "NECext 7789 FC03",
+    "rewind": "NECext 7789 FD02",
+    "fastForward": "NECext 7789 FE01",
+    "extra:Open or close": "NECext 7789 EF10",
+    "extra:Record": "NECext 7789 E916"
+  }
+}

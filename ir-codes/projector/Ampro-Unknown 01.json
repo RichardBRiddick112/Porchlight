@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Ampro",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC 0B 15",
+    "digit1": "SIRC 0B 00",
+    "digit2": "SIRC 0B 01",
+    "digit3": "SIRC 0B 02",
+    "digit4": "SIRC 0B 03",
+    "digit5": "SIRC 0B 04",
+    "digit6": "SIRC 0B 05",
+    "digit7": "SIRC 0B 06",
+    "digit8": "SIRC 0B 07"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Ricoh",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext EB80 ED12",
+    "volumeUp": "NECext EB80 FC03",
+    "volumeDown": "NECext EB80 F906",
+    "up": "NECext EB80 BF40",
+    "down": "NECext EB80 BE41",
+    "right": "NECext EB80 BD42",
+    "home": "NECext EB80 E41B"
+  }
+}

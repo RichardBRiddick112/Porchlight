@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Amina",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "off": "NECext FFFF FF00",
+    "power": "NECext FFFF AC53",
+    "volumeUp": "NECext FFFF B14E",
+    "volumeDown": "NECext FFFF ED12",
+    "mute": "NECext FFFF AE51",
+    "up": "NECext FFFF F30C",
+    "down": "NECext FFFF EF10",
+    "left": "NECext FFFF E41B",
+    "right": "NECext FFFF E619",
+    "select": "NECext FFFF E718",
+    "play": "NECext FFFF E817",
+    "pause": "NECext FFFF E817",
+    "previous": "NECext FFFF AB54",
+    "next": "NECext FFFF EB14",
+    "input:Aux": "NECext FFFF BA45",
+    "input:CD": "NECext FFFF BE41",
+    "input:DVD": "NECext FFFF B946",
+    "input:Video 1": "NECext FFFF BD42",
+    "input:HDMI": "NECext FFFF E51A",
+    "input:Video 2": "NECext FFFF B847",
+    "input:Radio": "NECext FFFF A956",
+    "extra:Display": "NECext FFFF AD52"
+  }
+}

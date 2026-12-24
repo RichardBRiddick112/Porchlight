@@ -1,0 +1,12 @@
+{
+  "manufacturer": "Pioneer",
+  "model": "DC-Z72",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC A6 1C",
+    "volumeUp": "NEC A6 0A",
+    "volumeDown": "NEC A6 0B"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Audiovox",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RCA 03 DC",
+    "up": "RCA 03 C6",
+    "down": "RCA 03 46",
+    "left": "RCA 03 26",
+    "right": "RCA 03 A6",
+    "select": "RCA 03 1E",
+    "back": "RCA 03 E4",
+    "home": "RCA 03 1E",
+    "play": "RCA 03 A8",
+    "pause": "RCA 03 98",
+    "stop": "RCA 03 F8",
+    "fastForward": "RCA 03 38",
+    "input:Aux": "RCA 03 D1",
+    "input:DVD": "RCA 03 F5",
+    "extra:Last channel": "RCA 03 B8"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Philips",
+  "model": "26PFL560H",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 5,
+  "buttons": {
+    "on": "RC5 00 3F",
+    "off": "RC5 00 3D",
+    "volumeUp": "RC5 00 10",
+    "volumeDown": "RC5 00 11",
+    "mute": "RC5 00 0D",
+    "channelUp": "RC5 00 20",
+    "channelDown": "RC5 00 21",
+    "digit1": "RC5 00 01",
+    "input:VGA": "RC5 03 38",
+    "input:HDMI": "RC5 03 39"
+  }
+}

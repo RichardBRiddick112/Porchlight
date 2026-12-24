@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Yamaha",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 7E 2A",
+    "volumeUp": "NEC 7A 1A",
+    "volumeDown": "NEC 7A 1B",
+    "mute": "NEC 7A 1C",
+    "up": "NEC 7A 9D",
+    "down": "NEC 7A 9C",
+    "left": "NEC 7A 9F",
+    "right": "NEC 7A 9E",
+    "select": "NEC 7A DE",
+    "back": "NEC 7A AA",
+    "digit1": "NECext 857A 2C53",
+    "digit2": "NECext 857A 2956",
+    "digit3": "NECext 857A 2659",
+    "digit4": "NECext 857A 235C",
+    "digit5": "NECext 857A 205F",
+    "digit6": "NECext 857A 1D62",
+    "input:HDMI 3": "NECext 857A 324D",
+    "input:HDMI 4": "NECext 857A 2F50",
+    "input:HDMI 1": "NECext 857A 3847",
+    "input:Radio": "NEC 7A 16",
+    "input:HDMI 2": "NECext 857A 354A",
+    "extra:Title": "NECext 17F 9F60",
+    "extra:Options": "NECext 857A 146B"
+  }
+}

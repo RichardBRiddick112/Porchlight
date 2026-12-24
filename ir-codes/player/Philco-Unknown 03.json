@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Philco",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6B86 A857",
+    "up": "NECext 6B86 F807",
+    "down": "NECext 6B86 BB44",
+    "left": "NECext 6B86 F50A",
+    "right": "NECext 6B86 F10E",
+    "select": "NECext 6B86 FD02",
+    "home": "NECext 6B86 FD02",
+    "digit0": "NECext 6B86 B748",
+    "digit1": "NECext 6B86 E41B",
+    "digit2": "NECext 6B86 E01F",
+    "digit3": "NECext 6B86 F20D",
+    "digit4": "NECext 6B86 AE51",
+    "digit5": "NECext 6B86 EE11",
+    "digit6": "NECext 6B86 EA15",
+    "digit7": "NECext 6B86 ED12",
+    "digit8": "NECext 6B86 A659",
+    "digit9": "NECext 6B86 F708",
+    "play": "NECext 6B86 AD52",
+    "pause": "NECext 6B86 F609",
+    "stop": "NECext 6B86 AC53",
+    "rewind": "NECext 6B86 FA05",
+    "fastForward": "NECext 6B86 FC03",
+    "extra:Exit": "NECext 6B86 E21D",
+    "extra:Open or close": "NECext 6B86 B946"
+  }
+}

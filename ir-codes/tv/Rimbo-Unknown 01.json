@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Rimbo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 79 60",
+    "volumeUp": "NEC 79 1D",
+    "volumeDown": "NEC 79 1C",
+    "channelDown": "NEC 79 04",
+    "digit0": "NEC 79 10",
+    "digit1": "NEC 79 11",
+    "digit2": "NEC 79 12",
+    "digit3": "NEC 79 13",
+    "digit4": "NEC 79 14",
+    "digit5": "NEC 79 15",
+    "digit6": "NEC 79 16",
+    "digit7": "NEC 79 17",
+    "digit8": "NEC 79 18",
+    "digit9": "NEC 79 19",
+    "enter": "NEC 79 3F",
+    "play": "NEC 79 02",
+    "pause": "NEC 79 55",
+    "stop": "NEC 79 56",
+    "next": "NEC 79 07",
+    "rewind": "NEC 79 05",
+    "fastForward": "NEC 79 06",
+    "extra:Open or close": "NEC 79 01"
+  }
+}

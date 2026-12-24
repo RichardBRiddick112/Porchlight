@@ -1,0 +1,30 @@
+{
+  "manufacturer": "NEC",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 04 42",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 04 0A",
+    "down": "NEC 04 48",
+    "right": "NEC 04 45",
+    "channelUp": "NEC 04 90",
+    "channelDown": "NEC 04 91",
+    "digit1": "NEC 04 97",
+    "digit2": "NEC 04 96",
+    "digit4": "NEC 04 93",
+    "digit5": "NEC 04 92",
+    "digit7": "NEC 04 98",
+    "digit8": "NEC 04 99",
+    "pause": "NEC 04 47",
+    "rewind": "NEC 04 46",
+    "extra:Exit": "NEC 04 4E",
+    "extra:Sleep": "NEC 04 49",
+    "extra:Guide": "NEC 04 9B",
+    "extra:Open or close": "NEC 04 4F",
+    "extra:Display": "NEC 04 4A"
+  }
+}

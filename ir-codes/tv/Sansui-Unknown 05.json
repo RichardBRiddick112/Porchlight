@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Sansui",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 38 1C",
+    "volumeUp": "NEC 38 16",
+    "volumeDown": "NEC 38 17",
+    "mute": "NEC 38 15",
+    "up": "NEC 38 0C",
+    "down": "NEC 38 0D",
+    "left": "NEC 38 17",
+    "right": "NEC 38 16",
+    "select": "NEC 38 FF",
+    "home": "NEC 38 11",
+    "channelUp": "NEC 38 0C",
+    "channelDown": "NEC 38 0D",
+    "digit0": "NEC 38 00",
+    "digit1": "NEC 38 01",
+    "digit2": "NEC 38 02",
+    "digit3": "NEC 38 03",
+    "digit4": "NEC 38 04",
+    "digit5": "NEC 38 05",
+    "digit6": "NEC 38 06",
+    "digit7": "NEC 38 07",
+    "digit8": "NEC 38 08",
+    "digit9": "NEC 38 09",
+    "extra:Input button": "NEC 38 14",
+    "extra:Last channel": "NEC 38 10"
+  }
+}

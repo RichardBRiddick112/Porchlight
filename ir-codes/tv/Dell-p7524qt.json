@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Dell",
+  "model": "p7524qt",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 42 01",
+    "volumeUp": "NEC 42 0C",
+    "volumeDown": "NEC 42 10",
+    "mute": "NEC 42 04",
+    "up": "NEC 42 0B",
+    "down": "NEC 42 0F",
+    "left": "NEC 42 49",
+    "right": "NEC 42 4A",
+    "select": "NEC 42 0D",
+    "back": "NEC 42 6D",
+    "home": "NEC 42 54"
+  }
+}

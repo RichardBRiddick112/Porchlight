@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Optimus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 8B 8E",
+    "volumeUp": "NEC 8B C0",
+    "volumeDown": "NEC 8B C1",
+    "mute": "NEC 8B C4",
+    "extra:Input button": "NEC 8B C2"
+  }
+}

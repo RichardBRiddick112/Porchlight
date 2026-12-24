@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Kanto",
+  "model": "YU6",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 1C",
+    "volumeUp": "NEC 00 1A",
+    "volumeDown": "NEC 00 0E",
+    "mute": "NEC 00 14",
+    "channelUp": "NEC 00 13",
+    "channelDown": "NEC 00 00",
+    "input:Aux": "NEC 00 1D",
+    "input:Optical 1": "NEC 00 1F",
+    "input:Optical 2": "NEC 00 0D",
+    "input:Bluetooth": "NEC 00 19"
+  }
+}

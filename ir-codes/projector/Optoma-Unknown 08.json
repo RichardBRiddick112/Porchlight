@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Optoma",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 32 81",
+    "down": "NEC 32 FF",
+    "select": "NEC 32 C5",
+    "extra:List": "NEC 32 88"
+  }
+}

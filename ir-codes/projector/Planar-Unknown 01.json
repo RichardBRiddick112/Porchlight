@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Planar",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 874E E817",
+    "up": "NECext 874E EC13",
+    "down": "NECext 874E EB14",
+    "home": "NECext 874E FD02",
+    "extra:Freeze": "NECext 874E F10E",
+    "extra:Input button": "NECext 874E EF10"
+  }
+}

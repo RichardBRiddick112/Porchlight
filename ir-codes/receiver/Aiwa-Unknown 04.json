@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC 10 15",
+    "volumeUp": "SIRC 10 12",
+    "volumeDown": "SIRC 10 13",
+    "mute": "SIRC 10 5D",
+    "down": "SIRC 0C 79",
+    "right": "SIRC 0C 7B",
+    "select": "SIRC 10 5B",
+    "pause": "SIRC 0C 78",
+    "rewind": "SIRC 0C 7A",
+    "input:TV": "SIRC 10 43",
+    "input:CD": "SIRC 10 25",
+    "input:Tape 2": "SIRC 10 5C",
+    "input:VCR 1": "SIRC 10 22",
+    "input:Radio": "SIRC 10 21",
+    "input:Satellite": "SIRC 10 1E",
+    "extra:Sleep": "SIRC 10 5E",
+    "extra:Open or close": "SIRC 0C 6F",
+    "extra:Record": "SIRC 12 3F",
+    "extra:Guide": "SIRC 10 4B",
+    "extra:Last channel": "SIRC 0C 7A"
+  }
+}

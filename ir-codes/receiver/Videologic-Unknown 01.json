@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Videologic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 22 03",
+    "volumeUp": "NEC 22 1D",
+    "volumeDown": "NEC 22 18",
+    "mute": "NEC 22 07",
+    "extra:Input button": "NEC 22 0C"
+  }
+}

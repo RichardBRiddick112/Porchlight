@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Vizio",
+  "model": "SB4051-C0",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 5,
+  "buttons": {
+    "power": "NEC 00 40",
+    "volumeUp": "NEC 00 41",
+    "volumeDown": "NEC 00 45",
+    "mute": "NEC 00 48"
+  }
+}

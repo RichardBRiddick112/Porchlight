@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Viewsonic",
+  "model": "PA503W2",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "buttons": {
+    "on": "NECext F483 B04F",
+    "off": "NECext F483 B14E",
+    "volumeUp": "NECext F483 7D82",
+    "volumeDown": "NECext F483 7C83",
+    "mute": "NECext F483 EB14",
+    "up": "NECext F483 F40B",
+    "down": "NECext F483 F30C",
+    "left": "NECext F483 F10E",
+    "right": "NECext F483 F00F",
+    "home": "NECext F483 CF30",
+    "enter": "NECext F483 EA15",
+    "input:Video": "NECext F483 AD52",
+    "input:HDMI": "NECext F483 A758",
+    "extra:Input button": "NECext F483 BF40",
+    "extra:Info": "NECext F483 6897",
+    "extra:Exit": "NECext F483 D728",
+    "extra:Freeze": "NECext F483 FC03"
+  }
+}

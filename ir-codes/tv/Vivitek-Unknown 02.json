@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Vivitek",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 33 FF00",
+    "volumeUp": "NECext 33 E21D",
+    "volumeDown": "NECext 33 E11E",
+    "up": "NECext 33 738C",
+    "down": "NECext 33 728D",
+    "select": "NECext 33 F00F",
+    "home": "NECext 33 E31C",
+    "input:Video": "NECext 33 C23D",
+    "input:PC": "NECext 33 C738",
+    "input:Component": "NECext 33 7C83",
+    "input:Component 1": "NECext 33 7C83",
+    "input:HDMI 1": "NECext 33 C837",
+    "input:Component 2": "NECext 33 7E81",
+    "input:HDMI 2": "NECext 33 EC13",
+    "extra:Exit": "NECext 33 ED12"
+  }
+}

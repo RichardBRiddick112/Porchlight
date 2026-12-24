@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Sharper Image",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 14 56",
+    "volumeUp": "NEC 14 08",
+    "volumeDown": "NEC 14 18",
+    "mute": "NEC 14 5A",
+    "up": "NEC 14 1D",
+    "down": "NEC 14 15",
+    "left": "NEC 14 0D",
+    "right": "NEC 14 1B",
+    "select": "NEC 14 19",
+    "home": "NEC 14 46",
+    "channelUp": "NEC 14 1A",
+    "channelDown": "NEC 14 0E",
+    "digit0": "NEC 14 45",
+    "digit1": "NEC 14 06",
+    "digit2": "NEC 14 04",
+    "digit3": "NEC 14 55",
+    "digit4": "NEC 14 5F",
+    "digit5": "NEC 14 5C",
+    "digit6": "NEC 14 10",
+    "digit7": "NEC 14 4A",
+    "digit8": "NEC 14 13",
+    "digit9": "NEC 14 5D",
+    "extra:Display": "NEC 14 49",
+    "extra:Last channel": "NEC 14 17"
+  }
+}

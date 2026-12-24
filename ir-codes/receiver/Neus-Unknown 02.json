@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Neus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 70 30",
+    "mute": "Samsung32 70 32",
+    "up": "Samsung32 70 33",
+    "down": "Samsung32 70 37",
+    "select": "Samsung32 70 35",
+    "previous": "Samsung32 70 34",
+    "next": "Samsung32 70 36"
+  }
+}

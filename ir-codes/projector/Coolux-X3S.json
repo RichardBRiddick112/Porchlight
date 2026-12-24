@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Coolux",
+  "model": "X3S",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 01 00",
+    "volumeUp": "NEC 01 06",
+    "volumeDown": "NEC 01 09",
+    "mute": "NEC 01 1A",
+    "up": "NEC 01 0D",
+    "down": "NEC 01 15",
+    "left": "NEC 01 10",
+    "right": "NEC 01 12",
+    "select": "NEC 01 11",
+    "back": "NEC 01 0E",
+    "home": "NEC 01 41",
+    "extra:Menu": "NEC 01 0C"
+  }
+}

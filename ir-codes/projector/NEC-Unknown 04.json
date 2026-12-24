@@ -1,0 +1,21 @@
+{
+  "manufacturer": "NEC",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E918 F708",
+    "volumeUp": "NECext E918 B748",
+    "volumeDown": "NECext E918 B649",
+    "up": "NECext E918 47B8",
+    "down": "NECext E918 43BC",
+    "left": "NECext E918 41BE",
+    "right": "NECext E918 45BA",
+    "select": "NECext E918 E817",
+    "back": "NECext E918 DA25",
+    "home": "NECext E918 B946",
+    "input:Video": "NECext E918 F906",
+    "extra:Freeze": "NECext E918 B34C"
+  }
+}

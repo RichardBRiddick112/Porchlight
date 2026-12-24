@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Rimbo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC BC 12",
+    "select": "NEC BC 13",
+    "channelUp": "NEC BC 0C",
+    "channelDown": "NEC BC 0D",
+    "digit0": "NEC BC 0B",
+    "digit1": "NEC BC 01",
+    "digit2": "NEC BC 02",
+    "digit3": "NEC BC 03",
+    "digit4": "NEC BC 04",
+    "digit5": "NEC BC 05",
+    "digit6": "NEC BC 06",
+    "digit7": "NEC BC 07",
+    "digit8": "NEC BC 08",
+    "digit9": "NEC BC 09"
+  }
+}

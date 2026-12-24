@@ -1,0 +1,12 @@
+{
+  "manufacturer": "Marantz",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "volumeUp": "RC5 00 10",
+    "volumeDown": "RC5 00 11",
+    "mute": "RC5 00 0D"
+  }
+}

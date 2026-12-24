@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Hotels",
+  "model": "Hilton Connected Room",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6969 FE01",
+    "volumeUp": "NECext 6969 F50A",
+    "volumeDown": "NECext 6969 F40B",
+    "mute": "NECext 6969 F10E",
+    "up": "NECext 6969 FC03",
+    "down": "NECext 6969 FB04",
+    "left": "NECext 6969 FA05",
+    "right": "NECext 6969 F906",
+    "select": "NECext 6969 F807",
+    "back": "NECext 6969 F708",
+    "home": "NECext 6969 FD02",
+    "extra:Input button": "NECext 6969 E916",
+    "extra:Guide": "NECext 6969 F609",
+    "extra:Netflix": "NECext 6969 5EA1"
+  }
+}

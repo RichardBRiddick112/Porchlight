@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Langquan",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 14 0C",
+    "volumeUp": "RC5 10 10",
+    "volumeDown": "RC5 10 11",
+    "mute": "RC5 10 0D"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Harman Kardon",
+  "model": "Enchant 800",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7484 FF",
+    "volumeUp": "NECext 7080 38C7",
+    "volumeDown": "NECext 7080 37C8",
+    "mute": "NECext 7080 3EC1",
+    "playPause": "NECext 7080 FC03",
+    "previous": "NECext 7080 DA25",
+    "next": "NECext 7080 DB24",
+    "input:Bluetooth": "NECext 7080 45BA",
+    "extra:Input button": "NECext 7080 46B9"
+  }
+}

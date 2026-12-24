@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Mitsubishi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3684 FD02",
+    "volumeUp": "NECext 3684 EF10",
+    "volumeDown": "NECext 3684 EB14",
+    "mute": "NECext 3684 F807",
+    "up": "NECext 3684 DA25",
+    "down": "NECext 3684 D827",
+    "input:Video": "NECext 3684 DE21"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Maxtron",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC42 66 1F",
+    "mute": "NEC42 66 FF",
+    "up": "NEC42 66 05",
+    "down": "NEC42 66 06",
+    "left": "NEC42 66 09",
+    "right": "NEC42 66 08",
+    "select": "NEC42 66 10",
+    "home": "NEC42 66 FF",
+    "play": "NEC42 66 FF",
+    "pause": "NEC42 66 05",
+    "stop": "NEC42 66 06",
+    "previous": "NEC42 66 09",
+    "next": "NEC42 66 08",
+    "rewind": "NEC42 66 FF",
+    "fastForward": "NEC42 66 FF",
+    "extra:Subtitles": "NEC42 66 FF",
+    "extra:Open or close": "NEC42 66 FF"
+  }
+}

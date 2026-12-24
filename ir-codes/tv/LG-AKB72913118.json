@@ -1,0 +1,28 @@
+{
+  "manufacturer": "LG",
+  "model": "AKB72913118",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 14,
+  "notes": "Not from this remote, but used by most LG TVs: On, Off, HDMI 1, HDMI 2, HDMI 3, HDMI 4.",
+  "buttons": {
+    "on": "NEC 04 C4",
+    "off": "NEC 04 C5",
+    "power": "NEC 04 08",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 04 09",
+    "up": "NEC 04 40",
+    "down": "NEC 04 41",
+    "left": "NEC 04 07",
+    "right": "NEC 04 06",
+    "select": "NEC 04 44",
+    "home": "NEC 04 43",
+    "input:HDMI 1": "NEC 04 CE",
+    "input:HDMI 2": "NEC 04 CC",
+    "input:HDMI 3": "NEC 04 E9",
+    "input:HDMI 4": "NEC 04 DA",
+    "extra:Input button": "NEC 04 0B",
+    "extra:Exit": "NEC 04 5B"
+  }
+}

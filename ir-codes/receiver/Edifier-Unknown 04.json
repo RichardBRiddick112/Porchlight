@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Edifier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 46",
+    "volumeUp": "NEC 00 05",
+    "volumeDown": "NEC 00 49",
+    "input:Aux": "NEC 00 02",
+    "input:Computer": "NEC 00 03"
+  }
+}

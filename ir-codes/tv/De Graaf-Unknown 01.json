@@ -1,0 +1,33 @@
+{
+  "manufacturer": "De Graaf",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 53 17",
+    "volumeUp": "NEC 53 12",
+    "volumeDown": "NEC 53 15",
+    "mute": "NEC 53 1B",
+    "up": "NEC 53 19",
+    "down": "NEC 53 18",
+    "left": "NEC 53 15",
+    "right": "NEC 53 12",
+    "select": "NEC 53 33",
+    "home": "NEC 53 53",
+    "channelUp": "NEC 53 19",
+    "channelDown": "NEC 53 18",
+    "digit0": "NEC 53 06",
+    "digit1": "NEC 53 0D",
+    "digit2": "NEC 53 0E",
+    "digit3": "NEC 53 0F",
+    "digit4": "NEC 53 1C",
+    "digit5": "NEC 53 1D",
+    "digit6": "NEC 53 1E",
+    "digit7": "NEC 53 1F",
+    "digit8": "NEC 53 04",
+    "digit9": "NEC 53 05",
+    "extra:Input button": "NEC 53 09",
+    "extra:Last channel": "NEC 53 07"
+  }
+}

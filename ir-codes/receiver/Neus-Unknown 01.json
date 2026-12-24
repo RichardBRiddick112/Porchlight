@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Neus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 43",
+    "mute": "NEC 00 4A",
+    "up": "NEC 00 46",
+    "down": "NEC 00 44",
+    "select": "NEC 00 45",
+    "previous": "NEC 00 41",
+    "next": "NEC 00 49"
+  }
+}

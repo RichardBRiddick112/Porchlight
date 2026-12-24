@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Baumann Meyer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 07 02",
+    "volumeUp": "Samsung32 07 07",
+    "volumeDown": "Samsung32 07 0B",
+    "mute": "Samsung32 07 0F",
+    "up": "Samsung32 07 12",
+    "down": "Samsung32 07 10",
+    "left": "Samsung32 07 0B",
+    "right": "Samsung32 07 07",
+    "select": "Samsung32 07 2E",
+    "home": "Samsung32 07 1A",
+    "previous": "Samsung32 07 13",
+    "extra:Input button": "Samsung32 07 01"
+  }
+}

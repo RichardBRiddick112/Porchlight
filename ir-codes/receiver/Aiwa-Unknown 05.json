@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 48 00",
+    "volumeUp": "NEC42 48 4D",
+    "volumeDown": "NEC42 48 4E",
+    "mute": "NEC42 48 45",
+    "pause": "NEC42 48 42",
+    "stop": "NEC42 48 43",
+    "input:Aux": "NEC42 48 17",
+    "input:CD": "NEC42 48 1F",
+    "input:VCR 1": "NEC42 48 1D",
+    "input:Radio": "NEC42 48 1C",
+    "input:Satellite": "NEC42 48 0C",
+    "extra:Sleep": "NEC42 48 0E",
+    "extra:Open or close": "NEC42 48 17",
+    "extra:Record": "NEC42 48 0C",
+    "extra:Guide": "NEC42 48 1A"
+  }
+}

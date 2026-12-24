@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Toshiba",
+  "model": "CT 8560",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 40 12",
+    "volumeUp": "NEC 40 1A",
+    "volumeDown": "NEC 40 1E",
+    "mute": "NEC 40 10",
+    "up": "NEC 40 19",
+    "down": "NEC 40 1D",
+    "left": "NEC 40 42",
+    "right": "NEC 40 40",
+    "select": "NEC 40 21",
+    "back": "NEC 40 64",
+    "channelUp": "NEC 40 1B",
+    "channelDown": "NEC 40 1F",
+    "play": "NEC 40 67",
+    "pause": "NEC 40 6A",
+    "stop": "NEC 40 68",
+    "fastForward": "NEC 40 6B",
+    "extra:Input button": "NEC 40 14",
+    "extra:Exit": "NEC 40 43"
+  }
+}

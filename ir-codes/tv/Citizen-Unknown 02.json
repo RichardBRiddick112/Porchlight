@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Citizen",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 14 1B",
+    "volumeUp": "NEC 14 19",
+    "volumeDown": "NEC 14 18",
+    "mute": "NEC 14 1A",
+    "home": "NEC 14 15",
+    "channelUp": "NEC 14 13",
+    "channelDown": "NEC 14 12",
+    "digit0": "NEC 14 00",
+    "digit1": "NEC 14 01",
+    "digit2": "NEC 14 02",
+    "digit3": "NEC 14 03",
+    "digit4": "NEC 14 08",
+    "digit5": "NEC 14 09",
+    "digit6": "NEC 14 0A",
+    "digit7": "NEC 14 0B",
+    "digit8": "NEC 14 10",
+    "digit9": "NEC 14 11",
+    "enter": "NEC 14 15",
+    "stop": "NEC 21 17",
+    "rewind": "NEC 21 1B",
+    "fastForward": "NEC 21 12"
+  }
+}

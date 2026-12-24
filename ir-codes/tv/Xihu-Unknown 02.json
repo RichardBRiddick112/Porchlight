@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Xihu",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 01 0A",
+    "volumeUp": "NEC 01 0D",
+    "volumeDown": "NEC 01 0E",
+    "mute": "NEC 01 11",
+    "up": "NEC 01 15",
+    "down": "NEC 01 14",
+    "left": "NEC 01 0D",
+    "right": "NEC 01 0E",
+    "home": "NEC 01 0B",
+    "channelUp": "NEC 01 15",
+    "channelDown": "NEC 01 14",
+    "digit0": "NEC 01 00",
+    "digit1": "NEC 01 01",
+    "digit2": "NEC 01 02",
+    "digit3": "NEC 01 03",
+    "digit4": "NEC 01 04",
+    "digit5": "NEC 01 05",
+    "digit6": "NEC 01 06",
+    "digit7": "NEC 01 07",
+    "digit8": "NEC 01 08",
+    "digit9": "NEC 01 09",
+    "extra:Input button": "NEC 01 16",
+    "extra:Display": "NEC 01 10",
+    "extra:Last channel": "NEC 01 12"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Epson",
+  "model": "EB725Wi",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 381 FF0",
+    "volumeDown": "NECext 381 FF0",
+    "up": "NECext 381 FF0",
+    "down": "NECext 381 FF0",
+    "left": "NECext 381 FF0",
+    "right": "NECext 381 FF0",
+    "home": "NECext 381 FF0",
+    "enter": "NECext 381 FF0",
+    "extra:Freeze": "NECext 381 FF0"
+  }
+}

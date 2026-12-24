@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NEC 00 14", "volumeUp": "NEC 00 0B", "volumeDown": "NEC 00 58", "mute": "NEC 00 01", "up": "NEC 00 03", "down": "NEC 00 02", "left": "NEC 00 0E", "right": "NEC 00 1A", "select": "NEC 00 07", "back": "NEC 00 5C", "home": "NEC 00 48", "extra:Menu": "NEC 00 13"} }
-]

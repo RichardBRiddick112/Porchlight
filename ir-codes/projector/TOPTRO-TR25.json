@@ -1,0 +1,21 @@
+{
+  "manufacturer": "TOPTRO",
+  "model": "TR25",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6B86 F50A",
+    "volumeUp": "NECext 6B86 F10E",
+    "volumeDown": "NECext 6B86 B748",
+    "mute": "NECext 6B86 B54A",
+    "up": "NECext 6B86 AA55",
+    "down": "NECext 6B86 E718",
+    "left": "NECext 6B86 EA15",
+    "right": "NECext 6B86 A659",
+    "select": "NECext 6B86 EB14",
+    "playPause": "NECext 6B86 F609",
+    "extra:Input button": "NECext 6B86 F40B",
+    "extra:Settings": "NECext 6B86 E01F"
+  }
+}

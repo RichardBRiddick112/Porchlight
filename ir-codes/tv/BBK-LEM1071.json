@@ -1,0 +1,22 @@
+{
+  "manufacturer": "BBK",
+  "model": "LEM1071",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext DF00 E31C",
+    "volumeUp": "NECext DF00 B44B",
+    "volumeDown": "NECext DF00 B04F",
+    "mute": "NECext DF00 F708",
+    "up": "NECext DF00 E51A",
+    "down": "NECext DF00 B748",
+    "left": "NECext DF00 B847",
+    "right": "NECext DF00 F807",
+    "home": "NECext DF00 E718",
+    "channelUp": "NECext DF00 F609",
+    "channelDown": "NECext DF00 FA05",
+    "enter": "NECext DF00 F906",
+    "extra:Input button": "NECext DF00 E817"
+  }
+}

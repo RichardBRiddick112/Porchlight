@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Philips",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "RC6 10 10",
+    "volumeDown": "RC6 10 11",
+    "mute": "RC6 10 0D",
+    "up": "RC6 04 58",
+    "down": "RC6 04 59",
+    "left": "RC6 04 5A",
+    "right": "RC6 04 5B",
+    "select": "RC6 04 5C",
+    "digit0": "RC6 04 00",
+    "digit1": "RC6 04 01",
+    "digit2": "RC6 04 02",
+    "digit3": "RC6 04 03",
+    "digit4": "RC6 04 04",
+    "digit5": "RC6 04 05",
+    "digit6": "RC6 04 06",
+    "digit7": "RC6 04 07",
+    "digit8": "RC6 04 08",
+    "digit9": "RC6 04 09",
+    "pause": "RC6 04 2C",
+    "stop": "RC6 04 31",
+    "previous": "RC6 04 21",
+    "next": "RC6 04 20",
+    "extra:Open or close": "RC6 04 42"
+  }
+}

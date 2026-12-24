@@ -1,0 +1,22 @@
+{
+  "manufacturer": "PPBOX",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC B2 DC",
+    "volumeUp": "NEC B2 80",
+    "volumeDown": "NEC B2 81",
+    "up": "NEC B2 CA",
+    "down": "NEC B2 D2",
+    "left": "NEC B2 99",
+    "right": "NEC B2 C1",
+    "select": "NEC B2 CE",
+    "back": "NEC B2 C5",
+    "home": "NEC B2 82",
+    "play": "NEC B2 9A",
+    "pause": "NEC B2 9A",
+    "extra:Menu": "NEC B2 88"
+  }
+}

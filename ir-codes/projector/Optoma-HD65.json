@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Optoma",
+  "model": "HD65",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NECext 504F FD02",
+    "up": "NECext 504F EC13",
+    "down": "NECext 504F EB14",
+    "left": "NECext 504F E916",
+    "right": "NECext 504F EA15",
+    "home": "NECext 504F EE11",
+    "enter": "NECext 504F E817",
+    "input:HDMI": "NECext 504F E619",
+    "input:Video": "NECext 504F E11E"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Pioneer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Pioneer A6 A1",
+    "up": "Pioneer A6 A0",
+    "down": "Pioneer A6 A0",
+    "left": "Pioneer A6 A0",
+    "right": "Pioneer A6 A0",
+    "play": "Pioneer A6 A0",
+    "pause": "Pioneer A6 A0",
+    "input:TV": "Pioneer A6 A0",
+    "input:USB": "Pioneer A6 A0",
+    "input:CD": "Pioneer A6 A0"
+  }
+}

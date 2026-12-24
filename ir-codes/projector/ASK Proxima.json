@@ -1,5 +1,0 @@
-[
-  { "buttons": {"power": "NEC42 15E 17", "volumeUp": "NEC42 15E 42", "volumeDown": "NEC42 15E 0D", "mute": "NEC42 15E 41", "up": "NEC42 15E 18", "down": "NEC42 15E 09", "left": "NEC42 15E 19", "right": "NEC42 15E 08", "select": "NEC42 15E 07", "input:Computer": "NEC42 15E 1B", "input:Component": "NEC42 15E 0A", "input:Video 1": "NEC42 15E 1A", "input:HDMI": "NEC42 15E 1F", "input:Video 2": "NEC42 15E 10", "extra:Zoom": "NEC42 15E 04", "extra:Freeze": "NEC42 15E 13"} },
-  { "buttons": {"power": "NEC 30 00", "up": "NEC 30 8C", "down": "NEC 30 8D", "left": "NEC 30 1E", "right": "NEC 30 1D", "select": "NEC 30 02", "home": "NEC 30 1C", "extra:Input button": "NEC 30 05"} },
-  { "buttons": {"power": "NECext 134 EA15", "up": "NECext 134 BD42", "down": "NECext 134 F40B", "left": "NECext 134 B847", "right": "NECext 134 F50A", "select": "NECext 134 ED12", "home": "NECext 134 B748"} }
-]

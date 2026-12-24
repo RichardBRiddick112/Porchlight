@@ -1,0 +1,14 @@
+{
+  "manufacturer": "iLive",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 0C",
+    "volumeUp": "NEC 00 42",
+    "volumeDown": "NEC 00 43",
+    "mute": "NEC 00 1E",
+    "extra:Input button": "NEC 00 50"
+  }
+}

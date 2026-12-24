@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Hitachi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4587 117",
+    "mute": "NECext 4587 152",
+    "up": "NECext 4587 128",
+    "down": "NECext 4587 12C",
+    "left": "NECext 4587 12E",
+    "right": "NECext 4587 12A",
+    "select": "37910,1,1,46,46,23,23,23,23,23,23,23,23,23,23,23,23,23,23,46,46,23,23,23,23,23,23,23,23,23,23,23,23,23,3290",
+    "back": "NECext 4587 1D4",
+    "home": "NECext 4587 120",
+    "input:Video": "NECext 4587 119",
+    "extra:Freeze": "NECext 4587 1B4"
+  }
+}

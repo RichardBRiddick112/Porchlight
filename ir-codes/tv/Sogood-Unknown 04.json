@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Sogood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 04 06",
+    "volumeUp": "NEC 04 0A",
+    "volumeDown": "NEC 04 0E",
+    "mute": "NEC 04 4B",
+    "up": "NEC 04 07",
+    "down": "NEC 04 0B",
+    "left": "NEC 04 0E",
+    "right": "NEC 04 0A",
+    "home": "NEC 04 13",
+    "channelUp": "NEC 04 07",
+    "channelDown": "NEC 04 0B",
+    "digit0": "NEC 04 18",
+    "digit1": "NEC 04 5D",
+    "digit2": "NEC 04 51",
+    "digit3": "NEC 04 57",
+    "digit4": "NEC 04 5E",
+    "digit5": "NEC 04 5A",
+    "digit6": "NEC 04 52",
+    "digit7": "NEC 04 5F",
+    "digit8": "NEC 04 5B",
+    "digit9": "NEC 04 53",
+    "extra:Input button": "NEC 04 0D"
+  }
+}

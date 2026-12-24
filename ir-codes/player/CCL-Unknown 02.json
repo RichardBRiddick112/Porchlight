@@ -1,0 +1,16 @@
+{
+  "manufacturer": "CCL",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 45",
+    "volumeUp": "NEC 00 09",
+    "volumeDown": "NEC 00 15",
+    "mute": "NEC 00 47",
+    "pause": "NEC 00 44",
+    "previous": "NEC 00 40",
+    "next": "NEC 00 43"
+  }
+}

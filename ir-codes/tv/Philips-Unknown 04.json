@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Philips",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1F00 ED12",
+    "volumeUp": "NECext 1F00 E916",
+    "mute": "NECext 1F00 EC13",
+    "up": "NECext 1F00 BF40",
+    "down": "NECext 1F00 BB44",
+    "left": "NECext 1F00 BC43",
+    "right": "NECext 1F00 BD42",
+    "select": "NECext 1F00 AD52",
+    "home": "NECext 1F00 AC53",
+    "channelUp": "NECext 1F00 E41B",
+    "channelDown": "NECext 1F00 E01F",
+    "digit0": "NECext 1F00 F50A",
+    "digit2": "NECext 1F00 FD02",
+    "digit3": "NECext 1F00 FC03",
+    "digit4": "NECext 1F00 FB04",
+    "digit5": "NECext 1F00 FA05",
+    "digit6": "NECext 1F00 F906",
+    "digit7": "NECext 1F00 F807",
+    "digit8": "NECext 1F00 F708",
+    "digit9": "NECext 1F00 F609",
+    "enter": "NECext 1F00 D827",
+    "extra:Exit": "NECext 1F00 AF50",
+    "extra:Last channel": "NECext 1F00 A659"
+  }
+}

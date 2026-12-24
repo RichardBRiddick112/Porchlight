@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Universal",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 20 11",
+    "volumeUp": "NEC 20 12",
+    "volumeDown": "NEC 20 0A",
+    "mute": "NEC 20 09",
+    "channelUp": "NEC 20 16",
+    "channelDown": "NEC 20 1A",
+    "digit0": "NEC 20 08",
+    "digit1": "NEC 20 00",
+    "digit2": "NEC 20 02",
+    "digit3": "NEC 20 03",
+    "digit4": "NEC 20 15",
+    "digit5": "NEC 20 19",
+    "digit6": "NEC 20 0B",
+    "digit7": "NEC 20 14",
+    "digit8": "NEC 20 18",
+    "digit9": "NEC 20 13",
+    "enter": "NEC 20 17"
+  }
+}

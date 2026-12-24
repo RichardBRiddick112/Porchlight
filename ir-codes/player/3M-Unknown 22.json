@@ -1,0 +1,30 @@
+{
+  "manufacturer": "3M",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 01 01",
+    "volumeUp": "NEC 01 56",
+    "volumeDown": "NEC 01 57",
+    "mute": "NEC 01 12",
+    "up": "NEC 01 17",
+    "down": "NEC 01 1A",
+    "left": "NEC 01 42",
+    "right": "NEC 01 41",
+    "select": "NEC 01 15",
+    "play": "NEC 01 43",
+    "pause": "NEC 01 43",
+    "stop": "NEC 01 16",
+    "previous": "NEC 01 1E",
+    "next": "NEC 01 40",
+    "rewind": "NEC 01 0D",
+    "fastForward": "NEC 01 14",
+    "extra:Subtitles": "NEC 01 08",
+    "extra:Green": "NEC 01 53",
+    "extra:Red": "NEC 01 52",
+    "extra:Blue": "NEC 01 54",
+    "extra:Display": "NEC 01 07"
+  }
+}

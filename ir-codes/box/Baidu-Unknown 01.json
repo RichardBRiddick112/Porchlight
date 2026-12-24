@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Baidu",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC AA 9C",
+    "volumeUp": "NEC AA B3",
+    "volumeDown": "NEC AA B4",
+    "up": "NEC AA AC",
+    "down": "NEC AA AD",
+    "left": "NEC AA AE",
+    "right": "NEC AA AF",
+    "select": "NEC AA B0",
+    "back": "NEC AA B1",
+    "home": "NEC AA AA",
+    "stop": "NEC AA B2",
+    "extra:Menu": "NEC AA AB"
+  }
+}

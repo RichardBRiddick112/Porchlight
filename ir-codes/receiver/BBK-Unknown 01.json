@@ -1,0 +1,26 @@
+{
+  "manufacturer": "BBK",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 0F 81",
+    "volumeUp": "NECext F00F 39D6",
+    "volumeDown": "NEC 0F D2",
+    "mute": "NEC 0F DF",
+    "up": "NEC 0F D9",
+    "down": "NEC 0F DC",
+    "left": "NEC 0F D8",
+    "right": "NEC 0F DE",
+    "select": "NEC 0F DD",
+    "digit1": "NEC 0F 91",
+    "digit2": "NECext F00F 3FD0",
+    "digit3": "NEC 0F D1",
+    "digit4": "NEC 0F D3",
+    "digit5": "NEC 0F 95",
+    "digit6": "NEC 0F D4",
+    "digit7": "NEC 0F D5",
+    "digit8": "NEC 0F D7"
+  }
+}

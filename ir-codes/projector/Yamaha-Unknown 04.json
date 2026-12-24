@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Yamaha",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 15E 17",
+    "volumeUp": "NEC42 15E 42",
+    "volumeDown": "NEC42 15E 0D",
+    "mute": "NEC42 15E 41",
+    "up": "NEC42 15E 18",
+    "down": "NEC42 15E 09",
+    "left": "NEC42 15E 19",
+    "right": "NEC42 15E 08",
+    "select": "NEC42 15E 07",
+    "home": "NEC42 15E 00",
+    "input:Computer": "NEC42 15E 1B",
+    "input:Video 1": "NEC42 15E 1A",
+    "input:HDMI": "NEC42 15E 1F",
+    "input:Video 2": "NEC42 15E 10",
+    "extra:Zoom": "NEC42 15E 04",
+    "extra:Freeze": "NEC42 15E 13"
+  }
+}

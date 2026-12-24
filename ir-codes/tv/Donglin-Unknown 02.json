@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Donglin",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext CB04 B54A",
+    "volumeUp": "NECext CB04 FE01",
+    "volumeDown": "NECext CB04 BC43",
+    "mute": "NECext CB04 B44B",
+    "up": "NECext CB04 F906",
+    "down": "NECext CB04 F50A",
+    "left": "NECext CB04 BC43",
+    "right": "NECext CB04 FE01",
+    "select": "NECext CB04 A758",
+    "home": "NECext CB04 FA05",
+    "channelUp": "NECext CB04 F906",
+    "channelDown": "NECext CB04 F50A",
+    "digit0": "NECext CB04 E41B",
+    "digit1": "NECext CB04 BE41",
+    "digit2": "NECext CB04 FC03",
+    "digit3": "NECext CB04 BD42",
+    "digit4": "NECext CB04 BA45",
+    "digit5": "NECext CB04 F807",
+    "digit6": "NECext CB04 B946",
+    "digit7": "NECext CB04 AA55",
+    "digit8": "NECext CB04 E817",
+    "digit9": "NECext CB04 A956",
+    "extra:Input button": "NECext CB04 B847",
+    "extra:Last channel": "NECext CB04 A55A"
+  }
+}

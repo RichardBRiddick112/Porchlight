@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Sunkai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 10,
+  "buttons": {
+    "power": "NECext 7E80 E718",
+    "volumeUp": "NECext 7E80 EB14",
+    "volumeDown": "NECext 7E80 EA15",
+    "mute": "NECext 7E80 E619",
+    "left": "NECext 7E80 EA15",
+    "right": "NECext 7E80 EB14",
+    "channelDown": "NECext 7E80 FF00",
+    "digit1": "NECext 7E80 FE01",
+    "digit2": "NECext 7E80 FD02",
+    "digit3": "NECext 7E80 FC03",
+    "digit4": "NECext 7E80 FB04",
+    "digit5": "NECext 7E80 FA05",
+    "digit6": "NECext 7E80 F906",
+    "digit7": "NECext 7E80 F807",
+    "digit8": "NECext 7E80 F708",
+    "digit9": "NECext 7E80 F609",
+    "play": "NECext 7E80 F30C",
+    "stop": "NECext 7E80 EF10",
+    "rewind": "NECext 7E80 F00F",
+    "fastForward": "NECext 7E80 F10E",
+    "input:AV": "NECext 7E80 FF00"
+  }
+}

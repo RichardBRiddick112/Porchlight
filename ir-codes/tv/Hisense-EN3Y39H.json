@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Hisense",
+  "model": "EN3Y39H",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "buttons": {
+    "power": "NECext BF00 F20D",
+    "volumeUp": "NECext BF00 BB44",
+    "volumeDown": "NECext BF00 BC43",
+    "mute": "NECext BF00 F10E",
+    "home": "NECext BF00 DF20",
+    "channelUp": "NECext BF00 B54A",
+    "channelDown": "NECext BF00 B44B",
+    "extra:Input button": "NECext BF00 ED12",
+    "extra:Guide": "NECext BF00 C53A",
+    "extra:Info": "NECext BF00 F30C",
+    "extra:Sleep": "NECext BF00 E51A",
+    "extra:Subtitles": "NECext BF00 E01F"
+  }
+}

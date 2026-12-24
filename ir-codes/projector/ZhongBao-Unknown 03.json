@@ -1,0 +1,24 @@
+{
+  "manufacturer": "ZhongBao",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 20 09",
+    "volumeUp": "NEC 20 15",
+    "volumeDown": "NEC 20 1B",
+    "mute": "NEC 20 19",
+    "up": "NEC 20 1F",
+    "down": "NEC 20 16",
+    "left": "NEC 20 1B",
+    "right": "NEC 20 15",
+    "select": "NEC 20 15",
+    "back": "NEC 20 0C",
+    "home": "NEC 20 11",
+    "pause": "NEC 20 FF",
+    "input:Video": "NEC 20 08",
+    "input:Computer": "NEC 20 FF",
+    "extra:Input button": "NEC 20 17"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "manufacturer": "Samsung",
+  "model": "QE49Q7FAM",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 07 E6"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "manufacturer": "XM",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "RC5X 1B 0C",
+    "mute": "RC5X 1B 0D",
+    "up": "RC5X 1B 20",
+    "down": "RC5X 1B 21",
+    "left": "RC5X 1B 31",
+    "right": "RC5X 1B 30",
+    "select": "RC5X 1B 23",
+    "home": "RC5X 1B 35",
+    "pause": "RC5X 1B 3E"
+  }
+}

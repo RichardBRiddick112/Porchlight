@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Epson",
+  "model": "MG-850HD",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 5583 6798",
+    "volumeDown": "NECext 5583 6699",
+    "mute": "NECext 5583 6D92"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Premier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 33 FF00",
+    "volumeUp": "NECext 33 2E1D",
+    "volumeDown": "NECext 33 E11E",
+    "mute": "NECext 33 F40B",
+    "up": "NECext 33 738C",
+    "down": "NECext 33 728D",
+    "left": "NECext 33 E11E",
+    "right": "NECext 33 E21D",
+    "select": "NECext 33 FF",
+    "back": "NECext 33 FF",
+    "home": "NECext 33 E31C",
+    "pause": "NECext 33 BC43",
+    "input:Video": "NECext 33 FA05",
+    "input:Computer": "NECext 33 C737",
+    "extra:Input button": "NECext 33 F00F"
+  }
+}

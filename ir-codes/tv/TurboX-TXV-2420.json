@@ -1,0 +1,25 @@
+{
+  "manufacturer": "TurboX",
+  "model": "TXV-2420",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 01 0C",
+    "volumeUp": "RC5 01 10",
+    "volumeDown": "RC5 01 11",
+    "mute": "RC5 01 0D",
+    "channelUp": "RC5 01 20",
+    "channelDown": "RC5 01 21",
+    "digit1": "RC5 01 01",
+    "digit2": "RC5 01 02",
+    "digit3": "RC5 01 03",
+    "digit4": "RC5 01 04",
+    "digit5": "RC5 01 05",
+    "digit6": "RC5 01 06",
+    "digit7": "RC5 01 07",
+    "digit8": "RC5 01 08",
+    "digit9": "RC5 01 09",
+    "extra:Input button": "RC5 01 38"
+  }
+}

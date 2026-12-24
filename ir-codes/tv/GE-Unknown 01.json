@@ -1,0 +1,31 @@
+{
+  "manufacturer": "GE",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 10 11",
+    "volumeUp": "NEC 10 12",
+    "volumeDown": "NEC 10 0A",
+    "mute": "NEC 10 09",
+    "down": "NEC 10 01",
+    "right": "NEC 10 10",
+    "select": "NEC 10 17",
+    "channelUp": "NEC 10 16",
+    "channelDown": "NEC 10 1A",
+    "digit0": "NEC 10 08",
+    "digit1": "NEC 10 00",
+    "digit2": "NEC 10 02",
+    "digit3": "NEC 10 03",
+    "digit4": "NEC 10 15",
+    "digit5": "NEC 10 19",
+    "digit6": "NEC 10 0B",
+    "digit7": "NEC 10 14",
+    "digit8": "NEC 10 18",
+    "digit9": "NEC 10 13",
+    "rewind": "NEC 10 1B",
+    "extra:Guide": "NEC 10 05",
+    "extra:Open or close": "NEC 10 07"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Optoma",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 32 71",
+    "volumeUp": "NEC 32 09",
+    "volumeDown": "NEC 32 0C",
+    "mute": "NEC 32 52",
+    "up": "NEC 32 11",
+    "down": "NEC 32 14",
+    "left": "NEC 32 10",
+    "right": "NEC 32 12",
+    "select": "NEC 32 0F",
+    "back": "NEC 32 86",
+    "home": "NEC 32 92",
+    "extra:Options": "NEC 32 25",
+    "extra:Display": "NEC 32 91",
+    "extra:Input button": "NEC 32 18",
+    "extra:Menu": "NEC 32 0E"
+  }
+}

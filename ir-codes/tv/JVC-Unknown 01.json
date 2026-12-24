@@ -1,0 +1,26 @@
+{
+  "manufacturer": "JVC",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC C4 18",
+    "volumeUp": "NEC C4 12",
+    "volumeDown": "NEC C4 13",
+    "mute": "NEC C4 19",
+    "channelUp": "NEC C4 10",
+    "channelDown": "NEC C4 11",
+    "digit0": "NEC C4 00",
+    "digit1": "NEC C4 01",
+    "digit2": "NEC C4 02",
+    "digit3": "NEC C4 03",
+    "digit4": "NEC C4 04",
+    "digit5": "NEC C4 05",
+    "digit6": "NEC C4 06",
+    "digit7": "NEC C4 07",
+    "digit8": "NEC C4 08",
+    "digit9": "NEC C4 09",
+    "enter": "NEC C4 17"
+  }
+}

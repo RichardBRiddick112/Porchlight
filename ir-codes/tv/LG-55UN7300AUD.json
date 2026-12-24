@@ -1,0 +1,30 @@
+{
+  "manufacturer": "LG",
+  "model": "55UN7300AUD",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 22,
+  "notes": "Not from this remote, but used by most LG TVs: On, Off, HDMI 1, HDMI 2, HDMI 3, HDMI 4.",
+  "buttons": {
+    "on": "NEC 04 C4",
+    "off": "NEC 04 C5",
+    "power": "NEC 04 08",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 04 09",
+    "back": "NEC 04 28",
+    "home": "NEC 04 7C",
+    "channelUp": "NEC 04 00",
+    "channelDown": "NEC 04 01",
+    "play": "NEC 04 B0",
+    "pause": "NEC 04 BA",
+    "input:HDMI 1": "NEC 04 CE",
+    "input:HDMI 2": "NEC 04 CC",
+    "input:HDMI 3": "NEC 04 E9",
+    "input:HDMI 4": "NEC 04 DA",
+    "extra:Guide": "NEC 04 AB",
+    "extra:Netflix": "NEC 04 56",
+    "extra:Settings": "NEC 04 43",
+    "extra:Input button": "NEC 04 0B"
+  }
+}

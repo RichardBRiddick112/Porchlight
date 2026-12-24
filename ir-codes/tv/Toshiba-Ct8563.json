@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Toshiba",
+  "model": "Ct8563",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 01 0C",
+    "volumeUp": "RC5 01 10",
+    "volumeDown": "RC5 01 11",
+    "mute": "RC5 01 0D",
+    "up": "RC5 01 14",
+    "down": "RC5 01 13",
+    "left": "RC5 01 15",
+    "right": "RC5 01 16",
+    "select": "RC5 01 35",
+    "home": "RC5 01 2E",
+    "digit0": "RC5 01 00",
+    "digit1": "RC5 01 01",
+    "digit2": "RC5 01 02",
+    "digit3": "RC5 01 03",
+    "digit4": "RC5 01 04",
+    "digit5": "RC5 01 05",
+    "digit6": "RC5 01 06",
+    "digit7": "RC5 01 07",
+    "digit8": "RC5 01 07",
+    "digit9": "RC5 01 09",
+    "extra:Menu": "RC5 01 30",
+    "extra:Exit": "RC5 01 25",
+    "extra:Netflix": "RC5 01 27",
+    "extra:YouTube": "RC5 01 29"
+  }
+}

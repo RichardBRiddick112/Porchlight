@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NEC 00 43", "mute": "NEC 00 4A", "up": "NEC 00 46", "down": "NEC 00 44", "select": "NEC 00 45", "previous": "NEC 00 41", "next": "NEC 00 49"} },
-  { "buttons": {"power": "Samsung32 70 30", "mute": "Samsung32 70 32", "up": "Samsung32 70 33", "down": "Samsung32 70 37", "select": "Samsung32 70 35", "previous": "Samsung32 70 34", "next": "Samsung32 70 36"} }
-]

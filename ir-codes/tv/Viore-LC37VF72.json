@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Viore",
+  "model": "LC37VF72",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 07 02",
+    "volumeUp": "Samsung32 07 07",
+    "volumeDown": "Samsung32 07 0B",
+    "select": "Samsung32 07 68",
+    "home": "Samsung32 07 1A",
+    "channelUp": "Samsung32 07 12",
+    "channelDown": "Samsung32 07 10",
+    "digit0": "Samsung32 07 11",
+    "digit1": "Samsung32 07 04",
+    "digit2": "Samsung32 07 05",
+    "digit3": "Samsung32 07 06",
+    "digit4": "Samsung32 07 08",
+    "digit5": "Samsung32 07 09",
+    "digit6": "Samsung32 07 0A",
+    "digit7": "Samsung32 07 0C",
+    "digit8": "Samsung32 07 0D",
+    "digit9": "Samsung32 07 0E",
+    "play": "Samsung32 07 68",
+    "pause": "Samsung32 07 68",
+    "extra:Exit": "Samsung32 07 2D",
+    "extra:Guide": "Samsung32 07 4F",
+    "extra:Info": "Samsung32 07 1F",
+    "extra:Favorites": "Samsung32 07 39",
+    "extra:Sleep": "Samsung32 07 24"
+  }
+}

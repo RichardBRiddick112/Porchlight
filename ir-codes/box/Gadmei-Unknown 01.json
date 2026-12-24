@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Gadmei",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BD02 EB14",
+    "volumeUp": "NECext BD02 EF10",
+    "volumeDown": "NECext BD02 EE11",
+    "mute": "NECext BD02 F30C",
+    "up": "NECext BD02 ED12",
+    "down": "NECext BD02 EC13",
+    "left": "NECext BD02 EE11",
+    "right": "NECext BD02 EF10",
+    "select": "NECext BD02 EA15",
+    "home": "NECext BD02 EA15",
+    "channelUp": "NECext BD02 ED12",
+    "channelDown": "NECext BD02 EC13",
+    "digit0": "NECext BD02 F609",
+    "digit1": "NECext BD02 FF00",
+    "digit2": "NECext BD02 FE01",
+    "digit3": "NECext BD02 FD02",
+    "digit4": "NECext BD02 FC03",
+    "digit5": "NECext BD02 FB04",
+    "digit6": "NECext BD02 FA05",
+    "digit7": "NECext BD02 F906",
+    "digit8": "NECext BD02 F807",
+    "digit9": "NECext BD02 F708",
+    "extra:Display": "NECext BD02 F40B",
+    "extra:Input button": "NECext BD02 E817"
+  }
+}

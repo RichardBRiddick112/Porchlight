@@ -1,0 +1,13 @@
+{
+  "manufacturer": "NEC",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext C51A F708",
+    "volumeUp": "NECext C51A FD02",
+    "volumeDown": "NECext C51A FC03",
+    "mute": "NECext C51A F609"
+  }
+}

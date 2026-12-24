@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Gradiente",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3C84 DE21",
+    "volumeUp": "NECext 3C84 D926",
+    "volumeDown": "NECext 3C84 D827",
+    "mute": "NECext 3C84 DA25",
+    "up": "NECext 3C84 D42B",
+    "down": "NECext 3C84 DB24",
+    "left": "NECext 3C84 CB34",
+    "right": "NECext 3C84 C43B",
+    "select": "NECext 3C84 DC23",
+    "channelUp": "NECext 3C84 CA35",
+    "channelDown": "NECext 3C84 C837",
+    "digit0": "NECext 3C84 CC33",
+    "digit1": "NECext 3C84 CF30",
+    "digit2": "NECext 3C84 D629",
+    "digit3": "NECext 3C84 C639",
+    "digit4": "NECext 3C84 D728",
+    "digit5": "NECext 3C84 DF20",
+    "digit6": "NECext 3C84 C738",
+    "digit7": "NECext 3C84 CD32",
+    "digit8": "NECext 3C84 D52A",
+    "digit9": "NECext 3C84 DD22",
+    "previous": "NECext 3C84 C53A",
+    "extra:Zoom": "NECext 3C84 C33C"
+  }
+}

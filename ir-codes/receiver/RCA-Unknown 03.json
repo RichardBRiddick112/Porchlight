@@ -1,0 +1,29 @@
+{
+  "manufacturer": "RCA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 7E 1F",
+    "volumeUp": "NEC 7E 1A",
+    "volumeDown": "NEC 7E 1B",
+    "mute": "NEC 7E 1C",
+    "down": "NEC 7E 5A",
+    "right": "NEC 7E 5E",
+    "pause": "NEC 7E 59",
+    "input:Aux": "NEC 7E 17",
+    "input:TV": "NEC 7E 54",
+    "input:Tape 1": "NEC 7E 18",
+    "input:CD": "NEC 7E 15",
+    "input:Tape 2": "NEC 7E 19",
+    "input:VCR 1": "NEC 7E 56",
+    "input:Radio": "NEC 7E 16",
+    "input:Satellite": "NEC 7E 57",
+    "extra:Sleep": "NEC 7E 0F",
+    "extra:Open or close": "NEC 7E 5B",
+    "extra:Record": "NEC 7E 5C",
+    "extra:Guide": "NEC 7E 1D",
+    "extra:Last channel": "NEC 7E 5F"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7987 609F",
+    "volumeUp": "NECext 7987 6699",
+    "volumeDown": "NECext 7987 6798",
+    "mute": "NECext 7987 6798",
+    "down": "NECext 7987 7D82",
+    "right": "NECext 7987 7887",
+    "select": "NECext 7987 7E81",
+    "pause": "NECext 7987 7E81",
+    "rewind": "NECext 7987 7B84",
+    "input:Aux": "NECext 7987 629D",
+    "input:CD": "NECext 7987 659A",
+    "input:VCR 1": "NECext 7987 639C",
+    "input:Radio": "NECext 7987 6897",
+    "extra:Sleep": "NECext 7987 748B",
+    "extra:Guide": "NECext 7987 7A85",
+    "extra:Last channel": "NECext 7987 7B84"
+  }
+}

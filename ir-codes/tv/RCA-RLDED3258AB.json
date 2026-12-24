@@ -1,0 +1,23 @@
+{
+  "manufacturer": "RCA",
+  "model": "RLDED3258AB",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 20 52",
+    "volumeUp": "NEC 20 03",
+    "volumeDown": "NEC 20 41",
+    "up": "NEC 20 47",
+    "down": "NEC 20 4D",
+    "left": "NEC 20 49",
+    "right": "NEC 20 4B",
+    "home": "NEC 20 06",
+    "enter": "NEC 20 4A",
+    "extra:Input button": "NEC 20 40",
+    "extra:Exit": "NEC 20 0A",
+    "extra:Sleep": "NEC 20 4E",
+    "extra:Info": "NEC 20 0F",
+    "extra:Subtitles": "NEC 20 42"
+  }
+}

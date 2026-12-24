@@ -29,15 +29,27 @@ function BrandSelect({ kind, value, onChange, none }) {
 }
 const NONE = '-';
 
-/** Tries a brand's sets of codes one by one, until the device reacts. */
-function FindCodes({ c, target, brand, onUse, onTeach, onClose }) {
+const ANY = '-';
+/** The models there's a file for. Most people's own model isn't there, and then the app finds the codes with them. */
+function ModelSelect({ kind, brand, value, onChange }) {
+  const [models, setModels] = useState([]);
+  useEffect(() => { setModels([]); if (brand && brand !== NONE) rpc('codes.sets', { kind, brand }).then((s) => setModels(s.models), () => {}); }, [kind, brand]);
+  if (!models.length) return null;
+  return <Field label="Model" help="The number of the device or of its remote. Many models use the same codes, so it’s fine if yours isn’t here.">{(id) => <select id={id} value={value} onChange={(e) => onChange(e.currentTarget.value)}>
+    <option value={ANY}>Not here, or I don’t know</option>
+    {models.map((m) => <option key={m.file} value={m.file}>{m.model}</option>)}
+  </select>}</Field>;
+}
+
+/** Tries a brand's codes one by one, until the device reacts. Starts with the model people chose. */
+function FindCodes({ c, target, brand, model, onUse, onTeach, onClose }) {
   const [sets, setSets] = useState(null);
   const [at, setAt] = useState(0);
   const [sent, setSent] = useState('');
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
   const { name, kind, output, repeat } = target;
-  useEffect(() => { rpc('codes.sets', { kind, brand }).then(setSets, (e) => { toast(e.message, 'bad'); onClose(); }); }, []);
+  useEffect(() => { rpc('codes.sets', { kind, brand }).then(({ models, order }) => { const own = models.find((m) => m.file === model); setSets(own ? [own, ...order.filter((s) => s.file !== own.file)] : order); }, (e) => { toast(e.message, 'bad'); onClose(); }); }, []);
   if (!sets) return null;
   const set = sets[at];
   const main = ['power', 'off', 'volumeUp', 'mute', 'on'].find((b) => set?.has.includes(b));
@@ -45,18 +57,18 @@ function FindCodes({ c, target, brand, onUse, onTeach, onClose }) {
   const test = async (button) => {
     setBusy(button);
     setProblem('');
-    try { await rpc('codes.try', { id: c.id, output, repeat, kind, brand, set: at, button }); setSent(button); } catch (e) { setProblem(e.message); }
+    try { await rpc('codes.try', { id: c.id, output, repeat, kind, brand, file: set.file, button }); setSent(button); } catch (e) { setProblem(e.message); }
     setBusy('');
   };
   const go = (n) => { setAt(n); setSent(''); setProblem(''); };
-  const use = async () => { setBusy('use'); await onUse({ kind, brand, set: at }); setBusy(''); };
+  const use = async () => { setBusy('use'); await onUse({ kind, brand, file: set.file }); setBusy(''); };
   if (!set) return <Sheet title="None of these worked" sub={`${brand}, ${name}`} onClose={onClose}>
     <p>Check that the emitter sits over the little window where the device receives its remote, and that it’s plugged into the output you chose. Then go through the list again, or teach the buttons from its own remote.</p>
     <div class="form-end"><Button onClick={() => go(0)}>Start again</Button><Button tone="primary" onClick={onTeach}>Teach it from its remote</Button></div>
   </Sheet>;
   return <Sheet title="Find the right codes" sub={`${brand}, ${name}`} onClose={onClose}>
     <p>{main === 'power' || main === 'off' ? 'Turn it on with its own remote first. Then choose Test and see if it turns off.' : 'Turn it on and play some sound first. Then choose Test and see if it reacts.'}</p>
-    <div class="code-set"><strong>{`Codes ${at + 1} of ${sets.length}`}</strong><span class="muted">{[set.remote && `From remote or model ${set.remote}`, `${set.count} buttons`].filter(Boolean).join(', ')}</span>
+    <div class="code-set"><strong>{set.file === model ? `Codes for ${set.model}` : `Codes ${at + 1} of ${sets.length}`}</strong><span class="muted">{[set.file !== model && set.model && `As used by ${set.model}`, `${set.count} buttons`].filter(Boolean).join(', ')}</span>{set.notes && <span class="muted">{set.notes}</span>}
       <div class="button-row"><Button tone={sent ? 'plain' : 'primary'} icon={Play} busy={busy === main} disabled={Boolean(busy)} onClick={() => test(main)}>{sent ? 'Test again' : `Test ${buttonName({ id: main }).toLowerCase().replace(' (one button for both)', '')}`}</Button>
         {others.map((b) => <Button key={b} busy={busy === b} disabled={Boolean(busy)} onClick={() => test(b)}>{buttonName({ id: b })}</Button>)}</div></div>
     {problem && <p class="notice" role="alert">{problem}</p>}
@@ -73,6 +85,7 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
   const [serial, setSerial] = useState({ baud: 9600, parity: 'NO', end: 'cr', query: '', whenOn: '', whenOff: '', port: '', ...part?.serial });
   const [busy, setBusy] = useState(false);
   const [brand, setBrand] = useState('');
+  const [model, setModel] = useState(ANY);
   const [finding, setFinding] = useState(false);
   // A relay only suits some devices and an infrared output others, so the choices follow each other.
   const relayKind = (kind) => Boolean(c.parts.kinds.find((k) => k.value === kind)?.relay);
@@ -103,12 +116,13 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
     setBusy(false);
     if (saved) onSaved(saved.id, link, Boolean(codes));
   };
-  if (finding) return <FindCodes c={c} target={form} brand={brand} onUse={save} onTeach={() => save()} onClose={() => setFinding(false)} />;
+  if (finding) return <FindCodes c={c} target={form} brand={brand} model={model} onUse={save} onTeach={() => save()} onClose={() => setFinding(false)} />;
   return <Sheet title={part ? 'Device settings' : 'Add a device'} sub={part ? device?.name : c.name} onClose={onClose}>
     <form onSubmit={(e) => { e.preventDefault(); if (listed && brand !== NONE) setFinding(true); else save(); }}>
       <Field label="Name" value={form.name} maxLength={60} placeholder="Cable box" onInput={(e) => put('name')(e.currentTarget.value)} required />
       <Select label="What is it?" value={form.kind} onChange={(v) => choose(outputs, v)} options={kindsFor(outputs).map((k) => [k.value, k.name])} />
-      {listed && <BrandSelect kind={form.kind} value={brand} onChange={setBrand} none />}
+      {listed && <BrandSelect kind={form.kind} value={brand} onChange={(b) => { setBrand(b); setModel(ANY); }} none />}
+      {listed && <ModelSelect kind={form.kind} brand={brand} value={model} onChange={setModel} />}
       <Select label="Room" value={form.roomId} onChange={put('roomId')} options={[['', 'No room yet'], ...home.rooms.map((r) => [r.id, r.name])]} />
       <Select label={form.kind === 'cover' ? 'Opens with' : 'Connected to'} help={link === 'relay' ? (form.kind === 'press' ? 'Each press closes this contact for a moment.' : form.kind === 'switch' ? 'The contact stays closed while it’s on.' : undefined) : 'The socket on the adapter that its emitter or serial cable is plugged into.'} value={form.output} onChange={put('output')} options={[...outputsFor(outputs, form.kind).map((o) => [o.id, o.name]), ...(form.output && !outputs.some((o) => o.id === form.output) ? [[form.output, `${form.output} (not there now)`]] : [])]} />
       {form.kind === 'cover' && <>
@@ -201,9 +215,10 @@ export function RemoteButtons({ c, home, partId, onClose }) {
     {open && <CodeSheet key={open.id ?? open.own} c={c} part={named} button={open} next={followUp(open.id)} onClose={() => setOpen(null)} onSaved={(p, go) => { setPart(p); setOpen(go ?? null); if (!go) toast('Saved'); }} />}
     {brand && !brand.find && <Sheet title="Use a brand’s codes" sub={named.name} onClose={() => setBrand(null)}><form onSubmit={(e) => { e.preventDefault(); setBrand({ ...brand, find: true }); }}>
       <BrandSelect kind={part.kind} value={brand.name} onChange={(name) => setBrand({ name })} />
+      <ModelSelect kind={part.kind} brand={brand.name} value={brand.model ?? ANY} onChange={(model) => setBrand({ ...brand, model })} />
       <p class="help">Buttons that are already there get the new code. Buttons the brand’s remote doesn’t have stay as they are.</p>
       <div class="form-end"><Button type="submit" tone="primary">Next: test it</Button></div></form></Sheet>}
-    {brand?.find && <FindCodes c={c} target={named} brand={brand.name} onTeach={() => setBrand(null)} onClose={() => setBrand(null)} onUse={async (codes) => { if (await attempt('part.save', { id: c.id, parts: [{ id: partId, name: named.name, kind: part.kind, roomId: device?.roomId ?? null, codes }] }, 'Buttons added')) { setBrand(null); load(); } }} />}
+    {brand?.find && <FindCodes c={c} target={named} brand={brand.name} model={brand.model} onTeach={() => setBrand(null)} onClose={() => setBrand(null)} onUse={async (codes) => { if (await attempt('part.save', { id: c.id, parts: [{ id: partId, name: named.name, kind: part.kind, roomId: device?.roomId ?? null, codes }] }, 'Buttons added')) { setBrand(null); load(); } }} />}
     {settings && <RemoteSettings c={c} home={home} part={part} device={device} onClose={() => setSettings(false)} onSaved={() => { setSettings(false); load(); }} />}
   </Sheet>;
 }

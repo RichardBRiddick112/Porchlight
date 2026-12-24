@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Quantum",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 5,
+  "buttons": {
+    "power": "NEC 00 40",
+    "mute": "NEC 00 00",
+    "up": "NEC 00 4A",
+    "down": "NEC 00 1E",
+    "left": "NEC 00 42",
+    "right": "NEC 00 1D",
+    "select": "NEC 00 47",
+    "home": "NEC 00 4D",
+    "play": "NEC 00 02",
+    "pause": "NECext FF00 FD03",
+    "stop": "NEC 00 01",
+    "previous": "NEC 00 05",
+    "next": "NEC 00 04",
+    "rewind": "NEC 00 07",
+    "fastForward": "NEC 00 06",
+    "extra:Subtitles": "NEC 00 17",
+    "extra:Open or close": "NEC 00 5C",
+    "extra:Last channel": "NEC 00 54"
+  }
+}

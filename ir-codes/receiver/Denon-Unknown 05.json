@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Denon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 325441 02",
+    "volumeUp": "Kaseikyo 325441 170",
+    "volumeDown": "Kaseikyo 325441 171",
+    "mute": "Kaseikyo 325441 172",
+    "up": "Kaseikyo 325441 1B",
+    "down": "Kaseikyo 325441 1C",
+    "left": "Kaseikyo 325441 1D",
+    "right": "Kaseikyo 325441 1E",
+    "select": "Kaseikyo 325441 1F",
+    "back": "Kaseikyo 325441 22",
+    "home": "Kaseikyo 325441 23",
+    "play": "Kaseikyo 325423 01",
+    "pause": "Kaseikyo 325423 01",
+    "stop": "Kaseikyo 325423 08",
+    "previous": "Kaseikyo 325423 05",
+    "next": "Kaseikyo 325423 04",
+    "rewind": "Kaseikyo 325423 16",
+    "fastForward": "Kaseikyo 325423 15",
+    "input:TV": "Kaseikyo 325441 2D2",
+    "input:Game": "Kaseikyo 325441 2D5",
+    "input:DVD": "Kaseikyo 325441 2D0",
+    "input:Radio": "Kaseikyo 325441 2CF",
+    "extra:Sleep": "Kaseikyo 325441 344"
+  }
+}

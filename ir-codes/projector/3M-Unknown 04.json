@@ -1,0 +1,20 @@
+{
+  "manufacturer": "3M",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1308 7887",
+    "volumeUp": "NECext 1308 DE21",
+    "volumeDown": "NECext 1308 CE31",
+    "mute": "NECext 1308 BE41",
+    "home": "NECext 1308 BD42",
+    "input:Video": "NECext 1308 8A75",
+    "input:Computer": "NECext 1308 8D72",
+    "input:HDMI": "NECext 1308 8877",
+    "extra:Freeze": "NECext 1308 ED12",
+    "extra:Exit": "NECext 1308 9B64",
+    "extra:Input button": "NECext 1308 FE01"
+  }
+}

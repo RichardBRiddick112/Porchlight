@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Creative",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 44C1 7887",
+    "volumeUp": "NECext 44C1 B847",
+    "volumeDown": "NECext 44C1 38C7",
+    "mute": "NECext 44C1 8877",
+    "input:Optical": "NECext 44C1 F00F"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Jinhai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC42 11F 01",
+    "volumeUp": "NEC42 11F 04",
+    "volumeDown": "NEC42 11F 05",
+    "mute": "NEC42 11F 0A",
+    "left": "NEC42 11F 09",
+    "right": "NEC42 11F 08",
+    "home": "NEC42 11F 1D",
+    "channelUp": "NEC42 11F 02",
+    "channelDown": "NEC42 11F 03",
+    "digit0": "NEC42 11F 10",
+    "digit1": "NEC42 11F 11",
+    "digit2": "NEC42 11F 12",
+    "digit3": "NEC42 11F 13",
+    "digit4": "NEC42 11F 14",
+    "digit5": "NEC42 11F 15",
+    "digit6": "NEC42 11F 16",
+    "digit7": "NEC42 11F 17",
+    "digit8": "NEC42 11F 18",
+    "digit9": "NEC42 11F 19",
+    "extra:Input button": "NEC42 11F 0E",
+    "extra:Display": "NEC42 11F 0B",
+    "extra:Last channel": "NEC42 11F 0C"
+  }
+}

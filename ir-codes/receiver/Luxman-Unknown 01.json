@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Luxman",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 7781 A15E",
+    "volumeUp": "NECext 7781 A35C",
+    "volumeDown": "NECext 7781 A25D",
+    "mute": "NECext 7781 E01F",
+    "down": "NECext 7781 A45B",
+    "right": "NECext 7781 B748",
+    "select": "NECext 7781 B847",
+    "pause": "NECext 7781 A55A",
+    "rewind": "NECext 7781 B649",
+    "input:Aux": "NECext 7781 B946",
+    "input:TV": "NECext 7781 B44B",
+    "input:Tape 1": "NECext 7781 BC43",
+    "input:CD": "NECext 7781 BF40",
+    "input:Tape 2": "NECext 7781 BD42",
+    "input:VCR 1": "NECext 7781 B24D",
+    "input:Radio": "NECext 7781 BB44",
+    "input:Satellite": "NECext 7781 B34C",
+    "extra:Exit": "NECext 7781 A758",
+    "extra:Sleep": "NECext 7781 E817",
+    "extra:Open or close": "NECext 7781 A857",
+    "extra:Guide": "NECext 7781 A956",
+    "extra:Last channel": "NECext 7781 B649"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Coolux",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 00",
+    "volumeUp": "NEC 00 17",
+    "volumeDown": "NEC 00 1A",
+    "left": "NEC 00 10",
+    "right": "NEC 00 12",
+    "select": "NEC 00 14",
+    "back": "NEC 00 1C"
+  }
+}

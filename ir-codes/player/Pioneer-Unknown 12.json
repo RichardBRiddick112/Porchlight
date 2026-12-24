@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Pioneer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC A3 99",
+    "up": "NEC A3 99",
+    "down": "NEC A3 99",
+    "left": "NEC A3 99",
+    "right": "NEC A3 99",
+    "select": "NEC A3 99",
+    "back": "NEC A3 99",
+    "home": "NEC A3 99",
+    "play": "NEC A3 9E",
+    "stop": "NEC A3 9F",
+    "next": "NEC A3 9C",
+    "extra:Subtitles": "NEC A3 99",
+    "extra:Info": "NEC A3 99"
+  }
+}

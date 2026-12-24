@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NEC 01 1F", "volumeUp": "NEC 01 07", "volumeDown": "NEC 01 04", "mute": "NEC 01 1C", "up": "NEC 01 02", "down": "NEC 01 06", "select": "NEC 01 03", "home": "NEC 01 00", "channelUp": "NEC 01 02", "digit0": "NEC 01 0C", "digit1": "NEC 01 18", "digit3": "NEC 01 1B", "digit4": "NEC 01 14", "digit5": "NEC 01 16", "digit6": "NEC 01 17", "digit7": "NEC 01 10", "digit8": "NEC 01 08", "digit9": "NEC 01 13", "extra:Input button": "NEC 01 0A", "extra:Display": "NEC 01 0E"} }
-]

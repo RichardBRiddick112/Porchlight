@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext CB6 6E91",
+    "mute": "NECext CB6 FF",
+    "up": "NECext CB6 29D6",
+    "down": "NECext CB6 28D7",
+    "left": "NECext CB6 27D8",
+    "right": "NECext CB6 26D9",
+    "select": "NECext CB6 2CD3",
+    "home": "NECext CB6 A05F",
+    "play": "NECext CB6 ED12",
+    "pause": "NECext CB6 EC13",
+    "stop": "NECext CB6 EE11",
+    "previous": "NECext CB6 FF",
+    "next": "NECext CB6 FF",
+    "rewind": "NECext CB6 EB14",
+    "fastForward": "NECext CB6 EA15",
+    "extra:Subtitles": "NECext CB6 FF",
+    "extra:Open or close": "NECext CB6 FF",
+    "extra:Last channel": "NECext CB6 6996"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Videologic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 80 01",
+    "volumeUp": "Samsung32 80 1F",
+    "volumeDown": "Samsung32 80 1C",
+    "mute": "Samsung32 80 60"
+  }
+}

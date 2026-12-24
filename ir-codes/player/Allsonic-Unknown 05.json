@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Allsonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 47",
+    "mute": "NEC 00 0C",
+    "up": "NEC 00 19",
+    "down": "NEC 00 4F",
+    "left": "NEC 00 11",
+    "right": "NEC 00 1D",
+    "select": "NEC 00 15",
+    "home": "NEC 00 1F",
+    "play": "NEC 00 17",
+    "pause": "NEC 00 07",
+    "stop": "NEC 00 46",
+    "previous": "NEC 00 0F",
+    "next": "NEC 00 4E",
+    "rewind": "NEC 00 03",
+    "fastForward": "NEC 00 42",
+    "extra:Subtitles": "NEC 00 13",
+    "extra:Open or close": "NEC 00 4B",
+    "extra:Last channel": "NEC 00 53"
+  }
+}

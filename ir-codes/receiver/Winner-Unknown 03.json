@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Winner",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext CF20 20DF",
+    "volumeUp": "NECext CF20 35CA",
+    "volumeDown": "NECext CF20 31CE",
+    "mute": "NECext CF20 2DD2",
+    "input:Aux": "NECext CF20 29D6",
+    "input:CD": "NECext CF20 39C6",
+    "input:DVD": "NECext CF20 25DA"
+  }
+}

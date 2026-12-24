@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Marantz",
+  "model": "CD5003",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 14 0C",
+    "home": "RC5X 14 12",
+    "digit0": "RC5 14 00",
+    "digit1": "RC5 14 01",
+    "digit2": "RC5 14 02",
+    "digit3": "RC5 14 03",
+    "digit4": "RC5 14 04",
+    "digit5": "RC5 14 05",
+    "digit6": "RC5 14 06",
+    "digit7": "RC5 14 07",
+    "digit8": "RC5 14 08",
+    "digit9": "RC5 14 09",
+    "enter": "RC5X 14 17",
+    "play": "RC5 14 35",
+    "pause": "RC5 14 30",
+    "stop": "RC5 14 36",
+    "previous": "RC5 14 21",
+    "next": "RC5 14 20",
+    "fastForward": "RC5 14 34",
+    "extra:Display": "RC5 14 0F"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Luxman",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7783 A35C",
+    "volumeUp": "NECext 7783 A758",
+    "volumeDown": "NECext 7783 A659",
+    "mute": "NECext 7783 A659",
+    "up": "NECext 7783 A55A",
+    "down": "NECext 7783 A45B",
+    "left": "NECext 7783 A05F",
+    "right": "NECext 7783 A15E",
+    "select": "NECext 7783 AB54",
+    "home": "NECext 7783 AB54",
+    "previous": "NECext 7783 A956",
+    "extra:Exit": "NECext 7783 A857",
+    "extra:Display": "NECext 7783 E11E",
+    "extra:Sleep": "NECext 7783 A25D"
+  }
+}

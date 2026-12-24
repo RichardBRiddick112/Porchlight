@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Minolta",
+  "model": "MN674",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext DF00 E31C",
+    "volumeUp": "NECext DF00 B44B",
+    "volumeDown": "NECext DF00 B04F",
+    "up": "NECext DF00 E51A",
+    "down": "NECext DF00 B748",
+    "left": "NECext DF00 B847",
+    "right": "NECext DF00 F807",
+    "select": "NECext DF00 F906",
+    "back": "NECext DF00 F50A",
+    "home": "NECext DF00 FC03",
+    "digit0": "NECext DF00 F30C",
+    "digit1": "NECext DF00 AB54",
+    "digit2": "NECext DF00 E916",
+    "digit3": "NECext DF00 EA15",
+    "digit4": "NECext DF00 AF50",
+    "digit5": "NECext DF00 ED12",
+    "digit6": "NECext DF00 EE11",
+    "digit7": "NECext DF00 B34C",
+    "digit8": "NECext DF00 F10E",
+    "digit9": "NECext DF00 F20D",
+    "extra:Menu": "NECext DF00 E718"
+  }
+}

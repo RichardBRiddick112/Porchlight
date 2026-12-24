@@ -1,0 +1,27 @@
+{
+  "manufacturer": "B&K",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 40FB 5DA2",
+    "up": "NECext 40FB D12E",
+    "down": "NECext 40FB D22D",
+    "left": "NECext 40FB E01F",
+    "right": "NECext 40FB DF20",
+    "select": "NECext 40FB D02F",
+    "home": "NECext 40FB D02F",
+    "digit0": "NECext 40FB C13E",
+    "digit1": "NECext 40FB CE31",
+    "digit2": "NECext 40FB CD32",
+    "digit3": "NECext 40FB CC33",
+    "digit4": "NECext 40FB CA35",
+    "digit5": "NECext 40FB C936",
+    "digit6": "NECext 40FB C837",
+    "digit7": "NECext 40FB C639",
+    "digit8": "NECext 40FB C53A",
+    "digit9": "NECext 40FB C43B",
+    "extra:Exit": "NECext 40FB 827D"
+  }
+}

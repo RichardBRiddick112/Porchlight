@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 6E 00",
+    "volumeUp": "NEC42 6E 4D",
+    "volumeDown": "NEC42 6E 4E",
+    "digit0": "NEC42 6E 0A",
+    "digit1": "NEC42 6E 01",
+    "digit2": "NEC42 6E 02",
+    "digit3": "NEC42 6E 03",
+    "digit4": "NEC42 6E 04",
+    "digit5": "NEC42 6E 05",
+    "digit6": "NEC42 6E 06",
+    "digit7": "NEC42 6E 07",
+    "digit8": "NEC42 6E 08",
+    "digit9": "NEC42 6E 09",
+    "play": "NEC42 6E 44",
+    "pause": "NEC42 6E 44",
+    "stop": "NEC42 6E 41",
+    "rewind": "NEC42 6E 43",
+    "fastForward": "NEC42 6E 42",
+    "extra:Open or close": "NEC42 6E 13",
+    "extra:Sleep": "NEC42 6E 0E"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "manufacturer": "BenQ",
+  "model": "W770ST",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 7,
+  "buttons": {
+    "off": "NECext 3000 B14E",
+    "power": "NECext 3000 B04F",
+    "mute": "NECext 3000 EB14",
+    "input:HDMI 1": "NECext 3000 A758",
+    "input:HDMI 2": "NECext 3000 A659",
+    "input:Video": "NECext 3000 AD52",
+    "input:PC": "NECext 3000 BE41",
+    "extra:Input button": "NECext 3000 FB04",
+    "extra:Freeze": "NECext 3000 FC03"
+  }
+}

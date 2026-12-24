@@ -1,3 +1,0 @@
-[
-  { "remote": "V51x-J6, SB4051-C0", "buttons": {"power": "NEC 00 40", "volumeUp": "NEC 00 41", "volumeDown": "NEC 00 45", "mute": "NEC 00 48", "select": "NEC 00 8E", "previous": "NEC 00 8A", "next": "NEC 00 8B", "input:Optical 1": "NEC 00 F0", "input:Bluetooth": "NEC 00 22", "input:USB": "NEC 00 A1", "input:Aux": "NEC 00 B1", "input:Optical": "NEC 00 C8", "extra:Input button": "NEC 00 22"} }
-]

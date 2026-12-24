@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Amoi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E608 F30C",
+    "mute": "NECext E608 1EE1",
+    "up": "NECext E608 BB44",
+    "down": "NECext E608 B748",
+    "left": "NECext E608 B34C",
+    "right": "NECext E608 BF40",
+    "select": "NECext E608 F906",
+    "home": "NECext E608 FB04",
+    "play": "NECext E608 F50A",
+    "pause": "NECext E608 F10E",
+    "stop": "NECext E608 FD02",
+    "previous": "NECext E608 AB54",
+    "next": "NECext E608 AF50",
+    "rewind": "NECext E608 A758",
+    "fastForward": "NECext E608 A35C",
+    "extra:Subtitles": "NECext E608 F708",
+    "extra:Open or close": "NECext E608 FF00"
+  }
+}

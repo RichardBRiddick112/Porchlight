@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Mitsubishi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3000 FD02",
+    "volumeUp": "NECext 3000 7D82",
+    "volumeDown": "NECext 3000 7C83",
+    "up": "NECext 3000 F40B",
+    "down": "NECext 3000 F30C",
+    "left": "NECext 3000 F20D",
+    "right": "NECext 3000 F10E",
+    "select": "NECext 3000 EF10",
+    "home": "NECext 3000 F00F",
+    "input:Video": "NECext 3000 FB04",
+    "extra:Freeze": "NECext 3000 FC03"
+  }
+}

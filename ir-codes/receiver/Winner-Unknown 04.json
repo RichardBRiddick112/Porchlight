@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Winner",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5F20 EF10",
+    "volumeUp": "NECext 5F20 B44B",
+    "volumeDown": "NECext 5F20 B04F",
+    "mute": "NECext 5F20 F20D",
+    "fastForward": "NECext 5F20 FF"
+  }
+}

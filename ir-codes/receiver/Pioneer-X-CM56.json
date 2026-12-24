@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Pioneer",
+  "model": "X-CM56",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 1,
+  "buttons": {
+    "power": "Pioneer A6 1C",
+    "volumeUp": "Pioneer A6 0A",
+    "volumeDown": "Pioneer A6 0B",
+    "mute": "Pioneer A6 1E",
+    "input:Bluetooth": "Pioneer A6 A0",
+    "input:USB": "Pioneer A6 38",
+    "input:CD": "Pioneer A6 0E",
+    "input:Radio": "Pioneer A6 0D"
+  }
+}

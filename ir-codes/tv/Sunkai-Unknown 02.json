@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Sunkai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 7,
+  "buttons": {
+    "power": "NECext 7580 F50A",
+    "volumeUp": "NECext 7580 F10E",
+    "volumeDown": "NECext 7580 F00F",
+    "mute": "NECext 7580 E916",
+    "channelUp": "NECext 7580 F30C",
+    "channelDown": "NECext 7580 F20D",
+    "digit0": "NECext 7580 FF00",
+    "digit1": "NECext 7580 FE01",
+    "digit2": "NECext 7580 FD02",
+    "digit3": "NECext 7580 FC03",
+    "digit4": "NECext 7580 FB04",
+    "digit5": "NECext 7580 FA05",
+    "digit6": "NECext 7580 F906",
+    "digit7": "NECext 7580 F807",
+    "digit8": "NECext 7580 F708",
+    "digit9": "NECext 7580 F609"
+  }
+}

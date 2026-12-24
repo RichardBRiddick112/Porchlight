@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Edifier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext E710 FE01",
+    "volumeUp": "NECext E710 F609",
+    "volumeDown": "NECext E710 F30C",
+    "mute": "NECext E710 FF00",
+    "left": "NECext E710 F20D",
+    "right": "NECext E710 E916",
+    "select": "NECext E710 F10E",
+    "play": "NECext E710 EB14",
+    "pause": "NECext E710 EB14",
+    "input:Bluetooth": "NECext E710 F50A"
+  }
+}

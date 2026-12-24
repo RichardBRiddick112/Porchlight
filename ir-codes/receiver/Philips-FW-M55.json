@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Philips",
+  "model": "FW-M55",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "RC5 11 0C",
+    "volumeUp": "RC5 10 10",
+    "volumeDown": "RC5 10 11",
+    "mute": "RC5 10 0D",
+    "digit0": "RC5 14 00",
+    "digit1": "RC5 14 01",
+    "digit2": "RC5 14 02",
+    "digit3": "RC5 14 03",
+    "digit4": "RC5 14 04",
+    "digit5": "RC5 14 05",
+    "digit6": "RC5 14 06",
+    "digit7": "RC5 14 07",
+    "digit8": "RC5 14 08",
+    "digit9": "RC5 14 09",
+    "input:Aux": "RC5 15 3F",
+    "input:Radio": "RC5 11 3F",
+    "input:Tape": "RC5 12 3F",
+    "extra:Sleep": "RC5 10 26"
+  }
+}

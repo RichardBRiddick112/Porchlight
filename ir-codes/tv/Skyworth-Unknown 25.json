@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Skyworth",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 17 02",
+    "volumeUp": "Samsung32 17 07",
+    "volumeDown": "Samsung32 17 0B",
+    "mute": "Samsung32 17 01",
+    "up": "Samsung32 17 12",
+    "down": "Samsung32 17 10",
+    "left": "Samsung32 17 0B",
+    "right": "Samsung32 17 07",
+    "select": "Samsung32 17 15",
+    "home": "Samsung32 17 1A",
+    "channelUp": "Samsung32 17 12",
+    "channelDown": "Samsung32 17 10",
+    "digit0": "Samsung32 17 11",
+    "digit1": "Samsung32 17 04",
+    "digit2": "Samsung32 17 05",
+    "digit3": "Samsung32 17 06",
+    "digit4": "Samsung32 17 08",
+    "digit5": "Samsung32 17 09",
+    "digit6": "Samsung32 17 0A",
+    "digit7": "Samsung32 17 0C",
+    "digit8": "Samsung32 17 0D",
+    "digit9": "Samsung32 17 0E",
+    "extra:Input button": "Samsung32 17 2E"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "manufacturer": "JBL",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 2740 FF00",
+    "volumeUp": "NECext 2740 FC03",
+    "volumeDown": "NECext 2740 FD02",
+    "mute": "NECext 2740 FA05",
+    "enter": "NECext 2740 EF10"
+  }
+}

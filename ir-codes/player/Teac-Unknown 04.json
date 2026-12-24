@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 9A85 BF40",
+    "up": "NECext 9A85 A25D",
+    "down": "NECext 9A85 A15E",
+    "left": "NECext 9A85 9F60",
+    "right": "NECext 9A85 A05F",
+    "select": "NECext 6A85 718E",
+    "home": "NECext 6A85 718E",
+    "digit0": "NECext FA04 FF00",
+    "digit1": "NECext FA04 FE01",
+    "digit2": "NECext FA04 FD02",
+    "digit3": "NECext FA04 FC03",
+    "digit4": "NECext FA04 FB04",
+    "digit5": "NECext FA04 FA05",
+    "digit6": "NECext FA04 F906",
+    "digit7": "NECext FA04 F807",
+    "digit8": "NECext FA04 F708",
+    "play": "NECext 9A85 BD42",
+    "pause": "NECext 9A85 BC43",
+    "stop": "NECext 9A85 BB44",
+    "fastForward": "NECext 9A85 A45B",
+    "extra:Record": "NECext 9A85 5DA2",
+    "extra:Display": "NECext 9A85 A35C",
+    "extra:Last channel": "NECext 9A85 1EE1"
+  }
+}

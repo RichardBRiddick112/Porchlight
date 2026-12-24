@@ -1,0 +1,28 @@
+{
+  "manufacturer": "Scott",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 83 08",
+    "volumeUp": "NEC 83 02",
+    "volumeDown": "NEC 83 03",
+    "mute": "NEC 83 09",
+    "select": "NEC 83 FF",
+    "home": "NEC 83 1A",
+    "channelUp": "NEC 83 00",
+    "channelDown": "NEC 83 01",
+    "digit0": "NEC 83 10",
+    "digit1": "NEC 83 11",
+    "digit2": "NEC 83 12",
+    "digit3": "NEC 83 13",
+    "digit4": "NEC 83 14",
+    "digit5": "NEC 83 15",
+    "digit6": "NEC 83 16",
+    "digit7": "NEC 83 17",
+    "digit8": "NEC 83 18",
+    "digit9": "NEC 83 19",
+    "extra:Exit": "NEC 83 FF"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Vivitek",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 31 81",
+    "volumeUp": "NEC 31 8C",
+    "volumeDown": "NEC 31 8F",
+    "mute": "NEC 31 89",
+    "up": "NEC 31 C1",
+    "down": "NEC 31 C2",
+    "left": "NEC 31 C3",
+    "right": "NEC 31 C4",
+    "select": "NEC 31 C5",
+    "back": "NEC 31 CD",
+    "home": "NEC 31 87",
+    "enter": "NEC 31 CA",
+    "input:Video": "NEC 31 83",
+    "extra:List": "NEC 31 87",
+    "extra:Freeze": "NEC 31 8E",
+    "extra:Page up": "NEC 31 CB",
+    "extra:Page down": "NEC 31 CC"
+  }
+}

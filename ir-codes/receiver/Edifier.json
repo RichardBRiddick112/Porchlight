@@ -1,6 +1,0 @@
-[
-  { "buttons": {"power": "NECext E710 FE01", "volumeUp": "NECext E710 F609", "volumeDown": "NECext E710 F30C", "mute": "NECext E710 FF00", "left": "NECext E710 F20D", "right": "NECext E710 E916", "select": "NECext E710 F10E", "play": "NECext E710 EB14", "pause": "NECext E710 EB14", "input:Bluetooth": "NECext E710 F50A"} },
-  { "buttons": {"power": "NECext E710 B946", "volumeUp": "NECext E710 FA05", "volumeDown": "NECext E710 A15E", "mute": "NECext E710 BE41", "up": "NECext E710 FA05", "down": "NECext E710 A15E", "left": "NECext E710 F609", "right": "NECext E710 FC03", "select": "NECext E710 BA45", "play": "NECext E710 BA45", "pause": "NECext E710 BA45", "previous": "NECext E710 F609", "next": "NECext E710 FC03", "input:USB": "NECext E710 B847", "input:Aux": "NECext E710 F807"} },
-  { "buttons": {"power": "NECext E78 FF00", "mute": "NECext E78 F30C", "up": "NECext E78 F708", "down": "NECext E78 EB14", "left": "NECext E78 EF10", "right": "NECext E78 F20D", "select": "NECext E78 F30C", "input:Aux": "NECext E78 E718", "input:Bluetooth": "NECext E78 E31C"} },
-  { "buttons": {"power": "NEC 00 46", "volumeUp": "NEC 00 05", "volumeDown": "NEC 00 49", "input:Aux": "NEC 00 02", "input:Computer": "NEC 00 03"} }
-]

@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Amoi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 45",
+    "volumeUp": "NEC 00 5E",
+    "mute": "NEC 00 46",
+    "rewind": "NEC 00 0C",
+    "fastForward": "NEC 00 FF"
+  }
+}

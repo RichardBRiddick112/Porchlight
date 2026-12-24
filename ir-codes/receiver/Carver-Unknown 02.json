@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Carver",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 36 19",
+    "volumeUp": "NEC 36 1A",
+    "volumeDown": "NEC 36 1B",
+    "mute": "NEC 36 1C",
+    "down": "NEC 36 50",
+    "play": "NEC 36 51",
+    "pause": "NEC 36 51",
+    "stop": "NEC 36 50",
+    "rewind": "NEC 36 02",
+    "fastForward": "NEC 36 01"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Apex",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 04 47",
+    "volumeUp": "NEC 04 52",
+    "volumeDown": "NEC 04 53",
+    "mute": "NEC 04 46",
+    "up": "NEC 04 06",
+    "right": "NEC 04 01",
+    "select": "NEC 04 02",
+    "home": "NEC 04 09",
+    "digit0": "NEC 04 49",
+    "digit1": "NEC 04 45",
+    "digit2": "NEC 04 06",
+    "digit3": "NEC 04 04",
+    "digit4": "NEC 04 40",
+    "digit6": "NEC 04 01",
+    "digit7": "NEC 04 41",
+    "digit9": "NEC 04 10",
+    "enter": "NEC 04 0E",
+    "pause": "NEC 04 08",
+    "stop": "NEC 04 0C",
+    "next": "NEC 04 0A",
+    "rewind": "NEC 04 0F",
+    "fastForward": "NEC 04 4C",
+    "extra:Title": "NEC 04 48",
+    "extra:Info": "NEC 04 50"
+  }
+}

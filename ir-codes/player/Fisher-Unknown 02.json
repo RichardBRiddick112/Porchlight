@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Fisher",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext C43C FF00",
+    "up": "NECext C43C F40B",
+    "down": "NECext C43C F30C",
+    "left": "NECext C43C F20D",
+    "right": "NECext C43C F10E",
+    "select": "NECext C43C F807",
+    "home": "NECext C43C F807",
+    "play": "NECext C43C E01F",
+    "pause": "NECext C43C DF20",
+    "stop": "NECext C43C E11E",
+    "rewind": "NECext C43C D926",
+    "fastForward": "NECext C43C DC23",
+    "extra:Exit": "NECext C43C EF10",
+    "extra:Display": "NECext C43C FC03",
+    "extra:Page up": "NECext C43C DE21"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Sony",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC 10 15",
+    "volumeUp": "SIRC 10 12",
+    "volumeDown": "SIRC 10 13",
+    "up": "SIRC20 73A 78",
+    "down": "SIRC20 73A 79",
+    "left": "SIRC20 73A 7A",
+    "right": "SIRC20 73A 7B",
+    "select": "SIRC20 73A 7C",
+    "home": "SIRC20 73A 19",
+    "digit0": "SIRC20 73A 09",
+    "digit1": "SIRC20 73A 00",
+    "digit2": "SIRC20 73A 01",
+    "digit3": "SIRC20 73A 02",
+    "digit4": "SIRC20 73A 03",
+    "digit5": "SIRC20 73A 04",
+    "digit6": "SIRC20 73A 05",
+    "digit7": "SIRC20 73A 06",
+    "digit8": "SIRC20 73A 07",
+    "digit9": "SIRC20 73A 08",
+    "rewind": "SIRC20 73A 30",
+    "fastForward": "SIRC20 73A 31",
+    "extra:Subtitles": "SIRC20 73A 11",
+    "extra:Title": "SIRC20 73A 19",
+    "extra:Display": "SIRC 10 4B"
+  }
+}

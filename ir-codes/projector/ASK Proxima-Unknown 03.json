@@ -1,0 +1,16 @@
+{
+  "manufacturer": "ASK Proxima",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 134 EA15",
+    "up": "NECext 134 BD42",
+    "down": "NECext 134 F40B",
+    "left": "NECext 134 B847",
+    "right": "NECext 134 F50A",
+    "select": "NECext 134 ED12",
+    "home": "NECext 134 B748"
+  }
+}

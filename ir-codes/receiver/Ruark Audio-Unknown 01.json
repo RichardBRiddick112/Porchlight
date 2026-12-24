@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Ruark Audio",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FB02 FE01",
+    "up": "NECext FB02 FF00",
+    "down": "NECext FB02 F609",
+    "select": "NECext FB02 F30C",
+    "home": "NECext FB02 F906",
+    "rewind": "NECext FB02 F50A",
+    "fastForward": "NECext FB02 EA15"
+  }
+}

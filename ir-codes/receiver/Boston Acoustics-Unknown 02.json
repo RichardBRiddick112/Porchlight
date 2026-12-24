@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Boston Acoustics",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FE00 FB04",
+    "volumeUp": "NECext FE00 BF40",
+    "volumeDown": "NECext FE00 B34C",
+    "mute": "NECext FE00 E01F",
+    "up": "NECext FE00 AB54",
+    "down": "NECext FE00 B24D",
+    "left": "NECext FE00 A35C",
+    "right": "NECext FE00 BA45",
+    "select": "NECext FE00 BE41",
+    "back": "NECext FE00 B14E",
+    "home": "NECext FE00 AF50",
+    "play": "NECext FE00 BD42",
+    "pause": "NECext FE00 BD42",
+    "stop": "NECext FE00 A659",
+    "rewind": "38000,1,1,342,170,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,21,64,21,63,21,63,21,63,21,63,21,63,21,63,21,21,21,63,21,63,21,21,21,21,21,21,21,64,21,21,21,64,21,21,21,21,21,64,21,64,21,64,21,21,21,64,21,1559,342,85,21,3619",
+    "fastForward": "NECext FE00 B54A"
+  }
+}

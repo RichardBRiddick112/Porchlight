@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Vizio",
+  "model": "D32FMK01",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 12,
+  "buttons": {
+    "power": "NEC 04 08",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 04 09",
+    "down": "NEC 04 46",
+    "extra:Input button": "NEC 04 2F"
+  }
+}

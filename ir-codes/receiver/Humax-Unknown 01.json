@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Humax",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 75 FE01",
+    "volumeUp": "NECext 75 7E81",
+    "volumeDown": "NECext 75 7D82",
+    "mute": "NECext 75 BA45",
+    "up": "NECext 75 847B",
+    "down": "NECext 75 837C",
+    "left": "NECext 75 827D",
+    "right": "NECext 75 817E",
+    "home": "NECext 75 BC43"
+  }
+}

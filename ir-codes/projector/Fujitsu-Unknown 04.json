@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Fujitsu",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "buttons": {
+    "power": "Kaseikyo 200200 3D8",
+    "volumeUp": "Kaseikyo 200200 208",
+    "volumeDown": "Kaseikyo 200200 218",
+    "mute": "Kaseikyo 200200 328",
+    "up": "Kaseikyo 1200200 A8",
+    "down": "Kaseikyo 1200200 B8",
+    "left": "Kaseikyo 1200200 E8",
+    "right": "Kaseikyo 1200200 F8",
+    "select": "Kaseikyo 200200 C8",
+    "home": "Kaseikyo 1200200 128",
+    "input:Video": "Kaseikyo 200200 58",
+    "extra:Input button": "Kaseikyo 200200 58"
+  }
+}

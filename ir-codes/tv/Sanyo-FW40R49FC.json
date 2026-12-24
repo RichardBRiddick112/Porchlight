@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Sanyo",
+  "model": "FW40R49FC",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext C7EA E817",
+    "volumeUp": "NECext C7EA F00F",
+    "volumeDown": "NECext C7EA EF10",
+    "mute": "NECext C7EA DF20",
+    "up": "NECext C7EA E619",
+    "down": "NECext C7EA CC33",
+    "left": "NECext C7EA E11E",
+    "right": "NECext C7EA D22D",
+    "select": "NECext C7EA D52A",
+    "back": "NECext C7EA 9966",
+    "home": "NECext C7EA FC03",
+    "playPause": "NECext C7EA B34C",
+    "extra:Sleep": "NECext C7EA 9D62",
+    "extra:Options": "NECext C7EA 9E61",
+    "extra:Netflix": "NECext C7EA AD52"
+  }
+}

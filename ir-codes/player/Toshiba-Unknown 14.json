@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 44 12",
+    "channelUp": "NEC 44 1B",
+    "channelDown": "NEC 44 1F",
+    "play": "NEC 44 15",
+    "pause": "NEC 44 10",
+    "stop": "NEC 44 14",
+    "previous": "NEC 44 9F",
+    "next": "NEC 44 9E",
+    "rewind": "NEC 44 19",
+    "fastForward": "NEC 44 13",
+    "extra:Record": "NEC 44 18"
+  }
+}

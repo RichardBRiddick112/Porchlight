@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Hitachi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC20 1A0D 15",
+    "volumeUp": "SIRC20 1A0D 12",
+    "volumeDown": "SIRC20 1A0D 13",
+    "mute": "SIRC20 1A0D 7F",
+    "up": "SIRC20 1A0D 35",
+    "down": "SIRC20 1A0D 36",
+    "left": "SIRC20 1A0D 34",
+    "right": "SIRC20 1A0D 33",
+    "select": "SIRC20 1A0D 5A",
+    "back": "SIRC20 1A0D 7F",
+    "home": "SIRC20 1A0D 29",
+    "pause": "SIRC20 1A0D 67",
+    "input:Video": "SIRC20 1A0D 2A",
+    "input:Computer": "SIRC20 1A0D 2B",
+    "extra:Input button": "SIRC20 1A0D 57"
+  }
+}

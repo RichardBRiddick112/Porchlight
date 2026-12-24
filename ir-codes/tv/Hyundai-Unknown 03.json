@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Hyundai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 77 80",
+    "volumeUp": "NEC 77 91",
+    "volumeDown": "NEC 77 92",
+    "mute": "NEC 77 81",
+    "up": "NEC 77 8D",
+    "down": "NEC 77 8E",
+    "left": "NEC 77 8F",
+    "right": "NEC 77 90",
+    "select": "NEC 77 8C",
+    "home": "NEC 77 95",
+    "channelUp": "NEC 77 93",
+    "channelDown": "NEC 77 A5",
+    "digit0": "NEC 77 8B",
+    "digit1": "NEC 77 82",
+    "digit2": "NEC 77 83",
+    "digit3": "NEC 77 84",
+    "digit4": "NEC 77 85",
+    "digit5": "NEC 77 86",
+    "digit6": "NEC 77 87",
+    "digit7": "NEC 77 88",
+    "digit8": "NEC 77 89",
+    "digit9": "NEC 77 8A",
+    "extra:Exit": "NEC 77 96",
+    "extra:Input button": "NEC 77 AC"
+  }
+}

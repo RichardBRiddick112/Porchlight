@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Ultimea",
+  "model": "Poseidon M60",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BB00 D52A",
+    "volumeUp": "NECext BB00 D32C",
+    "volumeDown": "NECext BB00 C43B",
+    "mute": "NECext BB00 D42B",
+    "playPause": "NECext BB00 D12E",
+    "previous": "NECext BB00 D22D",
+    "next": "NECext BB00 C53A",
+    "input:Optical": "NECext BB00 A35C",
+    "input:Bluetooth": "NECext BB00 C33C",
+    "input:USB": "NECext BB00 B14E",
+    "input:Game": "NECext BB00 728D",
+    "extra:Input button": "NECext BB00 C23D"
+  }
+}

@@ -10,7 +10,7 @@ services:
       - porchlight-data:/data
       # One file per brand. Files you add or change here take effect within seconds.
       - ./integrations:/app/integrations:ro
-      # Infrared codes, one file per brand.
+      # Infrared codes, one file per model.
       - ./ir-codes:/app/ir-codes:ro
     # If the device search can't work out your network, put any address from your Wi-Fi here:
     # environment:

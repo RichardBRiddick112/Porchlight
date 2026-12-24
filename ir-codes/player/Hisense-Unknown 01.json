@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Hisense",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BF00 F20D",
+    "volumeUp": "NECext BF00 BB44",
+    "volumeDown": "NECext BF00 BC43",
+    "mute": "NECext BF00 F10E",
+    "up": "NECext BF00 A956",
+    "down": "NECext BF00 A857",
+    "left": "NECext BF00 A758",
+    "right": "NECext BF00 A659",
+    "select": "NECext BF00 A55A",
+    "play": "NECext BF00 B14E",
+    "pause": "NECext BF00 B14E",
+    "stop": "NECext BF00 A35C",
+    "previous": "NECext BF00 A758",
+    "next": "NECext BF00 A659",
+    "rewind": "NECext BF00 A857",
+    "fastForward": "NECext BF00 A956",
+    "extra:Display": "NECext BF00 A25D",
+    "extra:Input button": "NECext BF00 ED12"
+  }
+}

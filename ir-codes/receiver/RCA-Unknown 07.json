@@ -1,0 +1,13 @@
+{
+  "manufacturer": "RCA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 83 10",
+    "volumeUp": "NEC 83 1E",
+    "volumeDown": "NEC 83 1F",
+    "mute": "NEC 83 17"
+  }
+}

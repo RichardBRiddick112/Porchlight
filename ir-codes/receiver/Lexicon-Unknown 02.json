@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Lexicon",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext B82 FA05",
+    "volumeUp": "NECext B82 E817",
+    "volumeDown": "NECext B82 E916",
+    "mute": "NECext B82 EA15",
+    "fastForward": "NECext B82 FF"
+  }
+}

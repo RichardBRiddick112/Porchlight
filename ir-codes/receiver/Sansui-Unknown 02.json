@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Sansui",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 0B",
+    "volumeUp": "NEC 00 0D",
+    "volumeDown": "NEC 00 0E",
+    "digit0": "NEC 00 1B",
+    "digit1": "NEC 00 54",
+    "digit2": "NEC 00 16",
+    "digit3": "NEC 00 4C",
+    "digit4": "NEC 00 17",
+    "digit5": "NEC 00 44",
+    "digit6": "NEC 00 0F",
+    "digit7": "NEC 00 1A",
+    "digit8": "NEC 00 58",
+    "digit9": "NEC 00 40",
+    "play": "NEC 00 45",
+    "pause": "NEC 00 45",
+    "stop": "NEC 00 02",
+    "previous": "NEC 00 01",
+    "next": "NEC 00 00",
+    "rewind": "NEC 00 04",
+    "fastForward": "NEC 00 03"
+  }
+}

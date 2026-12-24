@@ -1,3 +1,0 @@
-[
-  { "remote": "DM15", "buttons": {"volumeUp": "NECext BDBE E916", "volumeDown": "NECext BDBE EA15", "up": "NECext BDBE F807", "down": "NECext BDBE F906", "home": "NECext BDBE FF00", "digit0": "NECext BDBE F609", "digit1": "NECext BDBE F30C", "digit2": "NECext BDBE F20D", "digit3": "NECext BDBE F10E", "digit4": "NECext BDBE F00F", "digit5": "NECext BDBE EF10", "digit6": "NECext BDBE EE11", "digit7": "NECext BDBE ED12", "digit8": "NECext BDBE EC13", "digit9": "NECext BDBE EB14", "playPause": "NECext BDBE FA05", "stop": "NECext BDBE FD02", "previous": "NECext BDBE FC03", "next": "NECext BDBE FB04", "extra:Display": "NECext BDBE FE01"} }
-]

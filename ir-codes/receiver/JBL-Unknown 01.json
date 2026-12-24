@@ -1,0 +1,31 @@
+{
+  "manufacturer": "JBL",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext B82 FA05",
+    "volumeUp": "NECext B82 E817",
+    "volumeDown": "NECext B82 E916",
+    "mute": "NECext B82 EA15",
+    "up": "NECext B82 FE01",
+    "down": "NECext B82 E21D",
+    "left": "NECext B82 F50A",
+    "right": "NECext B82 F708",
+    "select": "NECext B82 F609",
+    "home": "NECext B82 F609",
+    "input:Aux": "NECext B82 D42B",
+    "input:TV": "NECext B82 DC23",
+    "input:VCR": "NECext B82 DA25",
+    "input:DVD 1": "NECext B82 DF20",
+    "input:Game": "NECext B82 D728",
+    "input:CD": "NECext B82 D926",
+    "input:Satellite": "NECext B82 DB24",
+    "input:Component": "NECext B82 E01F",
+    "input:DVD": "NECext B82 EE11",
+    "input:Video 1": "NECext B82 F20D",
+    "input:Radio": "NECext B82 D52A",
+    "input:DVD 2": "NECext B82 DE21"
+  }
+}

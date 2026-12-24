@@ -1,0 +1,12 @@
+{
+  "manufacturer": "PureGlare",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4587 E817",
+    "down": "NECext 4587 FF",
+    "extra:List": "NECext 4587 DF20"
+  }
+}

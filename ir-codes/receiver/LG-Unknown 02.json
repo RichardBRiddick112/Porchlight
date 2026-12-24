@@ -1,0 +1,31 @@
+{
+  "manufacturer": "LG",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 2D 30",
+    "volumeUp": "Samsung32 2C 17",
+    "volumeDown": "Samsung32 2C 16",
+    "mute": "Samsung32 2C 1F",
+    "up": "Samsung32 2C A7",
+    "down": "Samsung32 2C A6",
+    "left": "Samsung32 2C A8",
+    "right": "Samsung32 2C A9",
+    "enter": "Samsung32 2D B0",
+    "play": "Samsung32 2C 04",
+    "pause": "Samsung32 2C 4F",
+    "stop": "Samsung32 2C 05",
+    "previous": "Samsung32 2C 06",
+    "next": "Samsung32 2C 07",
+    "fastForward": "Samsung32 2C 52",
+    "input:Aux": "Samsung32 2C 8A",
+    "input:TV": "Samsung32 2D BE",
+    "input:DVD": "Samsung32 2D F1",
+    "input:USB": "Samsung32 2C 3B",
+    "input:AV": "Samsung32 2D BE",
+    "input:CD": "Samsung32 2C 03",
+    "extra:Last channel": "Samsung32 2C 53"
+  }
+}

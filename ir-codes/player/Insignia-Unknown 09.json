@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Insignia",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 12",
+    "up": "NEC 00 01",
+    "down": "NEC 00 09",
+    "left": "NEC 00 19",
+    "right": "NEC 00 11",
+    "select": "NEC 00 40",
+    "home": "NEC 00 1F",
+    "digit0": "NEC 00 00",
+    "digit1": "NEC 00 41",
+    "digit2": "NEC 00 4D",
+    "digit3": "NEC 00 45",
+    "digit4": "NEC 00 42",
+    "digit5": "NEC 00 4E",
+    "digit6": "NEC 00 46",
+    "digit7": "NEC 00 43",
+    "digit8": "NEC 00 4F",
+    "digit9": "NEC 00 47",
+    "enter": "NEC 00 0C",
+    "play": "NEC 00 17",
+    "pause": "NEC 00 07",
+    "stop": "NEC 00 04",
+    "rewind": "NEC 00 0F",
+    "fastForward": "NEC 00 0E",
+    "extra:Info": "NEC 00 18"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Audiovox",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 141 FE01",
+    "volumeUp": "NECext 141 E817",
+    "volumeDown": "NECext 141 E916",
+    "mute": "NECext 141 FB04",
+    "select": "NECext 141 EC13",
+    "home": "NECext 141 E51A",
+    "channelUp": "NECext 141 F30C",
+    "channelDown": "NECext 141 EF10",
+    "digit0": "NECext 141 ED12",
+    "digit1": "NECext 141 FA05",
+    "digit2": "NECext 141 F906",
+    "digit3": "NECext 141 F807",
+    "digit4": "NECext 141 F609",
+    "digit5": "NECext 141 F50A",
+    "digit6": "NECext 141 F40B",
+    "digit7": "NECext 141 F20D",
+    "digit8": "NECext 141 F10E",
+    "digit9": "NECext 141 F00F",
+    "input:Video": "NECext 141 BC43",
+    "extra:Exit": "NECext 141 E11E",
+    "extra:Display": "NECext 141 E31C",
+    "extra:Last channel": "NECext 141 EE11"
+  }
+}

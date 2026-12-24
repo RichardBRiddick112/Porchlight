@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Panseba",
+  "model": "AK69",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1608 7887",
+    "volumeUp": "NECext 1608 7689",
+    "volumeDown": "NECext 1608 4AB5",
+    "mute": "NECext 1608 37C8",
+    "up": "NECext 1608 7B84",
+    "down": "NECext 1608 728D",
+    "left": "NECext 1608 44BB",
+    "right": "NECext 1608 718E",
+    "select": "NECext 1608 4DB2",
+    "back": "NECext 1608 7986",
+    "home": "NECext 1608 33CC",
+    "next": "NECext 1608 23DC",
+    "extra:Menu": "NECext 1608 758A"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Pioneer",
+  "model": "XXD3089",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "Pioneer A5 1C",
+    "volumeUp": "Pioneer A5 0A",
+    "volumeDown": "Pioneer A5 0B",
+    "mute": "Pioneer A5 12",
+    "up": "Pioneer A5 80",
+    "down": "Pioneer A5 81",
+    "left": "Pioneer A5 83",
+    "right": "Pioneer A5 82",
+    "enter": "Pioneer A5 84",
+    "input:CD": "Pioneer A5 4C",
+    "extra:Sleep": "Pioneer A5 48",
+    "extra:Display": "Pioneer A4 4A"
+  }
+}

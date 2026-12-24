@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Epson",
+  "model": "EHTW5650",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 5,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 5583 6798",
+    "volumeDown": "NECext 5583 6699",
+    "mute": "NECext 5583 52AD",
+    "up": "NECext 5583 4FB0",
+    "down": "NECext 5583 4DB2",
+    "left": "NECext 5583 4CB3",
+    "right": "NECext 5583 4EB1",
+    "select": "NECext 5583 7A85",
+    "home": "NECext 5583 659A",
+    "play": "NECext 5583 A15E",
+    "pause": "NECext 5583 A45B",
+    "stop": "NECext 5583 A659",
+    "previous": "NECext 5583 A25D",
+    "next": "NECext 5583 A05F",
+    "input:HDMI 1": "NECext 5583 8C73",
+    "input:HDMI 2": "NECext 5583 8877",
+    "input:PC": "NECext 5583 629D"
+  }
+}

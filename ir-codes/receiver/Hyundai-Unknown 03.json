@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Hyundai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 45",
+    "volumeUp": "NEC 00 19",
+    "volumeDown": "NEC 00 16",
+    "mute": "NEC 00 47",
+    "back": "NEC 00 40",
+    "digit0": "NEC 00 0D",
+    "digit1": "NEC 00 0C",
+    "digit2": "NEC 00 18",
+    "digit3": "NEC 00 5E",
+    "digit4": "NEC 00 08",
+    "digit5": "NEC 00 1C",
+    "digit6": "NEC 00 5A",
+    "digit7": "NEC 00 42",
+    "digit8": "NEC 00 52",
+    "digit9": "NEC 00 4A",
+    "play": "NEC 00 09",
+    "pause": "NEC 00 09",
+    "stop": "NEC 00 46"
+  }
+}

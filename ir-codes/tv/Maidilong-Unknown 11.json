@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Maidilong",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "RC5 00 24",
+    "volumeDown": "RC5 00 11",
+    "mute": "RC5 00 2B",
+    "up": "RC5 00 1C",
+    "down": "RC5 00 1B",
+    "left": "RC5 00 15",
+    "right": "RC5 00 16",
+    "select": "RC5 00 28",
+    "channelUp": "RC5 00 1C",
+    "digit0": "RC5 00 10",
+    "digit2": "RC5 00 02",
+    "digit3": "RC5 00 13",
+    "digit4": "RC5 00 14",
+    "digit7": "RC5 00 17",
+    "digit8": "RC5 00 18",
+    "digit9": "RC5 00 19",
+    "play": "RC5 00 2E",
+    "stop": "RC5 00 2C",
+    "rewind": "RC5 00 26",
+    "fastForward": "RC5 00 33",
+    "extra:Info": "RC5 00 12"
+  }
+}

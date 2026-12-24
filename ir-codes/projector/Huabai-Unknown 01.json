@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Huabai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 33 81",
+    "volumeUp": "NEC 33 8C",
+    "volumeDown": "NEC 33 8F",
+    "mute": "NEC 33 87",
+    "up": "NEC 33 C6",
+    "down": "NEC 33 C7",
+    "left": "NEC 33 C8",
+    "right": "NEC 33 C9",
+    "select": "NEC 33 CA",
+    "home": "NEC 33 CB",
+    "input:Video": "NEC 33 8E",
+    "extra:Exit": "NEC 33 CC",
+    "extra:Input button": "NEC 33 C4"
+  }
+}

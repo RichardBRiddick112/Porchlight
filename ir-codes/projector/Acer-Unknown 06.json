@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Acer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 8D 00",
+    "volumeUp": "NEC 8D FF",
+    "volumeDown": "NEC 8D FF",
+    "mute": "NEC 8D FF",
+    "up": "NEC 8D 44",
+    "down": "NEC 8D 1D",
+    "left": "NEC 8D 1C",
+    "right": "NEC 8D 48",
+    "select": "NEC 8D 51",
+    "back": "NEC 8D 5C",
+    "home": "NEC 8D 19",
+    "pause": "NEC 8D FF",
+    "input:Video": "NEC 8D 02",
+    "input:Computer": "NEC 8D 0A",
+    "extra:Input button": "NEC 8D FF"
+  }
+}

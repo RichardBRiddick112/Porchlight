@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Hitachi",
+  "model": "SmartTV 43140",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "buttons": {
+    "power": "RC5 03 0C",
+    "volumeUp": "RC5 03 10",
+    "volumeDown": "RC5 03 11",
+    "mute": "RC5 03 0D",
+    "up": "RC5 03 14",
+    "down": "RC5 03 13",
+    "left": "RC5 03 15",
+    "right": "RC5 03 16",
+    "select": "RC5 03 35",
+    "back": "RC5 03 0A",
+    "home": "RC5 03 30",
+    "channelUp": "RC5 03 20",
+    "channelDown": "RC5 03 21",
+    "extra:Input button": "RC5 03 38",
+    "extra:Exit": "RC5 03 25"
+  }
+}

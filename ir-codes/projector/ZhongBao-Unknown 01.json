@@ -1,0 +1,24 @@
+{
+  "manufacturer": "ZhongBao",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 4,
+  "buttons": {
+    "power": "NECext 6B86 E01F",
+    "volumeUp": "NECext 6B86 FF",
+    "volumeDown": "NECext 6B86 FF",
+    "mute": "NECext 6B86 E31C",
+    "up": "NECext 6B86 FD02",
+    "down": "NECext 6B86 F906",
+    "left": "NECext 6B86 FB04",
+    "right": "NECext 6B86 F807",
+    "select": "NECext 6B86 EA15",
+    "back": "NECext 6B86 F00F",
+    "home": "NECext 6B86 FE01",
+    "pause": "NECext 6B86 FF",
+    "input:Video": "NECext 6B86 F50A",
+    "input:Computer": "NECext 6B86 FF",
+    "extra:Input button": "NECext 6B86 F50A"
+  }
+}

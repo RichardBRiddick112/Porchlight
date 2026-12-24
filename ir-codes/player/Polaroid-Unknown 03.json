@@ -1,0 +1,28 @@
+{
+  "manufacturer": "Polaroid",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 00 0B",
+    "up": "NEC 00 01",
+    "down": "NEC 00 07",
+    "left": "NEC 00 4A",
+    "right": "NEC 00 05",
+    "select": "NEC 00 04",
+    "back": "NEC 00 1C",
+    "digit0": "NEC 00 4B",
+    "digit5": "NEC 00 59",
+    "digit6": "NEC 00 40",
+    "digit7": "NEC 00 46",
+    "digit9": "NEC 00 0D",
+    "pause": "NEC 00 51",
+    "stop": "NEC 00 09",
+    "next": "NEC 00 08",
+    "rewind": "NEC 00 15",
+    "fastForward": "NEC 00 52",
+    "extra:Zoom": "NEC 00 1A",
+    "extra:Title": "NEC 00 1D"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 9A85 BF40",
+    "volumeUp": "NECext 6A85 609F",
+    "volumeDown": "NECext 6A85 619E",
+    "mute": "NECext 6A85 6699",
+    "input:TV": "NECext 6A85 DA25",
+    "input:VCR": "NECext 6A85 D926",
+    "input:Video 3": "NECext 6A85 D728",
+    "input:Aux 1": "NECext 6A85 DB24",
+    "input:Tape 1": "NECext 6A85 6A95",
+    "input:CD": "NECext 6A85 738C",
+    "input:Tape 2": "NECext 6A85 738C",
+    "input:DVD": "NECext 9A85 F00F",
+    "input:Video 1": "NECext 6A85 D926",
+    "input:Video 2": "NECext 6A85 D827",
+    "input:Radio": "NECext 6A85 6E91",
+    "input:Video 4": "NECext 6A85 D827"
+  }
+}

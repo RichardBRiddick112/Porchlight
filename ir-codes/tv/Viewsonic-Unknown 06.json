@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Viewsonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FBFC FC03",
+    "volumeUp": "NECext FBFC E619",
+    "volumeDown": "NECext FBFC DF20",
+    "mute": "NECext FBFC E916",
+    "up": "NECext FBFC EA15",
+    "down": "NECext FBFC EB14",
+    "left": "NECext FBFC DE21",
+    "right": "NECext FBFC DD22",
+    "select": "NECext FBFC DC23",
+    "extra:Exit": "NECext FBFC E01F",
+    "extra:Input button": "NECext FBFC FE01",
+    "extra:Display": "NECext FBFC D728"
+  }
+}

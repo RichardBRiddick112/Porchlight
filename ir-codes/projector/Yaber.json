@@ -1,4 +1,0 @@
-[
-  { "remote": "Y23", "buttons": {"power": "NECext 57B8 F30C", "volumeUp": "NECext 57B8 E01F", "volumeDown": "NECext 57B8 E11E", "mute": "NECext 57B8 F20D", "up": "NECext 57B8 EF10", "down": "NECext 57B8 EB14", "left": "NECext 57B8 EE11", "right": "NECext 57B8 EC13", "select": "NECext 57B8 ED12", "back": "NECext 57B8 E817", "home": "NECext 57B8 E916", "extra:Input button": "NECext 57B8 F10E"} },
-  { "remote": "L2S", "buttons": {"power": "NEC 02 14", "volumeUp": "NEC 02 48", "volumeDown": "NEC 02 40", "mute": "NEC 02 18", "up": "NEC 02 12", "down": "NEC 02 13", "left": "NEC 02 11", "right": "NEC 02 10", "select": "NEC 02 15", "back": "NEC 02 1A"} }
-]

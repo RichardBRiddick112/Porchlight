@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 70 00",
+    "volumeUp": "NEC42 70 11",
+    "volumeDown": "NEC42 70 12",
+    "mute": "NEC42 70 CD",
+    "input:Tape 1": "NEC42 70 0C",
+    "input:CD": "NEC42 70 0E",
+    "input:Radio": "NEC42 70 0D"
+  }
+}

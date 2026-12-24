@@ -1,0 +1,33 @@
+{
+  "manufacturer": "MDI",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 18",
+    "volumeUp": "NEC 00 D0",
+    "volumeDown": "NEC 00 1A",
+    "mute": "NEC 00 38",
+    "up": "NEC 00 C0",
+    "down": "NEC 00 40",
+    "left": "NEC 00 70",
+    "right": "NEC 00 58",
+    "select": "NEC 00 E0",
+    "back": "NEC 00 3C",
+    "home": "NEC 00 ED",
+    "digit0": "NEC 00 48",
+    "digit1": "NEC 00 90",
+    "digit2": "NEC 00 B8",
+    "digit3": "NEC 00 F8",
+    "digit4": "NEC 00 B0",
+    "digit5": "NEC 00 98",
+    "digit6": "NEC 00 D8",
+    "digit7": "NEC 00 88",
+    "digit8": "NEC 00 A8",
+    "digit9": "NEC 00 E8",
+    "input:HDMI": "NEC 00 12",
+    "input:VGA": "NEC 00 3A",
+    "extra:Menu": "NEC 00 80"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Nakamichi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 5C 00",
+    "volumeUp": "NEC 5C 02",
+    "volumeDown": "NEC 5C 03",
+    "mute": "NEC 5C 01",
+    "digit0": "NEC 67 CE",
+    "digit1": "NEC 67 CF",
+    "digit2": "NEC 67 D0",
+    "digit3": "NEC 67 D1",
+    "digit4": "NEC 67 D2",
+    "digit5": "NEC 67 D3",
+    "digit6": "NEC 67 D4",
+    "digit7": "NEC 67 D5",
+    "digit8": "NEC 67 D6",
+    "digit9": "NEC 67 D7",
+    "play": "NEC 67 C6",
+    "pause": "NEC 67 CB",
+    "stop": "NEC 67 C5",
+    "fastForward": "NEC 67 C7",
+    "input:Video": "NEC 5C 47",
+    "input:CD": "NEC 5C 45",
+    "input:VCR": "NEC 5C 4B",
+    "input:Video 2": "NEC 5C 48",
+    "input:Radio": "NEC 5C 46",
+    "extra:Last channel": "NEC 67 C1"
+  }
+}

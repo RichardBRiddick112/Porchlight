@@ -1,0 +1,24 @@
+{
+  "manufacturer": "CANTV",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7CB3 23DC",
+    "volumeUp": "NECext 7CB3 6897",
+    "volumeDown": "NECext 7CB3 6996",
+    "mute": "NECext 7CB3 639C",
+    "up": "NECext 7CB3 35CA",
+    "down": "NECext 7CB3 2DD2",
+    "left": "NECext 7CB3 6699",
+    "right": "NECext 7CB3 3EC1",
+    "select": "NECext 7CB3 31CE",
+    "back": "NECext 7CB3 3AC5",
+    "home": "NECext 7CB3 7788",
+    "channelUp": "NECext 7CB3 7A85",
+    "channelDown": "NECext 7CB3 7986",
+    "extra:Input button": "NECext 7CB3 F708",
+    "extra:Menu": "NECext 7CB3 7689"
+  }
+}

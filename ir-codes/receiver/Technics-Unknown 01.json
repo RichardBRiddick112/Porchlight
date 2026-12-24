@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Technics",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Kaseikyo 2002A0 3D0",
+    "volumeUp": "Kaseikyo 2002A0 200",
+    "volumeDown": "Kaseikyo 2002A0 210",
+    "mute": "Kaseikyo 2002A0 320",
+    "down": "Kaseikyo 32002A0 F0",
+    "right": "Kaseikyo 2002A0 2C0",
+    "select": "Kaseikyo 22002A2 3B1",
+    "play": "Kaseikyo 2002A0 2C0",
+    "pause": "Kaseikyo 2002A0 2C0",
+    "stop": "Kaseikyo 2002A0 2D0",
+    "rewind": "Kaseikyo 2002A0 2D0",
+    "fastForward": "Kaseikyo 2002A0 270",
+    "input:Aux": "Kaseikyo 22002A0 1A0",
+    "input:VCR 2": "Kaseikyo 22002A0 200",
+    "input:TV": "Kaseikyo 22002A0 1F0",
+    "input:Tape 1": "Kaseikyo 22002A0 2A0",
+    "input:CD": "Kaseikyo 22002A0 140",
+    "input:Tape 2": "Kaseikyo 22002A0 160",
+    "input:DVD": "Kaseikyo 22002A0 230",
+    "input:Radio": "Kaseikyo 22002A0 120"
+  }
+}

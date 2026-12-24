@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Philips",
+  "model": "RC 5610",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "RC6 04 C7",
+    "up": "RC6 04 58",
+    "down": "RC6 04 59",
+    "left": "RC6 04 5A",
+    "right": "RC6 04 5B",
+    "select": "RC6 04 5C",
+    "back": "RC6 04 83",
+    "home": "RC6 04 92",
+    "playPause": "RC6 04 2C",
+    "stop": "RC6 04 31",
+    "extra:Open or close": "RC6 04 42",
+    "extra:Menu": "RC6 04 D1",
+    "extra:Options": "RC6 04 82",
+    "extra:Subtitles": "RC6 04 4B"
+  }
+}

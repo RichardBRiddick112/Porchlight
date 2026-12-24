@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Nanbao",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC42 11B 1C",
+    "volumeUp": "NEC42 11B 1F",
+    "volumeDown": "NEC42 11B 1E",
+    "mute": "NEC42 11B 15",
+    "up": "NEC42 11B 1B",
+    "down": "NEC42 11B 1A",
+    "left": "NEC42 11B 1E",
+    "right": "NEC42 11B 1F",
+    "select": "NEC42 11B 0F",
+    "home": "NEC42 11B 11",
+    "channelUp": "NEC42 11B 1B",
+    "channelDown": "NEC42 11B 1A",
+    "digit0": "NEC42 11B 00",
+    "digit1": "NEC42 11B 01",
+    "digit2": "NEC42 11B 02",
+    "digit3": "NEC42 11B 03",
+    "digit4": "NEC42 11B 04",
+    "digit5": "NEC42 11B 05",
+    "digit6": "NEC42ext 3DC811B FA06",
+    "digit7": "NEC42 11B 07",
+    "digit8": "NEC42 11B 08",
+    "digit9": "NEC42 11B 09",
+    "extra:Input button": "NEC42 11B 0D",
+    "extra:Last channel": "NEC42 11B 0E"
+  }
+}

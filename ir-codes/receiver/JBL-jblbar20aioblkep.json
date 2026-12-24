@@ -1,0 +1,16 @@
+{
+  "manufacturer": "JBL",
+  "model": "jblbar20aioblkep",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 2,
+  "buttons": {
+    "on": "NECext 7484 FF",
+    "off": "NECext 7484 FF",
+    "volumeUp": "NECext 7080 38C7",
+    "volumeDown": "NECext 7080 37C8",
+    "mute": "NECext 7080 3EC1",
+    "input:TV": "NECext 7080 46B9",
+    "input:Bluetooth": "NECext 7080 45BA"
+  }
+}

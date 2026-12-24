@@ -1,0 +1,22 @@
+{
+  "manufacturer": "TCL",
+  "model": "43S446",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 6,
+  "buttons": {
+    "power": "RCA 0F 54",
+    "volumeUp": "RCA 0F F4",
+    "volumeDown": "RCA 0F 74",
+    "mute": "RCA 0F FC",
+    "up": "RCA 0F 9A",
+    "down": "RCA 0F 1A",
+    "left": "RCA 0F 6A",
+    "right": "RCA 0F EA",
+    "select": "RCA 0F 2F",
+    "back": "RCA 0F E4",
+    "home": "RCA 0F 10",
+    "extra:Settings": "RCA 0F F3",
+    "extra:Netflix": "RCA 0F F7"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Samsung",
+  "model": "LW17E34C",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 34,
+  "buttons": {
+    "power": "Samsung32 07 02",
+    "mute": "Samsung32 07 0F",
+    "home": "Samsung32 07 1A",
+    "digit0": "Samsung32 07 11",
+    "digit1": "Samsung32 07 04",
+    "digit2": "Samsung32 07 05",
+    "digit3": "Samsung32 07 06",
+    "digit4": "Samsung32 07 08",
+    "digit5": "Samsung32 07 09",
+    "digit6": "Samsung32 07 0A",
+    "digit7": "Samsung32 07 0C",
+    "digit8": "Samsung32 07 0D",
+    "digit9": "Samsung32 07 0E",
+    "input:PC": "Samsung32 07 69",
+    "extra:Display": "Samsung32 07 1F",
+    "extra:Exit": "Samsung32 07 2C",
+    "extra:Sleep": "Samsung32 07 03",
+    "extra:Red": "Samsung32 07 21",
+    "extra:Green": "Samsung32 07 14",
+    "extra:Yellow": "Samsung32 07 15",
+    "extra:Blue": "Samsung32 07 16"
+  }
+}

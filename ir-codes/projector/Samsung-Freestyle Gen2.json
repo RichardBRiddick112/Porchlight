@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Samsung",
+  "model": "Freestyle Gen2",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 07 02",
+    "mute": "Samsung32 07 D1",
+    "up": "Samsung32 07 D1",
+    "down": "Samsung32 07 D1",
+    "left": "Samsung32 07 D1",
+    "right": "Samsung32 07 D1",
+    "select": "Samsung32 07 D1",
+    "home": "Samsung32 07 D1",
+    "channelUp": "Samsung32 07 D1",
+    "channelDown": "Samsung32 07 D1",
+    "extra:Netflix": "Samsung32 07 D1"
+  }
+}

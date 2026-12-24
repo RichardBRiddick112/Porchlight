@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NEC 00 26", "volumeUp": "NEC 00 4F", "volumeDown": "NEC 00 4E", "mute": "NEC 00 0B", "up": "NEC 00 20", "down": "NEC 00 21", "left": "NEC 00 22", "right": "NEC 00 23", "select": "NEC 00 1C", "home": "NEC 00 1E", "play": "NEC 00 16", "pause": "NEC 00 16", "stop": "NEC 00 18", "previous": "NEC 00 2D", "next": "NEC 00 2E", "rewind": "NEC 00 2F", "fastForward": "NEC 00 30"} },
-  { "buttons": {"power": "NEC 00 0C", "volumeUp": "NEC 00 42", "volumeDown": "NEC 00 43", "mute": "NEC 00 1E", "extra:Input button": "NEC 00 50"} }
-]

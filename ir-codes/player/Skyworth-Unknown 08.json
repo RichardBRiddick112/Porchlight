@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Skyworth",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7B04 FB04",
+    "mute": "NECext 7B04 B946",
+    "down": "NECext 7B04 E817",
+    "right": "NECext 7B04 AE51",
+    "select": "NECext 7B04 EC13",
+    "back": "NECext 7B04 AF50",
+    "digit0": "NECext 7B04 F40B",
+    "digit1": "NECext 7B04 FD02",
+    "digit2": "NECext 7B04 FC03",
+    "digit4": "NECext 7B04 BF40",
+    "digit5": "NECext 7B04 F906",
+    "digit6": "NECext 7B04 F807",
+    "digit9": "NECext 7B04 F50A",
+    "stop": "NECext 7B04 E01F",
+    "next": "NECext 7B04 A25D",
+    "rewind": "NECext 7B04 E51A",
+    "fastForward": "NECext 7B04 E11E"
+  }
+}

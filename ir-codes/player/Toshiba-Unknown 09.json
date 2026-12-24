@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7B80 EC13",
+    "volumeUp": "NECext 586 F30C",
+    "volumeDown": "NECext 586 F20D",
+    "select": "NECext 7B80 BA45",
+    "home": "NECext 7B80 AF50",
+    "channelUp": "NECext 7B80 F50A",
+    "channelDown": "NECext 7B80 F40B",
+    "digit0": "NECext 7B80 FF00",
+    "digit1": "NECext 7B80 FE01",
+    "digit2": "NECext 7B80 FD02",
+    "digit3": "NECext 7B80 FC03",
+    "digit4": "NECext 7B80 FB04",
+    "digit5": "NECext 7B80 FA05",
+    "digit6": "NECext 7B80 F906",
+    "digit7": "NECext 7B80 F807",
+    "digit8": "NECext 7B80 F708",
+    "digit9": "NECext 7B80 F609",
+    "play": "NECext 7B80 E916",
+    "pause": "NECext 7B80 E916",
+    "stop": "NECext 7B80 E817",
+    "rewind": "NECext 7B80 E619",
+    "fastForward": "NECext 7B80 E718",
+    "extra:Open or close": "NECext 7B80 B14E",
+    "extra:Record": "NECext 7B80 EA15"
+  }
+}

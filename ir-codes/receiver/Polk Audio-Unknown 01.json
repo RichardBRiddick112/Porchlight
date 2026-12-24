@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Polk Audio",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 82 F50A",
+    "volumeUp": "NECext 82 B14E",
+    "volumeDown": "NECext 82 BA45",
+    "mute": "NECext 82 9867"
+  }
+}

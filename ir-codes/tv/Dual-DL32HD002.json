@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Dual",
+  "model": "DL32HD002",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7D02 B946",
+    "volumeUp": "NECext 7D02 F00F",
+    "volumeDown": "NECext 7D02 A55A",
+    "mute": "NECext 7D02 B34C",
+    "up": "NECext 7D02 B748",
+    "down": "NECext 7D02 B24D",
+    "left": "NECext 7D02 B14E",
+    "right": "NECext 7D02 B649",
+    "select": "NECext 7D02 B54A",
+    "home": "NECext 7D02 BA45",
+    "channelUp": "NECext 7D02 F30C",
+    "channelDown": "NECext 7D02 E619",
+    "digit0": "NECext 7D02 FF00",
+    "digit1": "NECext 7D02 FE01",
+    "digit2": "NECext 7D02 FD02",
+    "digit3": "NECext 7D02 FC03",
+    "digit4": "NECext 7D02 FB04",
+    "digit5": "NECext 7D02 FA05",
+    "digit6": "NECext 7D02 F906",
+    "digit7": "NECext 7D02 F807",
+    "digit8": "NECext 7D02 F708",
+    "digit9": "NECext 7D02 F609",
+    "extra:Input button": "NECext 7D02 B44B",
+    "extra:Exit": "NECext 7D02 F20D"
+  }
+}

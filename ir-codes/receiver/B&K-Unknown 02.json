@@ -1,0 +1,30 @@
+{
+  "manufacturer": "B&K",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 4F0B FE01",
+    "volumeUp": "NECext 4F0B DB24",
+    "volumeDown": "NECext 4F0B DC23",
+    "mute": "NECext 4F0B FC03",
+    "down": "NECext 4F0B D22D",
+    "right": "NECext 4F0B DF20",
+    "select": "NECext 4F0B CF30",
+    "pause": "NECext 4F0B D12E",
+    "rewind": "NECext 4F0B E01F",
+    "input:Aux": "NECext 4F0B F807",
+    "input:TV": "NECext 4F0B F906",
+    "input:CD": "NECext 4F0B F00F",
+    "input:Tape 2": "NECext 4F0B D12E",
+    "input:VCR 1": "NECext 4F0B FA05",
+    "input:Radio": "NECext 4F0B F10E",
+    "input:Satellite": "NECext 4F0B F609",
+    "extra:Exit": "NECext 4F0B E01F",
+    "extra:Sleep": "NECext 4F0B ED12",
+    "extra:Open or close": "NECext 4F0B DF20",
+    "extra:Guide": "NECext 4F0B C33C",
+    "extra:Last channel": "NECext 4F0B E01F"
+  }
+}

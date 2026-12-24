@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NEC AA 9C", "volumeUp": "NEC AA B3", "volumeDown": "NEC AA B4", "up": "NEC AA AC", "down": "NEC AA AD", "left": "NEC AA AE", "right": "NEC AA AF", "select": "NEC AA B0", "back": "NEC AA B1", "home": "NEC AA AA", "stop": "NEC AA B2", "extra:Menu": "NEC AA AB"} },
-  { "buttons": {"power": "NECext FD01 23DC", "volumeUp": "NECext FD01 7A85", "volumeDown": "NECext FD01 7986", "up": "NECext FD01 35CA", "down": "NECext FD01 2DD2", "left": "NECext FD01 6699", "right": "NECext FD01 3EC1", "select": "NECext FD01 31CE", "back": "NECext FD01 3AC5", "home": "NECext FD01 6798", "extra:Menu": "NECext FD01 6A95"} }
-]

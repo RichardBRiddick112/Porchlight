@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Seagate",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E286 C738",
+    "volumeUp": "NECext E286 CD32",
+    "volumeDown": "NECext E286 CC33",
+    "mute": "NECext E286 A659",
+    "up": "NECext E286 BF40",
+    "down": "NECext E286 BE41",
+    "left": "NECext E286 F807",
+    "right": "NECext E286 F906",
+    "select": "NECext E286 E51A",
+    "home": "NECext E286 E51A",
+    "play": "NECext E286 CA35",
+    "pause": "NECext E286 B04F",
+    "stop": "NECext E286 AB54",
+    "fastForward": "NECext E286 AE51",
+    "extra:Subtitles": "NECext E286 BD42",
+    "extra:Exit": "NECext E286 E41B",
+    "extra:Display": "NECext E286 B847",
+    "extra:Last channel": "NECext E286 AD52"
+  }
+}

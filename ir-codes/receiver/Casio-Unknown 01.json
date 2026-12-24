@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Casio",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 41 00",
+    "volumeUp": "NEC42 41 02",
+    "volumeDown": "NEC42 41 03",
+    "mute": "NEC42 41 01",
+    "right": "NEC42 41 0C",
+    "pause": "NEC42 41 09",
+    "input:CD": "NEC42 41 1C",
+    "input:VCR 1": "NEC42 41 1D",
+    "input:Radio": "NEC42 41 18",
+    "extra:Sleep": "NEC42 41 0D",
+    "extra:Open or close": "NEC42 41 12",
+    "extra:Guide": "NEC42 41 0F",
+    "extra:Last channel": "NEC42 41 0B"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Yamaha",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 7E 2A",
+    "volumeUp": "NEC 7A 1A",
+    "volumeDown": "NEC 7A 1B",
+    "mute": "NEC 7A 1C",
+    "up": "NEC 7A 9D",
+    "down": "NEC 7A 9C",
+    "left": "NEC 7A 9F",
+    "right": "NEC 7A 9E",
+    "select": "NEC 7A DE",
+    "home": "NECext 857A DFA0",
+    "enter": "NEC 7A DE",
+    "extra:Last channel": "NEC 7A AA"
+  }
+}

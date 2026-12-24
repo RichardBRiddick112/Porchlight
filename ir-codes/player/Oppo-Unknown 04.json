@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Oppo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 43 1A",
+    "up": "NEC 43 18",
+    "down": "NEC 43 10",
+    "left": "NEC 43 57",
+    "right": "NEC 43 4F",
+    "select": "NEC 43 48",
+    "back": "NEC 43 46",
+    "home": "NEC 43 48",
+    "play": "NEC 43 56",
+    "pause": "NEC 43 14",
+    "stop": "NEC 43 52",
+    "previous": "NEC 43 54",
+    "next": "NEC 43 50",
+    "rewind": "NEC 43 55",
+    "fastForward": "NEC 43 51",
+    "extra:Exit": "NEC 43 46",
+    "extra:Green": "NEC 43 1E",
+    "extra:Red": "NEC 43 1C",
+    "extra:Blue": "NEC 43 1F",
+    "extra:Display": "NEC 43 44",
+    "extra:Page up": "NEC 43 54",
+    "extra:Page down": "NEC 43 50"
+  }
+}

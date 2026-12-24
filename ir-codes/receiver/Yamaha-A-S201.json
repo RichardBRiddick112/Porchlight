@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Yamaha",
+  "model": "A-S201",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7E D42A",
+    "volumeUp": "NECext 7A E41A",
+    "volumeDown": "NECext 7A E51B",
+    "mute": "NECext 7A E21C",
+    "input:Phono": "NECext 7A EA14",
+    "input:CD": "NECext 7A EB15",
+    "extra:Sleep": "NECext 7A CE30"
+  }
+}

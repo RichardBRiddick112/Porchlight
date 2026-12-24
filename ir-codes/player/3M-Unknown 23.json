@@ -1,0 +1,30 @@
+{
+  "manufacturer": "3M",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 01 04",
+    "volumeUp": "NEC 01 41",
+    "volumeDown": "NEC 01 02",
+    "up": "NEC 01 1B",
+    "down": "NEC 01 15",
+    "left": "NEC 01 1E",
+    "right": "NEC 01 5D",
+    "select": "NEC 01 1F",
+    "digit0": "NEC 01 06",
+    "digit1": "NEC 01 0A",
+    "digit2": "NEC 01 0B",
+    "digit3": "NEC 01 49",
+    "digit4": "NEC 01 0E",
+    "digit5": "NEC 01 0F",
+    "digit6": "NEC 01 4D",
+    "digit7": "NEC 01 12",
+    "digit8": "NEC 01 13",
+    "digit9": "NEC 01 51",
+    "play": "NEC 01 4C",
+    "pause": "NEC 01 4C",
+    "stop": "NEC 01 48"
+  }
+}

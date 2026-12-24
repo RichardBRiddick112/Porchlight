@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Samsung",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 66 91",
+    "up": "NEC42 66 97",
+    "down": "NEC42 66 98",
+    "left": "NEC42 66 9A",
+    "right": "NEC42 66 99",
+    "select": "NEC42 66 99",
+    "home": "NEC42 66 99",
+    "play": "NEC42 66 A0",
+    "stop": "NEC42 66 A2",
+    "rewind": "NEC42 66 9C",
+    "fastForward": "NEC42 66 9E",
+    "extra:Exit": "NEC42 66 A4",
+    "extra:Display": "NEC42 66 8F",
+    "extra:Page up": "NEC42 66 9F",
+    "extra:Page down": "NEC42 66 A1"
+  }
+}

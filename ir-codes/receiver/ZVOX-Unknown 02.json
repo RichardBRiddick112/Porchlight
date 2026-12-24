@@ -1,0 +1,13 @@
+{
+  "manufacturer": "ZVOX",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F500 E817",
+    "volumeUp": "NECext F500 E916",
+    "volumeDown": "NECext F500 FD02",
+    "mute": "NECext F500 F906"
+  }
+}

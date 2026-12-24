@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Logitech",
+  "model": "Z-5450",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 08 10",
+    "volumeUp": "NEC 08 1A",
+    "volumeDown": "NEC 08 0E",
+    "mute": "NEC 08 16",
+    "input:Optical 1": "NEC 08 11",
+    "input:Optical 2": "NEC 08 19"
+  }
+}

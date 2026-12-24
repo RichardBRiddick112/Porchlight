@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Epson",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 00",
+    "volumeUp": "NEC 00 0C",
+    "volumeDown": "NEC 00 0D",
+    "mute": "NEC 00 10",
+    "up": "NEC 00 01",
+    "down": "NEC 00 07",
+    "left": "NEC 00 03",
+    "right": "NEC 00 05",
+    "select": "NEC 00 06",
+    "back": "NEC 00 FF",
+    "home": "NEC 00 04",
+    "pause": "NEC 00 FF",
+    "input:Video": "NEC 00 FF",
+    "input:Computer": "NEC 00 FF",
+    "extra:Input button": "NEC 00 0F"
+  }
+}

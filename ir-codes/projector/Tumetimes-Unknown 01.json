@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Tumetimes",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6B86 E01F",
+    "volumeUp": "NECext 6B86 A35C",
+    "volumeDown": "NECext 6B86 A05F",
+    "mute": "NECext 6B86 A956",
+    "up": "NECext 6B86 FD02",
+    "down": "NECext 6B86 F906",
+    "left": "NECext 6B86 FB04",
+    "right": "NECext 6B86 F807",
+    "select": "NECext 6B86 FE01",
+    "back": "NECext 6B86 BF40",
+    "home": "NECext 6B86 EA15",
+    "input:Video": "NECext 6B86 FA05",
+    "extra:Freeze": "NECext 6B86 B44B"
+  }
+}

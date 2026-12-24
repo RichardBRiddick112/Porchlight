@@ -1,0 +1,27 @@
+{
+  "manufacturer": "NAD",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7C87 37C8",
+    "volumeUp": "NECext 7C87 7788",
+    "volumeDown": "NECext 7C87 738C",
+    "mute": "NECext 7C87 6B94",
+    "up": "NECext 7C87 D827",
+    "down": "NECext 7C87 D728",
+    "left": "NECext 7C87 D629",
+    "right": "NECext 7C87 D52A",
+    "select": "NECext 7C87 CD32",
+    "home": "NECext 7C87 7E81",
+    "input:VCR": "NECext 7C87 3EC1",
+    "input:Video 5": "NECext 7C87 CE31",
+    "input:CD": "NECext 7C87 7A85",
+    "input:Satellite": "NECext 7C87 3FC0",
+    "input:DVD": "NECext 7C87 3DC2",
+    "input:Video 6": "NECext 7C87 E11E",
+    "input:Video 4": "NECext 7C87 CF30",
+    "extra:Title": "NECext 7C87 7D82"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "manufacturer": "3M",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 50 17",
+    "volumeUp": "NEC 50 12",
+    "volumeDown": "NEC 50 15",
+    "mute": "NEC 50 0B",
+    "up": "NEC 50 4E",
+    "down": "NEC 50 53",
+    "left": "NEC 50 5D",
+    "right": "NEC 50 5C",
+    "home": "NEC 50 6B"
+  }
+}

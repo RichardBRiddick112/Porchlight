@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Shinco",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 9900 E31C",
+    "mute": "NECext 9900 F906",
+    "up": "NECext 9900 A35C",
+    "down": "NECext 9900 A25D",
+    "left": "NECext 9900 A15E",
+    "right": "NECext 9900 A05F",
+    "select": "NECext 9900 F708",
+    "home": "NECext 9900 FB04",
+    "play": "NECext 9900 EC13",
+    "pause": "NECext 9900 EB14",
+    "stop": "NECext 9900 F00F",
+    "previous": "NECext 9900 E11E",
+    "next": "NECext 9900 A45B",
+    "rewind": "NECext 9900 F10E",
+    "fastForward": "NECext 9900 E51A",
+    "extra:Subtitles": "NECext 9900 F807",
+    "extra:Open or close": "NECext 9900 EF10"
+  }
+}

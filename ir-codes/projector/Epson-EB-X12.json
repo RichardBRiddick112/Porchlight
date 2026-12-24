@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Epson",
+  "model": "EB-X12",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 11,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 5583 6798",
+    "volumeDown": "NECext 5583 6699",
+    "up": "NECext 5583 4FB0",
+    "down": "NECext 5583 4DB2",
+    "left": "NECext 5583 4CB3",
+    "right": "NECext 5583 4EB1",
+    "select": "NECext 5583 7A85"
+  }
+}

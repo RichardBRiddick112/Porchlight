@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Creative",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 44C1 7A85",
+    "volumeUp": "NECext 44C1 BA45",
+    "volumeDown": "NECext 44C1 3AC5",
+    "mute": "NECext 44C1 8A75",
+    "pause": "NECext 44C1 F20D",
+    "previous": "NECext 44C1 5AA5",
+    "next": "NECext 44C1 DA25",
+    "input:Aux": "NECext 44C1 EC13",
+    "input:Bluetooth": "NECext 44C1 AC53"
+  }
+}

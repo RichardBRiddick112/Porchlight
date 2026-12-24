@@ -1,0 +1,18 @@
+{
+  "manufacturer": "BenQ",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 30 18",
+    "volumeUp": "NEC 30 1A",
+    "volumeDown": "NEC 30 22",
+    "mute": "NEC 30 12",
+    "back": "NEC 30 10",
+    "home": "NEC 30 20",
+    "extra:Freeze": "NEC 30 0E",
+    "extra:Exit": "NEC 30 0A",
+    "extra:Input button": "NEC 30 08"
+  }
+}

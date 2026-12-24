@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Samsung",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 E1",
+    "mute": "NEC 00 0B",
+    "up": "NEC 00 4E",
+    "down": "NEC 00 4D",
+    "left": "NEC 00 0C",
+    "right": "NEC 00 05",
+    "select": "NEC 00 E1",
+    "home": "NEC 00 13",
+    "play": "NEC 00 02",
+    "pause": "NEC 00 11",
+    "stop": "NEC 00 1C",
+    "previous": "NEC 00 40",
+    "next": "NEC 00 01",
+    "rewind": "NEC 00 0F",
+    "fastForward": "NEC 00 4C",
+    "extra:Subtitles": "NEC 00 E1",
+    "extra:Open or close": "NEC 00 04"
+  }
+}

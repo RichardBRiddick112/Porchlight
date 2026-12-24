@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NEC 20 0B", "volumeUp": "NEC 20 0A", "volumeDown": "NEC 20 40", "mute": "NEC 20 14", "up": "NEC 20 17", "down": "NEC 20 0D", "left": "NEC 20 0C", "right": "NEC 20 05", "select": "NEC 20 02", "home": "NEC 20 4E", "channelUp": "NEC 20 55", "channelDown": "NEC 20 5A", "digit0": "NEC 20 56", "digit1": "NEC 20 42", "digit2": "NEC 20 43", "digit3": "NEC 20 0F", "digit4": "NEC 20 1E", "digit5": "NEC 20 1D", "digit6": "NEC 20 1C", "digit7": "NEC 20 18", "digit8": "NEC 20 45", "digit9": "NEC 20 4C", "enter": "NEC 20 02", "extra:Exit": "NEC 20 01", "extra:Input button": "NEC 20 02", "extra:Display": "NEC 20 02"} }
-]

@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Toshiba",
+  "model": "SE R0420",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NECext B545 3FC0",
+    "up": "NECext B545 7F80",
+    "down": "NECext B545 7E81",
+    "left": "NECext B545 AE51",
+    "right": "NECext B545 B24D",
+    "select": "NECext B545 DE21",
+    "playPause": "NECext B545 3DC2",
+    "rewind": "NECext B545 E619",
+    "fastForward": "NECext B545 EC13"
+  }
+}

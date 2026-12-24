@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Sansui",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 04",
+    "up": "NEC 00 02",
+    "down": "NEC 00 01",
+    "left": "NEC 00 0C",
+    "right": "NEC 00 05",
+    "select": "NEC 00 06",
+    "home": "NEC 00 11",
+    "play": "NEC 00 57",
+    "pause": "NEC 00 57",
+    "stop": "NEC 00 56",
+    "previous": "NEC 00 1B",
+    "next": "NEC 00 4E",
+    "rewind": "NEC 00 45",
+    "fastForward": "NEC 00 08",
+    "extra:Open or close": "NEC 00 4B"
+  }
+}

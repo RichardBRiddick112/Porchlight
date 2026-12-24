@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Blitzwolf",
+  "model": "BWPCM2",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext B7A0 16E9",
+    "mute": "NECext B7A0 50AF",
+    "up": "NECext B7A0 54AB",
+    "down": "NECext B7A0 43BC",
+    "left": "NECext B7A0 10EF",
+    "right": "NECext B7A0 14EB",
+    "select": "NECext B7A0 AF5",
+    "back": "NECext B7A0 17E8",
+    "extra:Input button": "NECext B7A0 5FA0"
+  }
+}

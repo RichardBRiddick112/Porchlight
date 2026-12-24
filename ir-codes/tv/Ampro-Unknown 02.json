@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Ampro",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1881 EE11",
+    "mute": "NECext 1881 FC03",
+    "down": "NECext 1881 EC13",
+    "right": "NECext 1881 E01F",
+    "select": "NECext 1881 EF10",
+    "pause": "NECext 1881 F00F",
+    "rewind": "NECext 1881 F10E",
+    "extra:Exit": "NECext 1881 F807",
+    "extra:Guide": "NECext 1881 F906",
+    "extra:Open or close": "NECext 1881 E619"
+  }
+}

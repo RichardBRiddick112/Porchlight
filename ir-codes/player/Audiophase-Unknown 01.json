@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Audiophase",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FFFF A35C",
+    "volumeUp": "NECext FFFF A857",
+    "volumeDown": "NECext FFFF A45B",
+    "mute": "NECext FFFF BE41",
+    "play": "NECext FFFF A15E",
+    "pause": "NECext FFFF A15E",
+    "stop": "NECext FFFF A25D",
+    "next": "NECext FFFF AA55",
+    "extra:Input button": "NECext FFFF AB54",
+    "extra:Sleep": "NECext FFFF BB44"
+  }
+}

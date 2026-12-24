@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Epson",
+  "model": "EB695Wi",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 5583 6F90",
+    "volumeUp": "NECext 5583 6798",
+    "home": "NECext 5583 6A95",
+    "digit0": "NECext 5583 54AB",
+    "digit1": "NECext 5583 C03F",
+    "digit3": "NECext 5583 DC23",
+    "digit4": "NECext 5583 BC43",
+    "digit5": "NECext 5583 BE41",
+    "digit6": "NECext 5583 9F60",
+    "digit7": "NECext 5583 619E",
+    "digit8": "NECext 5583 758A",
+    "digit9": "NECext 5583 708F",
+    "input:Computer": "NECext 5583 6B94",
+    "extra:Menu": "NECext 5583 659A",
+    "extra:Freeze": "NECext 5583 6D92"
+  }
+}

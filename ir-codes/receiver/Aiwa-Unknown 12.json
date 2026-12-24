@@ -1,0 +1,12 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "NECext 7600 B24D",
+    "volumeDown": "NECext 7600 B14E",
+    "fastForward": "NECext 7600 FF"
+  }
+}

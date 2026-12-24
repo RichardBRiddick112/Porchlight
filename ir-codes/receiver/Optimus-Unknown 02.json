@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Optimus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Pioneer A5 1C",
+    "volumeUp": "Pioneer A5 0A",
+    "volumeDown": "Pioneer A5 0B",
+    "mute": "Pioneer A5 12"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Skyworth",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FE00 1EE1",
+    "mute": "NECext FE00 FF00",
+    "up": "NECext FE00 B54A",
+    "down": "NECext FE00 AD52",
+    "left": "NECext FE00 E619",
+    "right": "NECext FE00 BE41",
+    "select": "NECext FE00 1EE1",
+    "home": "NECext FE00 FC03",
+    "play": "NECext FE00 B24D",
+    "pause": "NECext FE00 B24D",
+    "stop": "NECext FE00 A55A",
+    "previous": "NECext FE00 EA15",
+    "next": "NECext FE00 BA45",
+    "rewind": "NECext FE00 FE01",
+    "fastForward": "NECext FE00 A659",
+    "extra:Subtitles": "NECext FE00 1EE1",
+    "extra:Open or close": "NECext FE00 E31C"
+  }
+}

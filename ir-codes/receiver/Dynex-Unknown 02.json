@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Dynex",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext ED85 F906",
+    "volumeUp": "NECext ED85 9E61",
+    "volumeDown": "NECext ED85 9F60",
+    "mute": "NECext ED85 956A",
+    "up": "NECext ED85 EE11",
+    "down": "NECext ED85 EA15",
+    "left": "NECext ED85 F00F",
+    "right": "NECext ED85 EC13",
+    "select": "NECext ED85 E817",
+    "home": "NECext ED85 F40B",
+    "play": "NECext ED85 E51A",
+    "pause": "NECext ED85 E51A",
+    "stop": "NECext ED85 E619",
+    "next": "NECext ED85 E21D",
+    "rewind": "NECext ED85 E11E",
+    "fastForward": "NECext ED85 E01F"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Dikom",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 02 03",
+    "volumeUp": "NEC 02 07",
+    "volumeDown": "NEC 02 06",
+    "mute": "NEC 02 00",
+    "up": "NEC 02 0F",
+    "down": "NEC 02 13",
+    "left": "NEC 02 06",
+    "right": "NEC 02 07",
+    "home": "NEC 02 0B",
+    "channelUp": "NEC 02 0F",
+    "channelDown": "NEC 02 13",
+    "digit0": "NEC 02 14",
+    "digit1": "NEC 02 08",
+    "digit2": "NEC 02 09",
+    "digit3": "NEC 02 0A",
+    "digit4": "NEC 02 0C",
+    "digit5": "NEC 02 0D",
+    "digit6": "NEC 02 0E",
+    "digit7": "NEC 02 10",
+    "digit8": "NEC 02 11",
+    "digit9": "NEC 02 12",
+    "extra:Input button": "NEC 02 16",
+    "extra:Display": "NEC 02 18",
+    "extra:Last channel": "NEC 02 04"
+  }
+}

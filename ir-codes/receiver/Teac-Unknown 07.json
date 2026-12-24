@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 9A85 7F80",
+    "volumeUp": "NECext 9A85 7E81",
+    "volumeDown": "NECext 9A85 7D82",
+    "mute": "NECext 9A85 7887",
+    "pause": "NECext 9A85 24DB",
+    "stop": "NECext 9A85 26D9",
+    "previous": "NECext 9A85 20DF",
+    "next": "NECext 9A85 21DE",
+    "input:CD": "NECext 9A85 7689",
+    "input:DVD": "NECext 9A85 748B",
+    "input:Radio": "NECext 9A85 649B",
+    "input:Aux 2": "NECext 9A85 748B",
+    "extra:Sleep": "NECext 9A85 6F90"
+  }
+}

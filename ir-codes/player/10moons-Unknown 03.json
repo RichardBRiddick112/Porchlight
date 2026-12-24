@@ -1,0 +1,24 @@
+{
+  "manufacturer": "10moons",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F304 A05F",
+    "up": "NECext F304 E718",
+    "down": "NECext F304 B946",
+    "left": "NECext F304 BE41",
+    "right": "NECext F304 B649",
+    "select": "NECext F304 BA45",
+    "home": "NECext F304 F807",
+    "play": "NECext F304 E619",
+    "pause": "NECext F304 E619",
+    "stop": "NECext F304 E916",
+    "previous": "NECext F304 E21D",
+    "next": "NECext F304 FD02",
+    "rewind": "NECext F304 EA15",
+    "fastForward": "NECext F304 BD42",
+    "extra:Exit": "NECext F304 F906"
+  }
+}

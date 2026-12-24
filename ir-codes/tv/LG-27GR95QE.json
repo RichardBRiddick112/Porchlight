@@ -1,0 +1,21 @@
+{
+  "manufacturer": "LG",
+  "model": "27GR95QE",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext F404 F708",
+    "volumeUp": "NECext F404 FD02",
+    "volumeDown": "NECext F404 FC03",
+    "mute": "NECext F404 F609",
+    "up": "NECext F404 BF40",
+    "down": "NECext F404 BE41",
+    "left": "NECext F404 F807",
+    "right": "NECext F404 F906",
+    "back": "NECext F404 D728",
+    "enter": "NECext F404 BB44",
+    "extra:Input button": "NECext F404 F40B",
+    "extra:Settings": "NECext F404 BC43"
+  }
+}

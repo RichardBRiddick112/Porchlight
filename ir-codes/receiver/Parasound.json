@@ -1,4 +1,0 @@
-[
-  { "buttons": {"power": "NECext F003 30CF", "volumeUp": "NECext F003 34CB", "volumeDown": "NECext F003 33CC", "mute": "NECext F003 37C8", "down": "NECext F003 29D6", "pause": "NECext F003 2AD5", "input:Aux": "NECext F003 7986", "input:CD": "NECext F003 7E81", "input:VCR 1": "NECext F003 7C83", "input:Radio": "NECext F003 7D82", "input:Satellite": "NECext F003 7B84", "extra:Exit": "NECext F003 35CA", "extra:Sleep": "NECext F003 6D92", "extra:Open or close": "NECext F003 3AC5", "extra:Guide": "NECext F003 718E"} },
-  { "buttons": {"power": "RC5 1B 0C", "volumeUp": "RC5 1B 22", "volumeDown": "RC5 1B 25", "mute": "RC5 1B 0D"} }
-]

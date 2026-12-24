@@ -1,0 +1,28 @@
+{
+  "manufacturer": "ASUS",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 686C A956",
+    "volumeUp": "NECext 686C E41B",
+    "volumeDown": "NECext 686C B34C",
+    "mute": "NECext 686C AE51",
+    "up": "NECext 686C A15E",
+    "down": "NECext 686C A35C",
+    "left": "NECext 686C A758",
+    "right": "NECext 686C A05F",
+    "play": "NECext 686C E718",
+    "pause": "NECext 686C E718",
+    "stop": "NECext 686C FB04",
+    "previous": "NECext 686C E619",
+    "fastForward": "NECext 686C E817",
+    "extra:Zoom": "NECext 686C BD42",
+    "extra:Exit": "NECext 686C BB44",
+    "extra:Display": "NECext 686C AB54",
+    "extra:Options": "NECext 686C B54A",
+    "extra:Guide": "NECext 686C BF40",
+    "extra:Last channel": "NECext 686C BE41"
+  }
+}

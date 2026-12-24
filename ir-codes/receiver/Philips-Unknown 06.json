@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Philips",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 0E 0C",
+    "volumeUp": "RC5 10 10",
+    "volumeDown": "RC5 10 11",
+    "up": "RC5 11 20",
+    "down": "RC5 11 21",
+    "left": "RC6 15 21",
+    "right": "RC6 15 20",
+    "select": "RC5X 14 17",
+    "digit0": "RC6 15 00",
+    "digit1": "RC6 15 01",
+    "digit2": "RC6 15 02",
+    "digit3": "RC6 15 03",
+    "digit4": "RC6 15 04",
+    "digit5": "RC6 15 05",
+    "digit6": "RC6 15 06",
+    "digit7": "RC6 15 07",
+    "digit8": "RC6 15 08",
+    "digit9": "RC6 15 09",
+    "play": "RC6 15 2C",
+    "pause": "RC6 15 2C",
+    "stop": "RC5 10 10",
+    "input:CD": "RC5 14 3F",
+    "input:USB": "RC6 15 8A"
+  }
+}

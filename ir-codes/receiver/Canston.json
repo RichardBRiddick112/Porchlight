@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "RC5 0F 38", "volumeUp": "RC5 0F 33", "volumeDown": "RC5 0F 34", "mute": "RC5 0F 10", "pause": "RC5 0F 31", "rewind": "RC5 0F 32", "fastForward": "RC5 0F 2F", "input:Aux": "RC5 0F 11"} }
-]

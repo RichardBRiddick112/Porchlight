@@ -1,0 +1,23 @@
+{
+  "manufacturer": "LeTV",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3EB7 3B0",
+    "volumeUp": "NECext 3EB7 507",
+    "volumeDown": "NECext 3EB7 E60",
+    "mute": "NECext 3EB7 D06",
+    "up": "NECext 3EB7 90B",
+    "down": "NECext 3EB7 90E0",
+    "left": "NECext 3EB7 A0D",
+    "right": "NECext 3EB7 80F0",
+    "select": "NECext 3EB7 B0A",
+    "back": "NECext 3EB7 7005",
+    "home": "NECext 3EB7 C0E",
+    "channelUp": "NECext 3EB7 7A0",
+    "channelDown": "NECext 3EB7 D0C0",
+    "extra:Menu": "NECext 3EB7 6070"
+  }
+}

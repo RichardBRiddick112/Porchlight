@@ -1,0 +1,22 @@
+{
+  "manufacturer": "iSymphony",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 02",
+    "volumeUp": "NEC 00 06",
+    "volumeDown": "NEC 00 0A",
+    "mute": "NEC 00 0B",
+    "up": "NEC 00 1C",
+    "down": "NEC 00 1D",
+    "left": "NEC 00 1D",
+    "right": "NEC 00 1C",
+    "select": "NEC 00 19",
+    "home": "NEC 00 09",
+    "play": "NEC 00 04",
+    "pause": "NEC 00 04",
+    "stop": "NEC 00 01"
+  }
+}

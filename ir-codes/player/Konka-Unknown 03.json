@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Konka",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FD04 1EE1",
+    "mute": "NECext FD04 1EE1",
+    "up": "NECext FD04 AB54",
+    "down": "NECext FD04 A25D",
+    "left": "NECext FD04 A659",
+    "right": "NECext FD04 A35C",
+    "select": "NECext FD04 1EE1",
+    "home": "NECext FD04 F609",
+    "play": "NECext FD04 F807",
+    "pause": "NECext FD04 E21D",
+    "stop": "NECext FD04 E01F",
+    "previous": "NECext FD04 EF10",
+    "next": "NECext FD04 EB14",
+    "rewind": "NECext FD04 E718",
+    "fastForward": "NECext FD04 E31C",
+    "extra:Subtitles": "NECext FD04 A956",
+    "extra:Open or close": "NECext FD04 F30C"
+  }
+}

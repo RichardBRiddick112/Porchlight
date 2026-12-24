@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NEC A0 5F", "volumeUp": "NEC A0 40", "volumeDown": "NEC A0 5D", "mute": "NEC A0 1C", "up": "NEC A0 59", "down": "NEC A0 51", "left": "NEC A0 56", "right": "NEC A0 14", "select": "NEC A0 55", "home": "NEC A0 13", "channelUp": "NEC A0 03", "channelDown": "NEC A0 1F", "extra:Input button": "NEC A0 1A", "extra:Exit": "NEC A0 10"} }
-]

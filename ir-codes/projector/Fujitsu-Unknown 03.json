@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Fujitsu",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 5,
+  "buttons": {
+    "power": "Kaseikyo 200288 3D4",
+    "volumeUp": "Kaseikyo 200288 204",
+    "volumeDown": "Kaseikyo 200288 214",
+    "up": "Kaseikyo 1200288 1A4",
+    "down": "Kaseikyo 1200288 1B4",
+    "right": "Kaseikyo 1200288 1D4",
+    "select": "Kaseikyo 1200288 324",
+    "home": "Kaseikyo 1200288 3A4"
+  }
+}

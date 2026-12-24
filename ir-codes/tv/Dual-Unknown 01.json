@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Dual",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 6D 14",
+    "volumeUp": "NEC 6D 16",
+    "volumeDown": "NEC 6D 15",
+    "mute": "NEC 6D 13",
+    "channelUp": "NEC 6D 10",
+    "channelDown": "NEC 6D 0E",
+    "digit0": "NEC 6D 00",
+    "digit1": "NEC 6D 01",
+    "digit2": "NEC 6D 02",
+    "digit3": "NEC 6D 03",
+    "digit4": "NEC 6D 04",
+    "digit5": "NEC 6D 05",
+    "digit6": "NEC 6D 06",
+    "digit7": "NEC 6D 07",
+    "digit8": "NEC 6D 08",
+    "digit9": "NEC 6D 09"
+  }
+}

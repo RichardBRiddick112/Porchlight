@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Fisher",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 3C 40",
+    "volumeUp": "NEC 3C 41",
+    "volumeDown": "NEC 3C 42",
+    "mute": "NEC 3C 1C",
+    "input:Video": "NEC 3C 46",
+    "input:CD": "NEC 3C 06",
+    "input:Radio": "NEC 3C 50"
+  }
+}

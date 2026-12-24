@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Optoma",
+  "model": "UHZ45",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "off": "NEC 32 2E",
+    "power": "NEC 32 02",
+    "volumeUp": "NEC 32 09",
+    "volumeDown": "NEC 32 0C",
+    "mute": "NEC 32 03",
+    "up": "NEC 32 C6",
+    "down": "NEC 32 C7",
+    "left": "NEC 32 C8",
+    "right": "NEC 32 C9",
+    "select": "NEC 32 C5",
+    "home": "NEC 32 88",
+    "extra:Input button": "NEC 32 18",
+    "extra:Info": "NEC 32 25",
+    "extra:Freeze": "NEC 32 06"
+  }
+}

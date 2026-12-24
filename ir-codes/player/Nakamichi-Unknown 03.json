@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Nakamichi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext A25C EC13",
+    "up": "NECext A25C A35C",
+    "down": "NECext A25C A25D",
+    "left": "NECext A25C A659",
+    "right": "NECext A25C A758",
+    "select": "NECext A25C AF50",
+    "home": "NECext A25C AF50",
+    "play": "NECext A25C F906",
+    "pause": "NECext A25C FC03",
+    "stop": "NECext A25C FB04",
+    "previous": "NECext A25C FD02",
+    "next": "NECext A25C FE01",
+    "rewind": "NECext A25C F00F",
+    "fastForward": "NECext A25C F609",
+    "extra:Exit": "NECext A25C EE11",
+    "extra:Display": "NECext A25C F40B",
+    "extra:Page up": "NECext A25C FD02",
+    "extra:Page down": "NECext A25C FE01"
+  }
+}

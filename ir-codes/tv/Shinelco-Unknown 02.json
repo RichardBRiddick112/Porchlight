@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Shinelco",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 1C 12",
+    "volumeUp": "NEC 1C 1A",
+    "volumeDown": "NEC 1C 1E",
+    "mute": "NEC 1C 10",
+    "up": "NEC 1C 1B",
+    "down": "NEC 1C 1F",
+    "select": "NEC 1C 0A",
+    "home": "NEC 1C 1C",
+    "digit0": "NEC 1C 00",
+    "digit1": "NEC 1C 01",
+    "digit2": "NEC 1C 02",
+    "digit3": "NEC 1C 03",
+    "digit4": "NEC 1C 04",
+    "digit5": "NEC 1C 05",
+    "digit6": "NEC 1C 06",
+    "digit7": "NEC 1C 07",
+    "digit8": "NEC 1C 08",
+    "digit9": "NEC 1C 09",
+    "enter": "NEC 1C 0C",
+    "extra:Zoom": "NEC 1C 15",
+    "extra:Display": "NEC 1C 18",
+    "extra:Sleep": "NEC 1C 5C",
+    "extra:Favorites": "NEC 1C 40"
+  }
+}

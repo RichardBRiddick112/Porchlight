@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Parasound",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 5F83 EE11",
+    "up": "NECext 5F83 B14E",
+    "down": "NECext 5F83 B04F",
+    "left": "NECext 5F83 B34C",
+    "right": "NECext 5F83 B24D",
+    "select": "NECext 5F83 E01F",
+    "home": "NECext 5F83 E01F",
+    "play": "NECext 5F83 E31C",
+    "stop": "NECext 5F83 BA45",
+    "fastForward": "NECext 5F83 E41B",
+    "extra:Subtitles": "NECext 5F83 EC13",
+    "extra:Zoom": "NECext 5F83 AA55",
+    "extra:Exit": "NECext 5F83 A15E",
+    "extra:Open or close": "NECext 5F83 BC43",
+    "extra:Display": "NECext 5F83 AB54",
+    "extra:Page down": "NECext 5F83 EB14",
+    "extra:Last channel": "NECext 5F83 E51A"
+  }
+}

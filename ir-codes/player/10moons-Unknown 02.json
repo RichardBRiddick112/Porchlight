@@ -1,0 +1,30 @@
+{
+  "manufacturer": "10moons",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E708 BC43",
+    "volumeUp": "NECext E708 B748",
+    "volumeDown": "NECext E708 B34C",
+    "mute": "NECext E708 B847",
+    "up": "NECext E708 EB14",
+    "down": "NECext E708 E916",
+    "left": "NECext E708 E21D",
+    "right": "NECext E708 EE11",
+    "select": "NECext E708 EA15",
+    "home": "NECext E708 ED12",
+    "play": "NECext E708 B44B",
+    "pause": "NECext E708 B44B",
+    "stop": "NECext E708 E31C",
+    "previous": "NECext E708 B649",
+    "next": "NECext E708 B24D",
+    "rewind": "NECext E708 B54A",
+    "fastForward": "NECext E708 B14E",
+    "extra:Exit": "NECext E708 E01F",
+    "extra:Green": "NECext E708 E51A",
+    "extra:Red": "NECext E708 EF10",
+    "extra:Blue": "NECext E708 E619"
+  }
+}

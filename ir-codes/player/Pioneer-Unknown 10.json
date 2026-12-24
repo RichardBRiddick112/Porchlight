@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Pioneer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC A3 99",
+    "volumeUp": "NEC A3 99",
+    "volumeDown": "NEC A3 99",
+    "down": "NEC A3 98",
+    "home": "NEC A3 99",
+    "digit0": "NEC A3 99",
+    "digit1": "NEC A3 99",
+    "digit2": "NEC A3 99",
+    "digit3": "NEC A3 99",
+    "digit4": "NEC A3 99",
+    "digit5": "NEC A3 99",
+    "digit6": "NEC A3 99",
+    "digit7": "NEC A3 99",
+    "digit8": "NEC A3 99",
+    "digit9": "NEC A3 99",
+    "enter": "NEC A3 9E",
+    "next": "NEC A3 9C",
+    "rewind": "NEC A3 9B",
+    "fastForward": "NEC A3 9A",
+    "extra:Title": "NEC A3 99",
+    "extra:Info": "NEC A3 99"
+  }
+}

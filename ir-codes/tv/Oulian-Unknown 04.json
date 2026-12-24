@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Oulian",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 00 20",
+    "volumeUp": "RC5 00 24",
+    "volumeDown": "RC5 00 25",
+    "mute": "RC5 00 2B",
+    "up": "RC5 00 1C",
+    "down": "RC5 00 1B",
+    "left": "RC5 00 25",
+    "right": "RC5 00 24",
+    "back": "RC5 00 27",
+    "home": "RC5 00 29",
+    "channelUp": "RC5 00 1C",
+    "channelDown": "RC5 00 1B",
+    "digit0": "RC5 00 10",
+    "digit1": "RC5 00 11",
+    "digit2": "RC5 00 12",
+    "digit3": "RC5 00 13",
+    "digit4": "RC5 00 14",
+    "digit5": "RC5 00 15",
+    "digit6": "RC5 00 16",
+    "digit7": "RC5 00 17",
+    "digit8": "RC5 00 18",
+    "digit9": "RC5 00 19"
+  }
+}

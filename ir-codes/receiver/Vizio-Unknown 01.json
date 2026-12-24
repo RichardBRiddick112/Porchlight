@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Vizio",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 00 40",
+    "volumeUp": "NEC 00 41",
+    "volumeDown": "NEC 00 45",
+    "mute": "NEC 00 48",
+    "input:Optical 1": "NEC 00 F0"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "manufacturer": "Porland",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC AA 1C",
+    "volumeUp": "NEC AA 0A",
+    "volumeDown": "NEC AA 0B",
+    "back": "NEC AA 13",
+    "channelUp": "NEC AA 10",
+    "channelDown": "NEC AA 11",
+    "digit0": "NEC AA 46",
+    "digit1": "NEC AA 01",
+    "digit2": "NEC AA 02",
+    "digit3": "NEC AA 03",
+    "digit4": "NEC AA 04",
+    "digit5": "NEC AA 05",
+    "digit6": "NEC AA 06",
+    "digit7": "NEC AA 07",
+    "digit8": "NEC AA 08",
+    "digit9": "NEC AA 09"
+  }
+}

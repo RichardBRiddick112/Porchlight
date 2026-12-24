@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Changhong",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 01 05",
+    "mute": "NEC 01 4D",
+    "up": "NEC 01 50",
+    "down": "NEC 01 12",
+    "left": "NEC 01 16",
+    "right": "NEC 01 17",
+    "select": "NEC 01 13",
+    "home": "NEC 01 19",
+    "play": "NEC 01 5B",
+    "pause": "NEC 01 13",
+    "stop": "NEC 01 4F",
+    "previous": "NEC 01 43",
+    "next": "NEC 01 4F",
+    "rewind": "NEC 01 07",
+    "fastForward": "NEC 01 44",
+    "extra:Subtitles": "NEC 01 4B",
+    "extra:Open or close": "NEC 01 00",
+    "extra:Last channel": "NEC 01 18"
+  }
+}

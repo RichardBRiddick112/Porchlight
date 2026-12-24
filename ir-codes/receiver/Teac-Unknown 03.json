@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 6A85 6897",
+    "volumeUp": "NECext 6A85 609F",
+    "volumeDown": "NECext 6A85 619E",
+    "mute": "NECext 6A85 6699",
+    "up": "NECext 6A85 708F",
+    "down": "NECext 6A85 5FA",
+    "home": "NECext 9A85 6897",
+    "digit2": "NECext 6A85 6B94",
+    "play": "NECext 6A85 2ED1",
+    "pause": "NECext 6A85 2ED1",
+    "stop": "NECext 6A85 2FD0",
+    "next": "NECext 6A85 2CD3",
+    "input:CD": "NECext 6A85 738C",
+    "input:USB": "NECext 9A85 6F90",
+    "input:Radio": "NECext 6A85 6E91",
+    "extra:Record": "NECext 6A85 4EB1",
+    "extra:Display": "NECext 6A85 31CE",
+    "extra:Sleep": "NECext 6A85 649B"
+  }
+}

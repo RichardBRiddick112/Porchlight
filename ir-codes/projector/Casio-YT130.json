@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Casio",
+  "model": "YT130",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext F484 F40B",
+    "up": "NECext F484 B54A",
+    "down": "NECext F484 B44B",
+    "left": "NECext F484 B24D",
+    "right": "NECext F484 B14E",
+    "home": "NECext F484 F30C",
+    "enter": "NECext F484 B34C",
+    "extra:Input button": "NECext F484 F50A",
+    "extra:Freeze": "NECext F484 C43B"
+  }
+}

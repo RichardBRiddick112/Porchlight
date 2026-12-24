@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NECext A0A CD32", "volumeUp": "NECext A0A EF10", "volumeDown": "NECext A0A F00F", "mute": "NECext A0A CC33", "up": "NECext A0A C936", "down": "NECext A0A ED12", "left": "NECext A0A F00F", "right": "NECext A0A EF10", "home": "NECext A0A F10E", "channelUp": "NECext A0A C936", "channelDown": "NECext A0A ED12", "digit0": "NECext A0A F609", "digit1": "NECext A0A FF00", "digit2": "NECext A0A FE01", "digit3": "NECext A0A FD02", "digit4": "NECext A0A FC03", "digit5": "NECext A0A FB04", "digit6": "NECext A0A FA05", "digit7": "NECext A0A F906", "digit8": "NECext A0A F807", "digit9": "NECext A0A F708", "extra:Input button": "NECext A0A C837"} }
-]

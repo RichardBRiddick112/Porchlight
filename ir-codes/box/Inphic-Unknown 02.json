@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Inphic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 10 1A",
+    "volumeUp": "NEC 10 45",
+    "volumeDown": "NEC 10 19",
+    "up": "NEC 10 44",
+    "down": "NEC 10 1D",
+    "left": "NEC 10 1C",
+    "right": "NEC 10 48",
+    "select": "NEC 10 5C",
+    "back": "NEC 10 0A",
+    "home": "NEC 10 1F",
+    "digit0": "NEC 10 47",
+    "digit1": "NEC 10 13",
+    "digit2": "NEC 10 10",
+    "digit3": "NEC 10 11",
+    "digit4": "NEC 10 0F",
+    "digit5": "NEC 10 0C",
+    "digit6": "NEC 10 0D",
+    "digit7": "NEC 10 0B",
+    "digit8": "NEC 10 08",
+    "digit9": "NEC 10 09",
+    "previous": "NEC 10 05",
+    "next": "NEC 10 59",
+    "extra:Menu": "NEC 10 5D"
+  }
+}

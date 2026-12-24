@@ -1,0 +1,19 @@
+{
+  "manufacturer": "Vizio",
+  "model": "VX32L",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 4,
+  "buttons": {
+    "power": "NEC 04 08",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 04 09",
+    "up": "NEC 04 45",
+    "down": "NEC 04 46",
+    "select": "NEC 04 44",
+    "home": "NEC 04 43",
+    "extra:Sleep": "NEC 04 0E",
+    "extra:Input button": "NEC 04 2F"
+  }
+}

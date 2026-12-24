@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Aiwa",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 40",
+    "mute": "NEC 00 59",
+    "up": "NECext FF00 FC13",
+    "down": "NEC 00 11",
+    "left": "NEC 00 10",
+    "right": "NEC 00 12",
+    "select": "NEC 00 19",
+    "home": "NEC 00 4A",
+    "play": "NEC 00 5C",
+    "pause": "NEC 00 56",
+    "stop": "NEC 00 4C",
+    "previous": "NEC 00 53",
+    "next": "NEC 00 54",
+    "rewind": "NEC 00 51",
+    "fastForward": "NEC 00 52",
+    "extra:Subtitles": "NEC 00 5E",
+    "extra:Open or close": "NEC 00 50"
+  }
+}

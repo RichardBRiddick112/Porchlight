@@ -1,0 +1,20 @@
+{
+  "manufacturer": "RCA",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 102 19",
+    "volumeUp": "NEC42 102 0E",
+    "volumeDown": "NEC42 102 0F",
+    "mute": "NEC42 102 17",
+    "down": "NEC42 102 16",
+    "right": "NEC42 102 0C",
+    "pause": "NEC42 102 10",
+    "input:CD": "NEC42 102 1C",
+    "input:VCR 1": "NEC42 102 1F",
+    "input:Radio": "NEC42 102 1B",
+    "extra:Last channel": "NEC42 102 0D"
+  }
+}

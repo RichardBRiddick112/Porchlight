@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Rainbow",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext CA8B ED12",
+    "volumeUp": "NECext CA8B BB44",
+    "volumeDown": "NECext CA8B B946",
+    "mute": "NECext CA8B EE11",
+    "up": "NECext CA8B BF40",
+    "down": "NECext CA8B BE41",
+    "left": "NECext CA8B BD42",
+    "right": "NECext CA8B BC43",
+    "select": "NECext CA8B EC13",
+    "home": "NECext CA8B E41B",
+    "enter": "NECext CA8B EB14"
+  }
+}

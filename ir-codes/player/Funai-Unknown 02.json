@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Funai",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 2287 BE41",
+    "up": "NECext 2287 8877",
+    "down": "NECext 2287 8778",
+    "left": "NECext 2287 8A75",
+    "right": "NECext 2287 8976",
+    "select": "NECext 2287 8E71",
+    "home": "NECext 2287 8E71",
+    "digit0": "SIRC 01 09",
+    "digit1": "SIRC 01 00",
+    "play": "NECext 2287 A15E",
+    "pause": "NECext 2287 A45B",
+    "stop": "NECext 2287 9F60",
+    "rewind": "NECext 2287 AD52",
+    "fastForward": "NECext 2287 AC53",
+    "extra:Exit": "NECext 2287 8C73",
+    "extra:Display": "NECext 2287 AA55",
+    "extra:Page up": "NECext 2287 A25D",
+    "extra:Page down": "NECext 2287 A05F"
+  }
+}

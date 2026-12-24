@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Dukane",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 524F FD02",
+    "up": "NECext 524F E817",
+    "down": "NECext 524F DF20",
+    "left": "NECext 524F E916",
+    "right": "NECext 524F E718",
+    "select": "NECext 524F EA15",
+    "home": "NECext 524F EB14",
+    "extra:Input button": "NECext 524F DB24"
+  }
+}

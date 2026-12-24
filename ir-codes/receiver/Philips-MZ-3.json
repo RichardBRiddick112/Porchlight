@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Philips",
+  "model": "MZ-3",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "RC5 11 0C",
+    "volumeUp": "RC5 10 10",
+    "volumeDown": "RC5 10 11",
+    "mute": "RC5 10 0D",
+    "back": "RC5 1A 21",
+    "playPause": "RC5 1A 35",
+    "stop": "RC5 1A 36",
+    "next": "RC5 1A 20",
+    "rewind": "RC5 1A 32",
+    "input:CD": "RC5 14 3F",
+    "input:Aux": "RC5 15 3F",
+    "input:Radio": "RC5 11 3F",
+    "extra:Sleep": "RC5 10 26"
+  }
+}

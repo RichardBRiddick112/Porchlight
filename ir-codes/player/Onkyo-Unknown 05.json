@@ -1,0 +1,31 @@
+{
+  "manufacturer": "Onkyo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "NECext 6CD2 659A",
+    "mute": "NECext 6DD2 FA05",
+    "left": "NECext 6CD2 639C",
+    "right": "NECext 6CD2 629D",
+    "digit0": "NECext ACD2 E817",
+    "digit1": "NECext ACD2 F10E",
+    "digit2": "NECext ACD2 F00F",
+    "digit3": "NECext ACD2 EF10",
+    "digit4": "NECext ACD2 EE11",
+    "digit5": "NECext ACD2 ED12",
+    "digit6": "NECext ACD2 EC13",
+    "digit7": "NECext ACD2 EB14",
+    "digit8": "NECext ACD2 EA15",
+    "digit9": "NECext ACD2 E916",
+    "enter": "NECext 6CD2 619E",
+    "play": "NECext 6CD2 728D",
+    "pause": "NECext 6CD2 6C93",
+    "stop": "NECext 6CD2 718E",
+    "next": "NECext 6CD2 708F",
+    "rewind": "NECext 6CD2 6D92",
+    "fastForward": "NECext 6CD2 6E91",
+    "extra:Sleep": "NECext 6DD2 A25D"
+  }
+}

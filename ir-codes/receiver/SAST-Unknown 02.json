@@ -1,0 +1,29 @@
+{
+  "manufacturer": "SAST",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 45",
+    "volumeUp": "NEC 00 09",
+    "volumeDown": "NEC 00 15",
+    "mute": "NEC 00 47",
+    "left": "NEC 00 40",
+    "right": "NEC 00 43",
+    "digit0": "NEC 00 16",
+    "digit1": "NEC 00 0C",
+    "digit2": "NEC 00 18",
+    "digit3": "NEC 00 5E",
+    "digit4": "NEC 00 08",
+    "digit5": "NEC 00 1C",
+    "digit6": "NEC 00 5A",
+    "digit7": "NEC 00 42",
+    "digit8": "NEC 00 52",
+    "digit9": "NEC 00 4A",
+    "play": "NEC 00 44",
+    "pause": "NEC 00 44",
+    "previous": "NEC 00 40",
+    "next": "NEC 00 43"
+  }
+}

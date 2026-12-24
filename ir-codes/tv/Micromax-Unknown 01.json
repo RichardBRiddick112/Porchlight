@@ -1,0 +1,23 @@
+{
+  "manufacturer": "Micromax",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 9,
+  "buttons": {
+    "power": "NEC 31 81",
+    "volumeUp": "NEC 31 83",
+    "volumeDown": "NEC 31 86",
+    "mute": "NEC 31 89",
+    "up": "NEC 31 C1",
+    "down": "NEC 31 C2",
+    "select": "NEC 31 C5",
+    "channelUp": "NEC 31 8E",
+    "channelDown": "NEC 31 84",
+    "rewind": "NEC 31 C4",
+    "fastForward": "NEC 31 C3",
+    "extra:Exit": "NEC 31 87",
+    "extra:Record": "NEC 31 8F",
+    "extra:Input button": "NEC 31 85"
+  }
+}

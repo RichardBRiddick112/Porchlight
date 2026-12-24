@@ -1,0 +1,17 @@
+{
+  "manufacturer": "JVC",
+  "model": "RM-STHD227",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BD02 AC53",
+    "volumeUp": "NECext BD02 D926",
+    "volumeDown": "NECext BD02 D728",
+    "mute": "NECext BD02 E41B",
+    "playPause": "NECext BD02 F20D",
+    "previous": "NECext BD02 DA25",
+    "next": "NECext BD02 D827",
+    "extra:Input button": "NECext BD02 52AD"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Sumavison",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7748 F50A",
+    "volumeUp": "NECext 7748 F906",
+    "volumeDown": "NECext 7748 F40B",
+    "mute": "NECext 7748 F30C",
+    "up": "NECext 7748 FF00",
+    "down": "NECext 7748 FE01",
+    "left": "NECext 7748 FC03",
+    "right": "NECext 7748 FD02",
+    "select": "NECext 7748 E01F",
+    "back": "NECext 7748 E31C",
+    "home": "NECext 7748 FA05",
+    "channelUp": "NECext 7748 FF00",
+    "channelDown": "NECext 7748 FE01",
+    "digit0": "NECext 7748 EF10",
+    "digit1": "NECext 7748 EE11",
+    "digit2": "NECext 7748 ED12",
+    "digit3": "NECext 7748 EC13",
+    "digit4": "NECext 7748 EB14",
+    "digit5": "NECext 7748 EA15",
+    "digit6": "NECext 7748 E916",
+    "digit7": "NECext 7748 E817",
+    "digit8": "NECext 7748 E718",
+    "digit9": "NECext 7748 E619",
+    "extra:Menu": "NECext 7748 F807"
+  }
+}

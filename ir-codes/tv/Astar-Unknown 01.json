@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Astar",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 7F00 F50A",
+    "volumeUp": "NECext 7F00 E11E",
+    "volumeDown": "NECext 7F00 A05F",
+    "mute": "NECext 7F00 F40B",
+    "up": "NECext 7F00 A15E",
+    "down": "NECext 7F00 A956",
+    "left": "NECext 7F00 A45B",
+    "right": "NECext 7F00 A758",
+    "select": "NECext 7F00 FC03",
+    "home": "NECext 7F00 A55A",
+    "channelDown": "NECext 7F00 AB54",
+    "digit0": "NECext 7F00 E51A",
+    "digit1": "NECext 7F00 F10E",
+    "digit2": "NECext 7F00 F906",
+    "digit3": "NECext 7F00 F00F",
+    "digit4": "NECext 7F00 ED12",
+    "digit5": "NECext 7F00 F807",
+    "digit6": "NECext 7F00 EC13",
+    "digit7": "NECext 7F00 E916",
+    "digit8": "NECext 7F00 FD02",
+    "digit9": "NECext 7F00 E817",
+    "enter": "NECext 7F00 FC03",
+    "extra:Input button": "NECext 7F00 E41B"
+  }
+}

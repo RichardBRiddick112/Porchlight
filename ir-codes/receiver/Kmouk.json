@@ -1,3 +1,0 @@
-[
-  { "remote": "KM-HSB001", "buttons": {"power": "NEC 80 12", "volumeUp": "NEC 80 0D", "volumeDown": "NEC 80 08", "mute": "NEC 80 1E", "playPause": "NEC 80 1B", "previous": "NEC 80 0A", "next": "NEC 80 1F", "input:Aux": "NEC 80 02"} }
-]

@@ -1,0 +1,27 @@
+{
+  "manufacturer": "ga ma",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 00 0C",
+    "mute": "NEC 00 5D",
+    "up": "NEC 00 44",
+    "down": "NEC 00 48",
+    "left": "NEC 00 4C",
+    "right": "NEC 00 40",
+    "select": "NEC 00 06",
+    "home": "NEC 00 FF",
+    "play": "NEC 00 5A",
+    "pause": "NEC 00 56",
+    "stop": "NEC 00 52",
+    "previous": "NEC 00 54",
+    "next": "NEC 00 50",
+    "rewind": "NEC 00 14",
+    "fastForward": "NEC 00 10",
+    "extra:Subtitles": "NEC 00 45",
+    "extra:Open or close": "NEC 00 00",
+    "extra:Last channel": "NEC 00 01"
+  }
+}

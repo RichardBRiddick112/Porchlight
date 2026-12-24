@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Leader",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 80 12",
+    "volumeUp": "NEC 80 0E",
+    "volumeDown": "NEC 80 0C",
+    "mute": "NEC 80 0A",
+    "up": "NEC 80 05",
+    "down": "NEC 80 1B",
+    "left": "NEC 80 07",
+    "right": "NEC 80 09",
+    "select": "NEC 80 08",
+    "back": "NEC 80 06",
+    "home": "NEC 80 01",
+    "extra:Yellow": "NEC 80 15",
+    "extra:Green": "NEC 80 14",
+    "extra:Red": "NEC 80 13",
+    "extra:Blue": "NEC 80 16",
+    "extra:Input button": "NEC 80 1A",
+    "extra:Menu": "NEC 80 04"
+  }
+}

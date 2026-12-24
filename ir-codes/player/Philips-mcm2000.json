@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Philips",
+  "model": "mcm2000",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "RC5 14 0C",
+    "volumeUp": "RC5 10 10",
+    "volumeDown": "RC5 10 11",
+    "mute": "RC5 10 0D",
+    "up": "RC5X 14 30",
+    "down": "RC5X 14 31",
+    "left": "RC5 14 21",
+    "right": "RC5 14 20",
+    "digit0": "RC5 14 00",
+    "digit1": "RC5 14 01",
+    "digit2": "RC5 14 02",
+    "digit3": "RC5 14 03",
+    "digit4": "RC5 14 04",
+    "digit5": "RC5 14 05",
+    "digit6": "RC5 14 06",
+    "digit7": "RC5 14 07",
+    "digit8": "RC5 14 08",
+    "digit9": "RC5 14 09",
+    "stop": "RC5 14 36",
+    "extra:Open or close": "RC5 14 2D"
+  }
+}

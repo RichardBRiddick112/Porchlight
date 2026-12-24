@@ -1,0 +1,17 @@
+{
+  "manufacturer": "Mondial",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 2280 FF00",
+    "volumeUp": "NECext 2280 E41B",
+    "volumeDown": "NECext 2280 A45B",
+    "mute": "NECext 2280 AA55",
+    "down": "NECext 2280 A758",
+    "right": "NECext 2280 EC13",
+    "select": "NECext 2280 A05F",
+    "rewind": "NECext 2280 AC53"
+  }
+}

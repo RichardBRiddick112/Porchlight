@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3085 C035",
+    "up": "NECext 3085 E014",
+    "down": "NECext 3085 E016",
+    "left": "NECext 3085 E017",
+    "right": "NECext 3085 E015",
+    "select": "NEC 45 21",
+    "home": "NECext 3085 F000",
+    "play": "NECext 3085 D021",
+    "pause": "NECext 3085 D023",
+    "stop": "NECext 3085 B048",
+    "next": "NECext 3085 E01E",
+    "rewind": "NECext 3085 D022",
+    "fastForward": "NECext 3085 D024",
+    "extra:Record": "NECext 3085 D020",
+    "extra:Info": "NECext 3085 E013"
+  }
+}

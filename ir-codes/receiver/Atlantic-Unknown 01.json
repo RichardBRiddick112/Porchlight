@@ -1,0 +1,14 @@
+{
+  "manufacturer": "Atlantic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4040 FF00",
+    "volumeUp": "NECext 4040 57A8",
+    "volumeDown": "NECext 4040 9768",
+    "mute": "NECext 4040 B748",
+    "fastForward": "NECext 4040 FF"
+  }
+}

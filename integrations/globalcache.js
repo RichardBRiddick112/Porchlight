@@ -1,6 +1,6 @@
 /*
 Global Caché
-Version 1.1.0
+Version 1.2.0
 
 Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-232, and screens, shades, gates and garage doors by contact closure, through a Global Caché iTach, iTach Flex or Global Connect adapter.
 
@@ -15,13 +15,13 @@ Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-
 1. Connect the adapter to power and to your router. For a Wi-Fi model, follow the card in its box to join your Wi-Fi first.
 2. For IR, plug an emitter into the adapter and stick its other end over the little window where your device receives its remote. For RS-232, connect the serial cable to your device. For contact closure, connect the two wires of your device’s switch input to one of the adapter’s relays.
 3. In Porchlight, choose the adapter if it was found, or type its address, and choose Connect.
-4. Choose “Add a device”. Choose what it is, its brand, its room and the output it’s connected to.
+4. Choose “Add a device”. Choose what it is, its brand and model, its room and the output it’s connected to.
 5. Turn the device on with its own remote and choose “Test”. When it reacts, its buttons are added. When it doesn’t, try the next set of codes.
 6. Is a button missing, or is your brand not in the list? Teach it from the remote: choose the button, then “Learn from the remote”. Hold the remote about an inch from the adapter’s learning sensor and press the button. On an iTach it’s behind a pinhole. On a Global Connect IR module it’s the opening marked “IR IN”.
 7. Choose “Try it” to see if your device reacts, then save. A device on a relay has no buttons to add, so it’s ready right away.
 
 ## Codes without a remote
-- Porchlight comes with the codes of many brands’ remotes. They’re in the “ir-codes” folder, one file per brand. They’re collected by other people, so not every model is there, and a button can be wrong. Teach that one yourself.
+- Porchlight comes with the codes of many brands’ remotes. They’re in the “ir-codes” folder, one file per model. They’re collected by other people, so not every model is there, and a button can be wrong. Teach that one yourself.
 - Cable boxes in the US are often missing. Teach those from their remote.
 - Global Caché has a database with codes for many brands: https://irdb.globalcache.com. Make an account, look up your device, and they send the codes by email.
 - Copy a code that starts with “sendir,” and paste it. Pronto codes, which start with “0000”, work too. So do short ones such as “NEC 04 08”: the protocol, address and command.
@@ -52,6 +52,7 @@ Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-
 From Global Caché’s Unified TCP API. Commands are lines on TCP port 4998: “getdevices” lists the outputs, “sendir” sends a code and is answered with “completeir”, and “get_IRL” starts learning on a connection of its own. “setstate” opens or closes a relay and “getstate” asks how it is, both answered with “state”. Presses are timed by Porchlight, and let go again if the connection was lost in between. Whatever is sent to port 4999 goes straight out of the serial port. Further serial ports are expected on 5000, 5001 and so on, which Global Caché only documents for a second port. The device’s settings have a field to change that.
 
 ## Version history
+- 1.2.0 (2026-12-24): Choose your model, when it’s listed.
 - 1.1.0 (2026-12-24): Choose a brand and test its codes. Alternate codes for remotes that change with every press.
 - 1.0.0 (2026-12-24): First version.
 */

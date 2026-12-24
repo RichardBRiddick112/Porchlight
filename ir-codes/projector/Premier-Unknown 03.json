@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Premier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "NEC 04 AD",
+    "volumeUp": "NEC 04 02",
+    "volumeDown": "NEC 04 03",
+    "mute": "NEC 04 09",
+    "up": "NEC 04 A4",
+    "down": "NEC 04 A4",
+    "left": "NEC 04 03",
+    "right": "NEC 04 02",
+    "select": "NEC 04 44",
+    "back": "NEC 04 79",
+    "home": "NEC 04 43",
+    "pause": "NEC 04 BC",
+    "input:Video": "NEC 04 FF",
+    "input:Computer": "NEC 04 FF",
+    "extra:Input button": "NEC 04 0B"
+  }
+}

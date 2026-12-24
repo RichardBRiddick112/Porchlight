@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Sanyo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext B744 FB04",
+    "volumeUp": "NECext B744 DE21",
+    "volumeDown": "NECext B744 CE31",
+    "mute": "NECext B744 BE41",
+    "up": "NECext B744 BC43",
+    "down": "NECext B744 9C63",
+    "left": "NECext B744 AD52",
+    "right": "NECext B744 AB54",
+    "select": "NECext B744 AC53",
+    "back": "NECext B744 9B64",
+    "home": "NECext B744 BD42",
+    "pause": "NECext B744 ED12",
+    "input:Video": "NECext B744 FA05",
+    "input:Computer": "NECext B744 FF",
+    "extra:Input button": "NECext B744 FE01"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Broksonic",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 2D 30",
+    "up": "Samsung32 2D 47",
+    "down": "Samsung32 2D 48",
+    "left": "Samsung32 2D 59",
+    "right": "Samsung32 2D 5A",
+    "select": "Samsung32 2D 58",
+    "home": "Samsung32 2D 4B",
+    "play": "Samsung32 2D 31",
+    "pause": "Samsung32 2D 38",
+    "stop": "Samsung32 2D 39",
+    "next": "Samsung32 2D 34",
+    "rewind": "Samsung32 2D 32",
+    "fastForward": "Samsung32 2D 33",
+    "extra:Record": "Samsung32 2D B6",
+    "extra:Info": "Samsung32 2D 3A"
+  }
+}

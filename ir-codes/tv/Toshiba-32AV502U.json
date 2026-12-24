@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Toshiba",
+  "model": "32AV502U",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 9,
+  "buttons": {
+    "power": "NEC 40 12",
+    "volumeUp": "NEC 40 1A",
+    "volumeDown": "NEC 40 1E",
+    "mute": "NEC 40 10",
+    "extra:Info": "NEC 40 1C",
+    "extra:Input button": "NEC 40 0F"
+  }
+}

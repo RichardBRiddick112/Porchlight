@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Pioneer",
+  "model": "PLAYERVXX2702",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC AF BC",
+    "play": "NEC AF 9E",
+    "stop": "NEC AF 98",
+    "extra:Open or close": "NEC AF B6"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "manufacturer": "Argosy",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 3F40 ED12",
+    "up": "NECext 3F40 FE01",
+    "down": "NECext 3F40 F609",
+    "left": "NECext 3F40 E619",
+    "right": "NECext 3F40 EE11",
+    "select": "NECext 3F40 E916",
+    "home": "NECext 3F40 F30C",
+    "play": "NECext 3F40 E817",
+    "pause": "NECext 3F40 E817",
+    "stop": "NECext 3F40 FB04",
+    "rewind": "NECext 3F40 F00F",
+    "fastForward": "NECext 3F40 EB14",
+    "extra:Subtitles": "NECext 3F40 B44B",
+    "extra:Exit": "NECext 3F40 E01F",
+    "extra:Display": "NECext 3F40 E41B",
+    "extra:Last channel": "NECext 3F40 E31C",
+    "extra:Menu": "NECext 3F40 E916"
+  }
+}

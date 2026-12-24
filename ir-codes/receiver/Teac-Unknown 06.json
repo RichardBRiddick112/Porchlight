@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Teac",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 7381 F807",
+    "volumeUp": "NECext 7381 FA05",
+    "volumeDown": "NECext 7381 F906",
+    "mute": "NECext 7381 F708",
+    "stop": "NECext 7381 B54A",
+    "rewind": "NECext 7381 BC43",
+    "fastForward": "NECext 7381 BD42",
+    "input:Video 3": "NECext 7381 ED12",
+    "input:Tape 1": "NECext 7381 EC13",
+    "input:CD": "NECext 7381 FD02",
+    "input:Tape 2": "NECext 7381 FB04",
+    "input:Video 1": "NECext 7381 EF10",
+    "input:Video 2": "NECext 7381 EE11",
+    "input:Radio": "NECext 7381 FC03",
+    "input:Video 4": "NECext 7381 F609"
+  }
+}

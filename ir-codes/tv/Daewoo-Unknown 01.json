@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Daewoo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 1004 F00F",
+    "volumeUp": "NECext 1004 F30C",
+    "volumeDown": "NECext 1004 F20D",
+    "mute": "NECext 1004 F10E",
+    "up": "NECext 1004 F50A",
+    "down": "NECext 1004 F40B",
+    "home": "NECext 1004 E718",
+    "digit0": "NECext 1004 FF00",
+    "digit1": "NECext 1004 FE01",
+    "digit2": "NECext 1004 FD02",
+    "digit3": "NECext 1004 FC03",
+    "digit4": "NECext 1004 FB04",
+    "digit5": "NECext 1004 FA05",
+    "digit6": "NECext 1004 F906",
+    "digit7": "NECext 1004 F807",
+    "digit8": "NECext 1004 F708",
+    "digit9": "NECext 1004 F609",
+    "extra:Input button": "NECext 1004 ED12",
+    "extra:Display": "NECext 1004 E817",
+    "extra:Sleep": "NECext 1004 EA15"
+  }
+}

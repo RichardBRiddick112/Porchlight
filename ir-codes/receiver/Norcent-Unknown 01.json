@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Norcent",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 4743 D02F",
+    "volumeUp": "NECext 4743 F30C",
+    "volumeDown": "NECext 4743 F20D",
+    "mute": "NECext 4743 E31C",
+    "up": "NECext 4743 EE11",
+    "down": "NECext 4743 EB14",
+    "left": "NECext 4743 ED12",
+    "right": "NECext 4743 EC13",
+    "select": "NECext 4743 EF10",
+    "back": "NECext 4743 E817",
+    "home": "NECext 4743 F50A",
+    "play": "NECext 4743 F10E",
+    "pause": "NECext 4743 F10E",
+    "stop": "NECext 4743 F00F",
+    "next": "NECext 4743 E718",
+    "rewind": "NECext 4743 EA15",
+    "fastForward": "NECext 4743 E916",
+    "extra:Input button": "NECext 4743 DE21"
+  }
+}

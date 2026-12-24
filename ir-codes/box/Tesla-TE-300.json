@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Tesla",
+  "model": "TE-300",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FD01 23DC",
+    "volumeUp": "NECext FD01 3EC1",
+    "volumeDown": "NECext FD01 6699",
+    "mute": "NECext FD01 639C",
+    "select": "NECext FD01 31CE",
+    "home": "NECext FD01 6A95",
+    "channelUp": "NECext FD01 35CA",
+    "channelDown": "NECext FD01 2DD2",
+    "play": "NECext FD01 27D8",
+    "stop": "NECext FD01 2BD4",
+    "next": "NECext FD01 6F90",
+    "extra:Exit": "NECext FD01 3AC5",
+    "extra:Info": "NECext FD01 2FD0",
+    "extra:Record": "NECext FD01 7F80",
+    "extra:Favorites": "NECext FD01 7788"
+  }
+}

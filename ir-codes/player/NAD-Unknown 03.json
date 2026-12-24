@@ -1,0 +1,33 @@
+{
+  "manufacturer": "NAD",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 2D 30",
+    "up": "Samsung32 2D 47",
+    "down": "Samsung32 2D 48",
+    "left": "Samsung32 2D 59",
+    "right": "Samsung32 2D 5A",
+    "select": "Samsung32 2D 4B",
+    "home": "Samsung32 2D 4B",
+    "digit0": "Pioneer AA 00",
+    "digit1": "Pioneer AA 01",
+    "digit2": "Pioneer AA 02",
+    "digit3": "Pioneer AA 03",
+    "digit4": "Pioneer AA 04",
+    "digit5": "Pioneer AA 05",
+    "digit6": "Pioneer AA 06",
+    "digit7": "Pioneer AA 07",
+    "digit8": "Pioneer AA 08",
+    "play": "Samsung32 2D 38",
+    "pause": "Samsung32 2D 31",
+    "stop": "Samsung32 2D 39",
+    "rewind": "Samsung32 2D 32",
+    "fastForward": "Samsung32 2D 33",
+    "extra:Display": "Samsung32 2D 3A",
+    "extra:Page up": "Samsung32 2D 35",
+    "extra:Page down": "Samsung32 2D 34"
+  }
+}

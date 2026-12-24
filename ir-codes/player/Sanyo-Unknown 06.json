@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Sanyo",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext C43C FF00",
+    "mute": "NECext C43C FF",
+    "up": "NECext C43C F40B",
+    "down": "NECext C43C F30C",
+    "left": "NECext C43C F20D",
+    "right": "NECext C43C F10E",
+    "select": "NECext C43C F00F",
+    "home": "NECext C43C F807",
+    "play": "NECext C43C DF20",
+    "pause": "NECext C43C E01F",
+    "stop": "NECext C43C E11E",
+    "previous": "NECext C43C FF",
+    "next": "NECext C43C FF",
+    "rewind": "NECext C43C D926",
+    "fastForward": "NECext C43C DC23",
+    "extra:Subtitles": "NECext C43C FF",
+    "extra:Open or close": "NECext C43C FF",
+    "extra:Last channel": "NECext C43C B54A"
+  }
+}

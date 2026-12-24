@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Infocus",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 9F00 A857",
+    "volumeUp": "NECext 9F00 FF",
+    "volumeDown": "NECext 9F00 A25D",
+    "up": "NECext 9F00 BC43",
+    "down": "NECext 9F00 F50A",
+    "left": "NECext 9F00 F906",
+    "right": "NECext 9F00 F10E",
+    "select": "NECext 9F00 FD02",
+    "back": "NECext 9F00 B04F",
+    "home": "NECext 9F00 A45B",
+    "digit0": "NECext 9F00 DF20",
+    "digit1": "NECext 9F00 DE21",
+    "digit2": "NECext 9F00 DD22",
+    "digit3": "NECext 9F00 DC23",
+    "digit4": "NECext 9F00 DB24",
+    "digit5": "NECext 9F00 DA25",
+    "digit6": "NECext 9F00 D926",
+    "digit7": "NECext 9F00 D827",
+    "digit8": "NECext 9F00 D728",
+    "digit9": "NECext 9F00 D629",
+    "play": "NECext 9F00 B748"
+  }
+}

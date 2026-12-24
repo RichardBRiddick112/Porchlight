@@ -1,0 +1,29 @@
+{
+  "manufacturer": "Durabrand",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC42 11C 1C",
+    "volumeUp": "NEC42 11C 16",
+    "volumeDown": "NEC42 11C 17",
+    "mute": "NEC42 11C 15",
+    "up": "NEC42 11C 0C",
+    "down": "NEC42 11C 0D",
+    "home": "NEC42 11C 10",
+    "digit0": "NEC42 11C 00",
+    "digit1": "NEC42 11C 01",
+    "digit2": "NEC42 11C 02",
+    "digit3": "NEC42 11C 03",
+    "digit4": "NEC42 11C 04",
+    "digit5": "NEC42 11C 05",
+    "digit6": "NEC42 11C 06",
+    "digit7": "NEC42 11C 07",
+    "digit8": "NEC42 11C 08",
+    "digit9": "NEC42 11C 09",
+    "input:Video": "NEC42 11C 14",
+    "extra:Display": "NEC42 11C 18",
+    "extra:Last channel": "NEC42 11C 1D"
+  }
+}

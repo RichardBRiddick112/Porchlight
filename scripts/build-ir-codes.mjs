@@ -1,21 +1,24 @@
 // Builds the code library in /ir-codes. Only needed to refresh it; the app doesn't use this file.
 //
-//   node scripts/build-ir-codes.mjs <IRDB> <Flipper-IRDB> <list>
+//   node scripts/build-ir-codes.mjs <IRDB> <Flipper-IRDB> <list> <SmartIR>
 //
 // <IRDB>          https://github.com/flipperdevices/IRDB, unpacked (MIT license)
 // <Flipper-IRDB>  https://github.com/Lucaslhm/Flipper-IRDB, unpacked
 // <list>          a text file with the paths from it to use, one per line. Only files added after its commit 2319685 are
 //                 under CC0: git diff -M50 --diff-filter=A --name-only 2319685 HEAD
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// <SmartIR>       https://github.com/smartHomeHub/SmartIR, unpacked (MIT license)
+//
+// It replaces the files it made before, and leaves files with another "source" alone.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { FIXED_BUTTONS, readIr } from '../server/core/remote.js';
 import { expand, isShort } from '../server/core/ir-codes.js';
 
-const [irdb, extra, list] = process.argv.slice(2);
+const [irdb, extra, list, smartir] = process.argv.slice(2);
 const OUT = new URL('../ir-codes/', import.meta.url).pathname;
 const FOLDERS = { TVs: 'tv', Projector: 'projector', A_V_receiver: 'receiver', Box: 'box', DVD: 'player' };
 const EXTRA_FOLDERS = { TVs: 'tv', Projectors: 'projector', Audio_and_Video_Receivers: 'receiver', SoundBars: 'receiver', Streaming_Devices: 'box', 'DVB-T': 'box', DVD_Players: 'player', CD_Players: 'player' };
-const SPELLING = { Mitsubushi: 'Mitsubishi', BOSE: 'Bose', 'Curtis_Mathis': 'Curtis Mathes', CurtisMathis: 'Curtis Mathes', 'Fossi Audio': 'Fosi Audio', Hantarex_: 'Hantarex', Macintosh: 'McIntosh', Mcintosh: 'McIntosh', PolkAudio: 'Polk Audio', ContinentalEdison: 'Continental Edison', Lgm: 'LGM', Dll: 'Dell', AUX: 'AUX', RealPlay: 'RealPlay' };
+const SPELLING = { Mitsubushi: 'Mitsubishi', BOSE: 'Bose', 'Curtis_Mathis': 'Curtis Mathes', CurtisMathis: 'Curtis Mathes', 'Fossi Audio': 'Fosi Audio', Hantarex_: 'Hantarex', Macintosh: 'McIntosh', Mcintosh: 'McIntosh', PolkAudio: 'Polk Audio', ContinentalEdison: 'Continental Edison', Lgm: 'LGM', Dll: 'Dell', AUX: 'AUX', RealPlay: 'RealPlay', OPTOMA: 'Optoma', Grunding: 'Grundig', OKI: 'Oki', OPPO: 'Oppo', CITIZEN: 'Citizen', WiMiUS: 'Wimius', EliteScreens: 'Elite Screens' };
 const MAX_SETS = 30;
 
 // ---- what each button is called there, and here ----
@@ -57,10 +60,56 @@ const frameOf = (a) => { const i = a.findIndex((x, n) => n % 2 && x > 8000 && n 
 const timesOf = (code) => { const [, , , freq, , , ...c] = code.split(','); return frameOf(c.map((v) => v * 1e6 / freq)); };
 const keyOf = (a) => { const m = [...a].sort((x, y) => x - y)[Math.floor(a.length / 5)]; return a.map((d) => (d / m < 1.5 ? 1 : d / m < 2.55 ? 2 : 3)).join(''); };
 
+/** The model, when the folder is named after one. Most are numbered lists: Samsung_125_kk_1_125_3601. */
+const modelOf = (folder, brand) => {
+  if (/_(kk|xm|mx)_?|_\d+_\d+$/.test(folder)) return undefined;
+  const plain = (t) => t.toLowerCase().replace(/[^a-z\d]/g, '');
+  let t = folder.replace(/_/g, ' ').trim();
+  // Take the brand off the front, however it's written.
+  for (let i = 1; i <= t.length; i++) if (plain(t.slice(0, i)) === plain(brand)) { t = t.slice(i); break; }
+  t = t.replace(/^[\s.-]+/, '').replace(/[\s.-]+$/, '').replace(/^(tv|dvd player|dvd|projector|soundbar)[ -]+(?=\S*\d)/i, '');
+  t = t.replace(/^remote /i, '').replace(/ (raw|full|remote|tv|projector)$/i, '');
+  return /\d/.test(t) && !/^(\d{1,2}|AA59|BN59|4K ?(TV)?|TV ?\d)$/i.test(t) || /\s/.test(t) ? t : undefined; // "TV" or "2" isn't a model
+};
+
+/** SmartIR's recordings are for a Broadlink device: base64, in ticks of 32.84 microseconds. */
+function broadlink(text) {
+  const bytes = Buffer.from(text, 'base64');
+  if (bytes[0] !== 0x26) return null;
+  const end = 4 + bytes.readUInt16LE(2);
+  const out = [];
+  for (let i = 4; i < end && i < bytes.length; i++) { let t = bytes[i]; if (!t) { if (i + 2 >= bytes.length) break; t = bytes.readUInt16BE(i + 1); i += 2; } out.push(Math.round(t * 8192 / 269)); }
+  return out.join(' ');
+}
+const RECEIVERS = [1041, 1120, 1121, 1122, 1123, 1124, 1140, 1160, 1161, 1162, 1280, 1400, 1420, 1421, 1460, 1461, 1480, 1500, 1520, 1580, 1660, 8100, 9999];
+const BOXES = [1200, 1220, 1320, 7460];
+const SMART_NAMES = { previousChannel: 'ch-', nextChannel: 'ch+', volumeDown: 'vol-', volumeUp: 'vol+', 'Up Arrow': 'up', 'Down Arrow': 'down', 'Left Arrow': 'left', 'Right Arrow': 'right', Up_Arrow: 'up', Down_Arrow: 'down', Left_Arrow: 'left', Right_Arrow: 'right', NavUp: 'up', NavDown: 'down', NavLeft: 'left', NavRight: 'right', Fast_Forward: 'ff', 'Prime Video': 'prime' };
+function smartSources() {
+  const folder = join(smartir, 'codes/media_player');
+  return readdirSync(folder).filter((f) => f.endsWith('.json')).flatMap((f) => {
+    const d = JSON.parse(readFileSync(join(folder, f), 'utf8'));
+    const signals = [];
+    const add = (name, code) => {
+      const data = d.commandsEncoding === 'Base64' ? broadlink(code) : d.commandsEncoding === 'Raw' ? JSON.parse(code).map(Math.abs).join(' ') : null;
+      if (data) signals.push({ name: SMART_NAMES[name] ?? name.replace(/^Channel (\d)$/, '$1').replace(/^(HDMI)(\d)$/i, '$1 $2'), frequency: '38000', data });
+    };
+    for (const [name, code] of Object.entries(d.commands)) if (typeof code === 'string') { if (code) add(name, code); } else for (const [n, c] of Object.entries(code)) if (typeof c === 'string' && c) add(n, c);
+    // One button for both is listed twice there.
+    const [on, off] = ['on', 'off'].map((n) => signals.find((x) => x.name === n));
+    if (on && off && on.data === off.data) { on.name = 'power'; signals.splice(signals.indexOf(off), 1); }
+    const id = parseInt(f, 10);
+    const models = d.supportedModels.filter((m) => m !== 'Unknown' && m !== 'Aldi').map((m) => m.replace(/_/g, ' '));
+    return (models.length ? models : [undefined]).map((model) => {
+      const other = /^(Noblex|Sansei|Admiral|Fisher|Recco|Philips) (.+)$/.exec(model ?? '');
+      return { kind: RECEIVERS.includes(id) ? 'receiver' : BOXES.includes(id) ? 'box' : id === 1360 ? 'projector' : 'tv', brand: other?.[1] ?? d.manufacturer, model: other?.[2] ?? model, from: 'SmartIR', signals };
+    });
+  });
+}
+
 const sources = [
-  ...Object.entries(FOLDERS).flatMap(([folder, kind]) => { const root = join(irdb, 'database/categories', folder); return walk(root).map((p) => ({ kind, brand: relative(root, p).split('/')[0], p })); }),
-  ...readFileSync(list, 'utf8').split('\n').filter(Boolean).map((l) => ({ kind: EXTRA_FOLDERS[l.split('/')[0]], brand: l.split('/')[1], p: join(extra, l), model: basename(l, '.ir') })).filter((s) => s.kind && !s.brand.endsWith('.ir')),
-].map((s) => ({ ...s, signals: parse(s.p) }));
+  ...Object.entries(FOLDERS).flatMap(([folder, kind]) => { const root = join(irdb, 'database/categories', folder); return walk(root).map((p) => { const [brand, name] = relative(root, p).split('/'); return { kind, brand, p, model: modelOf(name, brand), from: 'IRDB' }; }); }),
+  ...readFileSync(list, 'utf8').split('\n').filter(Boolean).map((l) => ({ kind: EXTRA_FOLDERS[l.split('/')[0]], brand: l.split('/')[1], p: join(extra, l), model: modelOf(basename(l, '.ir'), l.split('/')[1]), from: 'Flipper-IRDB' })).filter((s) => s.kind && !s.brand.endsWith('.ir')),
+].map((s) => ({ ...s, signals: parse(s.p) })).concat(smartSources());
 
 // Many recordings are of a protocol we know. Then the short code is better: exact, and it says what it is.
 const known = new Map();
@@ -105,12 +154,12 @@ for (const s of sources) {
   if (!codes.home && codes['extra:Menu']) { codes.home = codes['extra:Menu']; if (flips['extra:Menu']) flips.home = flips['extra:Menu']; delete codes['extra:Menu']; }
   // Recordings of remotes that flip a bit with every press come in pairs.
   for (const [id, code] of Object.entries(flips)) if (codes[id] && !isShort(codes[id]) && !isShort(code) && mark(code) !== mark(codes[id])) codes[id] = [codes[id], code];
-  if (!(codes.power || codes.on) && !codes.volumeUp) continue;
-  if (Object.keys(codes).length < 3) continue;
+  if (!codes.power && !codes.on && !codes.volumeUp) continue;
+  if (Object.keys(codes).length < (s.model ? 2 : 3)) continue;
   const name = SPELLING[s.brand] ?? s.brand.replace(/_/g, ' ').trim();
   const known = [...brands.keys()].find((b) => b.toLowerCase() === `${s.kind}/${name}`.toLowerCase()) ?? `${s.kind}/${name}`;
   if (!brands.has(known)) brands.set(known, []);
-  brands.get(known).push({ codes, model: s.model });
+  brands.get(known).push({ codes, model: s.model, from: s.from });
 }
 // Listed under TVs, but it's the remote of a cable box.
 if (brands.has('tv/Xfinity')) brands.set('box/Xfinity', brands.get('tv/Xfinity').map((s) => ({ ...s, codes: { ...s.codes } })));
@@ -124,29 +173,58 @@ const WIDELY_KNOWN = [
 const ORDER = [...FIXED_BUTTONS.map((b) => b.id)];
 const place = (id) => { const i = ORDER.indexOf(id); return i < 0 ? (id.startsWith('input:') ? 500 : 600) : i; };
 
-for (const kind of new Set(Object.values(EXTRA_FOLDERS))) rmSync(join(OUT, kind), { recursive: true, force: true });
-let [files, total, before] = [0, 0, 0];
-for (const [key, sets] of brands) {
-  before += sets.length;
-  // Remotes that agree on every button they share, and share enough of them, are one set.
-  const merged = [];
-  for (const s of sets.sort((a, b) => Object.keys(b.codes).length - Object.keys(a.codes).length)) {
-    const twin = merged.find((m) => {
-      const shared = Object.keys(s.codes).filter((id) => m.codes[id] && !id.includes(':'));
-      return shared.length >= Math.min(3, Object.keys(s.codes).length) && shared.every((id) => mark(first(m.codes[id])) === mark(first(s.codes[id])));
-    });
-    if (twin) { twin.count++; twin.codes = { ...s.codes, ...twin.codes }; if (s.model) (twin.models ??= []).push(s.model); } else merged.push({ count: 1, codes: s.codes, models: s.model ? [s.model] : undefined });
-  }
-  for (const s of merged) for (const w of WIDELY_KNOWN) if (w.brand === key && s.codes[w.if[0]] === w.if[1]) s.codes = { ...w.codes, ...s.codes };
-  const score = (s) => s.count * 3 + (isShort(first(s.codes.power ?? s.codes.volumeUp ?? '')) ? 4 : 0) + Object.keys(s.codes).length / 20 + (s.models ? 3 : 0) + (s.codes['input:HDMI 1'] ? 6 : 0);
-  const best = merged.sort((a, b) => score(b) - score(a)).slice(0, MAX_SETS);
-  const [kind, brand] = [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)];
-  const lines = best.map((s) => {
-    const models = [...new Set(s.models ?? [])].map((m) => m.replace(/_/g, ' ').replace(new RegExp(`^${brand.replace(/[^\w ]/g, '.')}[ -]*`, 'i'), '').trim()).filter(Boolean).slice(0, 3);
-    return `  { ${models.length ? `"remote": ${JSON.stringify(models.join(', '))}, ` : ''}"buttons": {${Object.entries(s.codes).sort((a, b) => place(a[0]) - place(b[0])).map(([id, c]) => `${JSON.stringify(id)}: ${JSON.stringify(c)}`).join(', ')}} }`;
-  });
+const OURS = ['IRDB', 'Flipper-IRDB', 'SmartIR'];
+const safe = (t) => t.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim();
+for (const kind of new Set(Object.values(EXTRA_FOLDERS))) {
   mkdirSync(join(OUT, kind), { recursive: true });
-  writeFileSync(join(OUT, kind, `${brand}.json`), `[\n${lines.join(',\n')}\n]\n`);
-  files++; total += best.length;
+  for (const f of readdirSync(join(OUT, kind))) { const old = JSON.parse(readFileSync(join(OUT, kind, f), 'utf8')); if (Array.isArray(old) || OURS.includes(old.source)) rmSync(join(OUT, kind, f)); }
 }
-console.log(`${files} files, ${total} sets of buttons from ${before} remotes`);
+/** Whether two remotes agree on every button they share, and share enough of them to tell. */
+const agree = (a, b) => {
+  const shared = Object.keys(a).filter((id) => b[id] && !id.includes(':'));
+  return shared.length >= Math.min(3, Object.keys(a).length) && shared.every((id) => mark(first(a[id])) === mark(first(b[id])));
+};
+let [named, unnamed] = [0, 0];
+for (const [key, all] of brands) {
+  const [kind, brand] = [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)];
+  // Some lists say On or Off for what is the power button on the brand's other remotes. That would do the opposite half the time.
+  const uses = (id, code) => all.filter((s) => s.codes[id] && mark(first(s.codes[id])) === code).length;
+  for (const s of all) for (const id of ['on', 'off']) {
+    const code = s.codes[id] && mark(first(s.codes[id]));
+    if (!code || uses('power', code) < 2 || uses('power', code) <= uses(id, code)) continue;
+    s.codes.power ??= s.codes[id];
+    delete s.codes[id];
+  }
+  const known = [];
+  for (const s of all.filter((x) => x.model)) {
+    // Two recordings of one model belong together, unless they contradict each other.
+    const same = known.filter((k) => safe(k.model).toLowerCase() === safe(s.model).toLowerCase());
+    const twin = same.find((k) => agree(s.codes, k.codes));
+    if (twin) twin.codes = { ...s.codes, ...twin.codes }; else known.push({ ...s, model: same.length ? `${s.model} (${same.length + 1})` : s.model, alike: 1 });
+  }
+  // The rest came without a model number. Those that agree are one set.
+  let others = [];
+  for (const s of all.filter((x) => !x.model).sort((a, b) => Object.keys(b.codes).length - Object.keys(a.codes).length)) {
+    const twin = others.find((m) => agree(s.codes, m.codes));
+    if (twin) { twin.alike++; twin.codes = { ...s.codes, ...twin.codes }; } else others.push({ ...s, alike: 1 });
+  }
+  const score = (s) => s.alike * 3 + (isShort(first(s.codes.power ?? s.codes.volumeUp ?? '')) ? 4 : 0) + Object.keys(s.codes).length / 20;
+  others = others.sort((a, b) => score(b) - score(a)).slice(0, MAX_SETS);
+  for (const k of known) k.alike += others.filter((o) => agree(o.codes, k.codes)).reduce((n, o) => n + o.alike, 0) + known.filter((o) => o !== k && agree(o.codes, k.codes)).length;
+  for (const [i, s] of [...known, ...others].entries()) {
+    const extraCodes = WIDELY_KNOWN.find((w) => w.brand === key && s.codes[w.if[0]] === w.if[1])?.codes ?? {};
+    const added = Object.keys(extraCodes).filter((id) => !s.codes[id]);
+    const buttons = { ...extraCodes, ...s.codes };
+    const about = {
+      manufacturer: brand, model: s.model ?? null, version: '1.0.0', source: s.from, alike: s.alike,
+      ...(added.length ? { notes: `Not from this remote, but used by most ${brand} TVs: ${added.map((id) => id.replace(/^input:/, '').replace(/^on$/, 'On').replace(/^off$/, 'Off')).join(', ')}.` } : {}),
+    };
+    const lines = Object.entries(buttons).sort((a, b) => place(a[0]) - place(b[0])).map(([id, c]) => `    ${JSON.stringify(id)}: ${JSON.stringify(c)}`);
+    const name = `${safe(brand).replace(/-/g, ' ')}-${s.model ? safe(s.model) : `Unknown ${String(i - known.length + 1).padStart(2, '0')}`}.json`;
+    const file = join(OUT, kind, name);
+    if (existsSync(file)) continue; // made by hand, or another spelling of the same brand
+    writeFileSync(file, `${JSON.stringify(about, null, 2).slice(0, -2)},\n  "buttons": {\n${lines.join(',\n')}\n  }\n}\n`);
+    if (s.model) named++; else unnamed++;
+  }
+}
+console.log(`${named} files for a model, ${unnamed} without a model number`);

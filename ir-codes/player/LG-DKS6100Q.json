@@ -1,0 +1,32 @@
+{
+  "manufacturer": "LG",
+  "model": "DKS6100Q",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "Samsung32 10 1E",
+    "up": "Samsung32 10 A7",
+    "down": "Samsung32 10 A6",
+    "left": "Samsung32 10 A8",
+    "right": "Samsung32 10 A9",
+    "home": "Samsung32 10 A4",
+    "digit0": "Samsung32 10 4B",
+    "digit1": "Samsung32 10 41",
+    "digit2": "Samsung32 10 42",
+    "digit3": "Samsung32 10 43",
+    "digit4": "Samsung32 10 44",
+    "digit5": "Samsung32 10 45",
+    "digit6": "Samsung32 10 46",
+    "digit7": "Samsung32 10 47",
+    "digit8": "Samsung32 10 48",
+    "digit9": "Samsung32 10 49",
+    "play": "Samsung32 10 04",
+    "stop": "Samsung32 10 05",
+    "previous": "Samsung32 10 06",
+    "next": "Samsung32 10 07",
+    "rewind": "Samsung32 10 B1",
+    "extra:Display": "Samsung32 10 A3",
+    "extra:Title": "Samsung32 10 AF"
+  }
+}

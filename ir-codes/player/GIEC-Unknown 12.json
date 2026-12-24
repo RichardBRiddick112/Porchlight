@@ -1,0 +1,26 @@
+{
+  "manufacturer": "GIEC",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 00 E1",
+    "mute": "NEC 00 E1",
+    "up": "NEC 00 02",
+    "down": "NEC 00 01",
+    "left": "NEC 00 0C",
+    "right": "NEC 00 05",
+    "select": "NEC 00 47",
+    "home": "NEC 00 4B",
+    "play": "NEC 00 4D",
+    "pause": "NEC 00 57",
+    "stop": "NEC 00 56",
+    "previous": "NEC 00 5F",
+    "next": "NEC 00 4F",
+    "rewind": "NEC 00 49",
+    "fastForward": "NEC 00 48",
+    "extra:Subtitles": "NEC 00 0D",
+    "extra:Open or close": "NEC 00 04"
+  }
+}

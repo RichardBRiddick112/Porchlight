@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Optoma",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 32 02",
+    "up": "NEC 32 11",
+    "down": "NEC 32 14",
+    "left": "NEC 32 10",
+    "right": "NEC 32 12",
+    "select": "NEC 32 0F",
+    "input:HDMI 1": "NEC 32 16",
+    "input:VGA": "NEC 32 1B",
+    "input:HDMI 2": "NEC 32 30"
+  }
+}

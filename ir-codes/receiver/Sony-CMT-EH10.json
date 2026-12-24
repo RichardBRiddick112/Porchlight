@@ -1,0 +1,22 @@
+{
+  "manufacturer": "Sony",
+  "model": "CMT-EH10",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC 10 15",
+    "volumeUp": "SIRC 10 12",
+    "volumeDown": "SIRC 10 13",
+    "enter": "SIRC20 73A 7C",
+    "play": "SIRC20 73A 32",
+    "pause": "SIRC20 73A 39",
+    "stop": "SIRC20 73A 38",
+    "rewind": "SIRC20 73A 33",
+    "fastForward": "SIRC20 73A 34",
+    "input:Tape": "SIRC 10 23",
+    "input:CD": "SIRC 10 25",
+    "extra:Sleep": "SIRC 10 60",
+    "extra:Display": "SIRC 10 4B"
+  }
+}

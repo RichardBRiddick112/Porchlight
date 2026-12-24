@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Wanbo",
+  "model": "T6 Max",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 3B 00",
+    "volumeUp": "NEC 3B 0A",
+    "volumeDown": "NEC 3B 08",
+    "up": "NEC 3B 0D",
+    "down": "NEC 3B 15",
+    "left": "NEC 3B 10",
+    "right": "NEC 3B 12",
+    "back": "NEC 3B 0E",
+    "home": "NEC 3B 14",
+    "enter": "NEC 3B 11",
+    "extra:Options": "NEC 3B 0C"
+  }
+}

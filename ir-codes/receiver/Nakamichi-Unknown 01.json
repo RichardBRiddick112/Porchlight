@@ -1,0 +1,18 @@
+{
+  "manufacturer": "Nakamichi",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 5D82 FB04",
+    "volumeUp": "NECext 5D82 FA05",
+    "volumeDown": "NECext 5D82 EF10",
+    "mute": "NECext 5D82 F30C",
+    "fastForward": "NECext 5D82 FF",
+    "input:Aux": "NECext 5D82 F50A",
+    "input:VCR 2": "NECext 5D82 F807",
+    "input:CD": "NECext 5D82 FC03",
+    "input:VCR 1": "NECext 5D82 F40B"
+  }
+}

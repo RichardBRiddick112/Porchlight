@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Thomson",
+  "model": "40FA3203",
+  "version": "1.0.0",
+  "source": "SmartIR",
+  "alike": 3,
+  "buttons": {
+    "power": "RCA 0F 54",
+    "volumeUp": "RCA 0F F4",
+    "volumeDown": "RCA 0F 74",
+    "mute": "RCA 0F FC",
+    "channelUp": "RCA 0F B4",
+    "channelDown": "RCA 0F 34",
+    "digit0": "RCA 0F 0C",
+    "digit1": "RCA 0F 8C",
+    "digit2": "RCA 0F 4C",
+    "digit3": "RCA 0F CC",
+    "digit4": "RCA 0F 2C",
+    "digit5": "RCA 0F AC",
+    "digit6": "RCA 0F 6C",
+    "digit7": "RCA 0F EC",
+    "digit8": "RCA 0F 1C",
+    "digit9": "RCA 0F 9C",
+    "input:AV": "RCA 0F C5",
+    "input:VGA": "RCA 0F C5",
+    "input:HDMI 1": "RCA 0F C5",
+    "input:HDMI 2": "RCA 0F C5",
+    "extra:Input button": "RCA 0F C5"
+  }
+}

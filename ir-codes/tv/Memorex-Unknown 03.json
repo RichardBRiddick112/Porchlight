@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Memorex",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NEC 07 C5",
+    "volumeUp": "NEC 07 D2",
+    "volumeDown": "NEC 07 90",
+    "mute": "NEC 07 96",
+    "channelUp": "NEC 07 D1",
+    "channelDown": "NEC 07 D0",
+    "digit0": "NEC 07 8B",
+    "digit1": "NEC 07 D5",
+    "digit2": "NEC 07 94",
+    "digit3": "NEC 07 D4",
+    "digit4": "NEC 07 97",
+    "digit5": "NEC 07 89",
+    "digit6": "NEC 07 CB",
+    "digit7": "NEC 07 88",
+    "digit8": "NEC 07 C8",
+    "digit9": "NEC 07 D7",
+    "extra:Input button": "NEC 07 CA",
+    "extra:Sleep": "NEC 07 84"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "manufacturer": "BBK",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 80 00",
+    "volumeUp": "Pioneer 80 01",
+    "volumeDown": "NEC 80 02",
+    "mute": "Pioneer 80 1C",
+    "left": "NEC 80 12",
+    "right": "NEC 80 10"
+  }
+}

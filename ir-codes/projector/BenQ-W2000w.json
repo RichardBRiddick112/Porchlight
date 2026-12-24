@@ -1,0 +1,22 @@
+{
+  "manufacturer": "BenQ",
+  "model": "W2000w",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "off": "NECext 3000 B14E",
+    "power": "NECext 3000 B04F",
+    "volumeUp": "NECext 3000 7D82",
+    "volumeDown": "NECext 3000 7C83",
+    "mute": "NECext 3000 EB14",
+    "up": "NECext 3000 F40B",
+    "down": "NECext 3000 F30C",
+    "left": "NECext 3000 F10E",
+    "right": "NECext 3000 F20D",
+    "select": "NECext 3000 EA15",
+    "back": "NECext 3000 7A85",
+    "home": "NECext 3000 F00F",
+    "extra:Input button": "NECext 3000 FB04"
+  }
+}

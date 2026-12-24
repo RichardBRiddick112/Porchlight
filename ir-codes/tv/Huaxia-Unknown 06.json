@@ -1,0 +1,33 @@
+{
+  "manufacturer": "Huaxia",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext BD02 BF40",
+    "volumeUp": "NECext BD02 E817",
+    "volumeDown": "NECext BD02 EA15",
+    "mute": "NECext BD02 BE41",
+    "up": "NECext BD02 EC13",
+    "down": "NECext BD02 EE11",
+    "left": "NECext BD02 EF10",
+    "right": "NECext BD02 ED12",
+    "select": "NECext BD02 E619",
+    "back": "NECext BD02 F20D",
+    "channelUp": "NECext BD02 E916",
+    "channelDown": "NECext BD02 E718",
+    "digit0": "NECext BD02 FF00",
+    "digit1": "NECext BD02 FE01",
+    "digit2": "NECext BD02 FD02",
+    "digit3": "NECext BD02 FC03",
+    "digit4": "NECext BD02 FB04",
+    "digit5": "NECext BD02 FA05",
+    "digit6": "NECext BD02 F906",
+    "digit7": "NECext BD02 F807",
+    "digit8": "NECext BD02 F708",
+    "digit9": "NECext BD02 F609",
+    "extra:Input button": "NECext BD02 F10E",
+    "extra:Display": "NECext BD02 F50A"
+  }
+}

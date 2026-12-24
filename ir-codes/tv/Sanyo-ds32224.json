@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Sanyo",
+  "model": "ds32224",
+  "version": "1.0.0",
+  "source": "Flipper-IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC 38 12",
+    "volumeUp": "NEC 38 0E",
+    "volumeDown": "NEC 38 0F",
+    "mute": "NEC 38 18",
+    "home": "NEC 38 17",
+    "channelUp": "NEC 38 0A",
+    "channelDown": "NEC 38 0B",
+    "digit0": "NEC 38 00",
+    "digit1": "NEC 38 01",
+    "digit2": "NEC 38 02",
+    "digit3": "NEC 38 06",
+    "digit4": "NEC 38 04",
+    "digit5": "NEC 38 05",
+    "digit6": "NEC 38 06",
+    "digit7": "NEC 38 07",
+    "digit8": "NEC 38 08",
+    "digit9": "NEC 38 09",
+    "extra:Input button": "NEC 38 13",
+    "extra:Subtitles": "NEC 38 11",
+    "extra:Sleep": "NEC 38 0D",
+    "extra:Display": "NEC 38 0C"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Sony",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "SIRC20 179 15",
+    "volumeUp": "SIRC20 179 14",
+    "volumeDown": "SIRC20 179 12",
+    "mute": "SIRC20 179 14",
+    "play": "SIRC20 179 13",
+    "input:Aux": "SIRC20 179 1D",
+    "input:Video 3": "SIRC20 179 42",
+    "input:Satellite": "SIRC20 179 6A",
+    "input:Video 1": "SIRC20 179 22",
+    "input:Video 2": "SIRC20 179 1E",
+    "extra:Input button": "SIRC20 179 7B"
+  }
+}

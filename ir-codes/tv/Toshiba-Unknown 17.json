@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Toshiba",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext AE7 ED12",
+    "volumeUp": "NECext AE7 BC43",
+    "volumeDown": "NECext AE7 BD42",
+    "mute": "NECext AE7 EE11",
+    "up": "NECext AE7 BF40",
+    "down": "NECext AE7 BE41",
+    "left": "NECext AE7 BD42",
+    "right": "NECext AE7 BC43",
+    "select": "NECext AE7 EC13",
+    "home": "NECext AE7 E41B",
+    "digit0": "NECext AE7 FF00",
+    "digit1": "NECext AE7 A55A",
+    "digit2": "NECext AE7 916E",
+    "digit3": "NECext AE7 FC03",
+    "digit4": "NECext AE7 FB04",
+    "digit5": "NECext AE7 FA05",
+    "digit6": "NECext AE7 F906",
+    "digit7": "NECext AE7 F807",
+    "digit8": "NECext AE7 F708",
+    "digit9": "NECext AE7 F609",
+    "extra:Exit": "NECext AE7 E21D",
+    "extra:Input button": "NECext AE7 EB14",
+    "extra:Menu": "NECext AE7 E41B"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Clear Max",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FF02 EB14",
+    "volumeUp": "NECext FF02 E916",
+    "volumeDown": "NECext FF02 EA15",
+    "mute": "NECext FF02 EC13",
+    "up": "NECext FF02 EF10",
+    "down": "NECext FF02 F10E",
+    "digit0": "NECext FF02 FF00",
+    "digit1": "NECext FF02 FE01",
+    "digit2": "NECext FF02 FD02",
+    "digit3": "NECext FF02 FC03",
+    "digit4": "NECext FF02 FB04",
+    "digit5": "NECext FF02 FA05",
+    "digit6": "NECext FF02 F906",
+    "digit7": "NECext FF02 F807",
+    "digit8": "NECext FF02 F708",
+    "digit9": "NECext FF02 F609",
+    "extra:Last channel": "NECext FF02 ED12",
+    "extra:Sleep": "NECext FF02 F50A"
+  }
+}

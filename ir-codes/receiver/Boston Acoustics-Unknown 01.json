@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Boston Acoustics",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext FE00 FB04",
+    "volumeUp": "NECext FE00 BF40",
+    "volumeDown": "NECext FE00 B34C",
+    "mute": "NECext FE00 E01F",
+    "up": "NECext FE00 AB54",
+    "down": "NECext FE00 B24D",
+    "left": "NECext FE00 A35C",
+    "right": "NECext FE00 BA45",
+    "select": "NECext FE00 AF50",
+    "home": "NECext FE00 AF50",
+    "play": "NECext FE00 BD42",
+    "pause": "NECext FE00 A25D",
+    "stop": "NECext FE00 A659",
+    "previous": "NECext FE00 B14E",
+    "fastForward": "NECext FE00 B54A",
+    "input:Aux": "NECext FE00 F30C",
+    "input:TV": "NECext FE00 A45B",
+    "input:Video": "38000,1,1,342,170,22,21,22,21,22,21,22,21,22,21,22,21,22,21,22,21,22,21,22,64,22,64,22,64,22,64,22,64,22,64,22,64,22,21,22,21,22,64,22,21,22,64,22,21,22,21,22,21,22,64,22,64,22,21,22,64,22,21,22,64,22,64,22,64,22,1559",
+    "input:DVD": "NECext FE00 F708",
+    "input:Radio": "NECext FE00 A05F",
+    "extra:Last channel": "38000,1,1,342,170,22,21,22,21,22,21,22,21,22,21,22,21,22,21,22,21,22,21,22,64,22,64,22,64,22,64,22,64,22,64,22,64,22,21,22,64,22,64,22,21,22,21,22,21,22,64,22,21,22,64,22,21,22,21,22,64,22,64,22,64,22,21,22,64,22,1559"
+  }
+}

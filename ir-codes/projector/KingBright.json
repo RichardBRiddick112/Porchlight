@@ -1,3 +1,0 @@
-[
-  { "buttons": {"power": "NEC 00 10", "up": "NEC 00 14", "down": "NEC 00 0F", "left": "NEC 00 1E", "right": "NEC 00 5B", "select": "NEC 00 1D", "home": "NEC 00 5C", "extra:Input button": "NEC 00 5E"} }
-]

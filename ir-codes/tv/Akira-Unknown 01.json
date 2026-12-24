@@ -1,0 +1,27 @@
+{
+  "manufacturer": "Akira",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext 0A ED12",
+    "volumeUp": "NECext 0A F20D",
+    "volumeDown": "NECext 0A F10E",
+    "mute": "NECext 0A F40B",
+    "back": "NECext 0A E817",
+    "channelUp": "NECext 0A F00F",
+    "channelDown": "NECext 0A EF10",
+    "digit0": "NECext 0A FF00",
+    "digit1": "NECext 0A FE01",
+    "digit2": "NECext 0A FD02",
+    "digit3": "NECext 0A FC03",
+    "digit4": "NECext 0A FB04",
+    "digit5": "NECext 0A FA05",
+    "digit6": "NECext 0A F906",
+    "digit7": "NECext 0A F807",
+    "digit8": "NECext 0A F708",
+    "digit9": "NECext 0A F609",
+    "enter": "NECext 0A F50A"
+  }
+}

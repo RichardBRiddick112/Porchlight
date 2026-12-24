@@ -1,0 +1,30 @@
+{
+  "manufacturer": "Pioneer",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC A0 0B",
+    "volumeUp": "NEC A0 1E",
+    "volumeDown": "NEC A0 1F",
+    "mute": "NEC A0 0A",
+    "channelUp": "NEC A0 1C",
+    "channelDown": "NEC A0 1D",
+    "digit0": "NEC A0 10",
+    "digit1": "NEC A0 11",
+    "digit2": "NEC A0 12",
+    "digit3": "NEC A0 13",
+    "digit4": "NEC A0 14",
+    "digit5": "NEC A0 15",
+    "digit6": "NEC A0 16",
+    "digit7": "NEC A0 17",
+    "digit8": "NEC A0 18",
+    "digit9": "NEC A0 19",
+    "enter": "NEC A0 0F",
+    "extra:Sleep": "NEC A0 01",
+    "extra:Guide": "NEC A0 0E",
+    "extra:Open or close": "NEC A0 1A",
+    "extra:Display": "NEC A0 02"
+  }
+}

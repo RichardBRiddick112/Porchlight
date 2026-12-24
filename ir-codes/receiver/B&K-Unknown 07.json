@@ -1,0 +1,13 @@
+{
+  "manufacturer": "B&K",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "volumeUp": "NECext 1B4E DB24",
+    "volumeDown": "NECext 1B4E DC23",
+    "mute": "NECext 1B4E FC03",
+    "fastForward": "NECext 1B4E FF"
+  }
+}

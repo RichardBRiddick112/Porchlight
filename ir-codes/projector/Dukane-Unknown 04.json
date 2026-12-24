@@ -1,0 +1,16 @@
+{
+  "manufacturer": "Dukane",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E918 F708",
+    "up": "NECext E918 A15E",
+    "down": "NECext E918 A05F",
+    "left": "NECext E918 A25D",
+    "right": "NECext E918 A35C",
+    "select": "NECext E918 E817",
+    "home": "NECext E918 B946"
+  }
+}

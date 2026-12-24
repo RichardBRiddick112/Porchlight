@@ -1,0 +1,32 @@
+{
+  "manufacturer": "Aomeiteng",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 6,
+  "buttons": {
+    "power": "NECext 1DCC FF00",
+    "volumeUp": "NECext 1DCC DC23",
+    "volumeDown": "NECext 1DCC DD22",
+    "mute": "NECext 1DCC FE01",
+    "up": "NECext 1DCC FA05",
+    "down": "NECext 1DCC F906",
+    "left": "NECext 1DCC F807",
+    "right": "NECext 1DCC F708",
+    "select": "NECext 1DCC FB04",
+    "back": "NECext 1DCC FC03",
+    "home": "NECext 1DCC E51A",
+    "digit0": "NECext 1DCC EF10",
+    "digit1": "NECext 1DCC EE11",
+    "digit2": "NECext 1DCC ED12",
+    "digit3": "NECext 1DCC EC13",
+    "digit4": "NECext 1DCC EB14",
+    "digit5": "NECext 1DCC EA15",
+    "digit6": "NECext 1DCC E916",
+    "digit7": "NECext 1DCC E817",
+    "digit8": "NECext 1DCC E718",
+    "digit9": "NECext 1DCC E619",
+    "extra:Live TV": "NECext 1DCC CD32",
+    "extra:Info": "NECext 1DCC FD02"
+  }
+}

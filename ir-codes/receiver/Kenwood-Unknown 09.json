@@ -1,0 +1,20 @@
+{
+  "manufacturer": "Kenwood",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NEC B8 9D",
+    "volumeUp": "NEC B8 9B",
+    "volumeDown": "NEC B8 9A",
+    "mute": "NEC B8 9C",
+    "right": "NECext 2B8 748B",
+    "select": "NECext 2B8 619E",
+    "play": "NECext 2B8 6E91",
+    "pause": "NECext 2B8 6E91",
+    "stop": "NECext 2B8 728D",
+    "rewind": "NECext 2B8 708F",
+    "extra:Input button": "NECext 1B8 29D6"
+  }
+}

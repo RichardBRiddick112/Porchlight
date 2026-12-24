@@ -1,0 +1,24 @@
+{
+  "manufacturer": "Edifier",
+  "model": null,
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 1,
+  "buttons": {
+    "power": "NECext E710 B946",
+    "volumeUp": "NECext E710 FA05",
+    "volumeDown": "NECext E710 A15E",
+    "mute": "NECext E710 BE41",
+    "up": "NECext E710 FA05",
+    "down": "NECext E710 A15E",
+    "left": "NECext E710 F609",
+    "right": "NECext E710 FC03",
+    "select": "NECext E710 BA45",
+    "play": "NECext E710 BA45",
+    "pause": "NECext E710 BA45",
+    "previous": "NECext E710 F609",
+    "next": "NECext E710 FC03",
+    "input:USB": "NECext E710 B847",
+    "input:Aux": "NECext E710 F807"
+  }
+}

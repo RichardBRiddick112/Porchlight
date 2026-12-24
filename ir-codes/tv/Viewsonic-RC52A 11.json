@@ -1,0 +1,13 @@
+{
+  "manufacturer": "Viewsonic",
+  "model": "RC52A 11",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 3,
+  "buttons": {
+    "power": "RC5 00 0C",
+    "volumeUp": "RC5 00 10",
+    "mute": "RC5 00 0D",
+    "extra:Input button": "RC5 00 28"
+  }
+}

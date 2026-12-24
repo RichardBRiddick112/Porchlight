@@ -1,0 +1,21 @@
+{
+  "manufacturer": "Optoma",
+  "model": "HOF04K276D6",
+  "version": "1.0.0",
+  "source": "IRDB",
+  "alike": 2,
+  "buttons": {
+    "power": "NECext 504F FD02",
+    "volumeUp": "NECext 504F F807",
+    "volumeDown": "NECext 504F F50A",
+    "up": "NECext 504F EC13",
+    "down": "NECext 504F EB14",
+    "left": "NECext 504F E916",
+    "right": "NECext 504F EA15",
+    "home": "NECext 504F EE11",
+    "enter": "NECext 504F E817",
+    "input:VGA": "NECext 504F E11E",
+    "extra:Freeze": "NECext 504F F30C",
+    "extra:Page up": "NECext 504F FA05"
+  }
+}
