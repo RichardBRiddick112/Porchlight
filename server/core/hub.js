@@ -470,7 +470,8 @@ export class Hub {
     const changes = {
       // A light someone moved to the Fans section isn't one of "all lights".
       lights: (d) => d.kind === 'light' && d.section !== 'fans' && has(d, 'on') && Boolean(d.state.on) !== on && { on },
-      shades: (d) => d.kind === 'cover' && has(d, 'coverMove') && d.state.position !== (on ? 100 : 0) && { move: on ? 'open' : 'close' },
+      // A garage door isn't one of "all shades", and never opens along with them.
+      shades: (d) => d.kind === 'cover' && !d.meta.garage && has(d, 'coverMove') && d.state.position !== (on ? 100 : 0) && { move: on ? 'open' : 'close' },
       locks: (d) => d.kind === 'lock' && !d.state.locked && { locked: true },
       music: (d) => has(d, 'playback') && d.state.playback === 'playing' && (!has(d, 'on') || d.state.on) && { playback: 'pause' },
       everything: (d) => {

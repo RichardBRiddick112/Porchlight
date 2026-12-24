@@ -524,6 +524,61 @@ export async function denon(port = 0, { deaf = 0, x4700 = false, hears = 'AUX2' 
   return { port: await listen(server, port), state: s, say, close: () => { for (const c of clients) c.destroy(); server.close(); } };
 }
 
+/** A VeraEdge: long polling with a version number, everything as text, and a restart that starts the count again. */
+export async function vera(port = 0) {
+  const s = { loadtime: 1000, version: 10, slowLocks: false, got: [], fail: false, color: '0=0,1=0,2=0,3=0,4=255', devices: [
+    { id: 1, name: 'ZWave', category: 19 },
+    { id: 4, name: 'Hall dimmer', category: 2, subcategory: 1, room: 1, status: '1', level: '40', watts: '12.5', commFailure: '0' },
+    { id: 5, name: 'Den ceiling fan', category: 2, subcategory: 1, room: 0, status: '0', level: '0' },
+    { id: 6, name: 'Color bulb', category: 2, subcategory: 4, room: 1, status: '1', level: '100' },
+    { id: 7, name: 'Heater plug', category: 3, room: 0, status: '0', commFailure: '1' },
+    { id: 8, name: 'Back door', category: 4, subcategory: 1, room: 0, tripped: '1', armed: '0', batterylevel: '80' },
+    { id: 9, name: 'Laundry leak', category: 4, subcategory: 2, room: 0, tripped: '0' },
+    { id: 10, name: 'Thermostat', category: 5, room: 1, temperature: '70', mode: 'HeatOn', hvacstate: 'Idle', heatsp: '68', coolsp: '77' },
+    { id: 11, name: 'Front lock', category: 7, room: 1, locked: '1', batterylevel: '60' },
+    { id: 12, name: 'Window shade', category: 8, room: 1, level: '30' },
+    { id: 13, name: 'Attic', category: 17, room: 0, temperature: '50' },
+    { id: 14, name: 'Garage', category: 32, room: 0, status: '0' },
+    { id: 15, name: 'Siren', category: 24, room: 0, status: '0' },
+    { id: 16, name: 'Carbon monoxide', category: 4, subcategory: 5, room: 0, tripped: '0' },
+  ] };
+  const versions = new Map();
+  const waiting = new Set();
+  const change = (id, values) => { Object.assign(s.devices.find((d) => d.id === Number(id)), values); versions.set(Number(id), ++s.version); for (const w of [...waiting]) w(); };
+  const answer = (since) => ({ ...(since === null ? { full: 1, version: '1.7.5187', model: 'VeraEdge', serial_number: '45012345', temperature: 'F', rooms: [{ id: 1, name: 'Hallway' }], scenes: [{ id: 3, name: 'Good night', active: 0 }] } : {}),
+    loadtime: s.loadtime, dataversion: s.version, devices: since === null ? s.devices : s.devices.filter((d) => (versions.get(d.id) ?? 0) > since) });
+  const ACTIONS = {
+    SetTarget: (id, q) => { const lock = q.get('serviceId').endsWith('DoorLock1'); const v = q.get('newTargetValue'); if (lock && s.slowLocks) change(id, { comment: 'Locking' }); else change(id, lock ? { locked: v } : { status: v }); },
+    SetLoadLevelTarget: (id, q) => { const v = q.get('newLoadlevelTarget'); change(id, { level: v, status: v === '0' ? '0' : '1' }); },
+    SetColorRGB: (id, q) => { const [r, g, b] = q.get('newColorRGBTarget').split(','); s.color = `0=0,1=0,2=${r},3=${g},4=${b}`; change(id, {}); },
+    SetModeTarget: (id, q) => change(id, { mode: q.get('NewModeTarget') }),
+    SetCurrentSetpoint: (id, q) => change(id, { [q.get('serviceId').endsWith('Cool') ? 'coolsp' : 'heatsp']: q.get('NewCurrentSetpoint') }),
+    Stop: () => {}, RunScene: () => {},
+  };
+  const w = await web(port, ({ path, q, json, send }) => {
+    if (path !== '/data_request') return undefined;
+    const id = q.get('id');
+    if (s.fail) return send('') ?? true;
+    if (id === 'sdata') return json(answer(null)) ?? true;
+    if (id === 'variableget') return send(s.color) ?? true;
+    if (id === 'action') {
+      const act = ACTIONS[q.get('action')];
+      s.got.push([q.get('DeviceNum') ?? `scene ${q.get('SceneNum')}`, q.get('serviceId').split(':').pop(), q.get('action'), [...q].find(([k]) => /^new/i.test(k))?.[1]]);
+      if (!act || q.get('SceneNum') === '99') return send('ERROR: No implementation') ?? true;
+      act(q.get('DeviceNum'), q);
+      return json({ 'u:Response': { JobID: '1' } }) ?? true;
+    }
+    if (id !== 'lu_sdata') return undefined;
+    const since = q.get('loadtime') === String(s.loadtime) ? Number(q.get('dataversion')) : null;
+    if (since === null || since < s.version) return json(answer(since)) ?? true;
+    const go = () => { clearTimeout(timer); waiting.delete(go); json(answer(since)); };
+    const timer = setTimeout(go, Number(q.get('timeout')) * 1000);
+    waiting.add(go);
+    return true;
+  });
+  return { ...w, state: s, change, restart: () => { s.loadtime += 1; s.version = 1; versions.clear(); for (const g of [...waiting]) g(); }, close: () => { for (const g of [...waiting]) g(); w.close(); } };
+}
+
 /** A RadioRA 2 main repeater: a telnet login, loads by number, and its setup file on a web page. */
 export async function lutron(port = 0, { password = 'integration' } = {}) {
   const s = { levels: { 2: 75, 3: 0, 5: 100, 8: 25, 9: 40 }, got: [] };
@@ -655,9 +710,9 @@ export async function onkyo(port = 0) {
   return { port: await listen(server, port), state: s, close: () => server.close() };
 }
 
-const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], samsungIp: [1516], globalcache: [4998, 4999], cast: [8009, 8008], zigbee: [1883], denon: [23], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
+const REAL_PORTS = { hue: [80], wled: [80], shelly1: [80], shelly2: [80], tasmota: [80], bond: [80], roku: [8060], sonos: [1400], kasaOld: [9999], tapo: [80], lg: [3000], samsung: [8002, 8001], samsungIp: [1516], globalcache: [4998, 4999], cast: [8009, 8008], zigbee: [1883], denon: [23], vera: [3480], yamaha: [80], onkyo: [60128], appletv: [49160, 5353] };
 if (process.argv[1]?.endsWith('fakes.js')) {
-  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, samsungIp, globalcache, cast, zigbee, denon, yamaha, onkyo, appletv }[process.argv[2]];
+  const make = { hue, wled, shelly1, shelly2, tasmota, bond, roku, sonos, kasaOld, tapo, lg, samsung, samsungIp, globalcache, cast, zigbee, denon, vera, yamaha, onkyo, appletv }[process.argv[2]];
   const fake = await make(...REAL_PORTS[process.argv[2]]);
   if (process.argv[2] === 'hue') fake.state.pressed = true;
   console.log(process.argv[2], 'ready');

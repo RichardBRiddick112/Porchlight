@@ -50,6 +50,74 @@ test('Hue: needs the button, then controls bulbs and reads sensors', async () =>
   assert.equal(fake.state.lights[1].state.on, false);
 });
 
+test('Vera: everything on a VeraEdge, and only what changed after that', async () => {
+  const fake = await fakes.vera();
+  const { hub, dev, go } = await home('vera', fake);
+  await until(() => dev('Color bulb')?.state.color, 'the bulb to say its color');
+  assert.deepEqual(hub.devices().map((d) => d.name).sort(), ['Attic', 'Back door', 'Color bulb', 'Den ceiling fan', 'Front lock', 'Garage', 'Hall dimmer', 'Heater plug', 'Laundry leak', 'Thermostat', 'Vera scenes', 'Window shade'], 'no siren, no carbon monoxide');
+  const { battery, contact } = dev('Back door').state;
+  assert.deepEqual([contact, battery, dev('Laundry leak').state.leak, dev('Attic').state.temperature], [false, 80, false, 10]);
+  assert.deepEqual([dev('Hall dimmer').kind, dev('Hall dimmer').state.brightness, dev('Hall dimmer').state.power, dev('Den ceiling fan').kind], ['light', 40, 12.5, 'fan']);
+  assert.deepEqual([dev('Heater plug').online, dev('Hall dimmer').online], [false, true]);
+  assert.deepEqual([dev('Thermostat').state.target, dev('Thermostat').state.temperature, dev('Thermostat').state.mode], [20, 21.1, 'heat']);
+  assert.deepEqual(dev('Color bulb').state.color, { h: 240, s: 100 });
+  assert.deepEqual([dev('Garage').state.position, dev('Window shade').state.position], [0, 30]);
+
+  fake.change(8, { tripped: '0' });
+  await until(() => dev('Back door').state.contact === true, 'the door to close');
+  await go('Hall dimmer', { brightness: 75 });
+  await go('Hall dimmer', { on: false });
+  await go('Den ceiling fan', { speed: 66 });
+  await go('Color bulb', { color: { h: 0, s: 100 } });
+  await go('Thermostat', { target: 21.7 });
+  await go('Thermostat', { mode: 'cool' });
+  await until(() => dev('Thermostat').state.target === 25, 'the other setpoint');
+  await go('Thermostat', { target: 24 });
+  await go('Window shade', { position: 55 });
+  await go('Window shade', { move: 'stop' });
+  await go('Garage', { move: 'open' });
+  await go('Vera scenes', { key: 'scene-3' });
+  assert.deepEqual(fake.state.got, [
+    ['4', 'Dimming1', 'SetLoadLevelTarget', '75'], ['4', 'SwitchPower1', 'SetTarget', '0'], ['5', 'Dimming1', 'SetLoadLevelTarget', '66'], ['6', 'Color1', 'SetColorRGB', '255,0,0'],
+    ['10', 'TemperatureSetpoint1_Heat', 'SetCurrentSetpoint', '71'], ['10', 'HVAC_UserOperatingMode1', 'SetModeTarget', 'CoolOn'], ['10', 'TemperatureSetpoint1_Cool', 'SetCurrentSetpoint', '75'],
+    ['12', 'Dimming1', 'SetLoadLevelTarget', '55'], ['12', 'WindowCovering1', 'Stop', undefined], ['14', 'SwitchPower1', 'SetTarget', '1'], ['scene 3', 'HomeAutomationGateway1', 'RunScene', undefined]]);
+  await assert.rejects(go('Heater plug', { on: true }), /./, 'it does not answer the Vera');
+
+  // Opening or closing all shades leaves the garage door alone.
+  await until(() => dev('Garage').state.position === 100, 'the garage door');
+  fake.state.got.length = 0;
+  await hub.group({ target: 'shades', on: false }, 'Alex');
+  assert.deepEqual(fake.state.got.map((g) => g[0]), ['12']);
+});
+
+test('Vera: slow locks, a restart, and a hub that is not a Vera', async () => {
+  const fake = await fakes.vera();
+  const { hub, conn, dev, go } = await home('vera', fake);
+  await until(() => dev('Front lock')?.state.locked === true, 'the lock');
+  fake.state.slowLocks = true;
+  await go('Front lock', { locked: false });
+  await new Promise((r) => { setTimeout(r, 700); });
+  assert.equal(dev('Front lock').state.locked, false, 'what the Vera still says does not flip it back');
+  fake.change(11, { locked: '0' });
+  fake.change(11, { locked: '1' });
+  await until(() => dev('Front lock').state.locked === true, 'someone locking it by hand');
+
+  fake.state.devices = fake.state.devices.filter((d) => d.id !== 9);
+  fake.state.devices.push({ id: 20, name: 'New plug', category: 3, room: 0, status: '1' });
+  fake.restart();
+  await until(() => dev('New plug')?.state.on, 'the new plug');
+  assert.equal(dev('Laundry leak'), undefined);
+  fake.state.fail = true;
+  fake.restart();
+  await until(() => hub.runtime.get(conn.id).status !== 'ok', 'an empty answer while it restarts');
+  fake.state.fail = false;
+  await until(() => hub.runtime.get(conn.id).status === 'ok', 'the Vera to be back', 9000);
+
+  const other = await fakes.hue();
+  open.push(async () => other.close());
+  await assert.rejects(drivers.vera.setup({ host, port: other.port }), /No Vera answered/);
+});
+
 test('WLED: brightness and color', async () => {
   const fake = await fakes.wled();
   const { dev, go } = await home('wled', fake);

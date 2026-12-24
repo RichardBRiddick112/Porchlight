@@ -38,6 +38,8 @@ export interface Meta {
   toggle?: boolean;
   /** Which of the usual buttons work, if not all of them. Only with the `keys` cap. */
   keys?: string[];
+  /** A garage door: left out of "all shades", and of scenes made from how things are now. */
+  garage?: boolean;
   /** The device can't say whether it's on, so activities send the command either way. */
   assumed?: boolean;
   /** Can be switched on but not off, so activities leave it alone when they end. */

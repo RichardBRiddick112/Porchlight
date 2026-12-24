@@ -33,6 +33,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Google Cast | Play, pause, volume | Nothing |
 | Global Caché iTach, Flex, Global Connect | Anything with an infrared remote (TVs, receivers, cable boxes, HDMI switches), an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
+| VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
 ## Infrared, RS-232 and contact closure

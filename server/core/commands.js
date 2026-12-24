@@ -115,7 +115,7 @@ export function captureState(device, state) {
     if (state.colorMode === 'color' && has('color') && state.color) set.color = state.color;
     else if (has('ct') && state.ct) set.ct = state.ct;
   } else if (device.kind === 'cover' && has('position') && state.position !== undefined) set.position = state.position;
-  else if (device.kind === 'cover' && has('coverMove')) set.move = state.position === 0 ? 'close' : 'open';
+  else if (device.kind === 'cover' && has('coverMove') && !device.meta?.garage) set.move = state.position === 0 ? 'close' : 'open';
   else if (device.kind === 'climate' && state.target !== undefined) set.target = state.target;
   else if (['tv', 'media', 'receiver'].includes(device.kind) && has('on') && state.on !== undefined) set.on = Boolean(state.on);
   else if (device.kind === 'media' && has('volume') && state.volume !== undefined) set.volume = state.volume;
