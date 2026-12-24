@@ -88,7 +88,7 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
         const cseq = /^CSeq: (\d+)/im.exec(head)[1];
         const reply = (status, headers = {}, body = '') => s.write(`RTSP/1.0 ${status} X\r\nCSeq: ${cseq}\r\n${Object.entries({ ...headers, ...(body && { 'Content-Length': body.length }) }).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n${body}`);
         if (!allowed(/^Authorization: (.*)$/im.exec(head)?.[1], method)) { reply(401, { 'WWW-Authenticate': challenge() }); continue; }
-        const id = /Channels\/(10[12])/.exec(url)?.[1];
+        const id = /Channels\/(10[12])/.exec(url)?.[1] ?? (/h264_stream/.test(url) && '102'); // the second is how a 2N intercom calls it
         // The camera calls itself by an address that can't be reached from the app, the way it does behind Docker or a router.
         const self = `rtsp://10.9.9.9:554/Streaming/Channels/${id}`;
         if (method === 'DESCRIBE') {

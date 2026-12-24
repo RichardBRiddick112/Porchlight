@@ -32,6 +32,7 @@ const PRETEND = [
   ['bedtv', 'roku', 'Bedroom TV', ['bedtv'], { host: '192.168.1.34' }],
   ['bedappletv', 'appletv', 'Bedroom Apple TV', ['bedappletv'], { host: '192.168.1.35' }],
   ['eye1', 'hikvision', 'Front door', [], { host: '192.168.1.64', user: 'admin', password: 'pretend' }],
+  ['bell', '2n', 'Side gate', [], { host: '192.168.1.66', user: 'porchlight', password: 'pretend' }],
   ['eye2', 'onvif', 'Backyard', [], { host: '192.168.1.65', user: 'viewer', password: 'pretend', port: '80' }],
   ['zigbee', 'smlight', 'Zigbee', ['leak', 'door', 'lock', 'motion'], {}],
 ];
@@ -62,6 +63,13 @@ const camera = (model, about, state) => (ctx) => {
 };
 stubs.hikvision.connect = camera('Hikvision DS-2CD1347G2-LUF', {}, { motion: false, person: false, vehicle: false, line: false });
 stubs.onvif.connect = camera('Amcrest IP4M-1041', { keys: ['up', 'down', 'left', 'right'], extraKeys: [{ id: 'zoomIn', name: 'Zoom in' }, { id: 'zoomOut', name: 'Zoom out' }, { id: 'preset:1', name: 'Go to Gate' }, { id: 'preset:2', name: 'Go to Patio' }] }, { motion: false, person: false });
+stubs['2n'].connect = (ctx) => {
+  ctx.setDevices([{ nativeId: 'main', name: 'Side gate', kind: 'camera', caps: [], model: '2N IP Verso', meta: { video: true, sharp: false } }, { nativeId: 'switch-1', name: 'Side gate lock', kind: 'lock', caps: ['locked'], model: '2N IP Verso' }]);
+  ctx.setState('main', { visitor: false, motion: false, tamper: false });
+  ctx.setState('switch-1', { locked: true });
+  ctx.ok();
+  return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() {} };
+};
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');

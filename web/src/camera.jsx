@@ -1,7 +1,8 @@
 // A camera's live picture. It's video if this screen can play that, and otherwise a new photo every second.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Maximize, ZoomIn, ZoomOut } from 'lucide-preact';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LockOpen, Maximize, ZoomIn, ZoomOut } from 'lucide-preact';
 import { command, pretendCamera } from './client.js';
+import { Button, Confirm } from './ui.jsx';
 import { canPress } from './words.js';
 
 const RETRY = 3000;
@@ -135,6 +136,18 @@ export function CameraMove({ d }) {
     {canPress(d, 'left', 'right') && button('left', 'Turn left', ArrowLeft)}{canPress(d, 'up', 'down') && <>{button('up', 'Tilt up', ArrowUp)}{button('down', 'Tilt down', ArrowDown)}</>}{canPress(d, 'left', 'right') && button('right', 'Turn right', ArrowRight)}
     {keys.some((k) => k.id === 'zoomIn') && <>{button('zoomOut', 'Zoom out', ZoomOut)}{button('zoomIn', 'Zoom in', ZoomIn)}</>}
     {spots.length > 0 && <select aria-label="Saved views" value="" onChange={(e) => { const { value } = e.currentTarget; e.currentTarget.value = ''; if (value) go(value); }}><option value="">Saved views</option>{spots.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}</select>}
+  </div>;
+}
+
+/** What an intercom opens: the locks that came with this camera. */
+export function CameraDoors({ d, home }) {
+  const [asking, setAsking] = useState(null);
+  const locks = home.devices.filter((x) => x.kind === 'lock' && x.connId === d.connId && !x.hidden);
+  if (!locks.length) return null;
+  const what = (x) => x.name.replace(/ lock$/i, '');
+  return <div class="camera-move">
+    {locks.map((x) => <Button key={x.id} tone="primary" icon={LockOpen} disabled={!x.online || x.state.locked === false} onClick={() => setAsking(x)}>{x.state.locked === false ? `${what(x)} is open` : `Open ${what(x)}`}</Button>)}
+    {asking && <Confirm title={`Open ${what(asking)}?`} text="Anyone at the door will be able to come in." yes="Open" danger={false} onYes={() => command(asking, { locked: false })} onClose={() => setAsking(null)} />}
   </div>;
 }
 

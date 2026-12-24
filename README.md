@@ -36,6 +36,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
 | Hikvision cameras | Live picture, and automations when the camera sees something. Made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
+| 2N door intercoms | Picture of who's at the door, opening it, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video needs 2N's Gold license |
 | Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Dahua, Amcrest, Reolink, Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
