@@ -1,8 +1,9 @@
-// Media zones: the activity buttons on the home screen, the page you land on, and where they're set up.
+// Media zones: starting an activity, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, Ellipsis, House, LayoutGrid, Minus, Pause, Play, Plus, Power, SkipBack, SkipForward, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { ActivityEditor } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
+import { used } from './recent.js';
 import { goTo } from './route.js';
 import { ACTIVITY_ICONS, Button, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
 import { shortActivity, status, stepWords } from './words.js';
@@ -11,18 +12,19 @@ const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === room
 export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICONS[activity.icon] ?? Zap; return <I aria-hidden="true" {...rest} />; };
 
 /** One tap: start it, and go straight to its page. */
-async function open(home, a) {
+export async function openActivity(home, a) {
+  used(`activity:${a.id}`);
   goTo(`#/zone/${a.roomId}`);
   if (home.current[a.roomId] !== a.id) await attempt('activity.start', { id: a.id });
 }
 
 function Buttons({ home, list }) {
   return <div class="activities">{list.map((a) => { const on = home.current[a.roomId] === a.id; return (
-    <button type="button" key={a.id} class={on ? 'is-on' : ''} aria-pressed={on} onClick={() => open(home, a)}><span><ActivityIcon activity={a} size={30} strokeWidth={1.5} /></span>{a.name}</button>); })}</div>;
+    <button type="button" key={a.id} class={on ? 'is-on' : ''} aria-pressed={on} onClick={() => openActivity(home, a)}><span><ActivityIcon activity={a} size={30} strokeWidth={1.5} /></span>{a.name}</button>); })}</div>;
 }
 
 /** The same activity in several rooms, such as "Apple TV" and "Bedroom Apple TV", counts as one. */
-function sameActivities(home) {
+export function sameActivities(home) {
   const groups = new Map();
   for (const room of home.rooms) for (const a of inRoom(home, room.id)) {
     const short = shortActivity(a.name).toLowerCase();
@@ -33,20 +35,12 @@ function sameActivities(home) {
   return [...groups.values()];
 }
 
-/** The icons on the home screen: one for each activity. It asks which room when there's more than one. */
-export function ActivityBar({ home }) {
-  const [asking, setAsking] = useState(null);
-  const groups = sameActivities(home);
-  if (!groups.length) return null;
-  const isRunning = ({ a, room }) => home.current[room.id] === a.id;
-  const nameOf = (group) => group.map(({ a }) => a.name).reduce((x, y) => (y.length < x.length ? y : x));
-  return <section class="zones activities" aria-label="Activities">
-    {groups.map((group) => { const on = group.some(isRunning); return <button type="button" key={group[0].a.id} class={on ? 'is-on' : ''} aria-pressed={on} onClick={() => (group.length > 1 ? setAsking(group) : open(home, group[0].a))}><span><ActivityIcon activity={group[0].a} size={30} strokeWidth={1.5} /></span>{nameOf(group)}</button>; })}
-    {asking && <Sheet title="Which room?" sub={nameOf(asking)} onClose={() => setAsking(null)}>
-      <ul class="light-rooms">{asking.map((x) => { const I = ROOM_ICONS[x.room.icon] ?? House; const other = home.activities.find((a) => a.id === home.current[x.room.id]); return <li key={x.a.id} class={`quick ${isRunning(x) ? 'is-on' : ''}`}>
-        <button type="button" class="list-main" onClick={() => { setAsking(null); open(home, x.a); }}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{x.room.name}</strong>{other && <span class="muted">{isRunning(x) ? 'On now' : `${other.name} is on`}</span>}</span></button></li>; })}</ul>
-    </Sheet>}
-  </section>;
+/** For an activity that several rooms have. */
+export function RoomPicker({ home, name, group, onClose }) {
+  return <Sheet title="Which room?" sub={name} onClose={onClose}>
+    <ul class="light-rooms">{group.map(({ a, room }) => { const I = ROOM_ICONS[room.icon] ?? House; const on = home.activities.find((x) => x.id === home.current[room.id]); return <li key={a.id} class={`quick ${on?.id === a.id ? 'is-on' : ''}`}>
+      <button type="button" class="list-main" onClick={() => { onClose(); openActivity(home, a); }}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{room.name}</strong>{on && <span class="muted">{on.id === a.id ? 'On now' : `${on.name} is on`}</span>}</span></button></li>; })}</ul>
+  </Sheet>;
 }
 
 function Volume({ d }) {
@@ -99,8 +93,8 @@ function Remote({ d }) {
         {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
         {(has('keys') || sources.length > 0 || extra.length > 0) && <div class="remote-row">
           {has('keys') && <><Key label="Back" icon={Undo2} set={{ key: 'back' }} /><Key label="Home" icon={House} set={{ key: 'home' }} /></>}
-          {sources.length > 0 && <button type="button" class="pill" onClick={() => setPicking('sources')}><LayoutGrid size={18} aria-hidden="true" />{inputs}</button>}
-          {extra.length > 0 && <button type="button" class="pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>}
+          {sources.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('sources')}><LayoutGrid size={18} aria-hidden="true" />{inputs}</button>}
+          {extra.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>}
         </div>}
         {d.meta.toggle && <div class="transport"><Key label="Previous" icon={SkipBack} set={{ key: 'previous' }} /><Key label="Play or pause" icon={Play} set={{ key: 'playPause' }} main /><Key label="Next" icon={SkipForward} set={{ key: 'next' }} /></div>}
         {has('playback') && <div class="transport">{has('skip') && <Key label="Previous" icon={SkipBack} set={{ playback: 'previous' }} />}<Key label={playing ? 'Pause' : 'Play'} icon={playing ? Pause : Play} set={{ playback: playing ? 'pause' : 'play' }} main />{has('skip') && <Key label="Next" icon={SkipForward} set={{ playback: 'next' }} />}</div>}

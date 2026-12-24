@@ -117,9 +117,11 @@ export const Empty = ({ icon: I, title, text, children }) => (
   <div class="empty">{I && <I size={34} aria-hidden="true" />}<h2>{title}</h2><p>{text}</p>{children}</div>
 );
 
-export const PageHead = ({ title, text, back, children }) => (
+/** @param props.icons shows the buttons as icons alone on a phone, for pages with several of them. */
+export const PageHead = ({ title, text, back, icons, children }) => (
   <header class="page-head">
-    {back && <a class="back" href={back[0]}><ChevronLeft size={20} aria-hidden="true" />{back[1]}</a>}
-    <div class="page-title"><div><h1>{title}</h1>{text && <p class="muted">{text}</p>}</div>{children && <div class="page-actions">{children}</div>}</div>
+    {back && <a class="round back" href={back[0]} aria-label={`Back to ${back[1]}`}><ChevronLeft size={24} aria-hidden="true" /></a>}
+    <div class="page-title"><h1>{title}</h1>{text && <p class="muted">{text}</p>}</div>
+    {children && <div class={`page-actions ${icons ? 'just-icons' : ''}`}>{children}</div>}
   </header>
 );

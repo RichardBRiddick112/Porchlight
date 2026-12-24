@@ -51,6 +51,10 @@ test('rows on a room page can be arranged, for one room or all of them', async (
   await call('room.rows', { id: den.id, rows: ['fans', 'lights'], everywhere: true });
   assert.deepEqual(hub.snapshot().home.rows, ['fans', 'lights']);
   assert.ok(hub.data.rooms.every((r) => !r.rows));
+  await call('home.bar', { order: ['tv', 'lights', 'tv'] });
+  await call('home.bar', { recent: true });
+  assert.deepEqual(hub.snapshot().home.bar, { order: ['tv', 'lights'], recent: true }, 'each part is saved on its own');
+  await assert.rejects(call('home.bar', { order: 'tv' }), /order/);
   await hub.stop();
 });
 
@@ -94,7 +98,7 @@ test('members can use the home but not change it', async () => {
   const { hub, call, id } = await demoHome();
   const kid = { name: 'Sam', role: 'member' };
   await call('device.command', { id: id('counter'), set: { on: false } }, kid);
-  for (const op of ['room.save', 'room.rows', 'connection.add', 'home.update', 'automation.save', 'discover']) await assert.rejects(call(op, {}, kid), { code: 'forbidden' });
+  for (const op of ['room.save', 'room.rows', 'home.bar', 'connection.add', 'home.update', 'automation.save', 'discover']) await assert.rejects(call(op, {}, kid), { code: 'forbidden' });
   await assert.rejects(call('toString', {}, owner), /Unknown/);
   await hub.stop();
 });

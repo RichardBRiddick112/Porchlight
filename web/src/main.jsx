@@ -6,7 +6,8 @@ import { CircleAlert, CircleCheck, RotateCcwSquare, WifiOff } from 'lucide-preac
 import { AddPage } from './add.jsx';
 import { AutomationsPage } from './automations.jsx';
 import { start, useApp } from './client.js';
-import { HomePage, RoomPage, RoomsPage, ServiceBar, ServicePage, SERVICES } from './home.jsx';
+import { BottomBar, SERVICES } from './bar.jsx';
+import { HomePage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { SettingsPage } from './settings.jsx';
@@ -40,7 +41,7 @@ function Main({ home, connected }) {
       {home.problem && <p class="banner" role="alert"><CircleAlert size={18} aria-hidden="true" />{home.problem}</p>}
       <Page page={page} sub={sub} owner={home.user.role === 'owner'} />
     </main>
-    <ServiceBar home={home} current={page === 'see' ? sub : ''} />
+    <BottomBar home={home} service={page === 'see' ? sub : ''} zone={page === 'zone' ? sub : ''} />
   </div>;
 }
 

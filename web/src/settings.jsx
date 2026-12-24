@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
+import { BarSection } from './bar.jsx';
 import { DeviceSheet } from './device.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, status } from './words.js';
@@ -226,6 +227,7 @@ const SECTIONS = {
   devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
   rooms: ['Rooms', 'Which devices are where, names and order', LayoutGrid, RoomsSection, true],
   zones: ['Media zones', 'One-tap activities like “Watch Apple TV”', MonitorPlay, ZonesSection, true],
+  bar: ['Bottom bar', 'Which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this app', Users, PeopleSection, false],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],

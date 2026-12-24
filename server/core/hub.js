@@ -209,7 +209,7 @@ export class Hub {
       const old = this.data.devices[id];
       const next = {
         // A plug is often a fridge or a router, so "everything off" leaves plugs alone until told otherwise.
-        name: d.name, roomId: null, favorite: false, hidden: false, keepOn: d.kind === 'switch', kindChoice: null, order: Object.keys(this.data.devices).length,
+        name: d.name, roomId: null, hidden: false, keepOn: d.kind === 'switch', kindChoice: null, order: Object.keys(this.data.devices).length,
         ...old,
         id, connId: conn.id, nativeId: d.nativeId, factoryName: d.name, kind: d.kind, caps: d.caps, meta: d.meta ?? {}, model: d.model ?? '',
       };

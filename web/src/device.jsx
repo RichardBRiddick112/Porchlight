@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Star, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
 import { app, attempt, command } from './client.js';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { colorName, fromUnit, isOn, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
@@ -158,7 +158,7 @@ export function DeviceSettings({ d, home, onDone }) {
     {d.factoryKind === 'switch' && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
       <select id={id} value={kind} onChange={(e) => { setKind(e.currentTarget.value); setKeep(e.currentTarget.value === 'switch'); }}><option value="switch">Something else</option><option value="light">A light or lamp</option><option value="fan">A fan</option><option value="media">A speaker or TV</option></select>)}</Field>}
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}
-    <div class="row-line"><div><strong>Hide from the home screen</strong><p class="help">You can still find it in Settings, under Devices.</p></div><Switch on={hidden} label="Hide from the home screen" onChange={setHidden} /></div>
+    <div class="row-line"><div><strong>Hide this device</strong><p class="help">You can still find it in Settings, under Devices.</p></div><Switch on={hidden} label="Hide this device" onChange={setHidden} /></div>
     <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Save</Button></div>
   </form>;
 }
@@ -171,10 +171,7 @@ export function DeviceSheet({ id, home, onClose }) {
   const conn = home.connections.find((c) => c.id === d.connId);
   return (
     <Sheet title={d.name} sub={editing ? 'Change how this device appears' : [room, status(d, home.home)].filter(Boolean).join(', ')} onClose={onClose}
-      footer={editing ? null : <>
-        <Button icon={Star} aria-pressed={d.favorite} class={d.favorite ? 'starred' : ''} onClick={() => attempt('device.favorite', { id, favorite: !d.favorite })}>{d.favorite ? 'Favorite' : 'Add favorite'}</Button>
-        {home.user.role === 'owner' && <Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button>}
-      </>}>
+      footer={!editing && home.user.role === 'owner' && <Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button>}>
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>

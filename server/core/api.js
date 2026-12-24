@@ -103,7 +103,6 @@ export function createApi(hub, services) {
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
     'history.list': () => hub.data.activity,
-    'device.favorite': ({ id, favorite }) => { hub.device(id); hub.data.devices[id].favorite = Boolean(favorite); hub.changed(); },
   };
   const owner = {
     'home.update': (args) => {
@@ -117,6 +116,17 @@ export function createApi(hub, services) {
         const lon = number(args.city.lon, -180, 180, 'Longitude');
         Object.assign(home, { city: text(args.city.label, 'town'), lat, lon, tz: services.timeZone(lat, lon) });
       }
+      hub.changed();
+    },
+    /** The bar along the bottom: the order of its buttons, and whether the last one used moves to the front. */
+    'home.bar': ({ order, recent }) => {
+      const bar = { ...hub.data.home.bar };
+      if (order !== undefined) {
+        if (!Array.isArray(order)) throw new UserError('Please choose an order.');
+        bar.order = [...new Set(order.map((k) => String(k).slice(0, 80)))].slice(0, 200);
+      }
+      if (recent !== undefined) bar.recent = Boolean(recent);
+      hub.data.home.bar = bar;
       hub.changed();
     },
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },

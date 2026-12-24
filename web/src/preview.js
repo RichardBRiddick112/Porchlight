@@ -41,7 +41,6 @@ const rule = (r) => store.data.automations.push({ id: newId(), enabled: true, co
 rule({ name: 'Lamp on at sunset', trigger: { type: 'sunset', offset: -15, days: [] }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, brightness: 60 } }] });
 rule({ name: 'Hallway light when someone walks by', trigger: { type: 'device', deviceId: id('motion'), prop: 'motion', op: 'is', value: true, minutes: 0 }, condition: { type: 'dark' }, actions: [{ type: 'device', deviceId: id('counter'), set: { on: true } }] });
 rule({ name: 'Weeknight bedtime', enabled: false, trigger: { type: 'time', at: '22:30', days: [0, 1, 2, 3, 4] }, actions: [{ type: 'scene', sceneId: night.id }] });
-for (const d of ['corner', 'tv', 'climate', 'lock']) store.data.devices[id(d)].favorite = true;
 
 const on = (d) => ({ type: 'device', deviceId: id(d), set: { on: true } });
 const input = (d, source) => ({ type: 'device', deviceId: id(d), set: { source } });

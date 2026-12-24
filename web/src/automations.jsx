@@ -167,10 +167,10 @@ export function AutomationsPage() {
       : !home.automations.length && <Empty icon={Bot} title="No automations yet" text="Start with one of these, then change anything you like." />}
     <ul class="cards cards-one">{home.automations.map((a) => (
       <li key={a.id} class={`card automation ${a.enabled ? '' : 'is-paused'}`}>
-        <div><h2>{a.name}</h2><p>{ruleWords(a, home)}</p><p class="fine">{a.enabled ? (a.lastRun ? `Last ran: ${ago(a.lastRun, home.home)}` : 'Hasn’t run yet') : 'Switched off'}</p></div>
-        {owner && <div class="card-actions"><Switch on={a.enabled} label={`${a.name} on or off`} onChange={(enabled) => attempt('automation.toggle', { id: a.id, enabled })} /><Button icon={Play} onClick={() => attempt('automation.run', { id: a.id }, `Trying “${a.name}”`)}>Try it</Button><Button aria-label={`Change ${a.name}`} onClick={() => setEditing(a)}>Change</Button></div>}
+        <div><h2>{a.name}</h2><p>{ruleWords(a, home)}</p></div>
+        <div class="card-actions"><p class="fine">{a.enabled ? (a.lastRun ? `Last ran: ${ago(a.lastRun, home.home)}` : 'Hasn’t run yet') : 'Switched off'}</p>{owner && <><Switch on={a.enabled} label={`${a.name} on or off`} onChange={(enabled) => attempt('automation.toggle', { id: a.id, enabled })} /><Button icon={Play} onClick={() => attempt('automation.run', { id: a.id }, `Trying “${a.name}”`)}>Try it</Button><Button aria-label={`Change ${a.name}`} onClick={() => setEditing(a)}>Change</Button></>}</div>
       </li>))}</ul>
-    {owner && home.devices.length > 0 && <section class="ideas-block"><h2>Ideas to start from</h2><div class="ideas">{ideas(home).map((i) => <Button key={i.title} icon={i.icon} onClick={() => setEditing(i.rule)}>{i.title}</Button>)}</div></section>}
+    {owner && home.devices.length > 0 && home.automations.length < 3 && <section class="ideas-block"><h2>Ideas to start from</h2><div class="ideas">{ideas(home).map((i) => <Button key={i.title} icon={i.icon} onClick={() => setEditing(i.rule)}>{i.title}</Button>)}</div></section>}
     {editing && <Editor rule={editing} onClose={() => setEditing(null)} />}
   </>;
 }
