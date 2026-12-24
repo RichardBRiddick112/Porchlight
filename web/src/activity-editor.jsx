@@ -36,6 +36,13 @@ function useInput(a, deviceId, source) {
   if (at >= 0) return { ...a, steps: a.steps.map((s, i) => (i === at ? step : s)) };
   return { ...a, steps: insert(a.steps, Math.max(lastOf(a.steps, isOnStep), lastOf(a.steps, isInputStep)) + 1, step) };
 }
+/** A speaker starts to play something, and goes quiet when the activity ends. */
+function useMusic(a, d, source) {
+  const step = (playback) => ({ type: 'device', deviceId: d.id, set: { playback } });
+  const plays = (s) => s.deviceId === d.id && s.set?.playback === 'play';
+  const next = useInput({ ...a, steps: a.steps.filter((s) => !plays(s)) }, d.id, source);
+  return { ...next, steps: source ? next.steps : [...next.steps, step('play')], endSteps: next.endSteps.some((s) => s.deviceId === d.id && s.set?.playback === 'pause') ? next.endSteps : [...next.endSteps, step('pause')] };
+}
 /** Uses exactly the devices on the way from the endpoint, each on the right input. Steps someone added by hand stay. */
 function useWiring(a, home, stops, before = []) {
   const chain = stops.map((s) => s.device).filter(Boolean).sort(byKind);
@@ -82,9 +89,11 @@ function Wiring({ stops, onChange, opens, onOpens }) {
   const rows = stops.filter((s) => s.options.length);
   const tv = stops[0]?.device?.kind === 'tv' && stops[0].device.meta.sources?.length ? stops[0].device : null;
   const [inputs, apps] = tv ? inputsOf(tv) : [[], []];
+  const music = stops[0]?.device?.meta.music ? stops[0].device : null;
   const option = (x) => <option key={x.id} value={x.id}>{x.name}</option>;
   return <>
     {tv && <Field label={`What should ${tv.name} show?`} help="If other devices are plugged into it, choose an app or channel here, so it doesn’t stay on one of those.">{(id) => <select id={id} value={opens} onChange={(e) => onOpens(e.currentTarget.value)}><option value="">Leave it as it is</option>{apps.map(option)}{apps.length ? <optgroup label="Inputs">{inputs.map(option)}</optgroup> : inputs.map(option)}</select>}</Field>}
+    {music && <Field label={`What should ${music.name} play?`} help="These are your favorites in the speaker’s own app, and its inputs.">{(id) => <select id={id} value={opens} onChange={(e) => onOpens(e.currentTarget.value)}><option value="">Whatever was on last</option>{(music.meta.sources ?? []).map(option)}</select>}</Field>}
     {rows.map((s) => { const [label, none] = ask(s); const to = s.options.find((d) => d.id === s.out?.to); const [plugs, others] = to ? inputsOf(to) : [[], []]; return <div class="cable" key={s.key}>
       <Field label={label}>{(id) => <select id={id} value={s.out?.to ?? ''} onChange={(e) => onChange(s.key, e.currentTarget.value ? { to: e.currentTarget.value, source: '' } : null)}><option value="">{none}</option>{s.options.map(option)}</select>}</Field>
       {to && <Field label={`Which input on ${to.name}?`}>{(id) => <select id={id} value={s.out.source} required onChange={(e) => onChange(s.key, { to: to.id, source: e.currentTarget.value })}><option value="">Choose the input</option>{plugs.map(option)}{others.length > 0 && <optgroup label="Other">{others.map(option)}</optgroup>}</select>}</Field>}</div>; })}
@@ -108,7 +117,7 @@ function Devices({ a, set, home, brief }) {
 function Inputs({ a, set, home }) {
   const list = a.deviceIds.map((id) => home.devices.find((d) => d.id === id)).filter((d) => d?.caps.includes('source') && d.meta.sources?.length).sort(byKind);
   if (!list.length) return <p class="muted">None of these devices has inputs to choose.</p>;
-  return list.map((d) => <Field key={d.id} label={d.meta.box ? `Open an app on ${d.name}` : `${d.name} goes to`}>{(id) => (
+  return list.map((d) => <Field key={d.id} label={d.meta.music ? `Music on ${d.name}` : d.meta.box ? `Open an app on ${d.name}` : `${d.name} goes to`}>{(id) => (
     <select id={id} value={a.steps.find((s) => isInputStep(s) && s.deviceId === d.id)?.set.source ?? ''} onChange={(e) => set(useInput(a, d.id, e.currentTarget.value))}>
       <option value="">{d.meta.box ? 'Don’t open anything' : 'Leave it as it is'}</option>{d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>)}</Field>);
 }
@@ -170,7 +179,7 @@ export function ActivityEditor({ activity, home, onClose }) {
     e.preventDefault();
     // A new activity starts clean each time, so going back and forth doesn't leave anything behind.
     const next = activity.id ? useWiring(a, home, stops, wiring(home, a.endpoint, a.roomId).map((s) => s.key)) : useWiring({ ...a, deviceIds: [], steps: [], controlId: null, volumeId: null }, home, stops);
-    setA(stops[0].device?.kind === 'tv' ? useInput(next, stops[0].key, opens) : next);
+    setA(stops[0].device?.meta.music ? useMusic(next, stops[0].device, opens) : stops[0].device?.kind === 'tv' ? useInput(next, stops[0].key, opens) : next);
     setPage(activity.id ? 'all' : 'check');
   };
 

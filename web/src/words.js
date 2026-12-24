@@ -104,7 +104,8 @@ export function setWords(d, set, home) {
   if (set.mode) return `set ${name} to ${set.mode}`;
   if (set.on === false) return `turn off ${name}`;
   if (set.playback) return `${{ next: 'skip ahead on', previous: 'skip back on' }[set.playback] ?? set.playback} ${name}`;
-  if (set.source) { const s = d?.meta?.sources?.find((x) => x.id === set.source)?.name ?? 'an app or input'; return d?.meta?.box ? `open ${s} on ${name}` : `switch ${name} to ${s}`; }
+  if (set.source) { const s = d?.meta?.sources?.find((x) => x.id === set.source)?.name ?? 'an app or input'; return d?.meta?.music ? `play ${s} on ${name}` : d?.meta?.box ? `open ${s} on ${name}` : `switch ${name} to ${s}`; }
+if (set.with) { const names = set.with.map((id) => d?.meta?.partners?.find((p) => p.id === id)?.name ?? 'a removed speaker'); return names.length ? `play ${name} together with ${names.join(', ')}` : `play ${name} by itself`; }
   if (set.key) return `press ${d?.meta?.extraKeys?.find((k) => k.id === set.key)?.name ?? KEY_NAMES[set.key] ?? set.key} on ${name}`;
   if ('raw' in set) return `send “${set.raw}” to ${name}`;
   if ('muted' in set) return set.muted ? `mute ${name}` : `turn the sound back on for ${name}`;

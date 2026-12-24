@@ -71,7 +71,12 @@ function choicesFor(d, units) {
   if (has('locked')) out.push(['Lock', { locked: true }]);
   if (has('playback')) out.push(['Play', { playback: 'play' }], ['Pause', { playback: 'pause' }]);
   if (has('volume')) for (const v of [10, 25, 40]) out.push([`Volume ${v}%`, { volume: v }]);
-  if (has('source')) for (const s of (d.meta.sources ?? []).slice(0, 30)) out.push([`Switch to ${s.name}`, { source: s.id }]);
+  if (has('source')) for (const s of (d.meta.sources ?? []).slice(0, 30)) out.push([`${d.meta.music ? 'Play' : 'Switch to'} ${s.name}`, { source: s.id }]);
+  if (has('group') && d.meta.partners?.length) {
+    out.push(['Play by itself', { with: [] }]);
+    for (const p of d.meta.partners) out.push([`Play together with ${p.name}`, { with: [p.id] }]);
+    if (d.meta.partners.length > 1) out.push(['Play together with all speakers', { with: d.meta.partners.map((p) => p.id) }]);
+  }
   if (has('target')) for (let c = units === 'F' ? 60 : 15; c <= (units === 'F' ? 80 : 27); c += units === 'F' ? 2 : 1) out.push([`Set to ${c}°`, { target: Math.round(fromUnit(c, units) * 10) / 10 }]);
   if (d.kind === 'camera') for (const k of d.meta.extraKeys ?? []) if (k.id.startsWith('preset:')) out.push([k.name, { key: k.id }]);
   if (d.kind === 'climate') for (const k of d.meta.extraKeys ?? []) out.push([k.group ? `${k.group}: ${k.name}` : k.name, { key: k.id }]);

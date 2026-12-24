@@ -95,6 +95,7 @@ const api = createApi(hub, {
     return { networks: ['192.168.1'], found: [
       { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Hue Bridge', config: { host: '192.168.1.12' }, ask: [], added: false },
       { type: 'roku', brand: 'Roku', category: 'tv', name: 'Den TV', config: { host: '192.168.1.40' }, ask: [], added: false },
+      { type: 'heos', brand: 'Denon HEOS', category: 'media', name: 'HEOS speakers', config: { host: '192.168.1.52' }, ask: [], added: false },
       { type: 'sonos', brand: 'Sonos', category: 'media', name: 'Patio speaker', config: { host: '192.168.1.51' }, ask: [], added: false },
     ] };
   },

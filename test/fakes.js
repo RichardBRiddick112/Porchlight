@@ -229,28 +229,118 @@ export async function roku(port = 0) {
   return { ...w, state: s };
 }
 
+/** A home with a soundbar in the kitchen, a speaker with a line-in in the den, a stereo pair in the office and an old bridge. */
 export async function sonos(port = 0) {
-  const s = { state: 'PAUSED_PLAYBACK', volume: 20, mute: 0, actions: [] };
+  const s = { state: 'PAUSED_PLAYBACK', volume: 20, mute: 0, actions: [], eq: {}, groups: [['K'], ['D'], ['O', 'O2'], ['B']], uri: {}, data: {}, queue: {}, radio: false, refuse: '' };
   const esc = (x) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const w = await web(port, ({ req, path, body, send }) => {
-    if (path === '/xml/device_description.xml') return send('<root><device><manufacturer>Sonos, Inc.</manufacturer><modelName>Sonos One</modelName><UDN>uuid:RINCON_1</UDN><roomName>Kitchen</roomName></device></root>') ?? true;
+  const RADIO = '<DIDL-Lite><item id="F0"><dc:title>Jazz &amp; Soul</dc:title><upnp:class>object.item.audioItem.audioBroadcast</upnp:class></item></DIDL-Lite>';
+  const LIST = '<DIDL-Lite><item id="1006"><dc:title>Dinner</dc:title><upnp:class>object.container.playlistContainer</upnp:class></item></DIDL-Lite>';
+  const favorite = (id, title, uri, about) => `<item id="FV:2/${id}" parentID="FV:2" restricted="false"><dc:title>${esc(title)}</dc:title><upnp:class>object.itemobject.item.sonos-favorite</upnp:class>${uri && `<res protocolInfo="x:*:*:*">${esc(uri)}</res>`}<r:type>instantPlay</r:type><r:resMD>${esc(about)}</r:resMD></item>`;
+  const FAVORITES = `<DIDL-Lite>${favorite(3, 'Jazz & Soul', 'x-sonosapi-stream:s1?sid=254&flags=32', RADIO)}${favorite(7, 'Dinner', 'x-rincon-cpcontainer:1006', LIST)}${favorite(9, 'A page in the app', '', '')}</DIDL-Lite>`;
+  const ABOUT = { K: ['Kitchen', 'Sonos Beam', 'HTControl'], D: ['Den', 'Sonos Five', 'AudioIn'], O: ['Office', 'Sonos One', ''], O2: ['Office', 'Sonos One', ''], B: ['Bridge', 'ZoneBridge', ''] };
+  const id = (k) => (k === 'K' ? 'RINCON_1' : `RINCON_${k}`);
+  const at = {};
+  const speaker = (me, on) => web(on, ({ req, path, body, send }) => {
+    const [room, model, service] = ABOUT[me];
+    if (path === '/xml/device_description.xml') return send(`<root><device><manufacturer>Sonos, Inc.</manufacturer><modelName>${model}</modelName><UDN>uuid:${id(me)}</UDN><roomName>${room}</roomName><serviceList>${service && `<service><serviceType>urn:schemas-upnp-org:service:${service}:1</serviceType></service>`}</serviceList></device></root>`) ?? true;
     const action = /#(\w+)"/.exec(req.headers.soapaction ?? '')?.[1];
     if (!action) return undefined;
     const arg = (t) => new RegExp(`<${t}>([^<]*)`).exec(body)?.[1];
     const reply = (inner) => send(`<s:Envelope><s:Body><u:${action}Response>${inner}</u:${action}Response></s:Body></s:Envelope>`) ?? true;
-    if (action === 'GetZoneGroupState') return reply(`<ZoneGroupState>${esc(`<ZoneGroupState><ZoneGroups><ZoneGroup Coordinator="RINCON_1" ID="1"><ZoneGroupMember UUID="RINCON_1" Location="http://${req.headers.host}/xml/device_description.xml" ZoneName="Kitchen"/></ZoneGroup></ZoneGroups></ZoneGroupState>`)}</ZoneGroupState>`);
-    if (action === 'GetTransportInfo') return reply(`<CurrentTransportState>${s.state}</CurrentTransportState>`);
-    if (action === 'GetPositionInfo') return reply(`<TrackMetaData>${esc('<DIDL-Lite><item><dc:title>Rock &amp; Roll</dc:title><dc:creator>The Fakes</dc:creator></item></DIDL-Lite>')}</TrackMetaData>`);
+    const no = () => send('<s:Fault><errorCode>701</errorCode></s:Fault>', 500) ?? true;
+    const mine = s.groups.find((g) => g.includes(me));
+    if (action === 'GetZoneGroupState') return reply(`<ZoneGroupState>${esc(`<ZoneGroupState><ZoneGroups>${s.groups.map((g) => `<ZoneGroup Coordinator="${id(g[0])}" ID="${g[0]}">${g.map((k) => `<ZoneGroupMember UUID="${id(k)}" Location="http://127.0.0.1:${at[k] ?? 1}/xml/device_description.xml" ZoneName="${ABOUT[k][0]}"${k === 'O2' ? ' Invisible="1"' : ''}${k === 'B' ? ' IsZoneBridge="1"' : ''}/>`).join('')}</ZoneGroup>`).join('')}</ZoneGroups></ZoneGroupState>`)}</ZoneGroupState>`);
+    if (action === 'Browse') return reply(`<Result>${esc(FAVORITES)}</Result><NumberReturned>3</NumberReturned>`);
     if (action === 'GetVolume') return reply(`<CurrentVolume>${s.volume}</CurrentVolume>`);
     if (action === 'GetMute') return reply(`<CurrentMute>${s.mute}</CurrentMute>`);
-    s.actions.push(action);
+    if (action === 'GetTransportInfo') return reply(`<CurrentTransportState>${s.state}</CurrentTransportState>`);
+    if (action === 'GetMediaInfo') return reply(`<NrTracks>${s.queue[me] ?? 0}</NrTracks><CurrentURI>${s.uri[me] ?? ''}</CurrentURI><CurrentURIMetaData>${s.data[me] ?? ''}</CurrentURIMetaData>`);
+    if (action === 'GetPositionInfo') {
+      return reply(`<TrackMetaData>${esc(/x-sonosapi-stream/.test(s.uri[me]) ? '<DIDL-Lite><item><r:streamContent>TYPE=SNG|TITLE So What|ARTIST Miles Davis|ALBUM Kind of Blue</r:streamContent><dc:title>stream?sid=254</dc:title></item></DIDL-Lite>' : '<DIDL-Lite><item><dc:title>Rock &amp; Roll</dc:title><dc:creator>The Fakes</dc:creator></item></DIDL-Lite>')}</TrackMetaData>`);
+    }
+    s.actions.push(`${me}:${action}`);
+    if (s.refuse === action) return no();
     if (action === 'SetVolume') s.volume = Number(arg('DesiredVolume'));
     if (action === 'SetMute') s.mute = Number(arg('DesiredMute'));
+    if (action === 'SetEQ') s.eq[arg('EQType')] = arg('DesiredValue');
+    if (action === 'BecomeCoordinatorOfStandaloneGroup') s.groups = [...s.groups.map((g) => g.filter((k) => k !== me)).filter((g) => g.length), [me]];
+    if (action === 'SetAVTransportURI') {
+      const uri = arg('CurrentURI');
+      if (uri.startsWith('x-rincon:')) {
+        s.groups = s.groups.map((g) => g.filter((k) => k !== me)).filter((g) => g.length);
+        s.groups.find((g) => id(g[0]) === uri.slice(9)).push(me);
+      } else { s.uri[me] = uri; s.data[me] = arg('CurrentURIMetaData'); }
+    }
+    if (action === 'RemoveAllTracksFromQueue') s.queue[me] = 0;
+    if (action === 'AddURIToQueue') { s.queue[me] = 12; s.added = [arg('EnqueuedURI'), arg('EnqueuedURIMetaData')]; }
+    // Only the one that leads the group takes these.
+    if (['Play', 'Pause', 'Stop', 'Next', 'Previous'].includes(action) && mine[0] !== me) return no();
     if (action === 'Play') s.state = 'PLAYING';
     if (action === 'Pause') s.state = 'PAUSED_PLAYBACK';
+    if (action === 'Stop') s.state = 'STOPPED';
     return reply('');
   });
-  return { ...w, state: s };
+  const all = [await speaker('K', port), await speaker('D', 0), await speaker('O', 0)];
+  Object.assign(at, { K: all[0].port, D: all[1].port, O: all[2].port, O2: all[2].port });
+  return { ...all[0], state: s, den: all[1].port, close: () => all.forEach((x) => x.close()) };
+}
+
+/** Three speakers in one HEOS system. Like the real ones, it answers in two steps when something takes long, and sends news on its own. */
+export async function heos(port = 0) {
+  const player = (name, model, pid, more) => ({ name, pid, model, version: '3.34.0', ip: '127.0.0.1', network: 'wifi', lineout: 0, serial: `S${pid}`, state: 'stop', level: 20, mute: 'off', now: {}, ...more });
+  const s = { got: [], account: null, players: [player('Kitchen', 'Denon Home 150', 11), player('Den %26 Bar', 'Denon Home Sound Bar 550', -22), player('Rack', 'HEOS Link', 33, { lineout: 2 })], groups: [],
+    favorites: [{ container: 'no', mid: 's1', type: 'station', playable: 'yes', name: 'Jazz %26 Soul' }, { container: 'no', mid: 'cat/2', type: 'station', playable: 'yes', name: 'Dinner' }], refuse: '' };
+  const socks = new Set();
+  const tell = (command, message) => { for (const x of socks) if (x.news) x.write(`${JSON.stringify({ heos: { command: `event/${command}`, ...(message && { message }) } })}\r\n`); };
+  const server = net.createServer((sock) => {
+    socks.add(sock);
+    sock.on('close', () => socks.delete(sock));
+    sock.on('error', () => {});
+    let buffer = '';
+    sock.on('data', (d) => {
+      const lines = (buffer + d).split('\r\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        const [, command, query = ''] = /^heos:\/\/([\w/]+)(?:\?(.*))?$/.exec(line);
+        const q = Object.fromEntries(query.split('&').filter(Boolean).map((x) => { const [k, v] = x.split('='); return [k, v.replace(/%(25|26|3D)/g, (_, c) => String.fromCharCode(parseInt(c, 16)))]; }));
+        const p = s.players.find((x) => String(x.pid) === q.pid);
+        const answer = (message, payload, result = 'success') => sock.write(`${JSON.stringify({ heos: { command, result, message }, ...(payload && { payload }) })}\r\n`);
+        const no = (eid, text) => answer(`eid=${eid}&text=${text}&${query}`, null, 'fail');
+        const at = (state) => { p.state = state; answer(query); tell('player_state_changed', `pid=${p.pid}&state=${state}`); };
+        const plays = (now) => { p.now = now; answer(query); p.state = 'play'; tell('player_state_changed', `pid=${p.pid}&state=play`); tell('player_now_playing_changed', `pid=${p.pid}`); };
+        if (!/get_|browse\/browse|register|heart/.test(command)) s.got.push(line.slice(7));
+        if (s.refuse === command) { no(14, 'cannot play'); continue; }
+        if (command === 'system/register_for_change_events') { sock.news = q.enable === 'on'; answer(query); }
+        else if (command === 'system/heart_beat') answer('');
+        else if (command === 'system/sign_in') {
+          answer(`command under process&${query}`);
+          setTimeout(() => { if (q.pw !== 'p&ss=1%') { no(6, 'Invalid Credentials.'); return; } s.account = q.un; answer(`signed_in&un=${q.un}`); }, 20);
+        } else if (command === 'player/get_players') answer('', s.players.map(({ state, level, mute, now, ...x }) => x));
+        else if (command === 'group/get_groups') answer('', s.groups);
+        else if (command === 'player/get_play_state') answer(`pid=${q.pid}&state=${p.state}`);
+        else if (command === 'player/get_volume') answer(`pid=${q.pid}&level=${p.level}`);
+        else if (command === 'player/get_mute') answer(`pid=${q.pid}&state=${p.mute}`);
+        else if (command === 'player/get_now_playing_media') answer(`pid=${q.pid}`, p.now);
+        else if (command === 'browse/browse' && q.sid === '1028') { if (s.account) { answer(`command under process&sid=1028`); answer('sid=1028&returned=2&count=2', s.favorites); } else no(8, 'User not logged in'); }
+        else if (command === 'browse/browse' && q.sid === '1027') answer('sid=1027&returned=1&count=1', [{ name: 'Den %26 Bar', sid: -22, type: 'heos_service' }]);
+        else if (command === 'browse/browse') answer(`sid=${q.sid}&returned=2&count=2`, [['inputs/hdmi_arc_1', 'HDMI ARC'], ['inputs/aux_in_1', 'AUX In']].map(([mid, name]) => ({ container: 'no', type: 'station', playable: 'yes', mid, name: `Den %26 Bar - ${name}` })));
+        else if (command === 'browse/play_preset') plays(q.preset === '1' ? { type: 'station', song: 'So What', station: 'Jazz %26 Soul', artist: 'Miles Davis', mid: 's1', sid: 3 } : { type: 'station', song: 'Moon River', station: 'Dinner', artist: 'Audrey', mid: 'song-77', sid: 13 });
+        else if (command === 'browse/play_input') plays({ type: 'station', station: 'whatever', mid: q.input, sid: 1027 });
+        else if (command === 'player/set_play_state') { if (q.state === 'pause' && p.now.sid === 1027) no(7, 'Command not executed.'); else at(q.state); }
+        else if (command === 'player/set_volume' || command === 'player/set_mute') { if (q.level) p.level = Number(q.level); if (q.state) p.mute = q.state; answer(query); tell('player_volume_changed', `pid=${p.pid}&level=${p.level}&mute=${p.mute}`); }
+        else if (command === 'group/set_group') {
+          const pids = q.pid.split(',').map(Number);
+          // Someone who's in another group can't be taken from it.
+          if (s.groups.some((g) => g.gid !== pids[0] && g.players.some((m) => pids.includes(m.pid)))) { no(3, 'busy'); continue; }
+          s.groups = s.groups.filter((g) => g.gid !== pids[0]);
+          if (pids.length > 1) s.groups.push({ name: 'Group', gid: pids[0], players: pids.map((pid, i) => ({ name: 'x', pid, role: i ? 'member' : 'leader' })).reverse() });
+          answer(query);
+          tell('groups_changed');
+        } else answer(query);
+      }
+    });
+  });
+  return { state: s, tell, port: await listen(server, port), drop: () => { for (const x of socks) x.destroy(); }, close: () => { for (const x of socks) x.destroy(); server.close(); } };
 }
 
 export async function kasaOld(port = 0) {

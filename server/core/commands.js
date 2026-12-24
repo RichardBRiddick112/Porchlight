@@ -1,7 +1,7 @@
 // The one vocabulary every device speaks, whatever brand it is.
 //
 // kinds: light, switch, fan, tv, media, receiver, cover, lock, climate, sensor
-// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, keys, raw, position, coverMove, locked, target, range, mode
+// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, group, keys, raw, position, coverMove, locked, target, range, mode
 // A device can offer more buttons than the usual ones in meta.extraKeys, and take its brand's own codes if it has "raw".
 // Temperatures are always stored in Celsius. Percentages are 0-100. Color is { h: 0-360, s: 0-100 }.
 import { UserError } from './errors.js';
@@ -64,6 +64,12 @@ export function cleanCommand(device, patch) {
         need('source');
         if (!(meta.sources ?? []).some((s) => s.id === value)) throw new UserError(`${device.name} doesn't have that app or input any more.`);
         out.source = value;
+        break;
+      case 'with':
+        // The other speakers that play the same thing. An empty list means by itself.
+        need('group');
+        if (!Array.isArray(value) || value.some((v) => !(meta.partners ?? []).some((p) => p.id === v))) throw new UserError('One of those speakers isn’t there any more.');
+        out.with = [...new Set(value)];
         break;
       case 'position': need('position'); out.position = Math.round(clamp(value, 0, 100, 'position')); break;
       case 'move':

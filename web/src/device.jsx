@@ -98,10 +98,18 @@ export function QuickRow({ device: d, plain, onOpen }) {
   </li>;
 }
 
+/** Which other speakers play the same thing. */
+export function Speakers({ d }) {
+  const now = d.state.with ?? [];
+  return <ul class="ticks">{d.meta.partners.map((p) => <li key={p.id}><label><input type="checkbox" checked={now.includes(p.id)} onChange={(e) => command(d, { with: e.currentTarget.checked ? [...now, p.id] : now.filter((x) => x !== p.id) })} /><span>{p.name}</span></label></li>)}</ul>;
+}
+export const together = (d) => (d.caps.includes('group') && d.meta.partners?.length > 0 ? d.meta.partners.filter((p) => d.state.with?.includes(p.id)) : null);
+
 function MediaControls({ d, go }) {
   if (d.meta.keys && !d.caps.length && !d.meta.extraKeys?.length) return <p class="muted">It has no buttons yet. Add them in Settings, Rooms: open the adapter under Shared equipment and choose Buttons.</p>;
   const has = (c) => d.caps.includes(c);
   const playing = d.state.playback === 'playing';
+  const mates = together(d);
   const key = (name, label, I) => <button type="button" class="key" aria-label={label} disabled={name in KEY_NAMES && !canPress(d, name)} onClick={() => go({ key: name })}><I size={22} aria-hidden="true" /></button>;
   return <>
     {(d.state.title || d.state.artist) && <p class="now-playing"><strong>{d.state.title}</strong><span>{d.state.artist}</span></p>}
@@ -113,11 +121,12 @@ function MediaControls({ d, go }) {
     </div>}
     {has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
       {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
-    {has('source') && d.meta.sources?.length > 0 && <Field label={d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
+    {has('source') && d.meta.sources?.length > 0 && <Field label={d.meta.music ? 'Music' : d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
       <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
         {!d.meta.sources.some((s) => s.id === d.state.source) && <option value="">Choose one</option>}
         {d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>)}</Field>}
+    {mates && <details class="more-keys"><summary>{mates.length ? `Playing together with ${mates.map((p) => p.name).join(', ')}` : 'Play together with other speakers'}</summary><Speakers d={d} /></details>}
     {has('keys') && <div class="remote" role="group" aria-label="Remote control">
       {canPress(d, ...ARROWS) && <div class="dpad">{key('up', 'Up', ArrowUp)}{key('left', 'Left', ArrowLeft)}<button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button>{key('right', 'Right', ArrowRight)}{key('down', 'Down', ArrowDown)}</div>}
       <div class="remote-row">{canPress(d, 'back') && key('back', 'Back', Undo2)}{canPress(d, 'home') && key('home', 'Home', House)}{!has('volume') && <>{canPress(d, 'volumeDown') && key('volumeDown', 'Quieter', Volume1)}{canPress(d, 'volumeUp') && key('volumeUp', 'Louder', Volume2)}{canPress(d, 'mute') && (d.meta.keys || !d.meta.box) && key('mute', 'Mute', VolumeX)}</>}</div>

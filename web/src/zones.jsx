@@ -1,11 +1,11 @@
 // Media zones: starting an activity, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Pause, Play, Plus, Power, SkipBack, SkipForward, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
-import { DeviceSheet } from './device.jsx';
+import { DeviceSheet, Speakers, together } from './device.jsx';
 import { isCamera, isShown, onlyLooks } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
 import { used } from './recent.js';
@@ -95,15 +95,17 @@ function Remote({ d }) {
   const Key = ({ label, icon: I, set, main }) => <button type="button" class={`key ${main ? 'key-main' : ''}`} aria-label={label} disabled={Boolean(set.key) && set.key in KEY_NAMES && !canPress(d, set.key)} onClick={() => go(set)}><I aria-hidden="true" /></button>;
   const sources = has('source') ? d.meta.sources ?? [] : [];
   const extra = d.meta.extraKeys ?? [];
-  const inputs = d.kind === 'receiver' ? 'Inputs' : 'Apps';
+  const mates = together(d);
+  const inputs = d.meta.music ? 'Music' : d.kind === 'receiver' ? 'Inputs' : 'Apps';
   return <>
     <fieldset class={`bare remote-fit ${canPress(d, ...ARROWS) ? 'has-dpad' : ''}`} disabled={!d.online}>
       {canPress(d, ...ARROWS) && <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ArrowUp} set={{ key: 'up' }} /><Key label="Left" icon={ArrowLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ArrowRight} set={{ key: 'right' }} /><Key label="Down" icon={ArrowDown} set={{ key: 'down' }} /></div>}
       <div class="remote-side">
         {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
-        {(canPress(d, 'back', 'home') || sources.length > 0 || extra.length > 0) && <div class="remote-row">
+        {(canPress(d, 'back', 'home') || sources.length > 0 || extra.length > 0 || mates) && <div class="remote-row">
           {canPress(d, 'back') && <Key label="Back" icon={Undo2} set={{ key: 'back' }} />}{canPress(d, 'home') && <Key label="Home" icon={House} set={{ key: 'home' }} />}
-          {sources.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('sources')}><LayoutGrid size={18} aria-hidden="true" />{inputs}</button>}
+          {sources.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('sources')}>{d.meta.music ? <Music size={18} aria-hidden="true" /> : <LayoutGrid size={18} aria-hidden="true" />}{inputs}</button>}
+          {mates && <button type="button" class="key-pill" onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>}
           {extra.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>}
         </div>}
         {d.meta.keys && canPress(d, 'channelUp', 'channelDown') && <div class="remote-row">{canPress(d, 'channelDown') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel down</button>}{canPress(d, 'channelUp') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel up</button>}</div>}
@@ -112,6 +114,7 @@ function Remote({ d }) {
       </div>
     </fieldset>
     {picking === 'sources' && <PickSheet title={d.kind === 'tv' ? 'Apps and inputs' : inputs} list={sources} current={s.source ?? null} onClose={() => setPicking('')} onPick={(source) => { go({ source }); setPicking(''); }} />}
+    {picking === 'speakers' && <Sheet title="Play together" sub={`These play the same as ${d.name}.`} onClose={() => setPicking('')}><Speakers d={d} /></Sheet>}
     {picking === 'extra' && <PickSheet title="More buttons" list={extra} onClose={() => setPicking('')} onPick={(key) => go({ key })} />}
   </>;
 }

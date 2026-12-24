@@ -1,6 +1,6 @@
 /*
 Demo home
-Version 1.2.0
+Version 1.3.0
 
 A pretend home, for trying the app out before connecting anything real.
 
@@ -12,11 +12,13 @@ A pretend home, for trying the app out before connecting anything real.
 - Remove it in Settings, Devices, under “By connection”.
 
 ## Version history
+- 1.3.0 (2026-12-24): The kitchen speaker has favorites, and plays together with other rooms.
 - 1.2.0 (2026-12-24): The thermostat in the hallway has two temperatures in Auto, comfort settings and a fan.
 - 1.1.0 (2026-12-24): Added a garage door.
 - 1.0.0 (2026-12-23): First version.
 */
 const APPS = [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'hdmi2', name: 'HDMI 2' }, { id: 'netflix', name: 'Netflix' }, { id: 'youtube', name: 'YouTube' }, { id: 'prime', name: 'Prime Video' }];
+const FAVORITES = [{ id: 'coffee', name: 'Morning coffee playlist' }, { id: 'jazz', name: 'Jazz radio' }, { id: 'dinner', name: 'Dinner party' }];
 const COMFORT = [['comfort:home', 'Home', 'Comfort'], ['comfort:sleep', 'Sleep', 'Comfort'], ['comfort:away', 'Away', 'Comfort'], ['fan:auto', 'Automatic', 'Fan'], ['fan:on', 'On', 'Fan'], ['resume', 'Back to the schedule']].map(([id, name, group]) => ({ id, name, group }));
 const whites = { ctRange: [2200, 6500] };
 const DEVICES = [
@@ -29,7 +31,7 @@ const DEVICES = [
   { id: 'blinds', name: 'Window blinds', kind: 'cover', room: 'Living room', caps: ['position', 'coverMove'], state: { position: 60 } },
   { id: 'counter', name: 'Counter lights', kind: 'light', room: 'Kitchen', caps: ['on', 'brightness'], state: { on: true, brightness: 100 } },
   { id: 'coffee', name: 'Coffee maker', kind: 'switch', room: 'Kitchen', caps: ['on'], state: { on: false, power: 0 } },
-  { id: 'speaker', name: 'Kitchen speaker', kind: 'media', room: 'Kitchen', caps: ['playback', 'skip', 'volume', 'mute'], state: { playback: 'playing', volume: 30, muted: false, title: 'Morning Coffee', artist: 'The Demo Band' } },
+  { id: 'speaker', name: 'Kitchen speaker', kind: 'media', room: 'Kitchen', caps: ['playback', 'skip', 'volume', 'mute', 'source', 'group'], meta: { music: true, sources: FAVORITES, partners: [{ id: 'dining', name: 'Dining room' }, { id: 'patio', name: 'Patio' }] }, state: { playback: 'playing', volume: 30, muted: false, source: 'coffee', with: [], title: 'Morning Coffee', artist: 'The Demo Band' } },
   { id: 'kitchentv', name: 'Kitchen TV', kind: 'tv', room: 'Kitchen', caps: ['on', 'volume', 'mute', 'playback', 'source', 'keys'], meta: { sources: APPS }, state: { on: false, volume: 18, muted: false, playback: 'paused', source: 'hdmi1' } },
   { id: 'leak', name: 'Under the sink', kind: 'sensor', room: 'Kitchen', caps: [], state: { leak: false, battery: 88 } },
   { id: 'bedside', name: 'Bedside lamp', kind: 'light', room: 'Bedroom', caps: ['on', 'brightness', 'ct'], meta: { ctRange: [2200, 5000] }, state: { on: false, brightness: 30, ct: 2400, colorMode: 'white' } },
@@ -76,7 +78,7 @@ export default {
       async command(id, { key, raw, playback, source, move, ...rest }) {
         if (playback === 'next' || playback === 'previous') set(id, { title: state[id].title === 'Morning Coffee' ? 'Sunday Slow' : 'Morning Coffee', playback: 'playing' });
         else if (playback) set(id, { playback: playback === 'play' ? 'playing' : 'paused' });
-        if (source) set(id, { source, on: true });
+        if (source && id === 'speaker') set(id, { source, playback: 'playing', title: FAVORITES.find((f) => f.id === source).name, artist: 'The Demo Band' }); else if (source) set(id, { source, on: true });
         // A garage door takes a while, and can be stopped on the way.
         if (id === 'garage' && move) { clearTimeout(door); if (move === 'stop') set(id, { position: 50 }); else door = later(5000, () => set(id, { position: move === 'open' ? 100 : 0 })); } else if (move && move !== 'stop') set(id, { position: move === 'open' ? 100 : 0 });
         if (key === 'volumeUp' || key === 'volumeDown') set(id, { volume: Math.max(0, Math.min(100, state[id].volume + (key === 'volumeUp' ? 2 : -2))) });

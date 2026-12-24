@@ -6,7 +6,7 @@ export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'c
 /** What a device can do. Each one allows certain values in `command` (see `Command`). Sensors have none. */
 export type Cap =
   | 'on' | 'brightness' | 'color' | 'ct' | 'speed'
-  | 'volume' | 'mute' | 'playback' | 'skip' | 'source' | 'keys' | 'raw'
+  | 'volume' | 'mute' | 'playback' | 'skip' | 'source' | 'group' | 'keys' | 'raw'
   | 'position' | 'coverMove' | 'locked' | 'target' | 'range' | 'mode';
 
 /** The usual remote buttons, sent as `set.key` to devices with the `keys` cap. */
@@ -19,6 +19,10 @@ export interface ExtraKey extends Named { group?: string }
 export interface Meta {
   /** Apps or inputs, for the `source` cap. */
   sources?: Named[];
+  /** A speaker whose `sources` are music, such as favorites: shown as Music, with “Play” instead of “Switch to”. */
+  music?: boolean;
+  /** For the `group` cap: the other speakers it can play together with. The ids are your own, and the app doesn't need to have them as devices. */
+  partners?: Named[];
   /** More buttons than the usual ones. The id arrives as `set.key`. */
   extraKeys?: ExtraKey[];
   /** For the `raw` cap: one line that says what kind of code to type. */
@@ -90,7 +94,9 @@ export interface State {
   muted?: boolean;
   playback?: 'playing' | 'paused' | 'idle';
   /** An id from `meta.sources` */
-  source?: string;
+  source?: string | null;
+  /** Ids from `meta.partners` that play along now. */
+  with?: string[];
   title?: string;
   artist?: string;
   app?: string;
@@ -141,6 +147,8 @@ export interface Command {
   /** 'next' and 'previous' need the `skip` cap. */
   playback?: 'play' | 'pause' | 'next' | 'previous';
   source?: string;
+  /** All the speakers that should play along with this one, and no others. An empty list means by itself. */
+  with?: string[];
   /** One of the usual buttons, or an id from `meta.extraKeys`. */
   key?: Key | (string & {});
   /** The brand's own code, typed by the owner. Only with the `raw` cap. */

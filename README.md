@@ -34,7 +34,8 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Atlona PRO3 matrix switches | Any source on any TV, with each output in its own room, and TVs controlled over RS-232 through the matrix. Made for the AT-UHD-PRO3-44M | Its address, and its login if you changed it |
-| Sonos | Play, pause, skip, volume | Nothing |
+| Sonos | Your Sonos favorites, the TV and line-in, play, pause, skip, volume, and several rooms playing together | Nothing |
+| Denon HEOS | Your HEOS favorites, inputs, play, pause, skip, volume, and several rooms playing together, for Denon and Marantz speakers, soundbars and receivers with HEOS | The address of one speaker, and your HEOS account if you want its favorites |
 | Google Cast | Play, pause, volume | Nothing |
 | Global Caché iTach, Flex, Global Connect | Anything with an infrared remote (TVs, receivers, cable boxes, HDMI switches), an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |

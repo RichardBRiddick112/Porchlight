@@ -142,7 +142,8 @@ export class Activities {
           if (set.on !== false) await this.ready(run, deviceId, woken.get(deviceId));
           woken.delete(deviceId);
           await this.hub.command(deviceId, set, '', { quiet: true });
-          if (set.source) { later(deviceId, () => this.checkSource(run, step)); continue; }
+          // Music starts right away or says it can't. Choosing it again would start it from the top.
+          if (set.source && !d.meta.music) { later(deviceId, () => this.checkSource(run, step)); continue; }
           for (let i = 1; i < (step.times ?? 1); i++) { await this.sleep(run, 350); await this.hub.command(deviceId, set, '', { quiet: true }); }
         }
         this.mark(run, step, 'done');

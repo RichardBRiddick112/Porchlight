@@ -75,7 +75,9 @@ export function createDiscovery(hub) {
     await pool(knocks, PARALLEL, async ([host, port]) => { if (await portOpen(host, port)) open.set(host, [...(open.get(host) ?? []), port]); });
     const results = [];
     await pool([...open], 100, async ([host, list]) => results.push(...await identify(host, list, drivers)));
-    return results.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+    // Some systems answer from every speaker they have, so they'd be found many times.
+    const once = results.filter((f, i) => !f.uid || results.findIndex((x) => x.type === f.type && x.uid === f.uid) === i);
+    return once.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
   }
 
   return {

@@ -14,9 +14,11 @@ export function commandsFor(d) {
   const add = (name, list) => { const real = list.filter(Boolean); if (real.length) groups.push([name, real]); };
   const cmd = (key, name, set, edit) => ({ key, name, set, edit });
   add('Power', has('on') ? [cmd('on:true', 'Turn on', { on: true }), cmd('on:false', 'Turn off', { on: false })] : []);
-  add(d.kind === 'tv' || d.kind === 'receiver' ? 'Inputs and apps' : 'Apps', has('source') ? (d.meta.sources ?? []).map((s) => cmd(`source:${s.id}`, `Switch to ${s.name}`, { source: s.id })) : []);
+  add(d.meta.music ? 'Music' : d.kind === 'tv' || d.kind === 'receiver' ? 'Inputs and apps' : 'Apps', has('source') ? (d.meta.sources ?? []).map((s) => cmd(`source:${s.id}`, `${d.meta.music ? 'Play' : 'Switch to'} ${s.name}`, { source: s.id })) : []);
   add('Sound', [has('volume') && cmd('volume', 'Set the volume to…', { volume: 20 }, { min: 0, max: d.meta.maxVolume ?? 100, unit: d.meta.maxVolume ? '' : '%' }), has('mute') && cmd('muted:true', 'Mute', { muted: true }), has('mute') && cmd('muted:false', 'Turn sound back on', { muted: false })]);
   add('Playing', [has('playback') && cmd('playback:play', 'Play', { playback: 'play' }), has('playback') && cmd('playback:pause', 'Pause', { playback: 'pause' }), has('skip') && cmd('playback:next', 'Next', { playback: 'next' }), has('skip') && cmd('playback:previous', 'Previous', { playback: 'previous' })]);
+  const partners = has('group') ? d.meta.partners ?? [] : [];
+  add('Playing together', partners.length ? [cmd('with:', 'Play by itself', { with: [] }), ...partners.map((p) => cmd(`with:${p.id}`, `Play together with ${p.name}`, { with: [p.id] })), partners.length > 1 && cmd(`with:${partners.map((p) => p.id)}`, 'Play together with all speakers', { with: partners.map((p) => p.id) })] : []);
   add('Light', [has('brightness') && cmd('brightness', 'Set the brightness to…', { brightness: 30 }, { min: 1, max: 100, unit: '%' }), ...(has('color') ? [0, 30, 120, 200, 232, 275].map((h) => cmd(`color:${h}`, `Turn ${colorName({ h, s: 90 })}`, { color: { h, s: 90 } })) : []), has('ct') && cmd('ct:2700', 'Cozy white', { ct: 2700 }), has('ct') && cmd('ct:4000', 'Neutral white', { ct: 4000 })]);
   add('Fan', has('speed') ? speedSteps(d.meta.speeds).map((s) => cmd(`speed:${s.value}`, `Speed: ${s.name}`, { speed: s.value })) : []);
   const garage = isGarage(d); // opens by hand only
@@ -32,7 +34,7 @@ export const canDo = (d) => commandsFor(d).length > 0;
 
 const VALUE_KEYS = ['volume', 'brightness', 'position', 'target', 'raw'];
 function keyOf(set = {}) {
-  const k = ['raw', 'key', 'source', 'brightness', 'color', 'ct', 'speed', 'volume', 'muted', 'playback', 'move', 'position', 'locked', 'target', 'mode', 'on'].find((x) => x in set);
+  const k = ['raw', 'key', 'source', 'with', 'brightness', 'color', 'ct', 'speed', 'volume', 'muted', 'playback', 'move', 'position', 'locked', 'target', 'mode', 'on'].find((x) => x in set);
   return VALUE_KEYS.includes(k) ? k : k === 'color' ? `color:${set.color.h}` : `${k}:${set[k]}`;
 }
 
