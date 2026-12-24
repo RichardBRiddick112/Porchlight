@@ -1,6 +1,6 @@
 /*
-Govee
-Version 1.0.0
+Govee Cloud
+Version 1.0.1
 
 For Govee lights, plugs, fans, air purifiers, heaters, humidifiers and thermometers, through your Govee account. Everything Govee shares about your account shows up by itself, with the names you gave it.
 
@@ -13,7 +13,7 @@ For Govee lights, plugs, fans, air purifiers, heaters, humidifiers and thermomet
 
 ## Good to know
 - This goes over the internet, through Govee’s computers. It doesn’t work while your internet or Govee is down, and it reacts a little slower than devices in your home.
-- For a light with “LAN Control”, “Govee light over Wi-Fi” is faster and works without the internet.
+- For a light with “LAN Control”, “Govee Local” is faster and works without the internet.
 - Govee gives you one key at a time. Applying again stops the old one. Then type the new key here, under Configuration.
 - Govee allows 10,000 requests a day. That’s why the app only looks every 30 seconds, and less often if you have more than two devices. A change made in the Govee app or with a button takes that long to show here.
 - “Snapshots” you saved for a light in the Govee Home app are buttons here. Save a scene as a snapshot to use it. A new one shows up within ten minutes.
@@ -24,6 +24,7 @@ For Govee lights, plugs, fans, air purifiers, heaters, humidifiers and thermomet
 - This was tested against a simulated Govee account, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-24): Renamed from “Govee”.
 - 1.0.0 (2026-12-24): First version.
 */
 import { randomUUID } from 'node:crypto';
@@ -166,7 +167,7 @@ function understand(d) {
 const list = async (key) => ((await call(key, 'user/devices')).data ?? []).filter((d) => d.device && !isGroup(d)).map((d) => ({ sku: d.sku, id: d.device, parts: understand(d) })).filter((d) => d.parts.length);
 
 export default {
-  type: 'govee', name: 'Govee', category: 'lights',
+  type: 'govee', name: 'Govee Cloud', category: 'lights',
   blurb: 'Lights, plugs, fans, heaters and thermometers, through your Govee account.',
   note: 'You need a free key from Govee. The Govee Home app asks for it, and Govee emails it to you.',
   fields: [{ key: 'key', label: 'Govee API key', type: 'text', required: true, secret: true, help: 'In the Govee Home app: person icon, gear, “Apply for API Key”. It comes by email.' }],
@@ -175,7 +176,7 @@ export default {
     const key = String(input.key ?? '').trim();
     if (!/^[\x21-\x7e]{8,200}$/.test(key)) throw new UserError('That doesn’t look like a Govee key. Copy the whole key from the email.');
     if (!(await list(key)).length) throw new UserError('The key works, but Govee doesn’t share any devices with it. Add them in the Govee Home app and connect them to Wi-Fi first. Devices with only Bluetooth can’t be used.');
-    return { uid: 'govee', name: 'Govee', config: { key } };
+    return { uid: 'govee', name: 'Govee Cloud', config: { key } };
   },
 
   connect(ctx) {
