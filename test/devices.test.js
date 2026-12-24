@@ -104,12 +104,19 @@ test('Tasmota: relay, light and fan', async () => {
 
 test('Bond: ceiling fan with a light, and a shade', async () => {
   const fake = await fakes.bond();
-  const { dev, go } = await home('bond', fake);
+  const { hub, dev, go } = await home('bond', fake);
   assert.equal(dev('Porch fan').meta.speeds, 6);
   await go('Porch fan', { speed: 50 });
   assert.equal(fake.state.dev.a1.speed, 3);
   await go('Porch fan light', { brightness: 80 });
   assert.deepEqual([fake.state.dev.a1.light, fake.state.dev.a1.brightness], [1, 80]);
+  const lightsOff = async () => { await until(() => dev('Porch fan light').state.on, 'the light'); await hub.group({ target: 'lights', on: false }); return fake.state.dev.a1.light; };
+  const { createApi } = await import('../server/core/api.js');
+  const move = (section) => createApi(hub, {}).call('device.update', { id: dev('Porch fan light').id, section }, { name: 'Alex', role: 'owner' });
+  await move('fans');
+  assert.equal(await lightsOff(), 1, 'listed with the fans, so "all lights" leaves it alone');
+  await move('lights');
+  assert.equal(await lightsOff(), 0);
   await go('Shade', { move: 'close' });
   assert.equal(fake.state.dev.b2.open, 0);
 });

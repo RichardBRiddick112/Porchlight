@@ -306,7 +306,8 @@ export class Hub {
   async group({ target, roomId, on }, by) {
     const has = (d, c) => d.caps.includes(c);
     const changes = {
-      lights: (d) => d.kind === 'light' && has(d, 'on') && Boolean(d.state.on) !== on && { on },
+      // A light someone moved to the Fans section isn't one of "all lights".
+      lights: (d) => d.kind === 'light' && d.section !== 'fans' && has(d, 'on') && Boolean(d.state.on) !== on && { on },
       shades: (d) => d.kind === 'cover' && has(d, 'coverMove') && d.state.position !== (on ? 100 : 0) && { move: on ? 'open' : 'close' },
       locks: (d) => d.kind === 'lock' && !d.state.locked && { locked: true },
       music: (d) => has(d, 'playback') && d.state.playback === 'playing' && (!has(d, 'on') || d.state.on) && { playback: 'pause' },

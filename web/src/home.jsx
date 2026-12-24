@@ -7,7 +7,7 @@ import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isScreen, safety, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
 import { Button, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
-import { isOn, shortActivity, temp } from './words.js';
+import { isOn, listedAs, shortActivity, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -33,7 +33,7 @@ function headline(home) {
 function statusTiles(home) {
   const live = visible(home).filter((d) => d.online);
   const out = [];
-  const lights = live.filter((d) => d.kind === 'light');
+  const lights = live.filter((d) => listedAs(d) === 'light');
   if (lights.length) {
     const on = lights.filter(isOn);
     const rooms = new Set(on.map((d) => d.roomId).filter(Boolean)).size;
@@ -63,7 +63,7 @@ const RoomSwitch = ({ room, lights }) => lights.some((d) => d.online) && <Switch
 /** Lighting as a list of rooms. The switch does the whole room, and the name opens its lights one by one. */
 function LightRooms({ home, onOpen }) {
   const [inside, setInside] = useState(null);
-  const lights = visible(home).filter((d) => d.kind === 'light');
+  const lights = visible(home).filter((d) => listedAs(d) === 'light');
   const rooms = [...home.rooms.map((r) => [r, lights.filter((d) => d.roomId === r.id)]), [LOOSE, lights.filter((d) => !home.rooms.some((r) => r.id === d.roomId))]].filter(([, ds]) => ds.length);
   const picked = rooms.find(([r]) => r.id === inside);
   return <>
@@ -133,7 +133,7 @@ const TYPES = {
 };
 /** The order this room uses. Kinds that aren't in a saved order go last. */
 const rowOrder = (home, room) => [...new Set([...(room.rows ?? home.home.rows ?? []).filter((k) => TYPES[k]), ...Object.keys(TYPES)])];
-const rowsOf = (home, room, devices) => rowOrder(home, room).map((key) => [key, devices.filter((d) => TYPES[key][2].includes(d.kind))]).filter(([, ds]) => ds.length);
+const rowsOf = (home, room, devices) => rowOrder(home, room).map((key) => [key, devices.filter((d) => TYPES[key][2].includes(listedAs(d)))]).filter(([, ds]) => ds.length);
 
 function ByType({ rows, onOpen }) {
   return <div class="rows">{rows.map(([key, ds]) => { const [name, I] = TYPES[key]; return (
@@ -182,9 +182,9 @@ export function ServicePage({ name }) {
 }
 
 const roomLine = (home, devices) => {
-  const lights = devices.filter((d) => d.kind === 'light' && d.online);
+  const lights = devices.filter((d) => listedAs(d) === 'light' && d.online);
   const warm = devices.find((d) => d.state.temperature !== undefined);
-  const others = devices.filter((d) => ['tv', 'receiver', 'media', 'fan'].includes(d.kind) && d.online && isOn(d)).map((d) => d.name);
+  const others = devices.filter((d) => ['tv', 'receiver', 'media', 'fan'].includes(listedAs(d)) && d.online && isOn(d)).map((d) => d.name);
   return [lights.length && (lights.some(isOn) ? `${count(lights.filter(isOn).length, 'light')} on` : 'Lights off'), warm && temp(warm.state.temperature, home.home.units), ...others.slice(0, 2)].filter(Boolean).join(', ') || (devices.length ? count(devices.length, 'device') : 'No devices yet');
 };
 
@@ -214,7 +214,7 @@ export function RoomPage({ id }) {
   const room = id === 'none' ? { id, name: 'Not in a room yet' } : home.rooms.find((r) => r.id === id);
   if (!room) return <RoomsPage />;
   const devices = visible(home).filter((d) => (id === 'none' ? !home.rooms.some((r) => r.id === d.roomId) : d.roomId === id));
-  const lights = devices.filter((d) => d.kind === 'light' && d.online);
+  const lights = devices.filter((d) => listedAs(d) === 'light' && d.online);
   const on = lights.some(isOn);
   const rows = rowsOf(home, room, devices);
   return <>

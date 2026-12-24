@@ -27,6 +27,8 @@ export function ago(at, home) {
   return `${new Intl.DateTimeFormat('en-US', { timeZone: home.tz, month: 'short', day: 'numeric' }).format(at)}, ${clock(at, home)}`;
 }
 
+/** Where a device is listed. The light on a ceiling fan can sit with the fans instead of the lights. */
+export const listedAs = (d) => (d.kind === 'light' && d.section === 'fans' ? 'fan' : d.kind);
 export const isOn = (d) => (d.kind === 'media' && !d.caps.includes('on') ? d.state.playback === 'playing' : Boolean(d.state.on));
 
 /** One short line about how a device is doing. */

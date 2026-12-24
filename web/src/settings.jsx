@@ -4,7 +4,7 @@ import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DeviceSheet } from './device.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
-import { ago, status } from './words.js';
+import { ago, listedAs, status } from './words.js';
 import { ZonesSection } from './zones.jsx';
 import { theme, setTheme, motion, setMotion } from './theme.js';
 
@@ -95,7 +95,7 @@ function DevicesSection({ home }) {
       {broken.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} /></section>)}
       {rooms.map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <section key={r.id} class="card conn"><h2 class="room-title"><I size={22} aria-hidden="true" />{r.name}</h2>{rows(ds, () => '')}</section>; })}
       {home.connections.length > 0 && <p class="help">To remove a device, choose “By connection”.</p>}
-    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{rows(home.devices.filter((d) => d.connId === c.id), (d) => roomOf(d)?.name ?? 'No room yet')}</section>)}
+    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{rows(home.devices.filter((d) => d.connId === c.id), (d) => `${roomOf(d)?.name ?? 'No room yet'}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
     {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
     {removing && <Confirm title={`Remove ${removing.name}?`} text="Its devices disappear from this app, along with their names and rooms. The devices themselves keep working." yes="Remove" onYes={() => attempt('connection.remove', { id: removing.id }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;

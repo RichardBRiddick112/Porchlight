@@ -22,7 +22,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | TP-Link Kasa and Tapo | Plugs, strips, switches, dimmers, bulbs | Newer models ask for your TP-Link login |
 | Shelly | Relays, plugs, dimmers, blinds, temperature | Nothing, or its password |
 | WLED, Tasmota | Light strips, plugs, bulbs, fan controllers | Nothing |
-| Bond | Ceiling fans, fireplaces and shades that use a remote | Restart the Bond first |
+| Bond | Ceiling fans and their lights, fireplaces and shades that use a remote | Restart the Bond first |
 | Roku | Power, apps, remote buttons | "Control by mobile apps" set to Enabled |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
 | Apple TV | Power, apps, remote buttons | Type the number it shows |

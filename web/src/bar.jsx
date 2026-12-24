@@ -5,11 +5,11 @@ import { attempt } from './client.js';
 import { recent, used } from './recent.js';
 import { DeviceSheet } from './device.jsx';
 import { Empty, KindIcon } from './ui.jsx';
-import { isOn, shortActivity, temp } from './words.js';
+import { isOn, listedAs, shortActivity, temp } from './words.js';
 import { ActivityIcon, RoomPicker, openActivity, sameActivities } from './zones.jsx';
 
 const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'lock', 'sensor'];
-export const visible = (home) => home.devices.filter((d) => !d.hidden).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.order - b.order);
+export const visible = (home) => home.devices.filter((d) => !d.hidden).sort((a, b) => ORDER.indexOf(listedAs(a)) - ORDER.indexOf(listedAs(b)) || ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind) || a.order - b.order);
 /** Streaming boxes belong with the TV, not with the speakers. */
 export const isMusic = (d) => d.kind === 'media' && !d.meta.box;
 export const isScreen = (d) => d.kind === 'tv' || d.kind === 'receiver' || Boolean(d.meta.box);
@@ -18,11 +18,11 @@ export const safety = (d) => d.kind === 'lock' || ['contact', 'leak', 'smoke', '
 /** The things a home does. Each one is a button in the bar and a page of its own. */
 export const SERVICES = {
   music: { name: 'Music', icon: Music, has: isMusic, active: isOn },
-  lights: { name: 'Lighting', icon: Lightbulb, has: (d) => d.kind === 'light', active: isOn },
+  lights: { name: 'Lighting', icon: Lightbulb, has: (d) => listedAs(d) === 'light', active: isOn },
   shades: { name: 'Shades', icon: Blinds, has: (d) => d.kind === 'cover', active: (d) => d.state.position > 0 },
   security: { name: 'Security', icon: ShieldCheck, has: safety, active: (d) => d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
   climate: { name: 'Climate', icon: Thermometer, has: (d) => d.kind === 'climate' || (d.kind === 'sensor' && d.state.temperature !== undefined), active: (d) => d.kind === 'climate' && d.state.mode !== 'off' },
-  fans: { name: 'Fans', icon: Fan, has: (d) => d.kind === 'fan', active: isOn },
+  fans: { name: 'Fans', icon: Fan, has: (d) => listedAs(d) === 'fan', active: isOn },
   plugs: { name: 'Plugs', icon: Plug, has: (d) => d.kind === 'switch', active: isOn },
 };
 // "TV" alone could be the TV itself, which can have a button of its own.
