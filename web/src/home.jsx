@@ -1,11 +1,11 @@
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv } from 'lucide-preact';
-import { app, attempt, group } from './client.js';
+import { app, attempt, command, group } from './client.js';
 import { DeviceSheet, QuickRow, Tile } from './device.jsx';
 import { RoomSheet } from './settings.jsx';
 import { ActivityBar } from './zones.jsx';
 import { Backdrop } from './backdrop.jsx';
-import { Button, Confirm, Empty, PageHead, ROOM_ICONS, Sheet } from './ui.jsx';
+import { Button, Confirm, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { isOn, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
@@ -75,6 +75,30 @@ function statusTiles(home) {
   return out;
 }
 
+const LOOSE = { id: 'none', name: 'Not in a room yet', icon: 'home' };
+const lightLine = (lights) => { const on = lights.filter((d) => d.online && isOn(d)).length; return !lights.some((d) => d.online) ? 'Not responding' : !on ? 'All off' : on === lights.length ? (['', 'On', 'Both on'][on] ?? `All ${on} on`) : `${on} of ${lights.length} on`; };
+function setLights(room, lights, on) {
+  if (room.id !== 'none') return group({ target: 'lights', roomId: room.id, on });
+  return Promise.all(lights.filter((d) => d.online).map((d) => command(d, { on })));
+}
+const RoomSwitch = ({ room, lights }) => lights.some((d) => d.online) && <Switch on={lights.some((d) => d.online && isOn(d))} label={`All lights, ${room.name}`} onChange={(on) => setLights(room, lights, on)} />;
+
+/** Lighting as a list of rooms. The switch does the whole room, and the name opens its lights one by one. */
+function LightRooms({ home, onOpen }) {
+  const [inside, setInside] = useState(null);
+  const lights = visible(home).filter((d) => d.kind === 'light');
+  const rooms = [...home.rooms.map((r) => [r, lights.filter((d) => d.roomId === r.id)]), [LOOSE, lights.filter((d) => !home.rooms.some((r) => r.id === d.roomId))]].filter(([, ds]) => ds.length);
+  const picked = rooms.find(([r]) => r.id === inside);
+  return <>
+    <ul class="light-rooms">{rooms.map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <li key={r.id} class={`quick ${ds.some((d) => d.online && isOn(d)) ? 'is-on' : ''}`}>
+      <div class="quick-top"><button type="button" class="list-main" onClick={() => setInside(r.id)} aria-label={`${r.name}, ${lightLine(ds)}. Show each light`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{r.name}</strong><span class="muted">{lightLine(ds)}</span></span><ChevronRight size={20} aria-hidden="true" /></button><RoomSwitch room={r} lights={ds} /></div></li>; })}</ul>
+    {picked && <Sheet title={picked[0].id === 'none' ? 'Lights without a room' : `${picked[0].name} lights`} sub="Tap a name for all its controls." onClose={() => setInside(null)}>
+      {picked[1].length > 1 && <div class="row-line big-power"><span>All lights</span><RoomSwitch room={picked[0]} lights={picked[1]} /></div>}
+      <ul class="light-rooms">{picked[1].map((d) => <QuickRow key={d.id} device={d} onOpen={onOpen} />)}</ul>
+    </Sheet>}
+  </>;
+}
+
 /** Everything that's on, with quick controls. */
 function OnNow({ home, onOpen, onClose }) {
   const devices = visible(home);
@@ -83,7 +107,7 @@ function OnNow({ home, onOpen, onClose }) {
   // Something switched off here stays in the list, so it can be switched back on.
   for (const d of devices) if (d.online && isOn(d) && groups.some(([, is]) => is(d))) seen.add(d.id);
   return <Sheet title="On right now" sub="Tap a name for all its controls." onClose={onClose}>
-    {groups.map(([name, is]) => [name, devices.filter((d) => seen.has(d.id) && is(d))]).filter(([, ds]) => ds.length).map(([name, ds]) => <section class="on-now" key={name}><h3>{name}</h3><ul>{ds.map((d) => <QuickRow key={d.id} device={d} onOpen={onOpen} />)}</ul></section>)}
+    {groups.map(([name, is]) => [name, devices.filter((d) => seen.has(d.id) && is(d))]).filter(([, ds]) => ds.length).map(([name, ds]) => <section class="on-now" key={name}><h3>{name}</h3>{name === 'Lighting' ? <LightRooms home={home} onOpen={onOpen} /> : <ul>{ds.map((d) => <QuickRow key={d.id} device={d} onOpen={onOpen} />)}</ul>}</section>)}
   </Sheet>;
 }
 
@@ -173,7 +197,7 @@ export function ServicePage({ name }) {
   const line = { security: on ? 'Something is open or unlocked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${devices.length} on` : 'All off');
   return <>
     <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, devices)}</PageHead>
-    {devices.length ? <ByRoom home={home} devices={devices} onOpen={setOpen} /> : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
+    {devices.length ? (name === 'lights' ? <LightRooms home={home} onOpen={setOpen} /> : <ByRoom home={home} devices={devices} onOpen={setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </>;
 }

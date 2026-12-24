@@ -337,7 +337,10 @@ button.front-line:hover { background: rgb(255 255 255 / .1); }
 button.front-line svg { flex: none; opacity: .75; }
 .on-now + .on-now { margin-top: 22px; }
 .on-now h3 { margin-bottom: 8px; font-size: 1rem; color: var(--muted); }
-.on-now ul { display: grid; gap: 10px; }
+.on-now ul, .light-rooms { display: grid; gap: 10px; }
+.page > .light-rooms { max-width: 720px; }
+.page > .light-rooms .quick { background: var(--surface); border-color: transparent; box-shadow: var(--shadow); padding-block: 10px; }
+.big-power + .light-rooms { margin-top: 14px; }
 .quick { display: grid; gap: 10px; padding: 8px 14px; border-radius: 16px; border: 1.5px solid var(--line); }
 .quick:has(.slider, .choice, .quick-keys) { padding-bottom: 14px; }
 .quick-top { display: flex; align-items: center; gap: 10px; }
