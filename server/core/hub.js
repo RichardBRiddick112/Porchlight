@@ -34,6 +34,7 @@ export class Hub {
     this.log = log;
     this.states = new Map(); // device id -> live state
     this.online = new Map(); // device id -> boolean
+    this.reports = new Map(); // device id -> what the device itself last said, by property: { value, at }
     this.runtime = new Map(); // connection id -> { status, message, api }
     this.listeners = new Set();
     this.automations = new Automations(this);
@@ -89,7 +90,7 @@ export class Hub {
       get parts() { return structuredClone(conn.parts ?? []); },
       log: (...a) => this.log(`[${conn.type} ${conn.name}]`, ...a),
       setDevices: (list) => live() && this.setDevices(conn, list),
-      setState: (nativeId, patch) => live() && this.setState(`${conn.id}:${nativeId}`, patch),
+      setState: (nativeId, patch) => { if (live()) { this.report(`${conn.id}:${nativeId}`, patch); this.setState(`${conn.id}:${nativeId}`, patch); } },
       setOnline: (nativeId, on) => live() && this.setDeviceOnline(`${conn.id}:${nativeId}`, on),
       ok: () => live() && this.setStatus(conn.id, 'ok'),
       fail: (error) => {
@@ -357,6 +358,7 @@ export class Hub {
     delete this.data.devices[id];
     this.states.delete(id);
     this.online.delete(id);
+    this.reports.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
     for (const d of Object.values(this.data.devices)) if (d.out?.to === id) delete d.out;
     this.activities.forget(id);
@@ -416,6 +418,14 @@ export class Hub {
     if (!d) return;
     const v = this.view(d);
     this.emit({ type: 'state', id, state: v.state, online: v.online });
+  }
+
+  /** The live state also holds what a command should lead to. This only keeps what the device said. */
+  report(id, patch) {
+    if (!this.data.devices[id]) return;
+    const said = this.reports.get(id) ?? {};
+    for (const [k, value] of Object.entries(patch)) if (value !== undefined) said[k] = { value, at: Date.now() };
+    this.reports.set(id, said);
   }
 
   setState(id, patch) {
@@ -535,7 +545,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
-      activities: this.data.activities, current: this.data.current, runs: this.activities.view(),
+      activities: this.data.activities, current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

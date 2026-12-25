@@ -655,3 +655,18 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .stack-fields { padding-top: 14px; }
 .good-line { display: flex; align-items: center; gap: 8px; margin: 14px 0; font-weight: 600; }
 .good-line svg { color: var(--good); }
+
+/* Testing an activity */
+.try-it { display: grid; gap: 6px; justify-items: start; }
+.testing { display: grid; gap: 16px; }
+.testing .check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.testing .check input { width: 22px; height: 22px; accent-color: var(--accent); }
+.verdict { display: grid; gap: 4px; padding: 14px 16px; border-radius: 15px; background: var(--sunk); border-left: 5px solid var(--good); }
+.verdict.is-bad { border-color: var(--bad); }
+.verdict.is-unsure { border-color: var(--lamp); }
+.step.tested { grid-template-columns: 26px 1fr auto; align-items: center; }
+.step.tested .step-n { line-height: 1; display: grid; place-items: center; }
+.step.tested.is-good .step-n { color: var(--good); }
+.step.tested.is-bad .step-n, .step.tested.is-bad .step-result { color: var(--bad); }
+.step-result { color: var(--muted); font-size: .95rem; }
+.adjust { grid-column: 1 / -1; display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
