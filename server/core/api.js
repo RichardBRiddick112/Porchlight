@@ -221,11 +221,15 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, shared, hidden, keepOn, inBar, out, section, kind, sensor, opposite }) => {
+    'device.update': ({ id, name, roomId, shared, hidden, offRoom, keepOn, inBar, out, section, kind, sensor, opposite }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
+      const before = d.roomId;
       if (roomId !== undefined) d.roomId = roomId ? find(hub.data.rooms, roomId, 'room').id : null;
+      // Not on its room's page, such as a receiver that activities take care of. Everything else still offers it.
+      if (offRoom !== undefined) d.offRoom = Boolean(offRoom);
+      if (d.roomId !== before || !d.offRoom) delete d.offRoom;
       // Seen by every room. Choosing a room for it ends that.
       if (shared && !d.roomId) d.shared = true;
       else if (shared !== undefined || d.roomId) delete d.shared;
@@ -268,7 +272,7 @@ export function createApi(hub, services) {
       upsert(hub.data.rooms, room);
       if (Array.isArray(deviceIds)) {
         for (const d of Object.values(hub.data.devices)) {
-          if (deviceIds.includes(d.id)) { d.roomId = room.id; delete d.shared; } else if (d.roomId === room.id) d.roomId = null;
+          if (deviceIds.includes(d.id)) { if (d.roomId !== room.id) delete d.offRoom; d.roomId = room.id; delete d.shared; } else if (d.roomId === room.id) { d.roomId = null; delete d.offRoom; }
         }
       }
       hub.changed();

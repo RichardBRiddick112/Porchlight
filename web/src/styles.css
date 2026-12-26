@@ -702,7 +702,8 @@ div.list-main { cursor: default; }
   .device-tools > .btn:not(:first-child) { padding-inline: 8px; min-height: 44px; font-size: .94rem; }
   .device-page .card { padding: 14px 16px; }
   .device-page form { gap: 8px; }
-  .device-page .ticks label { min-height: 0; }
+  .device-page .ticks label { min-height: 38px; }
+  .device-page .ticks .muted { display: none; }
 }
 .everything { display: grid; gap: 14px; }
 .command-list li > form { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 0; }

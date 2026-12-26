@@ -64,6 +64,8 @@ An activity's page fills the screen, without the menu and the bottom bar; go bac
 
 Each activity has its own speakers. When you set one up, it asks which speakers to use, and then switches them on, picks their input and changes their volume. In a room where a Sonos is plugged into the receiver, choose the receiver for both music and TV; music leaves the TV off. In a room where the TV uses its own speakers and a Sonos only plays music, choose the TV for one activity and the Sonos for the other. To change it later, open the activity in Settings, Activities and look under *Sound and remote*.
 
+A room’s page doesn’t have to show everything in the room. Choose *Arrange or hide* there and tap a device to hide it, or let it hide the TVs, receivers and streaming boxes that activities handle. Activities, pages of your own and *Playing now* can still use them. *Hide this device everywhere*, in a device’s own settings, takes it off every page.
+
 There are two kinds of activities:
 
 - A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.

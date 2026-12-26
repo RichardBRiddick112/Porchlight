@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Eye, EyeOff, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
@@ -9,7 +9,7 @@ import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isOpenGarage, isScreen, safety, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
 import { openPlaying } from './zones.jsx';
-import { Button, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
+import { Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { aim, isOn, listedAs, looseName, shortActivity, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
@@ -152,20 +152,28 @@ function ByType({ rows, onOpen }) {
 }
 
 /** Moves whole rows up and down. Each move is saved right away. */
-function ArrangeRows({ home, room, rows, onDone }) {
+function ArrangeRows({ home, room, rows, all, onDone }) {
+  const [tab, setTab] = useState('show');
+  const order = tab === 'order' && rows.length > 1;
+  const show = async (list, on) => { for (const d of list) if (!await attempt('device.update', { id: d.id, offRoom: !on })) return; };
+  // What an activity switches on and gives its input doesn't need a tile too.
+  const handled = all.filter((d) => !d.offRoom && isScreen(d) && home.activities.some((a) => a.steps.some((s) => s.deviceId === d.id)));
   const move = (i, by) => {
-    const order = rowOrder(home, room);
-    const [a, b] = [order.indexOf(rows[i][0]), order.indexOf(rows[i + by][0])];
-    [order[a], order[b]] = [order[b], order[a]];
-    attempt('room.rows', { id: room.id, rows: order });
+    const next = rowOrder(home, room);
+    const [a, b] = [next.indexOf(rows[i][0]), next.indexOf(rows[i + by][0])];
+    [next[a], next[b]] = [next[b], next[a]];
+    attempt('room.rows', { id: room.id, rows: next });
   };
   return <section class="arrange">
-    <p>Use the arrows to move a row up or down.</p>
-    <ul class="list">{rows.map(([key, ds], i) => { const [name, I] = TYPES[key]; return <li key={key}>
+    {rows.length > 1 && <Choice label="What to change" value={order ? 'order' : 'show'} options={[{ value: 'show', name: 'Show or hide' }, { value: 'order', name: 'Order' }]} onChange={setTab} />}
+    {!order && <><p>Tap a device to hide it from this page. Activities can still use it.</p>
+    <div class="chips">{all.map((d) => <button type="button" key={d.id} aria-pressed={!d.offRoom} aria-label={`${d.name}, ${d.offRoom ? 'hidden' : 'shown'}`} onClick={() => show([d], Boolean(d.offRoom))}>{d.offRoom ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}{d.name}</button>)}</div>
+    {handled.length > 0 && <div><Button icon={EyeOff} onClick={() => show(handled, false)}>Hide what activities handle</Button><p class="help">{handled.map((d) => d.name).join(', ')}</p></div>}</>}
+    {order && <ul class="list">{rows.map(([key, ds], i) => { const [name, I] = TYPES[key]; return <li key={key}>
       <div class="list-main"><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{name}</strong><span class="muted">{ds.map((d) => d.name).join(', ')}</span></span></div>
       <button type="button" class="round" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={20} aria-hidden="true" /></button>
-      <button type="button" class="round" aria-label={`Move ${name} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ArrowDown size={20} aria-hidden="true" /></button></li>; })}</ul>
-    <div class="button-row"><Button tone="primary" onClick={onDone}>Done</Button>{home.rooms.length > 1 && <Button onClick={() => attempt('room.rows', { id: room.id, rows: rowOrder(home, room), everywhere: true }, 'Every room now uses this order')}>Use this order in every room</Button>}</div>
+      <button type="button" class="round" aria-label={`Move ${name} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ArrowDown size={20} aria-hidden="true" /></button></li>; })}</ul>}
+    <div class="button-row"><Button tone="primary" onClick={onDone}>Done</Button>{order && home.rooms.length > 1 && <Button onClick={() => attempt('room.rows', { id: room.id, rows: rowOrder(home, room), everywhere: true }, 'Every room now uses this order')}>Use this order in every room</Button>}</div>
   </section>;
 }
 
@@ -195,11 +203,14 @@ export function ServicePage({ name }) {
   </>;
 }
 
+/** What a room's page shows. The owner can leave out what activities take care of, such as the receiver. */
+const inRoom = (home, id) => visible(home).filter((d) => d.roomId === id && !d.offRoom);
+
 const roomLine = (home, devices) => {
   const lights = devices.filter((d) => listedAs(d) === 'light' && d.online);
   const warm = devices.find((d) => d.state.temperature !== undefined);
   const others = devices.filter((d) => ['tv', 'receiver', 'media', 'fan'].includes(listedAs(d)) && d.online && isOn(d)).map((d) => d.name);
-  return [lights.length && (lights.some(isOn) ? `${count(lights.filter(isOn).length, 'light')} on` : 'Lights off'), warm && temp(warm.state.temperature, home.home.units), ...others.slice(0, 2)].filter(Boolean).join(', ') || (devices.length ? count(devices.length, 'device') : 'No devices yet');
+  return [lights.length && (lights.some(isOn) ? `${count(lights.filter(isOn).length, 'light')} on` : 'Lights off'), warm && temp(warm.state.temperature, home.home.units), ...others.slice(0, 2)].filter(Boolean).join(', ') || (devices.length ? count(devices.length, 'device') : 'Nothing to show');
 };
 
 export function RoomsPage() {
@@ -210,7 +221,7 @@ export function RoomsPage() {
   return <>
     <PageHead title="Rooms">{home.user.role === 'owner' && <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add a device</a>}</PageHead>
     <ul class="room-cards">{rooms.map((r) => {
-      const ds = r.id === 'none' ? loose : all.filter((d) => d.roomId === r.id);
+      const ds = r.id === 'none' ? loose : inRoom(home, r.id);
       const I = ROOM_ICONS[r.icon] ?? House;
       const lit = ds.some((d) => d.kind === 'light' && d.online && isOn(d));
       return <li key={r.id}><a href={`#/rooms/${r.id}`} class={lit ? 'is-lit' : ''}><I size={32} strokeWidth={1.35} aria-hidden="true" /><span><strong>{r.name}</strong><span>{roomLine(home, ds)}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>;
@@ -227,17 +238,18 @@ export function RoomPage({ id }) {
   const owner = home.user.role === 'owner' && id !== 'none';
   const room = id === 'none' ? { id, name: looseName(home, visible(home).filter((d) => !home.rooms.some((r) => r.id === d.roomId))) } : home.rooms.find((r) => r.id === id);
   if (!room) return <RoomsPage />;
-  const devices = visible(home).filter((d) => (id === 'none' ? !home.rooms.some((r) => r.id === d.roomId) : d.roomId === id));
+  const devices = visible(home).filter((d) => (id === 'none' ? !home.rooms.some((r) => r.id === d.roomId) : d.roomId === id && !d.offRoom));
+  const all = owner ? visible(home).filter((d) => d.roomId === id) : devices;
   const lights = devices.filter((d) => listedAs(d) === 'light' && d.online);
   const on = lights.some(isOn);
   const rows = rowsOf(home, room, devices);
   return <>
     <PageHead title={room.name} text={roomLine(home, devices)} back={['#/rooms', 'Rooms']} icons>
       {lights.length > 1 && id !== 'none' && <Button icon={on ? LightbulbOff : Lightbulb} onClick={() => group({ target: 'lights', roomId: id, on: !on })}>{on ? 'Lights off' : 'Lights on'}</Button>}
-      {owner && rows.length > 1 && !arranging && <Button icon={ArrowUpDown} onClick={() => setArranging(true)}>Arrange</Button>}
+      {owner && all.length > 1 && !arranging && <Button icon={ArrowUpDown} onClick={() => setArranging(true)}>Arrange or hide</Button>}
       {owner && <Button icon={Plus} onClick={() => setEditing(true)}>Add or remove devices</Button>}
     </PageHead>
-    {devices.length ? (arranging ? <ArrangeRows home={home} room={room} rows={rows} onDone={() => setArranging(false)} /> : <ByType rows={rows} onOpen={setOpen} />) : <Empty icon={Lightbulb} title="Nothing in this room yet" text="Choose which of your devices belong here.">{owner && <Button tone="primary" onClick={() => setEditing(true)}>Choose devices</Button>}</Empty>}
+    {arranging ? <ArrangeRows home={home} room={room} rows={rows} all={all} onDone={() => setArranging(false)} /> : devices.length ? <ByType rows={rows} onOpen={setOpen} /> : all.length ? <Empty icon={EyeOff} title="Everything here is hidden" text="Activities can still use these devices."><Button tone="primary" onClick={() => setArranging(true)}>Show devices</Button></Empty> : <Empty icon={Lightbulb} title="Nothing in this room yet" text="Choose which of your devices belong here.">{owner && <Button tone="primary" onClick={() => setEditing(true)}>Choose devices</Button>}</Empty>}
     {editing && <RoomSheet room={room} home={home} onClose={() => setEditing(false)} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </>;
