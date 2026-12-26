@@ -492,6 +492,23 @@ div.list-main { cursor: default; }
 .slider input:not(.has-track)::-moz-range-thumb { width: 20px; height: 20px; border: 0; background: var(--fill-color, var(--lamp)); }
 .zone-volume .slider { --fill-color: var(--ink); }
 
+/* The buttons on a subsystem's page itself. The picture above them gives way first, until it would be too small to see. */
+.page-buttons { flex: 0 1 auto; min-height: 76px; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 20px; }
+.page-buttons.is-behind { display: none; }
+.page-buttons .item-in { min-height: 76px; padding-block: 10px; }
+.page-buttons .item-in > .item-press { margin-block: -10px; height: calc(100% + 20px); padding-block: 10px; }
+.zone-live.is-plain > .page-buttons { flex: 1; min-height: 0; max-height: none; }
+.is-editing > .page-buttons { padding: 2px 2px 14px; }
+.door-call > .page-buttons { max-height: 30dvh; margin-top: 14px; }
+.zone-tabs { display: grid; gap: 6px; justify-items: center; }
+.zone-tabs .choice { width: 100%; max-width: 460px; }
+.zone-tabs p { font-size: .92rem; }
+.zone-watch > .zone-fixed { overflow: hidden; min-height: min(270px, 38dvh); }
+.zone-watch.is-editing > .zone-fixed { min-height: 0; }
+.what-head { margin-bottom: 10px; }
+.what + .what-head { margin-top: 18px; }
+@media (max-height: 620px) { .zone-watch.is-editing > .zone-fixed { visibility: hidden; } }
+
 /* The door that comes up when someone rings. A strip of the page behind it stays in sight. */
 .door-call { position: fixed; inset: auto 0 0; width: min(100%, 860px); max-width: none; height: calc(100dvh - 28px); max-height: 900px; margin: 0 auto; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: var(--bg); overflow: hidden; box-shadow: inset 0 1px 0 rgb(255 244 225 / .2), 0 -20px 80px rgb(0 0 0 / .5); }
 .door-call[open] { display: flex; flex-direction: column; animation: door-up .45s cubic-bezier(.2, .8, .2, 1); transition: transform .3s ease-in; }
@@ -532,6 +549,12 @@ div.list-main { cursor: default; }
 .items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .item { position: relative; min-width: 0; scroll-margin-block: 10px; border-radius: 20px; background: var(--surface); }
 .item.is-wide { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .zone-live .items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .zone-live .item.is-wide:not(.is-heading) { grid-column: span 2; }
+  /* Next to a camera's picture, items keep their own height. */
+  .zone-live .items:has(.item-picture) .item { align-self: start; }
+}
 .item-in { height: 100%; min-height: 92px; display: grid; align-content: center; padding: 14px 16px; }
 .item-in button:not(:disabled) { cursor: pointer; }
 .item-press { min-width: 0; width: 100%; height: 100%; display: grid; align-content: center; justify-items: start; gap: 5px; padding: 0; border: 0; background: none; text-align: left; }
@@ -547,8 +570,8 @@ div.list-main { cursor: default; }
 .item .slider-top .item-name { color: var(--ink); min-height: 32px; font-size: 1rem; }
 .item output { color: var(--ink); }
 .item-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.item-line:has(.item-nudge) { flex-wrap: wrap; }
-.item-line > .item-press { flex: 1 1 0; width: auto; height: auto; min-height: 60px; }
+.item-line { flex-wrap: wrap; }
+.item-line > .item-press { flex: 1 1 84px; width: auto; height: auto; min-height: 56px; }
 .item-line:has(.item-nudge) > .item-press { flex-basis: 110px; }
 .item-line .pill { background: var(--sunk); font-weight: 500; }
 .item-nudge { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; }
@@ -572,7 +595,6 @@ div.list-main { cursor: default; }
 .is-editing .item.is-picked { box-shadow: 0 0 0 2px var(--accent); }
 .item-grip { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; }
 .is-editing .item-in { padding-right: 38px; }
-.is-editing .item-line { flex-wrap: nowrap; }
 .page-tools { position: relative; z-index: 4; margin: -12px -16px -12px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); }
 .page-tools > button { min-height: 62px; display: grid; place-items: center; align-content: center; gap: 4px; padding: 0; border: 0; border-radius: 14px; background: none; font-size: .9rem; }
 .page-tools > button:last-of-type { color: var(--accent); }

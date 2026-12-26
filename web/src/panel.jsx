@@ -33,7 +33,7 @@ export function Panel({ editing, count, order, children }) {
       const box = list.current?.querySelector('.items');
       if (!page) return;
       // From just below the header down to the bar, or to the tools while editing.
-      const full = Math.round(slot.current.getBoundingClientRect().bottom - page.querySelector('.zone-head').getBoundingClientRect().bottom + 4);
+      const full = Math.round(slot.current.getBoundingClientRect().bottom - (page.querySelector('.zone-tabs') ?? page.querySelector('.zone-head')).getBoundingClientRect().bottom + 4);
       const row = box ? topRow(box) : { bottom: list.current.firstElementChild?.offsetHeight ?? 0, shown: 0, more: 0, all: 0 };
       const tight = full < TIGHT;
       const handle = editing || row.more || tight ? HANDLE : 0;
@@ -81,7 +81,7 @@ export function Panel({ editing, count, order, children }) {
   const height = !size ? undefined : editing ? size.high : pulled ?? (up ? size.high : size.low);
   return <div class="panel-slot" ref={slot} style={{ height: size ? `${size.low}px` : undefined }}>
     <div class={`panel-shade ${up ? 'is-up' : ''}`} aria-hidden="true" onClick={() => setOpen(false)} />
-    <section class={`panel ${pulled === null ? '' : 'is-pulled'} ${up || editing ? 'is-up' : ''}`} aria-label="Added by you" style={{ height: height === undefined ? undefined : `${height}px` }}>
+    <section class={`panel ${pulled === null ? '' : 'is-pulled'} ${up || editing ? 'is-up' : ''}`} aria-label="Widgets bar" style={{ height: height === undefined ? undefined : `${height}px` }}>
       {editing ? <p class="panel-hint">{size?.tight && count ? 'Pull this up from the bottom of the page.' : count > 1 ? 'The top row always shows. The rest slides up.' : 'Only you see what’s here.'}</p>
         : cut && size.handle > 0 && <button type="button" class="panel-handle" aria-expanded={up} aria-label={up ? 'Show less' : `Show ${rest}`} onPointerDown={down} onPointerMove={move} onPointerUp={letGo} onPointerCancel={letGo} onClick={tap}><i /><span>{up ? 'Less' : rest}</span></button>}
       <div class="panel-list" ref={list}>{children(up || editing || pulled !== null || !size ? Infinity : size.shown)}</div>

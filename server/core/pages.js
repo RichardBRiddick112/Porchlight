@@ -1,5 +1,6 @@
 // What people add to a page for themselves. The main part of a page, such as an activity's remote and volume, is the
-// same for everyone and isn't in here. The items below it belong to an account, so they follow it to every screen.
+// same for everyone. The items in the panel below it belong to an account, so they follow it to every screen.
+// A subsystem's page also has items on the page itself. The owner puts them there for everyone: activity.items.
 //
 // user.pages: page -> items. A page is "activity:<id>".
 // An item has an id, a type, and `wide` when it takes the whole width:
@@ -11,6 +12,7 @@
 //   link       to: another page of the app
 import { UserError } from './errors.js';
 import { newId } from './id.js';
+import { isSubsystem } from './subsystems.js';
 
 const MOST = 40;
 const SHOWS = ['power', 'brightness', 'speed', 'volume', 'playback', 'source', 'target', 'mode', 'lock', 'garage', 'cover', 'position', 'picture'];
@@ -48,14 +50,19 @@ function cleanItem(data, roomId, item) {
   return isThere(data, roomId, base) ? base : null;
 }
 
-/** Saves someone's own items on a page. Whatever was removed from the home in the meantime is left out. */
-export function savePage(data, user, page, items) {
-  const roomId = roomOf(data, page);
+/** Whatever was removed from the home in the meantime is left out. */
+function cleanItems(data, roomId, items) {
   if (!roomId) throw new UserError('That page isn’t here any more.', 'missing');
   if (!Array.isArray(items)) throw new UserError('Please choose what to show.');
   if (items.length > MOST) throw new UserError(`A page has room for ${MOST} items. Remove one first.`);
   const clean = items.map((i) => cleanItem(data, roomId, i)).filter(Boolean);
   if (new Set(clean.map((i) => i.id)).size < clean.length) throw new UserError('Each item can only be on a page once.');
+  return clean;
+}
+
+/** Saves someone's own items on a page. */
+export function savePage(data, user, page, items) {
+  const clean = cleanItems(data, roomOf(data, page), items);
   const pages = Object.fromEntries(Object.entries(user.pages ?? {}).filter(([p]) => p !== page && roomOf(data, p)));
   if (clean.length) pages[page] = clean;
   user.pages = pages;
@@ -68,3 +75,12 @@ export function pagesFor(data, user) {
     return [page, roomId ? items.filter((i) => isThere(data, roomId, i)) : []];
   }).filter(([, items]) => items.length));
 }
+
+/** Saves the items on a subsystem's page itself, which everyone sees. */
+export function saveItems(data, a, items) {
+  if (!isSubsystem(a, (id) => data.devices[id])) throw new UserError('The page of a media activity always has its remote and volume. Add this to your widgets bar instead.');
+  a.items = cleanItems(data, a.roomId, items);
+}
+
+/** Activities the way the screen gets them, without items whose device or scene is gone. */
+export const activitiesFor = (data) => data.activities.map((a) => (a.items?.length ? { ...a, items: a.items.filter((i) => isThere(data, a.roomId, i)) } : a));

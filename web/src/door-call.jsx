@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BellRing, X } from 'lucide-preact';
 import { CameraDoors, CameraView } from './camera.jsx';
-import { isDoorbell } from './endpoints.js';
+import { isDoorbell, isSubsystem } from './endpoints.js';
+import { ItemGrid } from './page-items.jsx';
 
 const PATIENCE = 45_000; // how long an untouched call stays after the ringing stops
 const LEAVING = 300;
@@ -45,6 +46,8 @@ function DoorCall({ d, home, next, onClose }) {
     return () => clearTimeout(t);
   }, [touched, ringing]);
   const close = () => setLeaving(true);
+  // What the owner put on this door's page helps here too. Buttons that open another page would stay hidden behind this one.
+  const items = home.activities.filter((a) => isSubsystem(home, a) && a.deviceIds.includes(d.id)).flatMap((a) => a.items ?? []).filter((i) => !['link', 'activity'].includes(i.type));
   const letGo = (e) => { if (from.current === null) return; if (e.clientY - from.current > 90) close(); else setPulled(0); from.current = null; };
   return <dialog ref={box} class={`door-call ${leaving ? 'is-leaving' : ''} ${pulled && !leaving ? 'is-pulled' : ''}`} aria-label={`Someone is at the door, ${d.name}`} style={pulled && !leaving ? { transform: `translateY(${pulled}px)` } : undefined}
     onCancel={(e) => { if (e.target !== box.current) return; e.preventDefault(); close(); }} onPointerDown={() => setTouched(true)} onKeyDown={() => setTouched(true)}>
@@ -55,5 +58,6 @@ function DoorCall({ d, home, next, onClose }) {
       <button type="button" class="round round-fill" aria-label="Close" onClick={close}><X size={22} aria-hidden="true" /></button></header>
     {d.online ? <CameraView d={d} fill /> : <p class="notice">{d.name} isn’t responding any more.</p>}
     {d.online && <CameraDoors d={d} home={home} onEnd={close} />}
+    {items.length > 0 && <div class="page-buttons"><ItemGrid edit={{ items }} home={home} /></div>}
   </dialog>;
 }

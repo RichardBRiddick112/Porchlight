@@ -15,19 +15,22 @@ import { openActivity } from './zones.jsx';
 
 const capital = (t) => t.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-/** Someone's own items on a page, and what's needed to change them. Every change is saved right away. */
-export function usePage(home, page) {
-  const saved = home.pages?.[page] ?? [];
+/**
+ * The items of a page, and what's needed to change them. Every change is saved right away.
+ * @param activity the subsystem whose page itself this is about, which is the same for everyone. Without it, they're someone's own.
+ */
+export function usePage(home, page, activity) {
+  const saved = (activity ? activity.items : home.pages?.[page]) ?? [];
   const [draft, setDraft] = useState(null); // only while editing
   const [picked, pick] = useState(null);
   const editing = draft !== null;
   const items = draft ?? saved;
-  const save = async (list) => { if (await attempt('page.save', { page, items: list }) === undefined) setDraft(saved); };
+  const save = async (list) => { if (await (activity ? attempt('activity.items', { id: activity.id, items: list }) : attempt('page.save', { page, items: list })) === undefined) setDraft(saved); };
   const put = (list, store = true) => { setDraft(list); if (store) save(list); };
   const at = items.findIndex((i) => i.id === picked);
   const swap = (from, to) => { const next = [...items]; next.splice(to, 0, ...next.splice(from, 1)); return next; };
   return {
-    page, items, editing, picked: at < 0 ? null : items[at], pick, at,
+    page, items, editing, everyone: Boolean(activity), picked: at < 0 ? null : items[at], pick, at,
     start: () => { setDraft(saved); pick(null); },
     done: () => { setDraft(null); pick(null); },
     move: (by) => put(swap(at, at + by)),
@@ -111,7 +114,7 @@ function itemName(item, home) {
 
 // ---- adding --------------------------------------------------------------
 
-function AddSheet({ home, roomId, page, onAdd, onClose }) {
+function AddSheet({ home, roomId, page, everyone, onAdd, onClose }) {
   const [step, setStep] = useState(null); // a device, 'heading' or 'link'
   const [text, setText] = useState('');
   const room = home.rooms.find((r) => r.id === roomId);
@@ -129,7 +132,7 @@ function AddSheet({ home, roomId, page, onAdd, onClose }) {
   const row = (x) => <Row key={x.id} name={x.name} now={status(x, home.home)} onClick={() => setStep(x.id)} />;
   const [here, shared] = [devices.filter((x) => x.roomId), devices.filter((x) => !x.roomId)];
   const others = home.activities.filter((a) => a.roomId === roomId && `activity:${a.id}` !== page);
-  return <Sheet title="Add to this page" sub="Only you will see it." onClose={onClose}><div class="pick-list">
+  return <Sheet title="Add to this page" sub={everyone ? 'Everyone in your home will see it.' : 'Only you will see it.'} onClose={onClose}><div class="pick-list">
     {here.length > 0 && <Group title={room?.name}>{here.map(row)}</Group>}
     {shared.length > 0 && <Group title="Shared by all rooms">{shared.map(row)}</Group>}
     {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}
@@ -141,16 +144,17 @@ function AddSheet({ home, roomId, page, onAdd, onClose }) {
 
 // ---- the page's own parts ------------------------------------------------
 
-export const EditButton = ({ edit }) => <button type="button" class="zone-button" onClick={edit.start}><SlidersHorizontal size={20} aria-hidden="true" />Edit</button>;
+export const EditButton = ({ onClick }) => <button type="button" class="zone-button" onClick={onClick}><SlidersHorizontal size={20} aria-hidden="true" />Edit</button>;
 
 /** What the header shows while editing. */
 export function EditHead({ edit }) {
   const [asking, setAsking] = useState(false);
-  return <><button type="button" class="zone-button is-filled" disabled={!edit.items.length} onClick={() => setAsking(true)}>Back to simple</button><span class="zone-gap" /><button type="button" class="zone-button is-main" onClick={edit.done}>Done</button>
-    {asking && <Confirm title="Remove everything you added?" text="This page goes back to how it started. Only your own view changes." yes="Remove everything" onYes={edit.clear} onClose={() => setAsking(false)} />}</>;
+  return <><button type="button" class="zone-button is-filled" disabled={!edit.items.length} onClick={() => setAsking(true)}>{edit.everyone ? 'Remove all' : 'Back to simple'}</button><span class="zone-gap" /><button type="button" class="zone-button is-main" onClick={edit.done}>Done</button>
+    {asking && <Confirm title={edit.everyone ? 'Remove every button from this page?' : 'Remove everything you added?'} text={edit.everyone ? 'They go away for everyone in your home. What people added to their own widgets bar stays.' : 'This page goes back to how it started. Only your own view changes.'} yes="Remove everything" onYes={edit.clear} onClose={() => setAsking(false)} />}</>;
 }
 
-export function PageItems({ edit, home }) {
+/** The items themselves, which can be picked and dragged while editing. @param props.usable how many of them react */
+export function ItemGrid({ edit, home, usable = Infinity }) {
   const [openId, setOpen] = useState(null);
   const box = useRef();
   const dragging = useRef(null);
@@ -164,14 +168,17 @@ export function PageItems({ edit, home }) {
     if (id !== drag.last) { drag.last = id; if (id) { drag.moved = true; edit.drag(drag.id, id); } }
   };
   const letGo = () => { const drag = dragging.current; dragging.current = null; if (drag?.moved) edit.drop(); };
-  if (!items.length && !editing) return null;
-  return <><Panel editing={editing} count={items.length} order={items.map((i) => `${i.id}${i.wide}`).join()}>{(usable) => (!items.length ? <p class="items-empty">Choose Add to put lights, readings or buttons here.</p> : <div class="items" ref={box}>{items.map((item, n) => <div key={item.id} data-item={item.id} class={`item ${item.wide || item.type === 'heading' ? 'is-wide' : ''} ${item.type === 'heading' ? 'is-heading' : ''} ${editing && picked?.id === item.id ? 'is-picked' : ''}`}>
+  if (!items.length) return editing ? <p class="items-empty">Choose Add to put lights, readings or buttons here.</p> : null;
+  return <><div class="items" ref={box}>{items.map((item, n) => <div key={item.id} data-item={item.id} class={`item ${item.wide || item.type === 'heading' ? 'is-wide' : ''} ${item.type === 'heading' ? 'is-heading' : ''} ${editing && picked?.id === item.id ? 'is-picked' : ''}`}>
       <div class="item-in" inert={editing || n >= usable}><Item item={item} home={home} onOpen={setOpen} /></div>
       {editing && <><button type="button" class="item-pick" aria-pressed={picked?.id === item.id} aria-label={itemName(item, home)} onClick={() => edit.pick(item.id)} />
         <span class="item-grip" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); dragging.current = { id: item.id }; edit.pick(item.id); }} onPointerMove={over} onPointerUp={letGo} onPointerCancel={letGo}><GripVertical size={20} /></span></>}
-    </div>)}</div>)}</Panel>
+    </div>)}</div>
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}</>;
 }
+
+/** The widgets bar: someone's own items, in the panel that slides up. */
+export const PageItems = ({ edit, home }) => (edit.items.length || edit.editing) && <Panel editing={edit.editing} count={edit.items.length} order={edit.items.map((i) => `${i.id}${i.wide}`).join()}>{(usable) => <ItemGrid edit={edit} home={home} usable={usable} />}</Panel>;
 
 /** The buttons at the bottom while editing. */
 export function EditTools({ edit, home, roomId }) {
@@ -181,6 +188,6 @@ export function EditTools({ edit, home, roomId }) {
   return <div class="page-tools" role="toolbar" aria-label="Arrange this page">
     {tool('Earlier', ArrowUp, () => edit.move(-1), !picked || at === 0)}{tool('Later', ArrowDown, () => edit.move(1), !picked || at === items.length - 1)}
     {tool(picked?.wide ? 'Narrower' : 'Wider', MoveHorizontal, edit.widen, !picked || picked.type === 'heading')}{tool('Remove', X, edit.remove, !picked)}{tool('Add', Plus, () => setAdding(true))}
-    {adding && <AddSheet home={home} roomId={roomId} page={edit.page} onAdd={edit.add} onClose={() => setAdding(false)} />}
+    {adding && <AddSheet home={home} roomId={roomId} page={edit.page} everyone={edit.everyone} onAdd={edit.add} onClose={() => setAdding(false)} />}
   </div>;
 }

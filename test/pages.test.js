@@ -102,3 +102,29 @@ test('A device offers its controls and readings, but never the bare button of a 
   assert.equal(reading({ ...sensor, online: false }, 'motion', home).value, 'Not responding');
   assert.equal(reading({ ...sensor, state: {} }, 'motion', home).value, 'No reading yet');
 });
+
+test('The owner puts buttons on a subsystem’s page for everyone', async () => {
+  const { hub, call, dev, place, rooms, member, living } = await makeHome();
+  const alarm = await call('activity.save', { name: 'Alarm', subsystem: true, roomId: rooms['Living room'] });
+  const items = [show(dev('ceiling')), show(dev('counter')), { id: 'c', type: 'clock' }];
+  await call('activity.items', { id: alarm.id, items });
+  const shown = () => hub.snapshot().activities.find((a) => a.id === alarm.id).items.map((i) => i.id);
+  assert.deepEqual(shown(), ['i-ceiling', 'c'], 'not the kitchen');
+  await assert.rejects(call('activity.items', { id: alarm.id, items: [] }, member), /owner/);
+  await assert.rejects(call('activity.items', { id: living.id, items }), /remote and volume/);
+  await call('page.save', { page: `activity:${alarm.id}`, items: [{ id: 'mine', type: 'clock' }] }, member);
+  assert.deepEqual(pagesFor(hub.data, member)[`activity:${alarm.id}`].map((i) => i.id), ['mine'], 'the widgets bar is separate');
+  await call('activity.save', { ...alarm, name: 'House alarm', items: [] });
+  assert.deepEqual(shown(), ['i-ceiling', 'c'], 'changing its name keeps the buttons');
+  await place('ceiling', rooms.Kitchen);
+  assert.deepEqual(shown(), ['c']);
+});
+
+test('Opening a subsystem leaves what’s on in the room alone', async () => {
+  const { hub, call, rooms, living } = await makeHome();
+  await call('activity.start', { id: living.id });
+  const alarm = await call('activity.save', { name: 'Alarm', subsystem: true, roomId: rooms['Living room'] });
+  await call('activity.start', { id: alarm.id });
+  assert.equal(hub.data.current[rooms['Living room']], living.id);
+  await assert.rejects(call('activity.save', { name: 'Nothing', roomId: rooms['Living room'] }), /at least one/);
+});

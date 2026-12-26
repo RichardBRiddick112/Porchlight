@@ -3,7 +3,7 @@ import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
 import { isGarage, opensGarage } from './garage.js';
-import { savePage } from './pages.js';
+import { saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 
@@ -274,13 +274,16 @@ export function createApi(hub, services) {
         id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
         deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
         endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
+        ...(input.subsystem === true && { subsystem: true }), ...(old?.items && { items: old.items }),
       };
-      if (!a.steps.length && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
+      if (!a.steps.length && !a.subsystem && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
       if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];
       upsert(hub.data.activities, a);
       hub.changed();
       return a;
     },
+    /** The buttons on a subsystem's page itself, the same for everyone. */
+    'activity.items': ({ id, items }) => { saveItems(hub.data, find(hub.data.activities, id, 'activity'), items); hub.changed(); },
     /** Does a single step right away, so it can be tried out while setting up. */
     'activity.try': async ({ step }, user) => {
       const s = cleanStep(hub, step);

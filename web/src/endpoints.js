@@ -4,8 +4,9 @@
 //
 // Each device remembers where it's plugged in, as `out: { to, source }`: the next device, and the input on that one.
 // Following those from an endpoint gives everything an activity has to switch on. For a TV, `out` is where its sound goes.
-import { isGarage, standsAlone } from '../../server/core/garage.js';
+import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
+import * as subsystems from '../../server/core/subsystems.js';
 import { shortActivity } from './words.js';
 
 const THING = 'thing'; // the key for something the app can't control, such as a games console
@@ -32,10 +33,12 @@ export const isCamera = (d) => d.kind === 'camera';
 export const isDoorbell = (d) => isCamera(d) && (Boolean(d.meta.doorbell) || d.state.visitor !== undefined);
 /** What has a page of its own to look at, and nothing to plug in or switch on. */
 export const isShown = (d) => Boolean(d) && (isCamera(d) || isGarage(d));
-/** Whether an activity only shows cameras or garage doors, which doesn't change what's on in the room. */
-export const onlyLooks = (home, a) => standsAlone(a.deviceIds.map((id) => find(home, id)));
+/** Whether an activity is a page about something the house has, which doesn't change what's on in the room. */
+export const isSubsystem = (home, a) => subsystems.isSubsystem(a, (id) => find(home, id));
 /** An activity that shows cameras, or who's at the door. It has nothing to switch on. */
-export const cameraActivity = (cameras, roomId) => ({ ...(cameras.every(isDoorbell) ? { name: 'Entry', icon: 'entry' } : { name: 'Security camera', icon: 'camera' }), roomId, endpoint: { deviceId: cameras[0].id }, deviceIds: cameras.map((d) => d.id), controlId: cameras[0].id, volumeId: null, steps: [], endSteps: [] });
+export const cameraActivity = (cameras, roomId) => ({ ...(cameras.every(isDoorbell) ? { name: 'Entry', icon: 'entry' } : { name: 'Security camera', icon: 'camera' }), subsystem: true, roomId, endpoint: { deviceId: cameras[0].id }, deviceIds: cameras.map((d) => d.id), controlId: cameras[0].id, volumeId: null, steps: [], endSteps: [] });
+/** A subsystem's page to fill with buttons, such as for an alarm or a pool. */
+export const blankSubsystem = (roomId) => ({ name: '', icon: 'zap', subsystem: true, roomId, endpoint: null, deviceIds: [], controlId: null, volumeId: null, steps: [], endSteps: [] });
 /** An activity that shows whether the garage doors are open, and opens and closes them. */
 export const garageActivity = (doors, roomId) => ({ ...cameraActivity(doors, roomId), name: 'Garage', icon: 'garage' });
 

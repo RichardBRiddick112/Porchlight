@@ -5,6 +5,7 @@ import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
 import { isGarage } from './garage.js';
 import { Automations } from './automations.js';
+import { activitiesFor } from './pages.js';
 import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -536,7 +537,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
-      activities: this.data.activities, current: this.data.current, runs: this.activities.view(),
+      activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

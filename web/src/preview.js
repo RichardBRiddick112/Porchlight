@@ -136,7 +136,8 @@ for (const d of [id('climate'), 'eye2:main']) Object.assign(store.data.devices[d
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
 activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
 store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roomId = store.data.devices['eye1:main'].roomId;
-activity({ name: 'Entry', icon: 'entry', roomId: store.data.devices['bell:main'].roomId, endpoint: { deviceId: 'bell:main' }, volumeId: null, deviceIds: ['bell:main'], controlId: 'bell:main', steps: [] });
+activity({ name: 'Entry', icon: 'entry', roomId: store.data.devices['bell:main'].roomId, endpoint: { deviceId: 'bell:main' }, volumeId: null, deviceIds: ['bell:main'], controlId: 'bell:main', steps: [], subsystem: true, items: [
+  { id: 'lock', type: 'device', deviceId: id('lock'), show: 'lock', wide: false }, { id: 'motion', type: 'device', deviceId: id('motion'), show: 'read:motion', wide: false }] });
 activity({ name: 'Garage', icon: 'garage', roomId: roomId('Garage'), endpoint: { deviceId: id('garage') }, volumeId: null, deviceIds: [id('garage')], controlId: id('garage'), steps: [] });
 
 const local = {

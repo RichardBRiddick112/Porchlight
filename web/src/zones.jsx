@@ -6,13 +6,13 @@ import { ActivityEditor } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet, Speakers, together } from './device.jsx';
-import { isCamera, isShown, onlyLooks } from './endpoints.js';
+import { isCamera, isShown, isSubsystem } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
 import { used } from './recent.js';
 import living from './living.jpg';
-import { EditButton, EditHead, EditTools, PageItems, usePage } from './page-items.jsx';
+import { EditButton, EditHead, EditTools, ItemGrid, PageItems, usePage } from './page-items.jsx';
 import { goTo } from './route.js';
-import { ACTIVITY_ICONS, Button, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
+import { ACTIVITY_ICONS, Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
 import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
@@ -21,7 +21,7 @@ export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICON
 /** One tap: start it, and go straight to its page. */
 export async function openActivity(home, a) {
   used(`activity:${a.id}`);
-  if (onlyLooks(home, a)) {
+  if (isSubsystem(home, a)) {
     goTo(`#/watch/${a.id}`);
     if (a.steps.length) await attempt('activity.start', { id: a.id });
     return;
@@ -186,7 +186,7 @@ function LivePage({ home, room, list, activity, run }) {
   return <div class={`zone-live ${edit.editing ? 'is-editing' : ''}`}>
     <img class="zone-picture" src={living} alt="" />
     <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><span class="zone-gap" />
-      <button type="button" class="zone-button" onClick={() => setFixing(true)}><Wrench size={20} aria-hidden="true" />Fix it</button><EditButton edit={edit} /></>}</header>
+      <button type="button" class="zone-button" onClick={() => setFixing(true)}><Wrench size={20} aria-hidden="true" />Fix it</button><EditButton onClick={edit.start} /></>}</header>
     <div class="zone-title">
       <div><h1>{room.name}</h1>{edit.editing ? <p>Editing, only for you</p> : list.length > 1 ? <button type="button" aria-haspopup="dialog" aria-label={`${name}. Choose another activity`} onClick={() => setSwitching(true)}>{name}<ChevronDown size={18} aria-hidden="true" /></button> : <p>{name}</p>}</div>
       {!edit.editing && <button type="button" class="zone-button" aria-label="Turn off" onClick={() => attempt('activity.stop', { roomId: room.id })}><Power size={20} aria-hidden="true" />Off</button>}
@@ -216,31 +216,40 @@ function Cameras({ home, cameras, onOpen }) {
     : d.online ? <><CameraView key={d.id} d={d} fill />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} /></> : <p class="notice">{lostCamera(home, d)}</p>}</section>;
 }
 
-/** The page of an activity that shows cameras or garage doors. What's playing in the room goes on, so there's nothing to switch off. */
+/** The page of a subsystem. What's playing in the room goes on, so there's nothing to switch off. */
 export function WatchPage({ id }) {
   const { home } = app;
   const activity = home.activities.find((a) => a.id === id);
-  const devices = activity ? activity.deviceIds.map((x) => home.devices.find((d) => d.id === x)).filter(Boolean) : [];
-  const [cameras, doors] = [devices.filter(isCamera), devices.filter(isGarage)];
-  const main = doors.length ? doors : cameras;
-  if (!main.length) return <Empty icon={Zap} title="Nothing here any more" text="This activity or its device was removed." />;
-  return <WatchLive key={id} home={home} activity={activity} devices={devices} cameras={cameras} doors={doors} />;
+  if (!activity || !isSubsystem(home, activity)) return <Empty icon={Zap} title="Nothing here any more" text="This activity or its device was removed." />;
+  return <WatchLive key={id} home={home} activity={activity} />;
 }
 
-function WatchLive({ home, activity, devices, cameras, doors }) {
+/** Cameras and doors on top, then the buttons the owner put on the page for everyone, and everyone's own widgets bar. */
+function WatchLive({ home, activity }) {
   const [openId, setOpen] = useState(null);
-  const edit = usePage(home, `activity:${activity.id}`);
+  const page = `activity:${activity.id}`;
+  const owner = home.user.role === 'owner';
+  const ours = usePage(home, page, activity);
+  const mine = usePage(home, page);
+  const edit = [ours, mine].find((e) => e.editing);
+  const change = (next) => { edit?.done(); next.start(); };
+  const devices = activity.deviceIds.map((x) => home.devices.find((d) => d.id === x)).filter(Boolean);
+  const [cameras, doors] = [devices.filter(isCamera), devices.filter(isGarage)];
   const main = doors.length ? doors : cameras;
   const room = home.rooms.find((r) => r.id === activity.roomId)?.name;
-  const about = main.length > 1 ? `${main.length} ${doors.length ? 'doors' : 'cameras'}` : doors.length ? (room === activity.name ? '' : room) : room === main[0].name ? '' : main[0].name;
-  return <div class={`zone-live zone-watch ${edit.editing ? 'is-editing' : ''}`}>
-    <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><div class="zone-name"><h1>{activity.name}</h1><p class="muted">{about}</p></div><EditButton edit={edit} /></>}</header>
-    <div class="zone-fixed" inert={edit.editing}>
+  const about = main.length > 1 ? `${main.length} ${doors.length ? 'doors' : 'cameras'}` : !main.length || doors.length ? (room === activity.name ? '' : room) : room === main[0].name ? '' : main[0].name;
+  return <div class={`zone-live zone-watch ${main.length ? '' : 'is-plain'} ${edit ? 'is-editing' : ''}`}>
+    <header class="zone-head">{edit ? <EditHead key={edit.everyone} edit={edit} /> : <><Back /><div class="zone-name"><h1>{activity.name}</h1><p class="muted">{about}</p></div><EditButton onClick={() => change(owner ? ours : mine)} /></>}</header>
+    {edit && owner && <div class="zone-tabs"><Choice label="What to change" value={edit.everyone} options={[{ value: true, name: 'On the page' }, { value: false, name: 'My widgets bar' }]} onChange={(all) => { if (all !== edit.everyone) change(all ? ours : mine); }} />
+      <p class="muted">{edit.everyone ? 'Everyone in your home sees these.' : 'Only you see these.'}</p></div>}
+    {main.length > 0 && <div class="zone-fixed" inert={Boolean(edit)}>
       {cameras.length > 0 && <Cameras home={home} cameras={cameras} onOpen={setOpen} />}
       {doors.length > 0 && <GarageDoors home={home} devices={devices} doors={doors} slim={cameras.length > 0} />}
-    </div>
-    <PageItems edit={edit} home={home} />
-    {edit.editing && <EditTools edit={edit} home={home} roomId={activity.roomId} />}
+    </div>}
+    {(ours.items.length > 0 || ours.editing || !main.length) && <section key={ours.editing /* back to the top when done */} class={`page-buttons ${mine.editing ? 'is-behind' : ''}`} aria-label="Buttons on this page" inert={mine.editing}>
+      {!ours.items.length && !ours.editing ? <p class="items-empty">{owner ? 'This page is empty. Choose Edit, then Add, to put buttons and readings on it.' : 'This page is empty. The owner of this home can put buttons on it.'}</p> : <ItemGrid edit={ours} home={home} />}</section>}
+    {!ours.editing && <PageItems edit={mine} home={home} />}
+    {edit && <EditTools key={edit.everyone} edit={edit} home={home} roomId={activity.roomId} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </div>;
 }
@@ -252,14 +261,22 @@ export function ZonesSection({ home }) {
   const playable = (r) => home.devices.some((d) => d.roomId === r.id && (isShown(d) || ['tv', 'receiver', 'media'].includes(d.kind)));
   const shown = home.rooms.filter((r) => inRoom(home, r.id).length || playable(r));
   const rest = home.rooms.filter((r) => !shown.includes(r));
-  const move = (list, i, by) => { const ids = list.map((a) => a.id); [ids[i], ids[i + by]] = [ids[i + by], ids[i]]; attempt('activity.order', { ids }); };
+  const move = (list, a, other) => attempt('activity.order', { ids: list.map((x) => (x === a ? other : x === other ? a : x).id) });
+  const about = (a) => {
+    const uses = (is) => home.devices.some((d) => is(d) && a.deviceIds.includes(d.id));
+    const buttons = a.items?.length ?? 0;
+    return [uses(isGarage) ? 'Shows the garage door' : uses(isCamera) && 'Shows the camera', a.steps.length > 0 && `${a.steps.length} ${a.steps.length === 1 ? 'step' : 'steps'}`, buttons > 0 && `${buttons} ${buttons === 1 ? 'item' : 'items'} on the page`, a.volumeId && `volume on ${home.devices.find((d) => d.id === a.volumeId)?.name}`]
+      .filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) || 'Empty page';
+  };
   return <>
-    <p>An activity is one button that gets a room ready. “Watch Apple TV” can turn on the TV and receiver, set both to the right input, and open the Apple TV remote.</p>
+    <p><strong>Media activities</strong> get a room ready. “Watch Apple TV” turns on the TV and receiver, picks the inputs, and opens a remote with the volume.</p>
+    <p><strong>Subsystem activities</strong> are pages for things like an entry, cameras or a garage. What’s playing stays on, and you choose the buttons on the page.</p>
     {shown.map((r) => { const list = inRoom(home, r.id); return <section class="card zone-setup" key={r.id}>
       <div class="row-line"><h2>{r.name}</h2><Button icon={Plus} onClick={() => setEditing({ roomId: r.id })}>Add an activity</Button></div>
-      {list.length ? <ul class="list">{list.map((a, i) => <li key={a.id}><button type="button" class="list-main" onClick={() => setEditing(a)}><span class="disc"><ActivityIcon activity={a} size={22} /></span><span><strong>{a.name}</strong><span class="muted">{a.steps.length === 1 ? '1 step' : a.steps.length ? `${a.steps.length} steps` : home.devices.some((d) => isGarage(d) && a.deviceIds.includes(d.id)) ? 'Shows the garage door' : 'Shows the camera'}{a.volumeId && `, volume on ${home.devices.find((d) => d.id === a.volumeId)?.name}`}</span></span></button>
-        <button type="button" class="round" aria-label={`Move ${a.name} up`} disabled={i === 0} onClick={() => move(list, i, -1)}><ArrowUp size={18} aria-hidden="true" /></button><button type="button" class="round" aria-label={`Move ${a.name} down`} disabled={i === list.length - 1} onClick={() => move(list, i, 1)}><ArrowDown size={18} aria-hidden="true" /></button></li>)}</ul>
-        : <p class="muted">No activities yet.</p>}
+      {[['Media', list.filter((a) => !isSubsystem(home, a))], ['Subsystems', list.filter((a) => isSubsystem(home, a))]].filter(([, some]) => some.length).map(([kind, some]) => <div key={kind}><h3 class="muted">{kind}</h3>
+        <ul class="list">{some.map((a, i) => <li key={a.id}><button type="button" class="list-main" onClick={() => setEditing(a)}><span class="disc"><ActivityIcon activity={a} size={22} /></span><span><strong>{a.name}</strong><span class="muted">{about(a)}</span></span></button>
+          <button type="button" class="round" aria-label={`Move ${a.name} up`} disabled={i === 0} onClick={() => move(list, a, some[i - 1])}><ArrowUp size={18} aria-hidden="true" /></button><button type="button" class="round" aria-label={`Move ${a.name} down`} disabled={i === some.length - 1} onClick={() => move(list, a, some[i + 1])}><ArrowDown size={18} aria-hidden="true" /></button></li>)}</ul></div>)}
+      {!list.length && <p class="muted">No activities yet.</p>}
     </section>; })}
     {!shown.length && <p class="notice notice-calm">None of your rooms has a TV, receiver or player in it yet. Put them in a room under <a href="#/settings/rooms">Rooms</a>, or pick a room below.</p>}
     {rest.length > 0 && <div class="sentence"><select aria-label="Another room" value={more} onChange={(e) => { setMore(''); setEditing({ roomId: e.currentTarget.value }); }}><option value="">Set up another room…</option>{rest.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>}

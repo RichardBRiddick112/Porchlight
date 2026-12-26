@@ -66,9 +66,9 @@ test('a garage activity needs no steps and leaves what is on in the room alone',
   const garage = await a.run('activity.save', about(a, 'press', 'reed'));
   await a.run('activity.start', { id: garage.id });
   assert.equal(a.hub.data.current[a.room.id], movie.id);
-  assert.ok(a.hub.activities.onlyLooks(garage));
-  assert.ok(!a.hub.activities.onlyLooks({ deviceIds: [a.id('big'), a.id('tv')] }));
-  assert.ok(!a.hub.activities.onlyLooks({ deviceIds: [a.id('reed')] }));
+  assert.ok(a.hub.activities.isSubsystem(garage));
+  assert.ok(!a.hub.activities.isSubsystem({ deviceIds: [a.id('big'), a.id('tv')] }));
+  assert.ok(!a.hub.activities.isSubsystem({ deviceIds: [a.id('reed')] }));
   await assert.rejects(a.run('activity.save', about(a, 'reed')), /at least one/);
   await a.hub.stop();
 });
