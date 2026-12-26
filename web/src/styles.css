@@ -422,12 +422,10 @@ div.list-main { cursor: default; }
 .activities > button > span { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .activities > button:hover > span { background: var(--sunk); }
 .activities > .is-on > span { background: var(--accent); color: var(--on-accent); }
-/* An activity's page is always warm and dark, over a picture of the room. By itself it fills the screen and never scrolls: the
-   remote takes the height that's left. With someone's own items below, the remote keeps its size and the page scrolls. */
+/* An activity's page is always warm and dark, over a picture of the room. It fills the screen and never scrolls: the remote takes
+   the height that's left, and someone's own items are in a panel that slides up over it. */
 .shell:has(.zone-live) { position: relative; height: 100dvh; overflow: hidden; background: var(--bg); }
 .shell:has(.zone-live) .page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-block: 4px 12px; }
-.shell:has(.has-items) { height: auto; min-height: 100dvh; overflow: clip; }
-.shell:has(.has-items) .page { flex: 1 0 auto; }
 .shell:has(.is-editing) .services { display: none; }
 .zone-picture { position: absolute; z-index: 0; top: 0; left: 50%; width: min(100%, 1100px); height: min(46dvh, 400px); translate: -50% 0; object-fit: cover; object-position: 50% 45%; -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); pointer-events: none; }
 @media (min-width: 1100px) { .zone-picture { -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } }
@@ -450,19 +448,13 @@ div.list-main { cursor: default; }
 .zone-title div > button, .zone-title p { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: #ddd6cb; font-size: 1.06rem; text-shadow: inherit; }
 .zone-title > .zone-button { margin-right: -12px; }
 .zone-fixed { display: flex; flex-direction: column; gap: 12px; }
-.zone-live:not(.has-items) > .zone-fixed { flex: 1; min-height: 0; }
+.zone-live > .zone-fixed { flex: 1; min-height: 0; }
 .is-editing > .zone-fixed { opacity: .35; }
 .zone-fixed > .zone-remote { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.has-items > .zone-fixed > .zone-remote { flex: none; }
 .zone-live .garage.card { background: none; padding: 0; }
 .zone-plain { justify-content: center; text-align: center; padding: 24px 0; }
 .zone-plain h2 { font-weight: 400; }
 .zone-fit { flex: 1; min-height: 0; container-type: size; }
-.has-items .zone-fit { flex: none; height: 196px; }
-.has-items .zone-fit:has(.has-dpad) { height: 304px; }
-.has-items .zone-fit:has(.now-playing) { height: 250px; }
-.has-items .zone-fit:has(.has-dpad):has(.now-playing) { height: 358px; }
-.has-items .zone-cameras { height: min(44dvh, 420px); }
 .remote-fit { --row: 0px; --title: 0px; --gap: clamp(8px, 3cqh, 26px); height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); }
 .remote-fit:has(> .remote-row) { --row: calc(50px + var(--gap)); }
 .remote-fit:has(> .now-playing) { --title: calc(50px + var(--gap)); }
@@ -500,16 +492,33 @@ div.list-main { cursor: default; }
 .slider input:not(.has-track)::-moz-range-thumb { width: 20px; height: 20px; border: 0; background: var(--fill-color, var(--lamp)); }
 .zone-volume .slider { --fill-color: var(--ink); }
 
+/* The panel with someone's own items. The slot keeps room for its top row, and the rest slides up over the page. */
+.zone-live > .panel-slot { position: relative; z-index: 3; }
+.panel { position: absolute; inset: auto -16px -12px; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px 24px 0 0; transition: height .3s cubic-bezier(.2, .8, .2, 1); }
+.panel.is-pulled { transition: none; }
+.panel::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: #151311; box-shadow: inset 0 1px 0 rgb(255 244 225 / .16); opacity: 0; transition: opacity .3s; }
+.panel:is(.is-up, .is-pulled, :has(> .panel-handle))::before { opacity: 1; }
+.panel-list { flex: 1; min-height: 0; overflow: hidden; padding: 0 16px 14px; overscroll-behavior: contain; scrollbar-width: thin; }
+.panel.is-up > .panel-list { overflow-y: auto; }
+.panel-handle { flex: none; position: relative; width: 100%; height: 34px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); touch-action: none; cursor: grab; }
+.panel-handle:active { cursor: grabbing; }
+.panel-handle:focus-visible { outline-offset: -4px; border-radius: 24px 24px 0 0; }
+.panel-handle i { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); }
+.panel-handle span { position: absolute; right: 20px; font-size: .88rem; }
+.panel-hint { flex: none; height: 34px; display: grid; place-items: center; color: var(--muted); font-size: .88rem; }
+.panel-shade { position: fixed; inset: 0; background: rgb(8 7 6 / .55); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.panel-shade.is-up { opacity: 1; pointer-events: auto; }
+
 /* What someone added to a page */
 .items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.item { position: relative; min-width: 0; scroll-margin-block: 20px 110px; border-radius: 20px; background: var(--surface); }
+.item { position: relative; min-width: 0; scroll-margin-block: 10px; border-radius: 20px; background: var(--surface); }
 .item.is-wide { grid-column: 1 / -1; }
 .item-in { height: 100%; min-height: 92px; display: grid; align-content: center; padding: 14px 16px; }
 .item-in button:not(:disabled) { cursor: pointer; }
 .item-press { min-width: 0; width: 100%; height: 100%; display: grid; align-content: center; justify-items: start; gap: 5px; padding: 0; border: 0; background: none; text-align: left; }
 .item-in > .item-press { margin: -14px -16px; width: calc(100% + 32px); height: calc(100% + 28px); padding: 14px 16px; border-radius: 20px; }
 .item-value, .item-title { max-width: 100%; font-weight: 300; font-size: 1.65rem; line-height: 1.1; overflow-wrap: anywhere; }
-.item-title { font-size: 1.2rem; font-weight: 400; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item-title { line-height: 1.25; font-size: 1.2rem; font-weight: 400; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .item:not(.is-wide) .item-value { font-size: 1.28rem; }
 .item-name { max-width: 100%; padding: 0; border: 0; background: none; color: var(--muted); font-size: .94rem; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item:not(.is-wide) .item-press .item-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
@@ -544,9 +553,8 @@ div.list-main { cursor: default; }
 .is-editing .item.is-picked { box-shadow: 0 0 0 2px var(--accent); }
 .item-grip { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; }
 .is-editing .item-in { padding-right: 38px; }
-.is-editing > .items { padding-bottom: 8px; }
 .is-editing .item-line { flex-wrap: nowrap; }
-.page-tools { position: sticky; z-index: 2; bottom: 0; margin: auto -16px -12px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-radius: 24px 24px 0 0; box-shadow: inset 0 1px 0 rgb(255 244 225 / .16); }
+.page-tools { position: relative; z-index: 4; margin: -12px -16px -12px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line); }
 .page-tools > button { min-height: 62px; display: grid; place-items: center; align-content: center; gap: 4px; padding: 0; border: 0; border-radius: 14px; background: none; font-size: .9rem; }
 .page-tools > button:last-of-type { color: var(--accent); }
 .pick-list { display: grid; gap: 22px; }

@@ -62,7 +62,7 @@ Its button is now in the bar at the bottom. Settings, Bottom bar changes the ord
 
 ### Add your own items
 
-The remote and volume of an activity are the same for everyone. Below them, each person can add what they like: choose *Edit*, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
+The remote and volume of an activity are the same for everyone. Below them, each person can add what they like: choose *Edit*, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
 
 ## Garage doors
 

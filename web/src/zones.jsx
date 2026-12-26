@@ -183,7 +183,7 @@ function LivePage({ home, room, list, activity, run }) {
   const failed = run?.activityId === activity.id && run.phase === 'on' ? run.steps.filter((s) => s.status === 'failed') : [];
   const conn = control && home.connections.find((c) => c.id === control.connId);
   const name = shortActivity(activity.name).replace(/^./, (c) => c.toUpperCase());
-  return <div class={`zone-live ${edit.items.length || edit.editing ? 'has-items' : ''} ${edit.editing ? 'is-editing' : ''}`}>
+  return <div class={`zone-live ${edit.editing ? 'is-editing' : ''}`}>
     <img class="zone-picture" src={living} alt="" />
     <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><span class="zone-gap" />
       <button type="button" class="zone-button" onClick={() => setFixing(true)}><Wrench size={20} aria-hidden="true" />Fix it</button><EditButton edit={edit} /></>}</header>
@@ -233,7 +233,7 @@ function WatchLive({ home, activity, devices, cameras, doors }) {
   const main = doors.length ? doors : cameras;
   const room = home.rooms.find((r) => r.id === activity.roomId)?.name;
   const about = main.length > 1 ? `${main.length} ${doors.length ? 'doors' : 'cameras'}` : doors.length ? (room === activity.name ? '' : room) : room === main[0].name ? '' : main[0].name;
-  return <div class={`zone-live zone-watch ${edit.items.length || edit.editing ? 'has-items' : ''} ${edit.editing ? 'is-editing' : ''}`}>
+  return <div class={`zone-live zone-watch ${edit.editing ? 'is-editing' : ''}`}>
     <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><div class="zone-name"><h1>{activity.name}</h1><p class="muted">{about}</p></div><EditButton edit={edit} /></>}</header>
     <div class="zone-fixed" inert={edit.editing}>
       {cameras.length > 0 && <Cameras home={home} cameras={cameras} onOpen={setOpen} />}

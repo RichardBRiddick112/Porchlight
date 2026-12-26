@@ -7,6 +7,7 @@ import { CameraView, lostCamera } from './camera.jsx';
 import { attempt, command, runScene } from './client.js';
 import { DeviceSheet, TileControl } from './device.jsx';
 import { choicesFor, reading } from './page-choices.js';
+import { Panel } from './panel.jsx';
 import { goTo } from './route.js';
 import { Button, Choice, Confirm, Field, Sheet, Slider } from './ui.jsx';
 import { clock, fromUnit, isOn, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
@@ -163,12 +164,12 @@ export function PageItems({ edit, home }) {
     if (id !== drag.last) { drag.last = id; if (id) { drag.moved = true; edit.drag(drag.id, id); } }
   };
   const letGo = () => { const drag = dragging.current; dragging.current = null; if (drag?.moved) edit.drop(); };
-  if (!items.length) return editing ? <p class="items-empty">Choose Add to put lights, readings or buttons here.</p> : null;
-  return <><div class="items" ref={box}>{items.map((item) => <div key={item.id} data-item={item.id} class={`item ${item.wide || item.type === 'heading' ? 'is-wide' : ''} ${item.type === 'heading' ? 'is-heading' : ''} ${editing && picked?.id === item.id ? 'is-picked' : ''}`}>
-      <div class="item-in" inert={editing}><Item item={item} home={home} onOpen={setOpen} /></div>
+  if (!items.length && !editing) return null;
+  return <><Panel editing={editing} count={items.length} order={items.map((i) => `${i.id}${i.wide}`).join()}>{(usable) => (!items.length ? <p class="items-empty">Choose Add to put lights, readings or buttons here.</p> : <div class="items" ref={box}>{items.map((item, n) => <div key={item.id} data-item={item.id} class={`item ${item.wide || item.type === 'heading' ? 'is-wide' : ''} ${item.type === 'heading' ? 'is-heading' : ''} ${editing && picked?.id === item.id ? 'is-picked' : ''}`}>
+      <div class="item-in" inert={editing || n >= usable}><Item item={item} home={home} onOpen={setOpen} /></div>
       {editing && <><button type="button" class="item-pick" aria-pressed={picked?.id === item.id} aria-label={itemName(item, home)} onClick={() => edit.pick(item.id)} />
         <span class="item-grip" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); dragging.current = { id: item.id }; edit.pick(item.id); }} onPointerMove={over} onPointerUp={letGo} onPointerCancel={letGo}><GripVertical size={20} /></span></>}
-    </div>)}</div>
+    </div>)}</div>)}</Panel>
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}</>;
 }
 
