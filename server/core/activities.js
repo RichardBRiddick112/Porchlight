@@ -1,6 +1,6 @@
 // "Watch Apple TV" as one tap: everything on, everything on the right input, and only what's no longer needed switched off.
 //
-// An activity belongs to a room (its media zone) and holds:
+// An activity belongs to a room and holds:
 //   deviceIds  the devices it uses, which is also what gets switched off afterwards
 //   controlId  whose remote the screen shows, volumeId whose volume it changes
 //   steps      what to do when it starts, in order. Any command any device has can be a step.
@@ -77,6 +77,15 @@ export class Activities {
       ...next.steps,
     ];
     return this.run(next.roomId, id, 'starting', steps);
+  }
+
+  /** What it does is going on already, started some other way, so it counts as on from now. Nothing is sent to any device. */
+  join(id) {
+    const a = this.find(id);
+    if (this.isSubsystem(a) || this.current[a.roomId]) throw new UserError('Something else is on in that room now. Go back and try again.');
+    this.current[a.roomId] = id;
+    this.runs.delete(a.roomId);
+    this.hub.changed();
   }
 
   stop(roomId, by = '') {

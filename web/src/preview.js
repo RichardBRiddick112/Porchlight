@@ -151,9 +151,11 @@ const own = (name, icon, tone, steps, extra) => ({ id: newId(), type: 'button', 
 const sound = (key) => ({ type: 'device', deviceId: id('receiver'), set: { key } });
 store.data.customPages.push({ id: 'party', name: 'Party', icon: 'party', items: [
   own('Start the party', 'party', 'amber', [on('ceiling'), { type: 'device', deviceId: id('corner'), set: { color: { h: 275, s: 90 } } }, on('receiver'), sound('music')], { wide: true, lit: id('receiver') }),
-  own('Movie sound', 'film', 'plain', [sound('movie')], { small: true, lit: 'never' }), own('Music sound', 'music', 'plain', [sound('music')], { small: true, lit: 'never' }), own('Mute', 'speaker', 'red', [{ type: 'device', deviceId: id('receiver'), set: { muted: true } }], { small: true }),
+  own('Movie sound', 'film', 'plain', [sound('movie')], { small: true }), own('Music sound', 'music', 'plain', [sound('music')], { small: true }), own('Mute', 'speaker', 'red', [{ type: 'device', deviceId: id('receiver'), set: { muted: true } }], { small: true }),
+  own('Next song', 'music', 'green', [{ type: 'device', deviceId: id('speaker'), set: { playback: 'next' } }], { wide: true, lit: 'never', text: [{ deviceId: id('speaker'), key: 'title' }, ' by ', { deviceId: id('speaker'), key: 'artist' }], only: false }),
   { id: 'vol', type: 'device', deviceId: id('receiver'), show: 'volume', wide: true },
   own('Purple lamp', 'lamp', 'blue', [{ type: 'device', deviceId: id('corner'), set: { color: { h: 275, s: 90 } } }], { lit: id('corner') }), own('Garage is open', 'garage', 'red', [{ type: 'device', deviceId: id('garage'), set: { move: 'close' } }], { lit: id('garage') }),
+  { id: 'say', type: 'text', wide: true, text: ['It’s ', { deviceId: id('climate'), key: 'temperature' }, ' inside. The garage door: ', { deviceId: id('garage'), key: 'status' }, '.'] },
 ] });
 
 const local = {

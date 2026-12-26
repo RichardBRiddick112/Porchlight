@@ -54,6 +54,16 @@ test('rows on a room page can be arranged, for one room or all of them', async (
   const tv = hub.devices().find((d) => d.kind === 'tv').id;
   await call('device.update', { id: tv, inBar: true });
   assert.equal(hub.snapshot().devices.find((d) => d.id === tv).inBar, true);
+  // Hidden on its room's page only, until it moves to another room.
+  const off = () => hub.device(tv).offRoom;
+  const [one, two] = [await call('room.save', { name: 'Cellar' }), await call('room.save', { name: 'Attic' })];
+  await call('device.update', { id: tv, roomId: one.id });
+  await call('device.update', { id: tv, offRoom: true });
+  await call('device.update', { id: tv, name: 'TV' });
+  assert.deepEqual([off(), hub.device(tv).hidden], [true, false]);
+  await call('device.update', { id: tv, roomId: two.id });
+  assert.equal(off(), undefined);
+  for (const r of [one, two]) await call('room.delete', { id: r.id });
   await call('home.bar', { order: ['tv', 'lights', 'tv'] });
   await call('home.bar', { recent: true });
   assert.deepEqual(hub.snapshot().home.bar, { order: ['tv', 'lights'], recent: true }, 'each part is saved on its own');

@@ -100,6 +100,8 @@ export interface State {
   title?: string;
   artist?: string;
   app?: string;
+  /** The sound mode a receiver is in, in its own words. */
+  soundMode?: string;
   /** 0 is closed, 100 is open. */
   position?: number;
   locked?: boolean;

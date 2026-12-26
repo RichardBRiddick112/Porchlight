@@ -4,7 +4,7 @@ import { aim, isOn, speedSteps, status, temp } from './words.js';
 
 const yes = (on, off) => (v) => (v ? on : off);
 /** Everything a device can tell, with what to call it and how to say it. */
-const READINGS = {
+export const READINGS = {
   temperature: ['Temperature', (v, home) => temp(v, home.units)],
   humidity: ['Humidity', (v) => `${Math.round(v)}%`],
   motion: ['Movement', yes('Movement', 'No movement')],

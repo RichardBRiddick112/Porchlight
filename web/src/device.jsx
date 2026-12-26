@@ -88,13 +88,13 @@ function QuickSetting({ d }) {
 }
 
 /** A device in a list, with its most used control unless it's `plain`. Its name opens everything else, if there's an `onOpen`. */
-export function QuickRow({ device: d, plain, onOpen }) {
+export function QuickRow({ device: d, plain, opens = 'Open controls', onOpen }) {
   const [coloring, setColoring] = useState(false);
   const on = d.online && isOn(d);
   const look = d.online && d.kind === 'light' && lightLook(d);
   const about = <><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span></>;
   return <li class={`quick ${on ? 'is-on' : ''}`} style={on ? { '--glow': glow(d) } : undefined}>
-    <div class="quick-top">{onOpen ? <button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}>{about}<ChevronRight size={20} aria-hidden="true" /></button> : <div class="list-main">{about}</div>}
+    <div class="quick-top">{onOpen ? <button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. ${opens}`}>{about}<ChevronRight size={20} aria-hidden="true" /></button> : <div class="list-main">{about}</div>}
       {!plain && look && <button type="button" class="light-look" aria-haspopup="dialog" aria-label={`Color of ${d.name}`} onClick={() => setColoring(true)}><i style={{ background: look }} /></button>}<TileControl d={d} /></div>
     {!plain && d.online && (on || !d.caps.includes('on')) && <QuickSetting d={d} />}
     {coloring && <Sheet title={d.name} sub="Color" onClose={() => setColoring(false)}><div class="controls"><LightColor d={d} go={(set) => command(d, set)} /></div></Sheet>}
@@ -197,6 +197,7 @@ export function DeviceSettings({ d, home, onDone }) {
   const [hidden, setHidden] = useState(d.hidden);
   const [section, setSection] = useState(d.section ?? (d.kind === 'cover' ? 'shades' : 'lights'));
   const [inBar, setInBar] = useState(Boolean(d.inBar));
+  const [onRoom, setOnRoom] = useState(!d.offRoom);
   // A load of shared equipment, such as a Lutron dimmer, can turn out to be something else.
   const conn = home.connections.find((c) => c.id === d.connId);
   const added = conn?.parts?.kinds && conn.added.find((p) => p.id === d.nativeId);
@@ -206,7 +207,7 @@ export function DeviceSettings({ d, home, onDone }) {
     e.preventDefault();
     setBusy(true);
     // The kind goes first, because choosing it also resets what "everything off" does.
-    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: place.roomId }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, ...place, hidden, keepOn, inBar, ...(['light', 'cover'].includes(kind) ? { section } : {}) }, 'Saved');
+    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: place.roomId }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, ...place, hidden, keepOn, inBar, offRoom: !onRoom, ...(['light', 'cover'].includes(kind) ? { section } : {}) }, 'Saved');
     setBusy(false);
     if (ok) onDone();
   };
@@ -222,13 +223,13 @@ export function DeviceSettings({ d, home, onDone }) {
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}
     {kind === 'light' && (d.section === 'fans' || home.devices.some((x) => x.kind === 'fan')) && <Field label="Show this light under" help="For the light on a ceiling fan. Under Fans, it isn’t switched by the “all lights” buttons.">{(id) => (
       <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="lights">Lighting</option><option value="fans">Fans</option></select>)}</Field>}
-    <ul class="ticks"><li><label><input type="checkbox" checked={inBar && !hidden} disabled={hidden} onChange={(e) => setInBar(e.currentTarget.checked)} /><span>Show on the bottom bar<span class="muted">Gives it a button of its own that opens its controls.</span></span></label></li></ul>
-    <div class="row-line"><div><strong>Hide this device</strong><p class="help">You can still find it in Settings, under Devices.</p></div><Switch on={hidden} label="Hide this device" onChange={setHidden} /></div>
+    <ul class="ticks">{place.roomId && <li><label><input type="checkbox" checked={onRoom && !hidden} disabled={hidden} onChange={(e) => setOnRoom(e.currentTarget.checked)} /><span>Show on its room’s page</span></label></li>}<li><label><input type="checkbox" checked={inBar && !hidden} disabled={hidden} onChange={(e) => setInBar(e.currentTarget.checked)} /><span>Show on the bottom bar<span class="muted">Gives it a button of its own that opens its controls.</span></span></label></li></ul>
+    <div class="row-line"><div><strong>Hide this device everywhere</strong><p class="help">You can still find it in Settings, under Devices.</p></div><Switch on={hidden} label="Hide this device" onChange={setHidden} /></div>
     <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Save</Button></div>
   </form>;
 }
 
-export function DeviceSheet({ id, home, onClose }) {
+export function DeviceSheet({ id, home, plain, onClose }) {
   const [editing, setEditing] = useState(false);
   const d = home.devices.find((x) => x.id === id);
   if (!d) return null;
@@ -236,7 +237,7 @@ export function DeviceSheet({ id, home, onClose }) {
   const conn = home.connections.find((c) => c.id === d.connId);
   return (
     <Sheet title={d.name} sub={editing ? 'Change how this device appears' : [room, status(d, home.home)].filter(Boolean).join(', ')} onClose={onClose}
-      footer={!editing && home.user.role === 'owner' && <>{conn && <><NotesButton type={conn.type} tone="quiet" /><ConfigurationButton c={conn} tone="quiet" /></>}<Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button></>}>
+      footer={!plain && !editing && home.user.role === 'owner' && <>{conn && <><NotesButton type={conn.type} tone="quiet" /><ConfigurationButton c={conn} tone="quiet" /></>}<Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button></>}>
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>

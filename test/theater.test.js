@@ -76,8 +76,12 @@ test('Denon: names from the receiver, half steps, and any command', async () => 
   await until(() => r()?.meta.sources.some((s) => s.name === 'Apple TV') && r().meta.maxVolume === 80, 'inputs');
   assert.deepEqual(r().meta.sources.map((s) => s.name), ['Apple TV', 'PlayStation', 'TV Audio']);
   assert.deepEqual([r().kind, r().state.on, r().state.volume, r().state.source], ['receiver', false, 45, 'TV']);
+  await until(() => r().state.soundMode === 'Dolby Audio-DD+ +DSUR', 'the sound mode in words');
+  // It tells things while it's still being asked the rest, and takes commands after that.
+  await until(() => r().online, 'the connection');
   await hub.command(r().id, { volume: 95 });
   await hub.command(r().id, { key: 'MSMOVIE' });
+  await until(() => r().state.soundMode === 'DTS Surround', 'the new sound mode');
   await call('device.command', { id: r().id, set: { raw: 'MSDOLBY DIGITAL' } });
   await assert.rejects(call('device.command', { id: r().id, set: { raw: 'X' } }, member), /Only the owner/);
   await until(() => fake.state.got.length === 3, 'commands');
@@ -114,6 +118,7 @@ test('Yamaha: scaled volume, named inputs, sound modes', async () => {
   await hub.command(r.id, { source: 'hdmi1' });
   await hub.command(r.id, { volume: 25 });
   await hub.command(r.id, { key: 'main/setSoundProgram?program=movie' });
+  await until(() => dev('Den receiver').state.soundMode === 'Movie', 'the sound mode');
   await assert.rejects(hub.command(r.id, { raw: '../../etc' }), /look like/);
   assert.deepEqual(fake.state.got, ['main/setPower?power=on', 'main/setInput?input=hdmi1', 'main/setVolume?volume=40', 'main/setSoundProgram?program=movie']);
 });
@@ -287,4 +292,61 @@ test('activity steps are checked before they are saved', async () => {
   own.hub.automations.stopped = false;
   await own.hub.automations.run(rule, new Date(), { force: true });
   assert.equal(own.hub.data.current[own.room.id], own.game.id);
+});
+
+test('something that plays already opens its activity without sending anything', async () => {
+  const { amountsTo } = await import('../web/src/endpoints.js');
+  const device = (id, state, caps = ['on', 'source']) => ({ id, name: id, kind: 'tv', online: true, caps, meta: {}, state });
+  const watch = (id, source, more = {}) => ({ id, roomId: 'r', controlId: 'tv', volumeId: 'avr', deviceIds: ['tv', 'avr'], steps: [{ type: 'device', deviceId: 'tv', set: { source } }], ...more });
+  const home = { current: {}, devices: [device('tv', { on: true, source: 'b' }), device('avr', { on: true })], activities: [watch('one', 'a'), watch('two', 'b')] };
+  const [tv, avr] = home.devices;
+  assert.equal(amountsTo(home, tv).id, 'two');
+  assert.equal(amountsTo(home, avr), null, 'the receiver isn’t what’s being used');
+  assert.equal(amountsTo({ ...home, current: { r: 'one' } }, tv), null, 'the room is busy');
+  assert.equal(amountsTo({ ...home, devices: [tv, device('avr', { on: false })] }, tv), null, 'the receiver is off');
+  assert.equal(amountsTo({ ...home, activities: [watch('two', 'b'), watch('three', 'b')] }, tv), null, 'it could be either');
+
+  const own = await theater();
+  const sent = [];
+  own.hub.command = async (...args) => { sent.push(args); };
+  await own.call('activity.join', { id: own.game.id }, member);
+  assert.equal(own.hub.data.current[own.room.id], own.game.id);
+  await assert.rejects(own.call('activity.join', { id: own.game.id }, member), /Something else is on/);
+  assert.deepEqual(sent, []);
+});
+
+test('each activity has its own speakers, which decide what is switched on and on which input', async () => {
+  const { heardFrom, speakersFor, wired, wiring } = await import('../web/src/endpoints.js');
+  const { useWiring } = await import('../web/src/setup-steps.js');
+  const player = (id, kind, roomId, sources = [], more = {}) => ({ id, name: id, kind, roomId, connId: id, online: true, caps: ['volume', ...(kind === 'media' ? [] : ['on']), ...(sources.length ? ['source'] : [])], meta: { sources: sources.map((n) => ({ id: n, name: n })), ...more }, state: {} });
+  const home = { connections: [], activities: [], rooms: [{ id: 'den' }, { id: 'bed' }], devices: [
+    player('tv', 'tv', 'den', ['HDMI 1']), player('avr', 'receiver', 'den', ['TV audio', 'CD']), player('sonos', 'media', 'den', ['Jazz']),
+    player('bedtv', 'tv', 'bed', ['HDMI 1']), player('bedsonos', 'media', 'bed', ['Jazz']), player('bar', 'media', 'bed', ['TV']), player('box', 'media', 'bed', [], { box: true })] };
+  home.devices.at(-1).caps = ['on', 'keys'];
+  home.devices[1].out = { to: 'tv', source: 'HDMI 1' };
+  const device = (id) => home.devices.find((d) => d.id === id);
+  const make = (roomId, endpoint, speaker, cables) => useWiring({ roomId, deviceIds: [], steps: [], endSteps: [], controlId: null, volumeId: null }, home, wiring(home, { deviceId: endpoint }, roomId, cables, speaker), [], device(speaker));
+  const about = (a) => [a.deviceIds.toSorted(), Object.fromEntries(a.steps.filter((s) => s.set.source).map((s) => [s.deviceId, s.set.source])), a.volumeId];
+
+  // One room: everything through the receiver, the Sonos too.
+  assert.deepEqual(speakersFor(home, { deviceId: 'sonos' }, 'den').map((d) => d.id), ['avr', 'sonos'], 'a TV can’t play what the Sonos plays');
+  const asked = wiring(home, { deviceId: 'sonos' }, 'den', {}, 'avr');
+  assert.deepEqual([asked[0].out, wired(asked)], [{ to: 'avr', source: '' }, false], 'only the input is asked');
+  assert.deepEqual(about(make('den', 'sonos', 'avr', { sonos: { to: 'avr', source: 'CD' } })), [['avr', 'sonos'], { avr: 'CD' }, 'avr'], 'the TV stays off for music');
+  const loud = make('den', 'tv', 'avr');
+  assert.deepEqual(about(loud), [['avr', 'tv'], { avr: 'TV audio' }, 'avr']);
+
+  // Another room: the TV's own speakers for video, the Sonos for music only, or a sound bar.
+  const cable = { box: { to: 'bedtv', source: 'HDMI 1' } };
+  assert.equal(heardFrom(wiring(home, { deviceId: 'box' }, 'bed', cable)).id, 'bedtv', 'what you’d hear is the first suggestion');
+  assert.deepEqual(about(make('bed', 'box', 'bedtv', cable)), [['bedtv', 'box'], { bedtv: 'HDMI 1' }, 'bedtv']);
+  assert.deepEqual(about(make('bed', 'bedsonos', 'bedsonos')), [['bedsonos'], {}, 'bedsonos']);
+  assert.deepEqual(about(make('bed', 'box', 'bar', cable)), [['bar', 'bedtv', 'box'], { bedtv: 'HDMI 1', bar: 'TV' }, 'bar']);
+
+  // Two activities with the same TV don't have to agree, whatever cable is saved, and one can change its mind.
+  device('tv').out = { to: 'avr', source: 'TV audio' };
+  const quiet = make('den', 'tv', 'tv');
+  assert.deepEqual(about(quiet), [['tv'], {}, 'tv']);
+  const changed = useWiring(loud, home, wiring(home, { deviceId: 'tv' }, 'den', {}, 'tv'), ['tv', 'avr'], device('tv'));
+  assert.deepEqual([about(changed), changed.steps], [about(quiet), quiet.steps]);
 });

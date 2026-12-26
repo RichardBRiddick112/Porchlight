@@ -1,6 +1,6 @@
 /*
 Yamaha receivers
-Version 1.1.0
+Version 1.2.0
 
 For Yamaha receivers, sound bars and speakers with MusicCast.
 
@@ -16,6 +16,7 @@ For Yamaha receivers, sound bars and speakers with MusicCast.
 - This was tested against a simulated device, not a real one.
 
 ## Version history
+- 1.2.0 (2026-12-26): Tells which sound mode is on, which can be shown on a button.
 - 1.1.0 (2026-12-23): Other zones can be added, each with its own room.
 - 1.0.0 (2026-12-23): First version.
 */
@@ -69,6 +70,7 @@ export default {
         const z = zone.id;
         return [z, {
           title: named(names.zone_list, z),
+          modes: Object.fromEntries((zone.sound_program_list ?? []).map((id) => [id, named(names.sound_program_list, id)])),
           sources: (zone.input_list ?? []).map((id) => ({ id, name: named(names.input_list, id) })),
           extraKeys: [
             { id: `${z}/setVolume?volume=up`, name: 'Volume up' }, { id: `${z}/setVolume?volume=down`, name: 'Volume down' },
@@ -84,12 +86,12 @@ export default {
       const status = async (z) => {
         const s = await call(config, `${z}/getStatus`);
         max[z] = s.max_volume || max[z] || 100;
-        return [z, { on: s.power === 'on', source: s.input, muted: Boolean(s.mute), volume: Math.round((s.volume ?? 0) / max[z] * 100) }];
+        return [z, { on: s.power === 'on', source: s.input, muted: Boolean(s.mute), volume: Math.round((s.volume ?? 0) / max[z] * 100), ...(s.sound_program ? { soundMode: known[z]?.modes[s.sound_program] ?? tidy(s.sound_program) } : {}) }];
       };
       const states = [await status('main')];
       for (const p of ctx.parts) if (known[p.id]) states.push(await status(p.id));
       const caps = ['on', 'volume', 'mute', 'source', 'raw'];
-      const meta = (z) => { const { title, ...rest } = known[z] ?? {}; return rest; };
+      const meta = (z) => { const { title, modes, ...rest } = known[z] ?? {}; return rest; };
       ctx.setDevices([{ nativeId: 'main', name: config.name, kind: 'receiver', model: config.model, caps, meta: meta('main') },
         ...ctx.parts.map((p) => ({ nativeId: p.id, name: p.name, kind: 'receiver', model: `${config.model}, ${known[p.id]?.title ?? tidy(p.id)}`, caps, meta: meta(p.id) }))]);
       for (const [z, s] of states) ctx.setState(z, s);

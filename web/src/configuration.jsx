@@ -58,7 +58,7 @@ function ConfigurationSheet({ c, onClose }) {
   </Sheet>;
 }
 
-export function ConfigurationButton({ c, tone = 'plain' }) {
+export function ConfigurationButton({ c, tone = 'plain', label = 'Configuration' }) {
   const [open, setOpen] = useState(false);
-  return <><Button tone={tone} icon={Cable} onClick={() => setOpen(true)}>Configuration</Button>{open && <ConfigurationSheet c={c} onClose={() => setOpen(false)} />}</>;
+  return <><Button tone={tone} icon={Cable} onClick={() => setOpen(true)}>{label}</Button>{open && <ConfigurationSheet c={c} onClose={() => setOpen(false)} />}</>;
 }

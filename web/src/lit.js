@@ -21,7 +21,10 @@ export function isLit(button, devices) {
   // The last word on each part of each device counts: a button can switch something on and off again.
   const want = new Map();
   for (const s of button.steps) if (s.type === 'device') for (const k of SHOWN) if (k in s.set) want.set(`${s.deviceId} ${k}`, [s.deviceId, k, s.set[k]]);
+  // A sound mode is a button of the receiver, which may also say which one is on.
+  const modes = button.steps.flatMap((s) => { const d = s.set?.key && find(s.deviceId); const [, mode] = /^Sound mode: (.+)$/.exec((d && d.meta.extraKeys?.find((k) => k.id === s.set.key)?.name) ?? '') ?? []; return mode && d.state.soundMode ? [d.online && d.state.on !== false && d.state.soundMode.toLowerCase() === mode.toLowerCase()] : []; });
+  if (modes.length && !modes.at(-1)) return false;
   const all = [...want.values()];
   // Something that's off isn't a reason to light up.
-  return all.some(([, , v]) => v) && all.every(([id, k, v]) => { const d = find(id); return d?.online && (d.state[k] === v || (k === 'on' && !v && !d.state.on)) && (k !== 'source' || d.state.on !== false); });
+  return (modes.length > 0 || all.some(([, , v]) => v)) && all.every(([id, k, v]) => { const d = find(id); return d?.online && (d.state[k] === v || (k === 'on' && !v && !d.state.on)) && (k !== 'source' || d.state.on !== false); });
 }

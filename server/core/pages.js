@@ -13,7 +13,8 @@
 //   clock
 //   link       to: another page of the app
 //   button     name, icon, tone, steps, and lit: what lights it up. Only on pages the owner fills.
-//              `small` fits three in a row
+//              `small` fits three in a row. `text` is a line below the name, or instead of it with `only`
+//   text       text: a list of someone's own words and live values, { deviceId, key }. See web/src/values.js
 import { UserError } from './errors.js';
 import { cleanIcon } from './icons.js';
 import { newId } from './id.js';
@@ -40,7 +41,19 @@ function isThere(data, roomId, item) {
   if (item.type === 'activity') return data.activities.some((a) => a.id === item.activityId && (roomId === ANYWHERE || a.roomId === roomId));
   if (item.type === 'button') return item.steps.length > 0;
   if (item.type === 'link') return LINKS.includes(item.to) || data.customPages.some((p) => `page/${p.id}` === item.to) || data.rooms.some((r) => `rooms/${r.id}` === item.to);
-  return ['heading', 'clock'].includes(item.type);
+  return ['heading', 'clock', 'text'].includes(item.type);
+}
+
+const LONGEST_TEXT = 200;
+/** Someone's own words, and values of devices that keep themselves up to date. */
+function cleanText(data, roomId, parts) {
+  const clean = (Array.isArray(parts) ? parts : []).slice(0, 20).map((p) => {
+    if (typeof p === 'string') return p.replace(/\s+/g, ' ');
+    const d = data.devices[p?.deviceId];
+    return d && offeredIn(data, roomId, d) && /^\w{1,40}$/.test(p.key ?? '') ? { deviceId: d.id, key: p.key } : '';
+  }).filter(Boolean);
+  if (clean.reduce((sum, p) => sum + (typeof p === 'string' ? p.length : 0), 0) > LONGEST_TEXT) throw new UserError('That text is too long. Please make it shorter.');
+  return clean.some((p) => typeof p !== 'string' || p.trim()) ? clean : [];
 }
 
 /** @param cleanButton checks what a button does, for pages that can have buttons */
@@ -57,6 +70,11 @@ function cleanItem(data, roomId, item, cleanButton) {
     if (!cleanButton) throw new UserError('Only the owner can make buttons, on a page that everyone sees.');
     const { name, steps } = cleanButton(item);
     Object.assign(base, { name, steps, small: Boolean(item.small) && !base.wide, icon: item.icon ? cleanIcon(data, item.icon, '') : '', tone: TONES.includes(item.tone) ? item.tone : 'plain', lit: item.lit === 'never' || data.devices[item.lit] ? item.lit : '' });
+    const line = cleanText(data, roomId, item.text);
+    if (line.length) Object.assign(base, { text: line, only: Boolean(item.only) });
+  } else if (base.type === 'text') {
+    base.text = cleanText(data, roomId, item.text);
+    if (!base.text.length) throw new UserError('Please type a text, or choose a live value.');
   } else if (base.type === 'heading') {
     base.text = String(item.text ?? '').trim().slice(0, 40);
     if (!base.text) throw new UserError('Please type a heading.');

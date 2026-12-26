@@ -50,18 +50,22 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 
 Older TVs, receivers and cable boxes can be controlled through a Global Caché adapter (iTach, iTach Flex or Global Connect). An Atlona PRO3 matrix can send RS-232 commands to the TVs behind it. Add the adapter, then open it in Settings, Rooms and add each device it controls. Choose the brand and test which codes it listens to: codes for over 900 brands are included, in the `ir-codes` folder, with one file per model where the model is known. Anything that's missing can be taught from the device's own remote or pasted. After that it works like any other device, in activities too. Infrared only goes one way, so the app shows what it last sent. Models with relays work screens, shades, gates and garage doors.
 
-## Media zones
+## Activities
 
 One button gets a room ready: “Watch Apple TV” turns on the TV and receiver, sets both to the right input and opens the Apple TV remote.
 
 1. Add your devices, then open Settings, Rooms and tick what belongs in each room.
-2. Open Settings, Media zones, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
+2. Open Settings, Activities, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
 3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
 4. *Test and adjust* runs the whole activity on your real devices and shows what each step did: confirmed by the device, sent but impossible to check, or failed and why. Give a step a pause or let it try again, move it, and test once more. Then run it 5 or 20 times in a row to be sure. Everything switches off and on again in between.
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. When a step didn't work, the page says so, and *See why* lets you put that device right.
 
-An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons, such as Guide, Menu and Info, are above the arrows. A TV with number buttons has *123* next to the arrows, which opens a number pad. When the buttons above the arrows don't all fit, the arrows on either side go to the next page.
+An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons, such as Guide, Menu and Info, are above the arrows. A TV with number buttons has *123* next to the arrows, which opens a number pad. When the buttons above the arrows don't all fit, the arrows on either side go to the next page. Tapping something under *Playing now* on the home page opens the page of its activity. If you started it another way, such as from your phone, nothing is sent and the activity counts as on from then. A speaker without an activity gets a page that looks the same.
+
+Each activity has its own speakers. When you set one up, it asks which speakers to use, and then switches them on, picks their input and changes their volume. In a room where a Sonos is plugged into the receiver, choose the receiver for both music and TV; music leaves the TV off. In a room where the TV uses its own speakers and a Sonos only plays music, choose the TV for one activity and the Sonos for the other. To change it later, open the activity in Settings, Activities and look under *Sound and remote*.
+
+A room’s page doesn’t have to show everything in the room. Choose *Arrange or hide* there and tap a device to hide it, or let it hide the TVs, receivers and streaming boxes that activities handle. Activities, pages of your own and *Playing now* can still use them. *Hide this device everywhere*, in a device’s own settings, takes it off every page.
 
 There are two kinds of activities:
 
@@ -83,13 +87,15 @@ The owner can add pages to the bar at the bottom. Open Settings, Bottom bar, cho
 Choose *Edit*, then *Add*:
 
 - **Button** does any command of a device, a scene, a custom code, a web request, or several of those in a row. It has a name, an icon, a color and three sizes. It lights up when what it does is already on, or you choose a device or sensor it follows, such as *Garage door is open*.
+- A button can also have a **line of text**: your own words, live values, or both, such as *Playing [Kitchen speaker: Song or title]*. Choose *Add a live value*, a device, and what to show: a song, an input, a sound mode, a temperature, or anything else the device reports. The line can replace the name of the button.
+- **Text** is the same without a button. It also fits in a widgets bar.
 - Lights, volume, readings, cameras, headings, a clock and links to other pages work like they do in a widgets bar.
 
 Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
 
 ## Garage doors
 
-A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
+A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Activities, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
 
 There, or in the door's *Name and room*, you can also choose a sensor that tells if the door is open: anything connected that says open or closed, or on or off, whatever its brand. That can be a door sensor, an alarm zone or an input. The app then believes the sensor and not the opener, on every page and under Security. If it says open while the door is closed, tick *It’s wired the other way around*. While the sensor doesn't respond, the app says so instead of guessing.
 
@@ -110,6 +116,8 @@ RadioRA 2 and 3 can list their loads by themselves, with names and rooms. If Rad
 Every integration comes with its own notes: how to connect it step by step, what to know, and what changed in each version. Read them with *Instructions* when adding a device, in Settings, Devices, or in Settings, Integrations. They're the comment at the top of each file.
 
 Next to it, *Configuration* has what's needed to reach the device: its address, and any sign-in or key. Change it there when your router gave the device a new address, or when you changed its password. Rooms, activities and scenes stay as they are. *Pair again* is for a device that was reset or replaced. It's easiest to reserve a fixed address for each device in your router.
+
+Tap a device in Settings, Devices for its own settings: name, room and how it behaves, and *Connection* for how it’s reached. *Commands and variables* there lists everything the device can be told, each with a button to try it, and everything it reports, with what it says right now.
 
 ## Add your own integrations
 
