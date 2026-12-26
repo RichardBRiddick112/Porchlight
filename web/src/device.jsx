@@ -47,7 +47,7 @@ export function Tile({ device: d, onOpen }) {
   const level = on && (d.caps.includes('brightness') ? d.state.brightness : d.caps.includes('speed') ? d.state.speed : null);
   return (
     <article class={`tile ${on ? 'is-on' : ''} ${d.online ? '' : 'is-lost'} ${alarming(d) ? 'is-alarm' : ''} kind-${d.kind}`} style={on ? { '--glow': glow(d) } : undefined}>
-      <button type="button" class="tile-open" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. ${opens}`}>
+      <button type="button" class="tile-open" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}>
         <span class="disc"><KindIcon device={d} /></span>
         <span class="tile-text"><strong>{d.name}</strong><span>{status(d, app.home.home)}</span></span>
       </button>
@@ -94,7 +94,7 @@ export function QuickRow({ device: d, plain, opens = 'Open controls', onOpen }) 
   const look = d.online && d.kind === 'light' && lightLook(d);
   const about = <><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{status(d, app.home.home)}</span></span></>;
   return <li class={`quick ${on ? 'is-on' : ''}`} style={on ? { '--glow': glow(d) } : undefined}>
-    <div class="quick-top">{onOpen ? <button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}>{about}<ChevronRight size={20} aria-hidden="true" /></button> : <div class="list-main">{about}</div>}
+    <div class="quick-top">{onOpen ? <button type="button" class="list-main" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. ${opens}`}>{about}<ChevronRight size={20} aria-hidden="true" /></button> : <div class="list-main">{about}</div>}
       {!plain && look && <button type="button" class="light-look" aria-haspopup="dialog" aria-label={`Color of ${d.name}`} onClick={() => setColoring(true)}><i style={{ background: look }} /></button>}<TileControl d={d} /></div>
     {!plain && d.online && (on || !d.caps.includes('on')) && <QuickSetting d={d} />}
     {coloring && <Sheet title={d.name} sub="Color" onClose={() => setColoring(false)}><div class="controls"><LightColor d={d} go={(set) => command(d, set)} /></div></Sheet>}
