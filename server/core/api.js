@@ -2,7 +2,8 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
-import { isGarage, opensGarage } from './garage.js';
+import { isGarage, opensGarage, tellsDoor } from './garage.js';
+import { saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 
@@ -161,6 +162,8 @@ export function createApi(hub, services) {
     'activity.stop': ({ roomId }, user) => { hub.activities.stop(roomId, user.name); },
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
+    /** What this person added below the main part of a page. Only their own account changes. */
+    'page.save': ({ page, items }, user) => { savePage(hub.data, user, String(page), items); hub.changed(); },
     'history.list': () => hub.data.activity,
   };
   const owner = {
@@ -191,11 +194,14 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, hidden, keepOn, inBar, out, section, kind }) => {
+    'device.update': ({ id, name, roomId, shared, hidden, keepOn, inBar, out, section, kind, sensor, opposite }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
       if (roomId !== undefined) d.roomId = roomId ? find(hub.data.rooms, roomId, 'room').id : null;
+      // Seen by every room. Choosing a room for it ends that.
+      if (shared && !d.roomId) d.shared = true;
+      else if (shared !== undefined || d.roomId) delete d.shared;
       if (hidden !== undefined) d.hidden = Boolean(hidden);
       if (out !== undefined) d.out = cleanOut(hub, out, id);
       if (section !== undefined) {
@@ -204,6 +210,14 @@ export function createApi(hub, services) {
         if (next === 'garage' && d.section !== 'garage' && !d.caps.includes('position')) hub.setState(id, { position: null });
         d.section = next;
       }
+      // Which sensor knows whether this garage door is open.
+      if (sensor) {
+        if (!isGarage(d)) throw new UserError(`${d.name} isn’t a garage door. Choose “A garage door or gate” under Name and room first.`);
+        const s = hub.device(sensor);
+        if (d.sensor !== s.id && !tellsDoor(s)) throw new UserError(`${s.name} can’t tell if a door is open. Choose a door sensor.`);
+        d.sensor = s.id;
+      } else if (sensor === null || !isGarage(d)) delete d.sensor;
+      if (opposite !== undefined && d.kind === 'sensor') hub.setOpposite(id, Boolean(opposite));
       if (inBar !== undefined) d.inBar = Boolean(inBar);
       if (keepOn !== undefined) d.keepOn = Boolean(keepOn);
       if (kind !== undefined) {
@@ -222,7 +236,7 @@ export function createApi(hub, services) {
       upsert(hub.data.rooms, room);
       if (Array.isArray(deviceIds)) {
         for (const d of Object.values(hub.data.devices)) {
-          if (deviceIds.includes(d.id)) d.roomId = room.id; else if (d.roomId === room.id) d.roomId = null;
+          if (deviceIds.includes(d.id)) { d.roomId = room.id; delete d.shared; } else if (d.roomId === room.id) d.roomId = null;
         }
       }
       hub.changed();
@@ -268,13 +282,16 @@ export function createApi(hub, services) {
         id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
         deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
         endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
+        ...(input.subsystem === true && { subsystem: true }), ...(old?.items && { items: old.items }),
       };
-      if (!a.steps.length && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
+      if (!a.steps.length && !a.subsystem && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
       if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];
       upsert(hub.data.activities, a);
       hub.changed();
       return a;
     },
+    /** The buttons on a subsystem's page itself, the same for everyone. */
+    'activity.items': ({ id, items }) => { saveItems(hub.data, find(hub.data.activities, id, 'activity'), items); hub.changed(); },
     /** Does a single step right away, so it can be tried out while setting up. */
     'activity.try': async ({ step }, user) => {
       const s = cleanStep(hub, step);

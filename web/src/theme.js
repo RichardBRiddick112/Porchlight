@@ -9,7 +9,7 @@ export function applyTheme(isDark = dark) {
   const night = theme() === 'night' || (theme() === 'auto' && dark);
   document.documentElement.dataset.look = night ? 'night' : 'day';
   document.documentElement.classList.toggle('still', !motion());
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', night ? '#0f191f' : '#eaf0f2');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', night ? '#0d0c0b' : '#f4efe7');
 }
 export const setTheme = (v) => { write('porchlight-theme', v); applyTheme(); };
 export const setMotion = (on) => { write('porchlight-still', on ? '0' : '1'); applyTheme(); };

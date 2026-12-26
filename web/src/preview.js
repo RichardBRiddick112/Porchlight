@@ -3,6 +3,7 @@ import demo from '../../integrations/demo.js';
 import { adapter, cableBox, lighting, receiver } from './preview-equipment.js';
 import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
+import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
 import { zigbee } from './preview-zigbee.js';
 
@@ -54,6 +55,12 @@ const connect = (ctx) => {
   return part((n) => PRETEND.find((p) => p[0] === id)[3].includes(n))(ctx);
 };
 for (const [, type] of PRETEND) stubs[type].connect = connect;
+// The garage has a sensor on the door too, which can be linked to it.
+stubs.vera.connect = (ctx) => {
+  const zone = { nativeId: 'zone', name: 'Garage door sensor', kind: 'sensor', room: 'Garage', roomHint: 'Garage', caps: [] };
+  const api = connect({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices([...list, zone]), setState: (n, patch) => { ctx.setState(n, patch); if (patch.position != null) ctx.setState('zone', { contact: patch.position === 0 }); } });
+  return { ...api, command(n, set, d) { if (n === 'garage' && set.move === 'open') setTimeout(() => ctx.setState('zone', { contact: false }), 1000); return api.command(n, set, d); } };
+};
 const camera = (model, about, state) => (ctx) => {
   ctx.setDevices([{ nativeId: 'main', name: store.data.connections.find((c) => c.config === ctx.config).name, kind: 'camera', caps: about.keys ? ['keys'] : [], model, meta: { video: true, sharp: true, ...about } }]);
   ctx.setState('main', state);
@@ -69,8 +76,11 @@ stubs['2n'].connect = (ctx) => {
   ctx.setState('main', { visitor: false, motion: false, tamper: false });
   ctx.setState('switch-1', { locked: true });
   ctx.ok();
-  const timer = setInterval(() => { ctx.setState('main', { visitor: true }); setTimeout(() => ctx.setState('main', { visitor: false }), 8000); }, 25_000);
-  return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() { clearInterval(timer); } };
+  // Someone rings soon after the page opens, and then every two minutes.
+  const ring = () => { ctx.setState('main', { visitor: true }); setTimeout(() => ctx.setState('main', { visitor: false }), 10_000); };
+  const first = setTimeout(ring, 15_000);
+  const timer = setInterval(ring, 120_000);
+  return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() { clearTimeout(first); clearInterval(timer); } };
 };
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // The receiver is shared equipment here, so the demo home leaves its own one out.
@@ -127,15 +137,18 @@ activity({ name: 'Watch Apple TV', icon: 'apple', roomId: bedroom, endpoint: { d
 activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', out: { to: id('receiver'), source: 'game' } }, deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi1'), input('receiver', 'game')] });
 activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
+// Every room can use these two, so they can be added to any page.
+for (const d of [id('climate'), 'eye2:main']) Object.assign(store.data.devices[d], { roomId: null, shared: true });
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
 activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
 store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roomId = store.data.devices['eye1:main'].roomId;
-activity({ name: 'Entry', icon: 'entry', roomId: store.data.devices['bell:main'].roomId, endpoint: { deviceId: 'bell:main' }, volumeId: null, deviceIds: ['bell:main'], controlId: 'bell:main', steps: [] });
+activity({ name: 'Entry', icon: 'entry', roomId: store.data.devices['bell:main'].roomId, endpoint: { deviceId: 'bell:main' }, volumeId: null, deviceIds: ['bell:main'], controlId: 'bell:main', steps: [], subsystem: true, items: [
+  { id: 'lock', type: 'device', deviceId: id('lock'), show: 'lock', wide: false }, { id: 'motion', type: 'device', deviceId: id('motion'), show: 'read:motion', wide: false }] });
 activity({ name: 'Garage', icon: 'garage', roomId: roomId('Garage'), endpoint: { deviceId: id('garage') }, volumeId: null, deviceIds: [id('garage')], controlId: id('garage'), steps: [] });
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
-  snapshot: () => ({ ...hub.snapshot(), user, setupDone: true, problem: '' }),
+  snapshot: () => ({ ...hub.snapshot(), user, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
   'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };

@@ -1,8 +1,9 @@
 // Garage doors: whether they're open, and the buttons that move them.
 import { useEffect, useState } from 'preact/hooks';
 import { ChevronDown, ChevronUp, Square, Warehouse } from 'lucide-preact';
-import { command } from './client.js';
-import { Button, Confirm } from './ui.jsx';
+import { tellsDoor } from '../../server/core/garage.js';
+import { attempt, command } from './client.js';
+import { Button, Confirm, Field } from './ui.jsx';
 import { status } from './words.js';
 
 const oneButton = (d) => !d.caps.includes('coverMove');
@@ -39,6 +40,19 @@ export function GarageButtons({ d, sensor, onMove = () => {} }) {
   </>;
 }
 
+/** Which sensor tells if a garage door is open. It's part of the door, so every page, tile and the Security list follow it. Saved right away. */
+export function DoorSensor({ d, home }) {
+  const sensors = home.devices.filter((s) => tellsDoor(s) || s.id === d.sensor);
+  const linked = sensors.find((s) => s.id === d.sensor);
+  const own = d.caps.includes('coverMove') && !d.sensor && d.state.position != null;
+  const place = (s) => home.rooms.find((r) => r.id === s.roomId)?.name;
+  const help = linked ? (doorOpen(d) === undefined ? `${linked.name} isn’t responding, so the app can’t see if the door is open.` : `Right now it says the door is ${doorOpen(d) ? 'open' : 'closed'}. Open the door once to check that this changes.`)
+    : sensors.length ? 'A sensor on the door is more reliable than what the opener says.' : 'Connect a door sensor under Settings, Devices first. Then you can choose it here.';
+  return <div class="door-sensor"><Field label={`What tells if ${d.name} is open?`} help={help}>{(id) => <select id={id} value={linked?.id ?? ''} onChange={(e) => attempt('device.update', { id: d.id, sensor: e.currentTarget.value || null }, 'Saved')}>
+    <option value="">{own ? 'The door itself' : 'No sensor'}</option>{sensors.map((s) => <option key={s.id} value={s.id}>{[s.name, place(s)].filter(Boolean).join(', ')}</option>)}</select>}</Field>
+    {linked && <ul class="ticks"><li><label><input type="checkbox" checked={Boolean(linked.opposite)} onChange={(e) => attempt('device.update', { id: linked.id, opposite: e.currentTarget.checked }, 'Saved')} /><span>It’s wired the other way around<span class="muted">Tick this if the app says open while the door is closed.</span></span></label></li></ul>}</div>;
+}
+
 function Door({ d, sensor, home }) {
   const [moving, setMoving] = useState('');
   const open = doorOpen(d, sensor);
@@ -46,7 +60,7 @@ function Door({ d, sensor, home }) {
   // A door takes a while, and what it says is only right once it's there.
   useEffect(() => { if (moving && there) setMoving(''); }, [moving, there]);
   useEffect(() => { if (!moving) return undefined; const t = setTimeout(() => setMoving(''), 30_000); return () => clearTimeout(t); }, [moving]);
-  const line = !d.online ? 'Not responding' : moving && open !== undefined ? (moving === 'open' ? 'Opening…' : 'Closing…') : open === undefined ? 'The app can’t see if it’s open' : d.state.position != null ? status(d, home.home) : open ? 'Open' : 'Closed';
+  const line = !d.online ? 'Not responding' : moving && open !== undefined ? (moving === 'open' ? 'Opening…' : 'Closing…') : open === undefined ? (d.sensor ? 'The door sensor isn’t responding' : 'The app can’t see if it’s open') : d.state.position != null ? status(d, home.home) : open ? 'Open' : 'Closed';
   return <article class={`garage-door ${d.online && open ? 'is-open' : ''}`}>
     <span class="disc"><Warehouse aria-hidden="true" strokeWidth={1.4} /></span>
     <div><h2>{d.name}</h2><p role="status">{line}</p></div>
@@ -58,8 +72,8 @@ function Door({ d, sensor, home }) {
 export function GarageDoors({ home, devices, doors, slim }) {
   const sensors = devices.filter((d) => d.kind === 'sensor');
   // With one door and one sensor there's no doubt that they belong together.
-  const mine = doors.length === 1 && sensors.length === 1 && doors[0].state.position == null ? sensors[0] : undefined;
-  const others = sensors.filter((s) => s !== mine);
+  const mine = doors.length === 1 && sensors.length === 1 && !doors[0].sensor && doors[0].state.position == null ? sensors[0] : undefined;
+  const others = sensors.filter((s) => s !== mine && !doors.some((d) => d.sensor === s.id));
   return <section class={`card zone-remote garage ${slim ? 'is-slim' : ''} ${doors.length === 1 && !slim ? 'is-one' : ''}`} aria-label="Garage doors">
     <div class="garage-doors">{doors.map((d) => <Door key={d.id} d={d} sensor={mine} home={home} />)}</div>
     {others.length > 0 && <p class="muted">{others.map((s) => `${s.name}: ${status(s, home.home).toLowerCase()}`).join(', ')}</p>}

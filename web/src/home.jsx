@@ -9,7 +9,7 @@ import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isOpenGarage, isScreen, safety, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
 import { Button, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
-import { aim, isOn, listedAs, shortActivity, temp } from './words.js';
+import { aim, isOn, listedAs, looseName, shortActivity, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -44,7 +44,8 @@ function statusTiles(home) {
     out.push({ to: 'lights', icon: on.length ? Lightbulb : LightbulbOff, title: on.length ? count(on.length, 'light') + ' on' : 'Lights off', text: on.length ? (rooms ? `In ${count(rooms, 'room')}` : 'Tap to see them') : 'In every room' });
   }
   // A garage door that can't say whether it's open is no reason to call the home secure.
-  const guard = live.filter((d) => safety(d) && !unseen(d));
+  // Its sensor says the same thing as the door, so it isn't listed next to it.
+  const guard = live.filter((d) => safety(d) && !unseen(d) && !live.some((x) => x.sensor === d.id));
   if (guard.length) {
     const open = guard.filter((d) => isOpenGarage(d) || d.state.contact === false || d.state.locked === false);
     const doors = guard.some((d) => d.kind === 'lock' || isGarage(d) || d.state.contact !== undefined);
@@ -131,7 +132,8 @@ export function HomePage() {
 
 /** Tiles under a heading for each room. */
 function ByRoom({ home, devices, onOpen }) {
-  const groups = [...home.rooms.map((r) => [r, devices.filter((d) => d.roomId === r.id)]), [{ id: 'none', name: 'Not in a room yet', icon: 'home' }, devices.filter((d) => !home.rooms.some((r) => r.id === d.roomId))]];
+  const loose = devices.filter((d) => !home.rooms.some((r) => r.id === d.roomId));
+  const groups = [...home.rooms.map((r) => [r, devices.filter((d) => d.roomId === r.id)]), [{ id: 'none', name: looseName(home, loose), icon: 'home' }, loose]];
   return <div class="rows">{groups.filter(([, ds]) => ds.length).map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return (
     <section class="room" key={r.id}><header><h2><I size={22} aria-hidden="true" />{r.name}</h2></header><div class="tiles">{ds.map((d) => <Tile key={d.id} device={d} onOpen={onOpen} />)}</div></section>); })}</div>;
 }
@@ -205,7 +207,7 @@ export function RoomsPage() {
   const { home } = app;
   const all = visible(home);
   const loose = all.filter((d) => !home.rooms.some((r) => r.id === d.roomId));
-  const rooms = [...home.rooms, ...(loose.length ? [{ id: 'none', name: 'Not in a room yet', icon: 'home' }] : [])];
+  const rooms = [...home.rooms, ...(loose.length ? [{ id: 'none', name: looseName(home, loose), icon: 'home' }] : [])];
   return <>
     <PageHead title="Rooms">{home.user.role === 'owner' && <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add a device</a>}</PageHead>
     <ul class="room-cards">{rooms.map((r) => {
@@ -224,7 +226,7 @@ export function RoomPage({ id }) {
   const [editing, setEditing] = useState(false);
   const [arranging, setArranging] = useState(false);
   const owner = home.user.role === 'owner' && id !== 'none';
-  const room = id === 'none' ? { id, name: 'Not in a room yet' } : home.rooms.find((r) => r.id === id);
+  const room = id === 'none' ? { id, name: looseName(home, visible(home).filter((d) => !home.rooms.some((r) => r.id === d.roomId))) } : home.rooms.find((r) => r.id === id);
   if (!room) return <RoomsPage />;
   const devices = visible(home).filter((d) => (id === 'none' ? !home.rooms.some((r) => r.id === d.roomId) : d.roomId === id));
   const lights = devices.filter((d) => listedAs(d) === 'light' && d.online);
