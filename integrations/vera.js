@@ -1,6 +1,6 @@
 /*
 Vera
-Version 1.0.1
+Version 1.1.0
 
 For Vera Z-Wave hubs, such as the VeraEdge, VeraPlus, VeraSecure and VeraLite. Everything you added to the Vera shows up here.
 
@@ -16,6 +16,7 @@ For Vera Z-Wave hubs, such as the VeraEdge, VeraPlus, VeraSecure and VeraLite. E
 - A dimmer with “fan” in its name is shown as a fan. Change the name on the Vera if that’s wrong.
 - Your Vera scenes are in one device called “Vera scenes”, with a button for each. Activities, scenes and automations here can use those buttons too.
 - Garage doors are left alone when you open or close all shades, and they can have a Garage activity. The app shows what the door reports, so it says “Closed” only once it is.
+- A sensor or alarm zone that the Vera doesn’t describe, such as “Zone 2”, says “Open” when it’s tripped and “Closed” when it isn’t. Water, smoke or movement is recognized by its name.
 - Sirens, cameras and carbon monoxide alarms aren’t shown. Keep using the Vera for those.
 - With “Secure your Vera” off, any device on your home network can control the Vera. Keep guests on a separate Wi-Fi network.
 - A Vera that was changed to the newer Ezlo Linux software works in another way and isn’t supported yet.
@@ -23,6 +24,7 @@ For Vera Z-Wave hubs, such as the VeraEdge, VeraPlus, VeraSecure and VeraLite. E
 - This was tested against a simulated Vera, not a real one.
 
 ## Version history
+- 1.1.0 (2026-12-26): Lists alarm zones and other sensors when the Vera doesn’t say what kind they are. They read “Open” or “Closed”.
 - 1.0.1 (2026-12-24): Explained the Garage activity in these notes.
 - 1.0.0 (2026-12-24): First version.
 */
@@ -66,7 +68,8 @@ function sensed(d) {
   if (sort === 2 || called(/leak|water|flood/i)) return { leak: tripped };
   if (sort === 3 || called(/motion/i)) return { motion: tripped };
   if (sort === 4 || called(/smoke/i)) return { smoke: tripped };
-  return null;
+  if (called(/carbon|\bco\b/i)) return null;
+  return sort ? null : { contact: !tripped }; // such as the zones of an alarm panel
 }
 
 /** Which of a thermostat's settings the target changes. Some have one, and some have one for heating and one for cooling. */

@@ -2,7 +2,7 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
-import { isGarage, opensGarage, tellsDoor } from './garage.js';
+import { isGarage, opensGarage, saysOpen } from './garage.js';
 import { saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
@@ -214,10 +214,15 @@ export function createApi(hub, services) {
       if (sensor) {
         if (!isGarage(d)) throw new UserError(`${d.name} isn’t a garage door. Choose “A garage door or gate” under Name and room first.`);
         const s = hub.device(sensor);
-        if (d.sensor !== s.id && !tellsDoor(s)) throw new UserError(`${s.name} can’t tell if a door is open. Choose a door sensor.`);
+        if (d.sensor !== s.id && !saysOpen(s)) throw new UserError(`${s.name} can’t tell if a door is open. Choose a sensor, an alarm zone, or something that’s on or off.`);
+        if (d.sensor !== s.id) delete d.reverse;
         d.sensor = s.id;
-      } else if (sensor === null || !isGarage(d)) delete d.sensor;
-      if (opposite !== undefined && d.kind === 'sensor') hub.setOpposite(id, Boolean(opposite));
+      } else if (sensor === null || !isGarage(d)) { delete d.sensor; delete d.reverse; }
+      // Said about the door, because that's where people see that it's wrong.
+      if (opposite !== undefined && d.sensor) {
+        if (saysOpen(hub.device(d.sensor)) === 'contact') hub.setOpposite(d.sensor, Boolean(opposite));
+        else if (opposite) d.reverse = true; else delete d.reverse;
+      }
       if (inBar !== undefined) d.inBar = Boolean(inBar);
       if (keepOn !== undefined) d.keepOn = Boolean(keepOn);
       if (kind !== undefined) {

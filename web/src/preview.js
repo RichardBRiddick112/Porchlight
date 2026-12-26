@@ -57,7 +57,7 @@ const connect = (ctx) => {
 for (const [, type] of PRETEND) stubs[type].connect = connect;
 // The garage has a sensor on the door too, which can be linked to it.
 stubs.vera.connect = (ctx) => {
-  const zone = { nativeId: 'zone', name: 'Garage door sensor', kind: 'sensor', room: 'Garage', roomHint: 'Garage', caps: [] };
+  const zone = { nativeId: 'zone', name: 'Alarm zone 2', kind: 'sensor', room: 'Garage', roomHint: 'Garage', caps: [] };
   const api = connect({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices([...list, zone]), setState: (n, patch) => { ctx.setState(n, patch); if (patch.position != null) ctx.setState('zone', { contact: patch.position === 0 }); } });
   return { ...api, command(n, set, d) { if (n === 'garage' && set.move === 'open') setTimeout(() => ctx.setState('zone', { contact: false }), 1000); return api.command(n, set, d); } };
 };

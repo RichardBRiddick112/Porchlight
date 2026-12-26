@@ -360,7 +360,7 @@ export class Hub {
     this.states.delete(id);
     this.online.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
-    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) delete d.sensor; }
+    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) { delete d.sensor; delete d.reverse; } }
     this.activities.forget(id);
   }
 
@@ -403,7 +403,7 @@ export class Hub {
     return {
       ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
       online: rt?.status === 'ok' && this.online.get(d.id) !== false,
-      state: sensor ? sensedState(state, this.view(sensor)) : state,
+      state: sensor ? sensedState(state, this.view(sensor), Boolean(d.reverse)) : state,
     };
   }
 
