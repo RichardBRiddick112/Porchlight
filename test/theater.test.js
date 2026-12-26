@@ -312,3 +312,25 @@ test('something that plays already opens its activity without sending anything',
   await assert.rejects(own.call('activity.join', { id: own.game.id }, member), /Something else is on/);
   assert.deepEqual(sent, []);
 });
+
+test('a room has a default speaker, picked by the app until someone chooses', async () => {
+  const { likelySpeaker, speakerOf, speakersIn } = await import('../web/src/endpoints.js');
+  const player = (id, kind, roomId = 'den', more = {}) => ({ id, name: id, kind, roomId, online: true, caps: ['volume'], meta: {}, state: {}, ...more });
+  const home = { connections: [], devices: [player('tv', 'tv'), player('sonos', 'media'), player('box', 'media', 'den', { meta: { box: true } }), player('patio', 'media', 'patio'), player('amp', 'receiver', null, { shared: true })] };
+  const room = { id: 'den' };
+  assert.deepEqual(speakersIn(home, 'den').map((d) => d.id), ['tv', 'sonos', 'amp']);
+  assert.equal(speakerOf(home, room).id, 'sonos');
+  assert.equal(speakerOf(home, { ...room, speakerId: 'tv' }).id, 'tv');
+  assert.equal(speakerOf(home, { ...room, speakerId: 'amp' }).id, 'amp');
+  assert.equal(speakerOf(home, { ...room, speakerId: 'patio' }).id, 'sonos', 'one from another room doesn’t count');
+  assert.equal(likelySpeaker(home, 'attic'), null, 'something shared isn’t assumed to be this room’s');
+
+  const { hub, call, room: den, ids } = await theater();
+  await call('room.save', { id: den.id, name: 'Den', speakerId: ids.avr });
+  await call('room.save', { id: den.id, name: 'Movie den' });
+  const saved = () => hub.data.rooms.find((r) => r.id === den.id);
+  assert.equal(saved().speakerId, ids.avr, 'renaming a room keeps its speaker');
+  await assert.rejects(call('room.save', { id: den.id, name: 'Den', speakerId: 'nope' }));
+  hub.dropDevice(ids.avr);
+  assert.equal(saved().speakerId, undefined);
+});

@@ -6,6 +6,7 @@ import { DevicePage, devicePage } from './device-page.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NetworkButton } from './network.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
+import { likelySpeaker, speakersIn } from './endpoints.js';
 import { EquipmentList, EquipmentPage, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, listedAs, looseName, placeName, status } from './words.js';
@@ -51,10 +52,18 @@ export function RoomSheet({ room, home, onClose }) {
   const devices = home.devices.filter((d) => !isShared(home, d)).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const shared = home.connections.map((c) => [c.name, home.devices.filter((d) => c.shared && d.connId === c.id && room.id && d.roomId === room.id)]).filter(([, ds]) => ds.length);
   const [deleting, setDeleting] = useState(false);
-  const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon, deviceIds: [...inside] }, 'Room saved')) onClose(); };
+  // The way the room will be with the ticks as they are now.
+  const id = room.id ?? 'new';
+  const soon = { ...home, devices: home.devices.map((d) => (isShared(home, d) || (d.roomId === id && shared.some(([, ds]) => ds.includes(d))) ? d : { ...d, roomId: inside.has(d.id) ? id : d.roomId === id ? null : d.roomId })) };
+  const speakers = speakersIn(soon, id);
+  const likely = likelySpeaker(soon, id);
+  const [speakerId, setSpeaker] = useState(room.speakerId ?? '');
+  const picked = speakers.some((d) => d.id === speakerId) ? speakerId : '';
+  const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon, deviceIds: [...inside], speakerId: picked || null }, 'Room saved')) onClose(); };
   return <Sheet wide title={room.id ? room.name : 'New room'} onClose={onClose}><form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={30} placeholder="Living room" required />
     <p class="label">Icon</p><IconPicker label="Icon" icons={ROOM_ICONS} value={icon} onChange={setIcon} />
+    {speakers.length > 1 && <Field label="Default speaker" help="For music, and for activities that have no sound of their own. Each activity can use another one.">{(f) => <select id={f} value={picked} onChange={(e) => setSpeaker(e.currentTarget.value)}><option value="">{likely ? `Automatic (${likely.name})` : 'None'}</option>{speakers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}</Field>}
     <p class="label">What’s in this room?</p>
     {devices.length ? <ul class="ticks">{devices.map((d) => <li key={d.id}><label><input type="checkbox" checked={inside.has(d.id)} onChange={() => toggle(d.id)} /><KindIcon device={d} /><span>{d.name}<span class="muted">{d.roomId === room.id && room.id ? 'In this room' : d.roomId ? `Now in ${home.rooms.find((r) => r.id === d.roomId)?.name}` : looseName(home, [d])}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
     {shared.map(([from, ds]) => <p key={from} class="help">{`Also here, from ${from}: ${ds.map((d) => d.name).join(', ')}.`}</p>)}

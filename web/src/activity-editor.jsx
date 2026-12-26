@@ -6,11 +6,11 @@ import { Button, Confirm, Field, KindIcon, Sheet } from './ui.jsx';
 import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
-import { blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, isShown, isSubsystem, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
+import { blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, isShown, isSubsystem, looksFor, mediaEndpoints, sameCable, speakerOf, wired, wiring } from './endpoints.js';
 import { DoorSensor } from './garage.jsx';
 import { goTo } from './route.js';
 import { StepList } from './steps.jsx';
-import { canPress, placeName, stepWords } from './words.js';
+import { isLoud, placeName, stepWords } from './words.js';
 
 const RANK = { tv: 0, receiver: 1, media: 2 };
 const byKind = (x, y) => (RANK[x.kind] ?? 3) - (RANK[y.kind] ?? 3);
@@ -22,7 +22,6 @@ const isOnStep = (s) => s.type === 'device' && s.set?.on === true && Object.keys
 const isInputStep = (s) => s.type === 'device' && 'source' in (s.set ?? {});
 const lastOf = (steps, test) => steps.reduce((at, s, i) => (test(s) ? i : at), -1);
 const insert = (steps, at, step) => [...steps.slice(0, at), step, ...steps.slice(at)];
-const loud = (d) => d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
 
 /** Ticking a device adds "turn it on" near the start. Unticking takes out everything it did. */
 function useDevice(a, d, on) {
@@ -56,8 +55,8 @@ function useWiring(a, home, stops, before = []) {
   // From the TV back to the source, so the picture is ready first.
   for (const s of [...stops].reverse()) if (s.out) next = useInput(next, s.out.to, s.out.source);
   const endpoint = stops[0].device;
-  const receiver = chain.find((d) => d.kind === 'receiver' && loud(d));
-  const hears = receiver ?? stops.slice(1).map((s) => s.device).find(loud) ?? (endpoint && loud(endpoint) ? endpoint : null);
+  const receiver = chain.find((d) => d.kind === 'receiver' && isLoud(d));
+  const hears = receiver ?? stops.slice(1).map((s) => s.device).find(isLoud) ?? (endpoint && isLoud(endpoint) ? endpoint : speakerOf(home, home.rooms.find((r) => r.id === a.roomId) ?? {}));
   return { ...next, volumeId: next.volumeId ?? hears?.id ?? null, controlId: next.controlId ?? endpoint?.id ?? null };
 }
 
@@ -133,9 +132,9 @@ function Inputs({ a, set, home }) {
 
 function Remotes({ a, set, home }) {
   const used = a.deviceIds.map((id) => home.devices.find((d) => d.id === id)).filter(Boolean);
-  const others = home.devices.filter((d) => loud(d) && !used.includes(d) && (offeredIn(home, a.roomId, d) || d.id === a.volumeId));
+  const others = home.devices.filter((d) => isLoud(d) && !used.includes(d) && (offeredIn(home, a.roomId, d) || d.id === a.volumeId));
   return <>
-    <Field label="Volume buttons change" help="This is the device you hear, usually the receiver or sound bar.">{(id) => <select id={id} value={a.volumeId ?? ''} onChange={(e) => set({ ...a, volumeId: e.currentTarget.value || null })}><option value="">Nothing</option>{used.filter(loud).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}{others.length > 0 && <optgroup label="Not part of this activity">{others.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}</select>}</Field>
+    <Field label="Volume buttons change" help="This is the device you hear, usually the receiver or sound bar.">{(id) => <select id={id} value={a.volumeId ?? ''} onChange={(e) => set({ ...a, volumeId: e.currentTarget.value || null })}><option value="">Nothing</option>{used.filter(isLoud).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}{others.length > 0 && <optgroup label="Not part of this activity">{others.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}</select>}</Field>
     <Field label="Show the remote for" help="Its buttons fill the screen once everything is on.">{(id) => <select id={id} value={a.controlId ?? ''} onChange={(e) => set({ ...a, controlId: e.currentTarget.value || null })}><option value="">No remote (I use its own controller)</option>{used.filter((d) => d.kind !== 'light').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}</Field>
   </>;
 }

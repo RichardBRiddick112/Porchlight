@@ -42,14 +42,14 @@ export function TileControl({ d }) {
   return null;
 }
 
-export function Tile({ device: d, onOpen }) {
+export function Tile({ device: d, note, onOpen }) {
   const on = d.online && isOn(d);
   const level = on && (d.caps.includes('brightness') ? d.state.brightness : d.caps.includes('speed') ? d.state.speed : null);
   return (
     <article class={`tile ${on ? 'is-on' : ''} ${d.online ? '' : 'is-lost'} ${alarming(d) ? 'is-alarm' : ''} kind-${d.kind}`} style={on ? { '--glow': glow(d) } : undefined}>
-      <button type="button" class="tile-open" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}>
+      <button type="button" class="tile-open" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. ${note ? `${note}. ` : ''}Open controls`}>
         <span class="disc"><KindIcon device={d} /></span>
-        <span class="tile-text"><strong>{d.name}</strong><span>{status(d, app.home.home)}</span></span>
+        <span class="tile-text"><strong>{d.name}</strong><span>{status(d, app.home.home)}</span>{note && <span class="tile-note"><Volume2 size={14} aria-hidden="true" />{note}</span>}</span>
       </button>
       <TileControl d={d} />
       {level ? <span class="level" aria-hidden="true"><i style={{ width: `${level}%` }} /></span> : null}

@@ -62,6 +62,8 @@ Its button is now in the bar at the bottom. Settings, Bottom bar changes the ord
 
 An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons, such as Guide, Menu and Info, are above the arrows. A TV with number buttons has *123* next to the arrows, which opens a number pad. When the buttons above the arrows don't all fit, the arrows on either side go to the next page. Tapping something under *Playing now* on the home page opens the page of its activity. If you started it another way, such as from your phone, nothing is sent and the activity counts as on from then. A speaker without an activity gets a page that looks the same.
 
+A room with more than one thing that plays sound, such as a speaker and a TV, has a *default speaker*. Its tile says so, and it’s used for activities that have no sound of their own. The app picks the receiver first, then a speaker, then the TV; to choose another one, open the room, then *Add or remove devices*. Each activity still has its own setting for what the volume buttons change.
+
 There are two kinds of activities:
 
 - A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.

@@ -260,11 +260,14 @@ export function createApi(hub, services) {
       hub.changed();
     },
 
-    'room.save': ({ id, name, icon, deviceIds }) => {
+    'room.save': ({ id, name, icon, deviceIds, speakerId }) => {
       const room = { id: id ?? newId(), name: text(name, 'name', 30), icon: String(icon ?? 'home').slice(0, 20) };
       if (hub.data.rooms.some((r) => r.id !== room.id && r.name.toLowerCase() === room.name.toLowerCase())) throw new UserError('You already have a room with that name.');
-      const rows = hub.data.rooms.find((r) => r.id === id)?.rows;
-      if (rows) room.rows = rows;
+      const old = hub.data.rooms.find((r) => r.id === id);
+      if (old?.rows) room.rows = old.rows;
+      // The speaker people mean when they say "the speaker in this room". Without one, the app picks: see speakerOf in web/src/endpoints.js.
+      const speaker = speakerId === undefined ? old?.speakerId : speakerId && hub.device(speakerId).id;
+      if (speaker) room.speakerId = speaker;
       upsert(hub.data.rooms, room);
       if (Array.isArray(deviceIds)) {
         for (const d of Object.values(hub.data.devices)) {

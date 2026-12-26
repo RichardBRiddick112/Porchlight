@@ -7,7 +7,7 @@
 import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
 import * as subsystems from '../../server/core/subsystems.js';
-import { isOn, shortActivity } from './words.js';
+import { isLoud, isOn, shortActivity } from './words.js';
 
 const THING = 'thing'; // the key for something the app can't control, such as a games console
 const find = (home, id) => home.devices.find((d) => d.id === id);
@@ -133,3 +133,14 @@ export function amountsTo(home, d) {
   const open = could.filter((a) => !inputOf(a));
   return exact.length === 1 ? exact[0] : !exact.length && open.length === 1 ? open[0] : null;
 }
+
+/** What can play sound in a room: its own devices first, then the ones that every room shares. A streaming box plays through something else. */
+export const speakersIn = (home, roomId) => home.devices.filter((d) => isPlayer(d) && isLoud(d) && !d.meta.box && !d.hidden && offeredIn(home, roomId, d)).sort((a, b) => Boolean(b.roomId) - Boolean(a.roomId));
+
+/** Without a choice: the room's receiver, then a speaker, then the TV. Something shared is never assumed to be this room's. */
+export function likelySpeaker(home, roomId) {
+  const own = speakersIn(home, roomId).filter((d) => d.roomId);
+  return ['receiver', 'media', 'tv'].map((k) => own.find((d) => d.kind === k)).find(Boolean) ?? null;
+}
+/** The default speaker of a room. A chosen one that has moved to another room doesn't count any more. */
+export const speakerOf = (home, room) => speakersIn(home, room.id).find((d) => d.id === room.speakerId) ?? likelySpeaker(home, room.id);
