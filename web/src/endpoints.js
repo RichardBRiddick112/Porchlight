@@ -63,14 +63,52 @@ export function sameCable(home, a, b) {
   return a.source === b.source && (a.to === b.to || Boolean(x && y && sameBox(x, y)));
 }
 
+/** What can play sound in a room: its own devices first, then the ones that every room shares. A streaming box plays through something else. */
+export const speakersIn = (home, roomId) => home.devices.filter((d) => isPlayer(d) && isLoud(d) && !d.meta.box && !d.hidden && offeredIn(home, roomId, d)).sort((a, b) => Boolean(b.roomId) - Boolean(a.roomId));
+
+/** A room has two kinds of sound, which can come from different speakers: `video` for TVs and what's plugged into them, and `music`. */
+export const soundKind = (endpoint) => (endpoint?.kind === 'media' && !endpoint.meta.box ? 'music' : 'video');
+/** What the owner chose in the room's settings. One that has moved to another room doesn't count any more. */
+export const chosenSound = (home, room, kind) => speakersIn(home, room?.id).find((d) => d.id === room?.sound?.[kind]) ?? null;
+/** Without a choice: what the room's activities use already, or else a guess. Something shared is never assumed to be this room's. */
+export function likelySound(home, roomId, kind) {
+  const own = speakersIn(home, roomId).filter((d) => d.roomId);
+  const used = home.activities.filter((a) => a.roomId === roomId && a.endpoint && !isSubsystem(home, a) && soundKind(find(home, a.endpoint.deviceId)) === kind).map((a) => own.find((d) => d.id === a.volumeId)).find(Boolean);
+  if (used) return used;
+  const first = (kinds) => kinds.map((k) => own.find((d) => d.kind === k)).find(Boolean) ?? null;
+  if (kind === 'video') return first(['receiver', 'tv', 'media']);
+  const speaker = first(['media', 'receiver', 'tv']);
+  // A speaker that's plugged into a receiver is heard through that one.
+  return own.find((d) => d.kind === 'receiver' && d.id === speaker?.out?.to) ?? speaker;
+}
+export const soundOf = (home, room, kind) => chosenSound(home, room, kind) ?? likelySound(home, room?.id, kind);
+/** The input of a sound bar or receiver that plays what the TV shows. */
+export const tvInput = (d) => (d.meta.sources ?? []).find((s) => /\btv\b/i.test(s.name) && !/apple/i.test(s.name))?.id ?? '';
+
+/**
+ * Where the sound of a TV or a speaker goes when the room's settings say so, or undefined when they don't. Those win over
+ * what was said for one activity.
+ */
+function roomSays(home, from, saved, roomId, taken) {
+  if (from.kind !== 'tv' && soundKind(from) !== 'music') return undefined;
+  const to = chosenSound(home, home.rooms.find((r) => r.id === roomId), soundKind(from));
+  if (!to || taken.some((id) => id !== from.id && sameBox(find(home, id) ?? {}, to))) return undefined;
+  if (!isReceiver(to) || !isHub(to)) return from.kind === 'tv' || to.id === from.id ? null : undefined;
+  const same = saved && find(home, saved.to) && (saved.to === to.id || sameBox(find(home, saved.to), to));
+  return { to: to.id, source: same ? saved.source : from.kind === 'tv' ? tvInput(to) : matching(to, from.name) };
+}
+
 /** Where a device goes when nobody has said so yet: through the receiver if the room has one, otherwise into the TV. */
 function guess(home, from, roomId, taken) {
   const here = home.devices.filter((d) => isHub(d) && !d.hidden && d.roomId === roomId && !taken.includes(d.id));
   const receiver = here.find(isReceiver);
   const tv = here.find((d) => d.kind === 'tv');
-  if (from.kind === 'tv') return receiver ? { to: receiver.id, source: receiver.meta.sources?.find((s) => /\btv\b/i.test(s.name) && !/apple/i.test(s.name))?.id ?? '' } : null;
+  if (from.kind === 'tv') return receiver ? { to: receiver.id, source: tvInput(receiver) } : null;
   if (isShown(from) || (from.kind === 'media' && !from.meta.box)) return null;
-  const to = isReceiver(from) ? tv : receiver ?? tv;
+  const chosen = chosenSound(home, home.rooms.find((r) => r.id === roomId), 'video');
+  // The room's own choice of sound says which way to go: through that receiver, or straight into the TV.
+  const via = chosen && isHub(chosen) && !taken.includes(chosen.id) ? (isReceiver(chosen) ? chosen : tv) : null;
+  const to = isReceiver(from) ? tv : via ?? receiver ?? tv;
   return to ? { to: to.id, source: matching(to, from.name) } : null;
 }
 
@@ -78,7 +116,7 @@ function guess(home, from, roomId, taken) {
  * Follows the cables from an endpoint.
  * @param endpoint `{ deviceId }`, or `{ name, out }` for something the app can't control
  * @param changes answers given just now, by key, which win over what's saved
- * @returns one entry for each stop: its key, the device (null for a thing), where it goes, and where it could go
+ * @returns one entry for each stop: its key, the device (null for a thing), where it goes, where it could go, and whether the room's settings decide that (`fixed`)
  */
 export function wiring(home, endpoint, roomId, changes = {}) {
   const stops = [];
@@ -89,13 +127,17 @@ export function wiring(home, endpoint, roomId, changes = {}) {
     const from = device ?? { kind: 'thing', name: endpoint.name ?? '', meta: {} };
     const taken = [...stops.map((s) => s.key), key];
     const saved = device ? device.out : endpoint.out;
-    let out = key in changes ? changes[key] : saved !== undefined ? saved : guess(home, from, roomId, taken);
+    const says = device ? roomSays(home, device, saved, roomId, taken) : undefined;
+    let out = key in changes ? changes[key] : says !== undefined ? says : saved !== undefined ? saved : guess(home, from, roomId, taken);
+    // Music stops at the receiver: nobody needs the TV on for that.
+    const ends = isReceiver(from) && soundKind(find(home, endpoint.deviceId)) === 'music';
+    if (ends) out = null;
     if (out) out = { ...out, to: zoneIn(home, find(home, out.to), roomId)?.id ?? out.to };
     // The sound of a TV can go to a receiver whose picture goes to that TV. That cable is known, so it isn't asked about or changed.
     const loops = Boolean(out && taken.includes(out.to));
-    const options = loops || isShown(device) ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (offeredIn(home, roomId, d) || d.id === out?.to) && (device?.kind !== 'tv' || isReceiver(d)));
+    const options = loops || ends || says === null || isShown(device) ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!says || d.id === out?.to) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (offeredIn(home, roomId, d) || d.id === out?.to) && (device?.kind !== 'tv' || isReceiver(d)));
     if (out && !options.some((d) => d.id === out.to)) out = null;
-    stops.push({ key, device, name: from.name, out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
+    stops.push({ key, device, name: from.name, fixed: Boolean(says), out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
     key = out?.to ?? null;
   }
   return stops;
@@ -133,14 +175,3 @@ export function amountsTo(home, d) {
   const open = could.filter((a) => !inputOf(a));
   return exact.length === 1 ? exact[0] : !exact.length && open.length === 1 ? open[0] : null;
 }
-
-/** What can play sound in a room: its own devices first, then the ones that every room shares. A streaming box plays through something else. */
-export const speakersIn = (home, roomId) => home.devices.filter((d) => isPlayer(d) && isLoud(d) && !d.meta.box && !d.hidden && offeredIn(home, roomId, d)).sort((a, b) => Boolean(b.roomId) - Boolean(a.roomId));
-
-/** Without a choice: the room's receiver, then a speaker, then the TV. Something shared is never assumed to be this room's. */
-export function likelySpeaker(home, roomId) {
-  const own = speakersIn(home, roomId).filter((d) => d.roomId);
-  return ['receiver', 'media', 'tv'].map((k) => own.find((d) => d.kind === k)).find(Boolean) ?? null;
-}
-/** The default speaker of a room. A chosen one that has moved to another room doesn't count any more. */
-export const speakerOf = (home, room) => speakersIn(home, room.id).find((d) => d.id === room.speakerId) ?? likelySpeaker(home, room.id);

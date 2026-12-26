@@ -6,7 +6,8 @@ import { DevicePage, devicePage } from './device-page.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NetworkButton } from './network.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
-import { likelySpeaker, speakersIn } from './endpoints.js';
+import { inputsOf, likelySound, speakersIn, wired, wiring } from './endpoints.js';
+import { retuned } from './setup-steps.js';
 import { EquipmentList, EquipmentPage, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, listedAs, looseName, placeName, status } from './words.js';
@@ -40,6 +41,30 @@ function HomeSection({ home }) {
   </div>;
 }
 
+/** After the sound of a room is set another way: the activities it already has can follow, once it's clear which inputs to use. */
+function RetuneSheet({ was, home, room, onClose }) {
+  const [cables, setCables] = useState({});
+  const [busy, setBusy] = useState(false);
+  const { list, asks } = retuned(was, home, room.id, cables);
+  const name = (id) => home.devices.find((d) => d.id === id)?.name;
+  const ready = list.every((a) => wired(wiring(home, a.endpoint, room.id, cables)));
+  const update = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    let ok = true;
+    for (const s of asks) ok = ok && Boolean(await attempt('device.update', { id: s.key, out: s.out }));
+    for (const a of list) ok = ok && Boolean(await attempt('activity.save', a));
+    setBusy(false);
+    if (ok) { toast(list.length === 1 ? 'Activity updated' : 'Activities updated'); onClose(); }
+  };
+  return <Sheet title="Update its activities too?" sub={room.name} onClose={onClose}><form onSubmit={update} class="stack-fields">
+    <p>{list.length === 1 ? 'This activity still uses the sound from before:' : 'These activities still use the sound from before:'}</p>
+    <ul class="lines">{list.map((a) => <li key={a.id}><strong>{a.name}</strong>{a.volumeId && `: sound and volume on ${name(a.volumeId)}`}</li>)}</ul>
+    {asks.map((s) => { const to = s.options.find((d) => d.id === s.out.to); const [plugs, others] = to ? inputsOf(to) : [[], []]; const option = (x) => <option key={x.id} value={x.id}>{x.name}</option>;
+      return to && <Field key={s.key} label={`Which input on ${to.name} plays ${s.name}?`}>{(id) => <select id={id} required value={s.out.source} onChange={(e) => setCables({ ...cables, [s.key]: { to: to.id, source: e.currentTarget.value } })}><option value="">Choose the input</option>{plugs.map(option)}{others.length > 0 && <optgroup label="Other">{others.map(option)}</optgroup>}</select>}</Field>; })}
+    <div class="form-end"><Button onClick={onClose} disabled={busy}>Leave them</Button><Button type="submit" tone="primary" busy={busy} disabled={!ready}>{list.length === 1 ? 'Update it' : 'Update them'}</Button></div></form></Sheet>;
+}
+
 /** Name, icon, and which devices are in the room. */
 export function RoomSheet({ room, home, onClose }) {
   const [name, setName] = useState(room.name ?? '');
@@ -56,14 +81,21 @@ export function RoomSheet({ room, home, onClose }) {
   const id = room.id ?? 'new';
   const soon = { ...home, devices: home.devices.map((d) => (isShared(home, d) || (d.roomId === id && shared.some(([, ds]) => ds.includes(d))) ? d : { ...d, roomId: inside.has(d.id) ? id : d.roomId === id ? null : d.roomId })) };
   const speakers = speakersIn(soon, id);
-  const likely = likelySpeaker(soon, id);
-  const [speakerId, setSpeaker] = useState(room.speakerId ?? '');
-  const picked = speakers.some((d) => d.id === speakerId) ? speakerId : '';
-  const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon, deviceIds: [...inside], speakerId: picked || null }, 'Room saved')) onClose(); };
+  const [sound, setSound] = useState(room.sound ?? {});
+  const picked = Object.fromEntries(['video', 'music'].map((k) => [k, speakers.some((d) => d.id === sound[k]) ? sound[k] : null]));
+  const [after, setAfter] = useState(null); // the home from before and after, when activities may need the new sound
+  const save = async (e) => {
+    e.preventDefault();
+    if (!await attempt('room.save', { id: room.id, name, icon, deviceIds: [...inside], sound: picked }, 'Room saved')) return;
+    const next = { ...soon, rooms: home.rooms.map((r) => (r.id === id ? { ...r, sound: picked } : r)) };
+    if (room.id && retuned(home, next, id).list.length) setAfter([home, next]); else onClose();
+  };
+  if (after) return <RetuneSheet was={after[0]} home={after[1]} room={room} onClose={onClose} />;
+  const choose = (kind, label, help) => { const likely = likelySound(soon, id, kind); return <Field label={label} help={help}>{(f) => <select id={f} value={picked[kind] ?? ''} onChange={(e) => setSound({ ...sound, [kind]: e.currentTarget.value || null })}><option value="">{likely ? `Automatic (${likely.name})` : 'Automatic'}</option>{speakers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}</Field>; };
   return <Sheet wide title={room.id ? room.name : 'New room'} onClose={onClose}><form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={30} placeholder="Living room" required />
     <p class="label">Icon</p><IconPicker label="Icon" icons={ROOM_ICONS} value={icon} onChange={setIcon} />
-    {speakers.length > 1 && <Field label="Default speaker" help="For music, and for activities that have no sound of their own. Each activity can use another one.">{(f) => <select id={f} value={picked} onChange={(e) => setSpeaker(e.currentTarget.value)}><option value="">{likely ? `Automatic (${likely.name})` : 'None'}</option>{speakers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}</Field>}
+    {speakers.length > 1 && <>{choose('video', 'TV and movies play through')}{choose('music', 'Music plays through', 'Activities in this room switch it on, pick its input and change its volume.')}</>}
     <p class="label">What’s in this room?</p>
     {devices.length ? <ul class="ticks">{devices.map((d) => <li key={d.id}><label><input type="checkbox" checked={inside.has(d.id)} onChange={() => toggle(d.id)} /><KindIcon device={d} /><span>{d.name}<span class="muted">{d.roomId === room.id && room.id ? 'In this room' : d.roomId ? `Now in ${home.rooms.find((r) => r.id === d.roomId)?.name}` : looseName(home, [d])}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
     {shared.map(([from, ds]) => <p key={from} class="help">{`Also here, from ${from}: ${ds.map((d) => d.name).join(', ')}.`}</p>)}

@@ -7,7 +7,7 @@ import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet, QuickRow, Speakers, together } from './device.jsx';
-import { amountsTo, isCamera, isShown, isSubsystem, speakerOf } from './endpoints.js';
+import { amountsTo, isCamera, isShown, isSubsystem, soundOf } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
 import { Icon } from './icons.jsx';
 import { used } from './recent.js';
@@ -189,12 +189,12 @@ export function ZonePage({ roomId }) {
   if (!room || !list.length) return <Empty icon={Zap} title="Nothing here yet" text="Activities you set up for this room show up here." />;
   const activity = list.find((a) => a.id === home.current[roomId]);
   const run = home.runs[roomId];
-  const speaker = speakerOf(home, room);
+  const speaker = soundOf(home, room, 'music');
   if (!activity) return <>
     <PageHead title={room.name} text="What would you like to do?" back={['#/', 'Home']} />
     {run && <Progress home={home} run={run} />}
     <Buttons home={home} list={list} />
-    {speaker && <ul class="light-rooms room-speaker" aria-label="Default speaker"><QuickRow device={speaker} opens="Open its page" onOpen={() => goTo(`#/play/${encodeURIComponent(speaker.id)}`)} /></ul>}
+    {speaker && <ul class="light-rooms room-speaker" aria-label="Music in this room"><QuickRow device={speaker} opens="Open its page" onOpen={() => goTo(`#/play/${encodeURIComponent(speaker.id)}`)} /></ul>}
   </>;
   return <LivePage key={activity.id} home={home} room={room} list={list} activity={activity} run={run} />;
 }
