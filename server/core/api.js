@@ -89,7 +89,7 @@ function cleanStep(hub, a = {}) {
   return step;
 }
 
-const MOST_BUTTONS = 24;
+const MOST_BUTTONS = 60;
 const LONGEST_WAIT = 10;
 /** The owner's buttons above the arrows. Each has a name and does one thing or a few in a row. */
 function cleanButtons(hub, list) {

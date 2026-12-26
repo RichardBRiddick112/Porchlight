@@ -19,7 +19,7 @@ A pretend home, for trying the app out before connecting anything real.
 - 1.0.0 (2026-12-23): First version.
 */
 const APPS = [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'hdmi2', name: 'HDMI 2' }, { id: 'netflix', name: 'Netflix' }, { id: 'youtube', name: 'YouTube' }, { id: 'prime', name: 'Prime Video' }];
-const TV_KEYS = [{ id: 'rewind', name: 'Rewind' }, { id: 'fastForward', name: 'Fast forward' }, { id: 'guide', name: 'Guide' }, { id: 'menu', name: 'Menu' }, { id: 'info', name: 'Info' }, { id: 'exit', name: 'Exit' }, { id: 'captions', name: 'Captions' }, { id: 'sleep', name: 'Sleep timer' }];
+const TV_KEYS = [{ id: 'rewind', name: 'Rewind' }, { id: 'fastForward', name: 'Fast forward' }, { id: 'guide', name: 'Guide' }, { id: 'menu', name: 'Menu' }, { id: 'info', name: 'Info' }, { id: 'exit', name: 'Exit' }, { id: 'captions', name: 'Captions' }, { id: 'sleep', name: 'Sleep timer' }, { id: 'picture', name: 'Picture mode' }, { id: 'channels', name: 'Channel list' }, ...['Red', 'Green', 'Yellow', 'Blue'].map((name) => ({ id: name.toLowerCase(), name })), ...Array.from({ length: 10 }, (_, n) => ({ id: `digit${n}`, name: `Number ${n}` }))];
 const FAVORITES = [{ id: 'coffee', name: 'Morning coffee playlist' }, { id: 'jazz', name: 'Jazz radio' }, { id: 'dinner', name: 'Dinner party' }];
 const COMFORT = [['comfort:home', 'Home', 'Comfort'], ['comfort:sleep', 'Sleep', 'Comfort'], ['comfort:away', 'Away', 'Comfort'], ['fan:auto', 'Automatic', 'Fan'], ['fan:on', 'On', 'Fan'], ['resume', 'Back to the schedule']].map(([id, name, group]) => ({ id, name, group }));
 const whites = { ctRange: [2200, 6500] };

@@ -7,7 +7,7 @@ const { pagesFor } = await import('../server/core/pages.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { cameras, mediaEndpoints, wiring } = await import('../web/src/endpoints.js');
 const { choicesFor, reading } = await import('../web/src/page-choices.js');
-const { fitInRow, handyFirst, windKeys } = await import('../web/src/words.js');
+const { buttonPages, handyFirst, windKeys } = await import('../web/src/words.js');
 const open = [];
 after(async () => { for (const c of open) await c(); });
 
@@ -140,15 +140,20 @@ test('rewind and fast forward are found under every brand’s own ids', () => {
 
 test('the buttons above the arrows start with the ones people use most', () => {
   const names = handyFirst(['Number 1', 'Red', 'Info', 'Settings menu', 'Options (star button)', 'TV guide'].map((name) => ({ id: name, name }))).map((k) => k.short);
-  assert.deepEqual(names, ['Guide', 'Menu', 'Info', 'Options', 'Red', 'Number 1']);
+  assert.deepEqual(names, ['Guide', 'Menu', 'Info', 'Options', 'Red', '1']);
 });
 
-test('a phone only shows the buttons whose whole name fits', () => {
-  const fit = (...names) => fitInRow(names);
-  assert.equal(fit('Guide'), 1);
-  assert.equal(fit('Guide', 'Control Center', 'Screen saver'), 2);
-  assert.equal(fit('Guide', 'Menu', 'Info', 'Exit', 'Captions'), 3);
-  assert.equal(fit('A very long name that somebody made up themselves', 'Info'), 1);
+test('the buttons above the arrows are divided into pages, and none gets lost', () => {
+  const few = ['Guide', 'Menu', 'Info'];
+  assert.deepEqual(buttonPages(few, { width: 358, lines: 1 }), [[[0, 1, 2]]]);
+  assert.deepEqual(buttonPages([], { width: 358, lines: 2 }), []);
+  const many = ['Guide', 'Control Center', 'Screen saver', 'A name of 20 letters', ...Array.from({ length: 20 }, (_, n) => `Number ${n}`)];
+  for (const width of [288, 358, 560]) for (const lines of [1, 2, 3]) {
+    const pages = buttonPages(many, { width, lines });
+    assert.deepEqual(pages.flat(2), many.map((_, n) => n), 'all of them, in order');
+    assert.ok(pages.length > 1 && pages.every((p) => p.length <= lines));
+  }
+  assert.ok(buttonPages(many, { width: 358, lines: 3 }).length < buttonPages(many, { width: 358, lines: 1 }).length);
 });
 
 test('The owner makes the row above the arrows, and everyone can press its buttons', async () => {

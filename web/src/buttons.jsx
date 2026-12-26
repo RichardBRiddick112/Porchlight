@@ -1,18 +1,18 @@
-// The row of buttons above the arrows. By itself it shows what people use most on the device in charge. Once the owner
+// The row of buttons above the arrows. By itself it shows the buttons of the device in charge, the handiest first. Once the owner
 // changes it, it's a list of their own (activity.buttons), where a button can do anything a step of an activity can.
-import { useState } from 'preact/hooks';
-import { ArrowLeft, ArrowRight, ChevronRight, GripVertical, Pencil, Plus, X } from 'lucide-preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, X } from 'lucide-preact';
 import { offeredIn } from '../../server/core/pages.js';
 import { app, attempt, command } from './client.js';
 import { shortId, Tool, useDrag, useList } from './page-items.jsx';
 import { canDo, commandsFor, roomName, StepList } from './steps.jsx';
 import { Button, Field, Sheet } from './ui.jsx';
-import { fitInRow, handyFirst, otherKeys, shortName } from './words.js';
+import { buttonPages, handyFirst, otherKeys, shortName } from './words.js';
 
 const keyStep = (d, k) => ({ type: 'device', deviceId: d.id, set: { key: k.id } });
-const WIDE = 5; // how many the app shows by itself on a wider screen
+const MOST = 60; // the server takes no more
 /** What the row shows as long as nobody changed it. */
-const byItself = (d) => (d ? handyFirst(otherKeys(d)).slice(0, WIDE).map((k) => ({ id: `auto-${k.id}`, name: k.short, full: k.name, steps: [keyStep(d, k)] })) : []);
+const byItself = (d) => (d ? handyFirst(otherKeys(d)).slice(0, MOST).map((k) => ({ id: `auto-${k.id}`, name: k.short, full: k.name, steps: [keyStep(d, k)] })) : []);
 const rowOf = (activity, d) => activity.buttons ?? byItself(d);
 
 /** One press of a device's button goes straight there. Anything more is up to the server, which knows the steps. */
@@ -24,34 +24,51 @@ function press(activity, b) {
 /** A button works as long as one of the devices it's for does. */
 const works = (b) => { const ids = b.steps.filter((s) => s.type === 'device').map((s) => s.deviceId); return ids.length < b.steps.length || app.home.devices.some((d) => ids.includes(d.id) && d.online); };
 
+const LINE = 46;
+const GAP = 8;
+/** How many lines there's room for next to everything else, with the arrows as large as they get. */
+function linesIn(around, own) {
+  const gap = parseFloat(getComputedStyle(around).rowGap) || 0;
+  const others = [...around.children].filter((el) => el !== own);
+  const ring = Math.max(112, Math.min(around.clientWidth - 140, 300)); // the same as --ring in the styles
+  const taken = others.reduce((sum, el) => sum + gap + (el.classList.contains('remote-main') ? ring : el.offsetHeight), 0);
+  return Math.max(1, Math.min(3, Math.floor((around.clientHeight - taken + GAP) / (LINE + GAP))));
+}
+
 /** @param props.d the device in charge, if there is one */
 export function ButtonRow({ d, activity }) {
-  const [all, setAll] = useState(false);
+  const box = useRef();
+  const [size, setSize] = useState({ width: 340, lines: 1 });
+  const [at, setAt] = useState(0);
   const list = rowOf(activity, d);
-  const others = d ? otherKeys(d).length > (activity.buttons ? 0 : list.length) : false;
-  if (!list.length && !others) return null;
-  const names = list.map((b) => b.name);
-  const fit = fitInRow(names, { more: others });
-  // The owner's own list may take a second line on a phone that's tall enough.
-  const tall = activity.buttons ? fit + (fit < list.length ? fitInRow(names.slice(fit), { more: others }) : 0) : fit;
-  const wide = fitInRow(names, { more: others, room: 1.5 });
-  const where = (test) => [test(fit) && 'on-phone', test(tall) && 'on-tall', test(wide) && 'on-wide'].filter(Boolean).join(' ');
-  return <div class={`remote-extra ${tall > fit ? 'has-two' : ''}`}>
-    {list.map((b, n) => <button type="button" key={b.id} class={`key-pill ${where((count) => n < count)}`} aria-label={b.full ?? b.name} disabled={!works(b)} onClick={() => press(activity, b)}><span>{b.name}</span></button>)}
-    {(others || Math.min(fit, wide) < list.length) && <button type="button" class={`key-pill ${where((count) => others || count < list.length)}`} onClick={() => setAll(true)}>More</button>}
-    {all && <AllButtons d={d} activity={activity} onClose={() => setAll(false)} />}
+  const pages = buttonPages(list.map((b) => b.name), size);
+  const page = Math.min(at, pages.length - 1);
+  // Every page is as tall as the first, so the arrows below don't jump.
+  const tall = pages.length ? pages[0].length * (LINE + GAP) - GAP : 0;
+  useLayoutEffect(() => {
+    const around = box.current?.parentElement;
+    if (!around) return undefined;
+    const measure = () => { const next = { width: Math.min(around.clientWidth, 560), lines: linesIn(around, box.current) }; setSize((old) => (old.width === next.width && old.lines === next.lines ? old : next)); };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(around);
+    return () => watch.disconnect();
+  }, [list.length > 0]);
+  // The remote shares out the rest of the space.
+  useLayoutEffect(() => { box.current?.parentElement.style.setProperty('--buttons', `${tall}px`); }, [tall]);
+  if (!list.length) return null;
+  const turn = (by, label, I) => pages.length > 1 && <button type="button" class="remote-turn" aria-label={label} disabled={!pages[page + by]} onClick={() => setAt(page + by)}><I size={24} aria-hidden="true" /></button>;
+  return <div class="remote-extra" ref={box} role="group" aria-label={pages.length > 1 ? `Buttons, page ${page + 1} of ${pages.length}` : 'Buttons'}>
+    {turn(-1, 'Previous buttons', ChevronLeft)}
+    <div class="remote-lines" style={{ height: `${tall}px` }}>{(pages[page] ?? []).map((line) => <div key={line[0]}>{line.map((n) => { const b = list[n]; return <button type="button" key={b.id} class="key-pill" aria-label={b.full ?? b.name} disabled={!works(b)} onClick={() => press(activity, b)}><span>{b.name}</span></button>; })}</div>)}</div>
+    {turn(1, 'More buttons', ChevronRight)}
+    {pages.length > 1 && <div class="remote-dots" aria-hidden="true">{pages.map((_, n) => <i key={n} class={n === page ? 'is-now' : ''} />)}</div>}
   </div>;
 }
 
-/** The whole row, and then everything else the device in charge can do. */
+/** The whole row at once, for a screen without room for it. */
 export function AllButtons({ d, activity, onClose }) {
-  const own = activity.buttons ?? [];
-  const placed = new Set(own.flatMap((b) => (b.steps.length === 1 && b.steps[0].deviceId === d?.id ? [b.steps[0].set?.key] : [])));
-  const rest = d ? handyFirst(otherKeys(d)).filter((k) => !placed.has(k.id)) : [];
-  return <Sheet title="More buttons" onClose={onClose}><div class="more-buttons">
-    {own.length > 0 && <div class="chips">{own.map((b) => <button type="button" key={b.id} disabled={!works(b)} onClick={() => press(activity, b)}>{b.name}</button>)}</div>}
-    {rest.length > 0 && <>{own.length > 0 && <h3>{d.name}</h3>}<div class="chips">{rest.map((k) => <button type="button" key={k.id} disabled={!d.online} onClick={() => command(d, { key: k.id })}>{k.name}</button>)}</div></>}
-  </div></Sheet>;
+  return <Sheet title="More buttons" onClose={onClose}><div class="chips">{rowOf(activity, d).map((b) => <button type="button" key={b.id} disabled={!works(b)} onClick={() => press(activity, b)}>{b.full ?? b.name}</button>)}</div></Sheet>;
 }
 
 // ---- changing the row ----------------------------------------------------

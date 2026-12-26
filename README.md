@@ -60,7 +60,7 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. When a step didn't work, the page says so, and *See why* lets you put that device right.
 
-An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons, such as Guide, Menu and Info, are above the arrows, and *More* has all of them.
+An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons, such as Guide, Menu and Info, are above the arrows. When they don't all fit, the arrows on either side go to the next page.
 
 There are two kinds of activities:
 
@@ -69,7 +69,7 @@ There are two kinds of activities:
 
 ### Change the buttons above the arrows
 
-The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add buttons in that row. Everyone in the home sees them. A button can do anything a device in the room can: a receiver's sound mode, an input, an app, a custom code from the manual, a scene, a web request, or several of those in a row. *Start over* brings the standard buttons back. When they don't all fit, the rest is under *More*.
+The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add buttons in that row. Everyone in the home sees them. A button can do anything a device in the room can: a receiver's sound mode, an input, an app, a custom code from the manual, a scene, a web request, or several of those in a row. *Start over* brings the standard buttons back. What you remove is gone from the page until you add it again.
 
 ### Add your own items
 

@@ -118,20 +118,35 @@ const HANDY = [/guide/i, /^menu$/i, /^settings menu$/i, /^info$/i, /^options/i, 
 const RARELY = /^(number )?\d$|^volume|^enter$|^hdmi|^sound mode/i;
 const SHORT = { 'TV guide': 'Guide', 'Settings menu': 'Menu', 'Instant replay': 'Replay' };
 /** What to write on a button that does this: "Sound mode: Movie" is just "Movie". */
-export const shortName = (name) => (SHORT[name] ?? name.replace(/^(sound mode|mode|speed|input): |^(switch to|press) /i, '').replace(/ \(.*\)$|…$/g, '')).replace(/^./, (c) => c.toUpperCase()).slice(0, 20).trim();
+export const shortName = (name) => (SHORT[name] ?? name.replace(/^(sound mode|mode|speed|input): |^(switch to|press) |^number (?=\d$)/i, '').replace(/ \(.*\)$|…$/g, '')).replace(/^./, (c) => c.toUpperCase()).slice(0, 20).trim();
 /** A device's other buttons, the handiest first, each with a label that fits in a row. */
 export function handyFirst(keys) {
   const rank = (k) => { const at = HANDY.findIndex((r) => r.test(k.name)); return at >= 0 ? at : RARELY.test(k.name) ? HANDY.length + 1 : HANDY.length; };
   return keys.toSorted((a, b) => rank(a) - rank(b)).map((k) => ({ ...k, short: shortName(k.name) }));
 }
 
-/** How many of these names fit in a row on a phone, next to a More button when some don't. @param room 1 is a phone, 1.5 a wider screen */
-export function fitInRow(names, { more = false, room = 1 } = {}) {
-  const widths = names.map((name) => name.length * 8 + 36);
-  if (!more && widths.reduce((a, b) => a + b, 0) <= 345 * room) return names.length;
-  let left = 345 * room - 75;
-  const count = widths.findIndex((w) => (left -= w) < 0);
-  return Math.max(1, count < 0 ? names.length : count);
+const SPACE = 8; // between two buttons
+export const ARROW = 40; // on each side when there's more than one page
+/**
+ * Divides the buttons above the arrows into pages of a few lines, so that every name fits whole.
+ * @returns a list of pages, each a list of lines, each a list of positions in `names`
+ */
+export function buttonPages(names, { width, lines }) {
+  const small = width < 330; // matches the smaller buttons in the styles
+  const wide = (name) => name.length * (small ? 7.2 : 8) + (small ? 22 : 34);
+  const fill = (room) => {
+    const rows = [];
+    let left = 0;
+    names.forEach((name, n) => {
+      const w = wide(name);
+      if (rows.length && w + SPACE <= left) { rows.at(-1).push(n); left -= w + SPACE; } else { rows.push([n]); left = room - w; }
+    });
+    return rows;
+  };
+  const whole = fill(width);
+  if (whole.length <= lines) return whole.length ? [whole] : [];
+  const rows = fill(width - 2 * (ARROW + SPACE));
+  return Array.from({ length: Math.ceil(rows.length / lines) }, (_, p) => rows.slice(p * lines, (p + 1) * lines));
 }
 
 /** "turn on Corner lamp at 60%" */
