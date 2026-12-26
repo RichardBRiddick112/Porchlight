@@ -5,6 +5,7 @@ const { Hub, emptyData } = await import('../server/core/hub.js');
 const { createApi } = await import('../server/core/api.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { isLit } = await import('../web/src/lit.js');
+const { labels, say, valuesFor } = await import('../web/src/values.js');
 const open = [];
 after(async () => { for (const c of open) await c(); });
 const PNG = `data:image/png;base64,iVBORw0KGgo${'A'.repeat(40)}`;
@@ -98,4 +99,39 @@ test('A button lights up when the home is the way it makes it, or with a sensor'
   assert.equal(isLit({ steps, lit: 'zone' }, [tv({}), zone(false)]), true);
   assert.equal(isLit({ steps, lit: 'zone' }, [tv({ on: true, source: 'a' }), zone(true)]), false);
   assert.equal(isLit({ steps, lit: 'never' }, [tv({ on: true, source: 'a' })]), false);
+});
+
+test('A button and a text can say what devices report, mixed with your own words', async () => {
+  const { hub, call, dev, does, items, put, member } = await makeHome();
+  const line = (...parts) => parts.map((p) => (Array.isArray(p) ? { deviceId: dev(p[0]).id, key: p[1] } : p));
+  const now = (text) => say(text, hub.snapshot());
+  await put(button('Next', [does('speaker', { playback: 'next' })], { text: line('Playing  ', ['speaker', 'title'], { deviceId: 'gone', key: 'title' }, { deviceId: dev('tv').id, key: '__proto__.x' }), only: 1 }), { id: 't', type: 'text', text: line(['climate', 'temperature'], ' inside') });
+  assert.deepEqual(items()[0].text, line('Playing ', ['speaker', 'title']), 'only what’s there');
+  assert.equal(items()[0].only, true);
+  assert.equal(now(items()[0].text), 'Playing Morning Coffee');
+  await call('page.press', { page: `custom:${hub.data.customPages[0].id}`, id: 'Next' }, member);
+  assert.equal(now(items()[0].text), 'Playing Sunday Slow');
+  assert.match(now(items()[1].text), /° inside$/);
+  assert.equal(now(line('Sound: ', ['receiver', 'soundMode'])), '', 'the receiver is off, so there’s nothing to say');
+  await hub.command(dev('receiver').id, { on: true });
+  await hub.command(dev('receiver').id, { key: 'music' });
+  assert.equal(now(line('Sound: ', ['receiver', 'soundMode'])), 'Sound: Music');
+  assert.equal(isLit({ steps: [does('receiver', { key: 'music' })], lit: '' }, hub.snapshot().devices), true);
+  assert.equal(isLit({ steps: [does('receiver', { key: 'movie' })], lit: '' }, hub.snapshot().devices), false);
+  await assert.rejects(put({ id: 't', type: 'text', text: [' '] }), /type a text/);
+  await assert.rejects(put({ id: 't', type: 'text', text: ['x'.repeat(201)] }), /too long/);
+});
+
+test('A line can be typed, with its values by name', async () => {
+  const { hub, dev } = await makeHome();
+  hub.setState(dev('motion').id, { waterLevel: 'High' });
+  hub.data.devices[dev('kitchentv').id].name = dev('tv').name;
+  const home = hub.snapshot();
+  const book = labels(home);
+  const line = ['Now ', { deviceId: dev('kitchentv').id, key: 'source' }, ' [not a value] ', { deviceId: dev('motion').id, key: 'waterLevel' }];
+  const text = book.write(line);
+  assert.match(text, /^Now \[Living room TV 2: Input or app\] \[not a value\] \[Hallway motion: Water level\]$/);
+  assert.equal(book.write(book.read(text)), text);
+  assert.deepEqual(book.read(text).filter((p) => typeof p === 'object'), line.filter((p) => typeof p === 'object'));
+  assert.ok(valuesFor(dev('motion'), home.home).some((v) => v.name === 'Water level' && v.now === 'High'), 'whatever a brand calls it');
 });

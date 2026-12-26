@@ -1,6 +1,6 @@
 /*
 Denon and Marantz receivers
-Version 1.2.0
+Version 1.3.0
 
 For AV receivers with a network connection, such as the Denon AVR-X4700H.
 
@@ -27,6 +27,7 @@ For AV receivers with a network connection, such as the Denon AVR-X4700H.
 - Zones 2 and 3 start with a volume limit of 70. You can change it in the receiver’s zone settings.
 
 ## Version history
+- 1.3.0 (2026-12-26): Tells which sound mode is on, which can be shown on a button.
 - 1.2.0 (2026-12-24): The 8K input of the 2020 models, such as the AVR-X4700H. Buttons for the HDMI outputs, Eco mode, night listening, more sound modes, Info and Options.
 - 1.1.0 (2026-12-23): Zones 2 and 3 can be added, each with its own room.
 - 1.0.0 (2026-12-23): First version.
@@ -50,6 +51,8 @@ const OPTIONAL = [
 ];
 // The 2020 models call their 8K input AUX2 in some places and 8K in others.
 const OTHER_NAME = { AUX2: '8K', '8K': 'AUX2' };
+/** "DOLBY AUDIO-DD+ +DSUR" becomes "Dolby Audio-DD+ +DSUR": long words get small letters, and short ones are mostly abbreviations. */
+const inWords = (mode) => mode.trim().replace(/[A-Z]{5,}/g, (w) => w[0] + w.slice(1).toLowerCase());
 const ZONES = { Z2: 'Zone 2', Z3: 'Zone 3' };
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -179,13 +182,14 @@ export default {
       else if (l === 'MUON' || l === 'MUOFF') ctx.setState('main', { muted: l === 'MUON' });
       else if ((m = /^SSFUN(\S+) (.+)$/.exec(l))) { names[m[1]] = m[2].trim(); later(); }
       else if ((m = /^SSSOD(\S+) (USE|DEL)$/.exec(l))) { if (m[2] === 'DEL') hidden.add(m[1]); else hidden.delete(m[1]); later(); }
+      else if ((m = /^MS(?!QUICK|SMART)(\S.*)$/.exec(l))) ctx.setState('main', { soundMode: inWords(m[1]) });
       else if ((m = /^SI(\S.*)$/.exec(l))) { [, now.SI] = m; ctx.setState('main', { source: known(m[1]) }); }
     };
     show();
     const link = keepLink(ctx, async () => {
       const l = await open(config, onLine);
       names = {};
-      for (const q of ['ZM?', 'MV?', 'MU?', 'SSFUN ?', 'SSSOD ?', 'SI?', ...OPTIONAL.map((o) => o.ask)]) await l.send(q);
+      for (const q of ['ZM?', 'MV?', 'MU?', 'SSFUN ?', 'SSSOD ?', 'SI?', 'MS?', ...OPTIONAL.map((o) => o.ask)]) await l.send(q);
       await askZones(l, ctx.parts.map((p) => p.id));
       const beat = setInterval(() => {
         if (Date.now() - l.heard() > 75_000) l.close(); else l.send('ZM?').catch(() => {});

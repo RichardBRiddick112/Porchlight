@@ -16,6 +16,7 @@ function pretend({ made, all, fixed = [] }) {
       async command(id, { key, raw, move, ...rest }) {
         if (move && move !== 'stop') ctx.setState(id, { position: move === 'open' ? 100 : 0 });
         ctx.setState(id, rest);
+        if (['movie', 'music'].includes(key)) ctx.setState(id, { soundMode: key === 'movie' ? 'Movie' : 'Music' });
       },
       refresh: show,
       async find() { await new Promise((r) => { setTimeout(r, 900); }); return all; },
@@ -29,7 +30,7 @@ const sources = [['apple', 'Apple TV'], ['game', 'PlayStation'], ['disc', 'Blu-r
 const rawHelp = 'A code from your receiver’s manual. The preview accepts anything.';
 const extraKeys = [['movie', 'Sound mode: Movie'], ['music', 'Sound mode: Music'], ['night', 'Night mode']].map(([id, name]) => ({ id, name }));
 export const receiver = pretend({
-  fixed: [{ nativeId: 'main', name: 'AV receiver', kind: 'receiver', roomHint: 'Living room', caps, meta: { maxVolume: 80, sources, extraKeys, rawHelp }, model: 'Main zone', state: { on: false, volume: 32, muted: false, source: 'tv' } }],
+  fixed: [{ nativeId: 'main', name: 'AV receiver', kind: 'receiver', roomHint: 'Living room', caps, meta: { maxVolume: 80, sources, extraKeys, rawHelp }, model: 'Main zone', state: { on: false, volume: 32, muted: false, source: 'tv', soundMode: 'Movie' } }],
   made: (p) => ({ kind: 'receiver', caps, meta: { maxVolume: 80, sources, rawHelp }, model: p.id.replace('Z', 'Zone '), state: { on: false, volume: 25, muted: false, source: 'apple' } }),
   all: [2, 3].map((n) => ({ id: `Z${n}`, name: `AV receiver zone ${n}`, about: `Zone ${n}` })),
 });

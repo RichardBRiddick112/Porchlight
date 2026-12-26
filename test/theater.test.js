@@ -76,8 +76,10 @@ test('Denon: names from the receiver, half steps, and any command', async () => 
   await until(() => r()?.meta.sources.some((s) => s.name === 'Apple TV') && r().meta.maxVolume === 80, 'inputs');
   assert.deepEqual(r().meta.sources.map((s) => s.name), ['Apple TV', 'PlayStation', 'TV Audio']);
   assert.deepEqual([r().kind, r().state.on, r().state.volume, r().state.source], ['receiver', false, 45, 'TV']);
+  await until(() => r().state.soundMode === 'Dolby Audio-DD+ +DSUR', 'the sound mode in words');
   await hub.command(r().id, { volume: 95 });
   await hub.command(r().id, { key: 'MSMOVIE' });
+  await until(() => r().state.soundMode === 'DTS Surround', 'the new sound mode');
   await call('device.command', { id: r().id, set: { raw: 'MSDOLBY DIGITAL' } });
   await assert.rejects(call('device.command', { id: r().id, set: { raw: 'X' } }, member), /Only the owner/);
   await until(() => fake.state.got.length === 3, 'commands');
@@ -114,6 +116,7 @@ test('Yamaha: scaled volume, named inputs, sound modes', async () => {
   await hub.command(r.id, { source: 'hdmi1' });
   await hub.command(r.id, { volume: 25 });
   await hub.command(r.id, { key: 'main/setSoundProgram?program=movie' });
+  await until(() => dev('Den receiver').state.soundMode === 'Movie', 'the sound mode');
   await assert.rejects(hub.command(r.id, { raw: '../../etc' }), /look like/);
   assert.deepEqual(fake.state.got, ['main/setPower?power=on', 'main/setInput?input=hdmi1', 'main/setVolume?volume=40', 'main/setSoundProgram?program=movie']);
 });

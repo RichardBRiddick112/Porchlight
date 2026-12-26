@@ -82,6 +82,8 @@ The owner can add pages to the bar at the bottom. Open Settings, Bottom bar, cho
 Choose *Edit*, then *Add*:
 
 - **Button** does any command of a device, a scene, a custom code, a web request, or several of those in a row. It has a name, an icon, a color and three sizes. It lights up when what it does is already on, or you choose a device or sensor it follows, such as *Garage door is open*.
+- A button can also have a **line of text**: your own words, live values, or both, such as *Playing [Kitchen speaker: Song or title]*. Choose *Add a live value*, a device, and what to show: a song, an input, a sound mode, a temperature, or anything else the device reports. The line can replace the name of the button.
+- **Text** is the same without a button. It also fits in a widgets bar.
 - Lights, volume, readings, cameras, headings, a clock and links to other pages work like they do in a widgets bar.
 
 Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.

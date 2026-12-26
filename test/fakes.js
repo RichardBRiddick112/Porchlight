@@ -679,6 +679,7 @@ export async function denon(port = 0, { deaf = 0, x4700 = false, hears = 'AUX2' 
         else if (/^Z2\d+$/.test(l)) { s.z2.volume = l.slice(2); say(l); } else if (/^Z2/.test(l)) { s.z2.source = l.slice(2); say(l); } else if (/^Z3/.test(l)) continue;
         else if (l === 'MV?') { say(`MV${s.volume}`); say('MVMAX 80'); } else if (l === 'MU?') say(`MU${s.muted ? 'ON' : 'OFF'}`);
         else if (l === 'SI?') say(`SI${s.source}`);
+        else if (l === 'MS?') say('MSDOLBY AUDIO-DD+ +DSUR'); else if (l === 'MSMOVIE') say('MSDTS SURROUND');
         else if (l === 'SSFUN ?') { for (const x of ['MPLAY Apple TV', 'GAME PlayStation', 'TV TV Audio', 'CD CD', ...(x4700 ? ['AUX1 AUX', 'AUX2 8K              '] : [])]) say(`SSFUN${x}`); say('SSFUN END'); }
         else if (x4700 && l === 'VSMONI ?') say('VSMONIAUTO');
         else if (x4700 && l === 'ECO?') say('ECOAUTO');
@@ -894,10 +895,11 @@ export async function yamaha(port = 0) {
     if (m === 'system/getNetworkStatus') return ok({ network_name: 'Den receiver' });
     if (m === 'system/getFeatures') return ok({ zone: [{ id: 'main', input_list: ['hdmi1', 'hdmi2', 'tv', 'net_radio'], sound_program_list: ['straight', 'movie'], scene_num: 2, range_step: [{ id: 'volume', min: 0, max: 160, step: 1 }] }, { id: 'zone2', input_list: ['hdmi1', 'net_radio'], range_step: [{ id: 'volume', min: 0, max: 80, step: 1 }] }] });
     if (m === 'system/getNameText') return ok({ input_list: [{ id: 'hdmi1', text: 'Apple TV' }] });
-    if (m === 'main/getStatus') return ok({ power: s.power, volume: s.volume, max_volume: 160, mute: s.mute, input: s.input });
+    if (m === 'main/getStatus') return ok({ power: s.power, volume: s.volume, max_volume: 160, mute: s.mute, input: s.input, sound_program: s.sound ?? 'straight' });
     if (m === 'zone2/getStatus') return ok(s.zone2);
     s.got.push(`${m}?${q}`);
     if (m === 'zone2/setVolume') s.zone2.volume = Number(q.get('volume'));
+    if (m === 'main/setSoundProgram') s.sound = q.get('program');
     if (m === 'main/setPower') s.power = q.get('power');
     if (m === 'main/setInput') s.input = q.get('input');
     if (m === 'main/setVolume') s.volume = Number(q.get('volume'));

@@ -1,6 +1,6 @@
 /*
 Demo home
-Version 1.4.0
+Version 1.5.0
 
 A pretend home, for trying the app out before connecting anything real.
 
@@ -12,6 +12,7 @@ A pretend home, for trying the app out before connecting anything real.
 - Remove it in Settings, Devices, under “By connection”.
 
 ## Version history
+- 1.5.0 (2026-12-26): The receiver tells which sound mode is on.
 - 1.4.0 (2026-12-26): The TVs have rewind, fast forward and more buttons.
 - 1.3.0 (2026-12-24): The kitchen speaker has favorites, and plays together with other rooms.
 - 1.2.0 (2026-12-24): The thermostat in the hallway has two temperatures in Auto, comfort settings and a fan.
@@ -27,7 +28,7 @@ const DEVICES = [
   { id: 'ceiling', name: 'Ceiling light', kind: 'light', room: 'Living room', caps: ['on', 'brightness', 'ct'], meta: whites, state: { on: true, brightness: 80, ct: 2900, colorMode: 'white' } },
   { id: 'corner', name: 'Corner lamp', kind: 'light', room: 'Living room', caps: ['on', 'brightness', 'color', 'ct'], meta: whites, state: { on: true, brightness: 45, color: { h: 28, s: 70 }, ct: 2700, colorMode: 'color' } },
   { id: 'tv', name: 'Living room TV', kind: 'tv', room: 'Living room', caps: ['on', 'volume', 'mute', 'playback', 'source', 'keys'], meta: { sources: APPS, extraKeys: TV_KEYS }, state: { on: true, volume: 24, muted: false, playback: 'playing', source: 'netflix' } },
-  { id: 'receiver', name: 'AV receiver', kind: 'receiver', room: 'Living room', caps: ['on', 'volume', 'mute', 'source', 'raw'], meta: { maxVolume: 80, sources: [['apple', 'Apple TV'], ['game', 'PlayStation'], ['disc', 'Blu-ray'], ['tv', 'TV audio']].map(([id, name]) => ({ id, name })), extraKeys: [['movie', 'Sound mode: Movie'], ['music', 'Sound mode: Music'], ['night', 'Night mode']].map(([id, name]) => ({ id, name })), rawHelp: 'A code from your receiver’s manual. The demo accepts anything.' }, state: { on: false, volume: 32, muted: false, source: 'tv' } },
+  { id: 'receiver', name: 'AV receiver', kind: 'receiver', room: 'Living room', caps: ['on', 'volume', 'mute', 'source', 'raw'], meta: { maxVolume: 80, sources: [['apple', 'Apple TV'], ['game', 'PlayStation'], ['disc', 'Blu-ray'], ['tv', 'TV audio']].map(([id, name]) => ({ id, name })), extraKeys: [['movie', 'Sound mode: Movie'], ['music', 'Sound mode: Music'], ['night', 'Night mode']].map(([id, name]) => ({ id, name })), rawHelp: 'A code from your receiver’s manual. The demo accepts anything.' }, state: { on: false, volume: 32, muted: false, source: 'tv', soundMode: 'Movie' } },
   { id: 'appletv', name: 'Apple TV', kind: 'media', room: 'Living room', caps: ['on', 'source', 'keys'], meta: { box: true, toggle: true, sources: [['tvapp', 'TV'], ['netflix', 'Netflix'], ['music', 'Music'], ['photos', 'Photos']].map(([id, name]) => ({ id, name })), extraKeys: [['playPause', 'Play or pause'], ['next', 'Next'], ['previous', 'Previous'], ['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds'], ['guide', 'TV guide'], ['controlCenter', 'Control Center'], ['screensaver', 'Screen saver']].map(([id, name]) => ({ id, name })) }, state: { on: false } },
   { id: 'fan', name: 'Ceiling fan', kind: 'fan', room: 'Living room', caps: ['on', 'speed'], meta: { speeds: 4 }, state: { on: false, speed: 50 } },
   { id: 'blinds', name: 'Window blinds', kind: 'cover', room: 'Living room', caps: ['position', 'coverMove'], state: { position: 60 } },
@@ -84,6 +85,7 @@ export default {
         // A garage door takes a while, and can be stopped on the way.
         if (id === 'garage' && move) { clearTimeout(door); if (move === 'stop') set(id, { position: 50 }); else door = later(5000, () => set(id, { position: move === 'open' ? 100 : 0 })); } else if (move && move !== 'stop') set(id, { position: move === 'open' ? 100 : 0 });
         if (key === 'volumeUp' || key === 'volumeDown') set(id, { volume: Math.max(0, Math.min(100, state[id].volume + (key === 'volumeUp' ? 2 : -2))) });
+        if (id === 'receiver' && ['movie', 'music'].includes(key)) set(id, { soundMode: key === 'movie' ? 'Movie' : 'Music' });
         if (key === 'mute') set(id, { muted: !state[id].muted });
         if (id === 'climate' && key) {
           const [group] = key.split(':');

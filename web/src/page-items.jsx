@@ -9,11 +9,13 @@ import { attempt, command, runScene } from './client.js';
 import { DeviceSheet, TileControl } from './device.jsx';
 import { Icon } from './icons.jsx';
 import { isLit } from './lit.js';
+import { TextForm } from './live-text.jsx';
 import { choicesFor, reading } from './page-choices.js';
 import { Panel } from './panel.jsx';
 import { goTo } from './route.js';
 import { roomName } from './steps.jsx';
 import { Button, Choice, Confirm, Field, Sheet, Slider } from './ui.jsx';
+import { say } from './values.js';
 import { clock, fromUnit, isOn, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
 import { openActivity } from './zones.jsx';
 
@@ -117,11 +119,13 @@ const Press = ({ label, name, onClick }) => <button type="button" class="item-pr
 
 function OwnButton({ item, home, page }) {
   const lit = isLit(item, home.devices);
-  return <button type="button" class={`own-button tone-${item.tone} ${lit ? 'is-lit' : ''}`} aria-pressed={lit} disabled={!works(item)} onClick={() => press(item, 'page.press', { page, id: item.id })}>{item.icon && <Icon name={item.icon} size={item.small ? 24 : 28} strokeWidth={1.5} />}<span>{item.name}</span></button>;
+  const line = say(item.text, home);
+  return <button type="button" class={`own-button tone-${item.tone} ${lit ? 'is-lit' : ''}`} aria-pressed={lit} aria-label={line ? `${item.name}, ${line}` : undefined} disabled={!works(item)} onClick={() => press(item, 'page.press', { page, id: item.id })}>{item.icon && <Icon name={item.icon} size={item.small ? 24 : 28} strokeWidth={1.5} />}<span class="own-words">{(!line || !item.only) && <b>{item.name}</b>}{line && <small class={item.only ? 'is-only' : ''}>{line}</small>}</span></button>;
 }
 
 function Item({ item, home, onOpen, page }) {
   if (item.type === 'button') return <OwnButton item={item} home={home} page={page} />;
+  if (item.type === 'text') return <p class="item-words">{say(item.text, home) || '–'}</p>;
   if (item.type === 'heading') return <h2 class="item-heading">{item.text}</h2>;
   if (item.type === 'clock') return <div class="item-press"><Clock home={home} /><span class="item-name">{new Intl.DateTimeFormat('en-US', { timeZone: home.home.tz, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())}</span></div>;
   if (item.type === 'link') return <Press label={linkName(home, item.to)} name="Go to this page" onClick={() => goTo(`#/${item.to}`)} />;
@@ -134,12 +138,12 @@ function Item({ item, home, onOpen, page }) {
 /** What to call an item while arranging, for people who can't see it. */
 function itemName(item, home) {
   if (item.type === 'device') { const d = home.devices.find((x) => x.id === item.deviceId); return d ? `${d.name}, ${choicesFor(d, home.home).find((c) => c.show === item.show)?.name ?? 'reading'}` : 'Removed device'; }
-  return { button: item.name, heading: item.text, clock: 'Clock', link: item.type === 'link' && linkName(home, item.to), scene: home.scenes.find((s) => s.id === item.sceneId)?.name, activity: home.activities.find((a) => a.id === item.activityId)?.name }[item.type] ?? 'Item';
+  return { button: item.name, text: item.type === 'text' && (say(item.text, home) || 'Text'), heading: item.text, clock: 'Clock', link: item.type === 'link' && linkName(home, item.to), scene: home.scenes.find((s) => s.id === item.sceneId)?.name, activity: home.activities.find((a) => a.id === item.activityId)?.name }[item.type] ?? 'Item';
 }
 
 // ---- adding --------------------------------------------------------------
 
-function AddSheet({ home, roomId, page, everyone, onButton, onAdd, onClose }) {
+function AddSheet({ home, roomId, page, everyone, onButton, onText, onAdd, onClose }) {
   const [step, setStep] = useState(null); // a device, 'heading' or 'link'
   const [text, setText] = useState('');
   const room = home.rooms.find((r) => r.id === roomId);
@@ -164,7 +168,7 @@ function AddSheet({ home, roomId, page, everyone, onButton, onAdd, onClose }) {
     {shared.length > 0 && <Group title={room ? 'Shared by all rooms' : 'Shared or without a room'}>{shared.map(row)}</Group>}
     {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} now={room ? '' : home.rooms.find((r) => r.id === a.roomId)?.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}
     {home.scenes.length > 0 && <Group title="Scenes">{home.scenes.map((s) => <Row key={s.id} name={s.name} onClick={() => add({ type: 'scene', sceneId: s.id })} />)}</Group>}
-    <Group title="Other"><Row name="Heading" onClick={() => setStep('heading')} /><Row name="Clock" onClick={() => add({ type: 'clock' })} /><Row name="Shortcut to another page" onClick={() => setStep('link')} /></Group>
+    <Group title="Other"><Row name="Heading" onClick={() => setStep('heading')} /><Row name="Text" now="Your words or live values" onClick={onText} /><Row name="Clock" onClick={() => add({ type: 'clock' })} /><Row name="Shortcut to another page" onClick={() => setStep('link')} /></Group>
     {home.user.role === 'owner' && room && <p class="help">Missing something from another room? Open it under <a href="#/settings/devices">Devices</a>, choose <em>Name and room</em>, and set its room to “Shared by all rooms”.</p>}
   </div></Sheet>;
 }
@@ -225,8 +229,9 @@ export function EditTools({ edit, home, roomId }) {
   const tool = (label, icon, onClick, off) => <Tool label={label} icon={icon} onClick={onClick} off={off} />;
   return <div class="page-tools" role="toolbar" aria-label="Arrange this page">
     {tool('Earlier', ArrowUp, () => edit.move(-1), !picked || at === 0)}{tool('Later', ArrowDown, () => edit.move(1), !picked || at === items.length - 1)}
-    {tool(picked?.type === 'button' ? 'Size' : picked?.wide ? 'Narrower' : 'Wider', MoveHorizontal, edit.widen, !picked || picked.type === 'heading')}{edit.everyone && tool('Change', Pencil, () => setMaking(picked), picked?.type !== 'button')}{tool('Remove', X, edit.remove, !picked)}{tool('Add', Plus, () => setAdding(true))}
-    {adding && <AddSheet home={home} roomId={roomId} page={edit.page} everyone={edit.everyone} onButton={() => { setAdding(false); setMaking({}); }} onAdd={edit.add} onClose={() => setAdding(false)} />}
-    {making && <MakeButton key={making.id ?? 'new'} button={making} home={home} roomId={roomId} onSave={(b) => { if (b.id) edit.change(b); else edit.add({ ...b, type: 'button' }); setMaking(null); }} onClose={() => setMaking(null)} />}
+    {tool(picked?.type === 'button' ? 'Size' : picked?.wide ? 'Narrower' : 'Wider', MoveHorizontal, edit.widen, !picked || picked.type === 'heading')}{(edit.everyone || picked?.type === 'text') && tool('Change', Pencil, () => setMaking(picked), !['button', 'text'].includes(picked?.type))}{tool('Remove', X, edit.remove, !picked)}{tool('Add', Plus, () => setAdding(true))}
+    {adding && <AddSheet home={home} roomId={roomId} page={edit.page} everyone={edit.everyone} onButton={() => { setAdding(false); setMaking({}); }} onText={() => { setAdding(false); setMaking({ type: 'text', wide: true }); }} onAdd={edit.add} onClose={() => setAdding(false)} />}
+    {making?.type === 'text' ? <TextForm item={making} home={home} roomId={roomId} onSave={(t) => { if (t.id) edit.change(t); else edit.add(t); setMaking(null); }} onClose={() => setMaking(null)} />
+      : making && <MakeButton key={making.id ?? 'new'} button={making} home={home} roomId={roomId} onSave={(b) => { if (b.id) edit.change(b); else edit.add({ ...b, type: 'button' }); setMaking(null); }} onClose={() => setMaking(null)} />}
   </div>;
 }
