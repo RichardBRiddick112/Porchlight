@@ -1,6 +1,6 @@
 // Media zones: starting an activity, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Cctv, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, FastForward, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, Rewind, RotateCcw, RotateCw, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Cctv, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, FastForward, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, Rewind, RotateCcw, RotateCw, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { AllButtons, ButtonGrid, ButtonRow, ButtonTools, useButtons } from './buttons.jsx';
 import { ActivityEditor, TopSheet } from './activity-editor.jsx';
@@ -202,7 +202,7 @@ function LivePage({ home, room, list, activity, run }) {
     <img class="zone-picture" src={living} alt="" />
     <header class="zone-head">{edit ? <EditHead key={edit.everyone} edit={edit} /> : <><Back />
       <div class="zone-name"><h1>{room.name}</h1>{list.length > 1 ? <button type="button" aria-haspopup="dialog" aria-label={`${name}. Choose another activity`} onClick={() => setSwitching(true)}><span>{name}</span><ChevronDown size={18} aria-hidden="true" /></button> : <p>{name}</p>}</div>
-      <button type="button" class="zone-button" aria-label="Fix it" onClick={() => setFixing(true)}><Wrench size={20} aria-hidden="true" /><span>Fix it</span></button><EditButton onClick={() => change(owner && hasTop ? top : mine)} />
+      <EditButton onClick={() => change(owner && hasTop ? top : mine)} />
       <button type="button" class="zone-button" aria-label="Turn off" onClick={() => attempt('activity.stop', { roomId: room.id })}><Power size={20} aria-hidden="true" /><span>Off</span></button></>}</header>
     {edit && owner && hasTop && <div class="zone-tabs"><Choice label="What to change" value={edit.everyone} options={[{ value: true, name: 'Top buttons' }, { value: false, name: 'My widgets bar' }]} onChange={(all) => { if (all !== edit.everyone) change(all ? top : mine); }} />
       <p class="muted">{edit.everyone ? 'Everyone in your home sees these.' : 'Only you see these.'}</p></div>}
