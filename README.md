@@ -104,6 +104,7 @@ Only add files you trust: they run as part of the app.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
+- When someone rings, the door comes up from the bottom over whatever is on the screen, with its picture and buttons to talk and open. *End*, the cross, or pulling it down brings back the page you were on. If nobody touches it, it goes away by itself. This works on every screen where Porchlight is open. A phone that's locked, or that has another app in front, doesn't get a message.
 - Talking at the door works with 2N intercoms so far. Other cameras show their live picture without sound. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - Voice assistants, Matter and Z-Wave aren't supported yet.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.

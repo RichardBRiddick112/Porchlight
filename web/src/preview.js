@@ -70,8 +70,11 @@ stubs['2n'].connect = (ctx) => {
   ctx.setState('main', { visitor: false, motion: false, tamper: false });
   ctx.setState('switch-1', { locked: true });
   ctx.ok();
-  const timer = setInterval(() => { ctx.setState('main', { visitor: true }); setTimeout(() => ctx.setState('main', { visitor: false }), 8000); }, 25_000);
-  return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() { clearInterval(timer); } };
+  // Someone rings soon after the page opens, and then every two minutes.
+  const ring = () => { ctx.setState('main', { visitor: true }); setTimeout(() => ctx.setState('main', { visitor: false }), 10_000); };
+  const first = setTimeout(ring, 15_000);
+  const timer = setInterval(ring, 120_000);
+  return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() { clearTimeout(first); clearInterval(timer); } };
 };
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // The receiver is shared equipment here, so the demo home leaves its own one out.

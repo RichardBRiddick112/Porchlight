@@ -7,8 +7,8 @@
   font: 400 17px/1.45 "Figtree Variable", system-ui, sans-serif; color: var(--ink); background: var(--bg);
   -webkit-text-size-adjust: 100%; scroll-padding-top: 20px;
 }
-/* The home screen and an activity's page lie over a picture, so they're dark whatever the person chose. */
-[data-look=night], .on-front, .shell:has(.zone-live) {
+/* The home screen, an activity's page and a ringing door are all about a picture, so they're dark whatever the person chose. */
+[data-look=night], .on-front, .shell:has(.zone-live), .door-call {
   --bg: #0d0c0b; --surface: #1d1a17; --sunk: #2b2722; --ink: #f4efe7; --muted: #b8b0a4; --line: #3a352f; --rail: #4a443d;
   --accent: #f2b765; --on-accent: #1d1306; --lamp: #f2b765; --bad: #ff9d93; --bad-bg: #43211f; --good: #6fd3a0;
   --tint: 22%; --knob: #1d1306; --shadow: none; color: var(--ink); color-scheme: dark;
@@ -491,6 +491,25 @@ div.list-main { cursor: default; }
 .slider input:not(.has-track)::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -6px; border: 0; background: var(--fill-color, var(--lamp)); box-shadow: 0 1px 5px rgb(0 0 0 / .4); }
 .slider input:not(.has-track)::-moz-range-thumb { width: 20px; height: 20px; border: 0; background: var(--fill-color, var(--lamp)); }
 .zone-volume .slider { --fill-color: var(--ink); }
+
+/* The door that comes up when someone rings. A strip of the page behind it stays in sight. */
+.door-call { position: fixed; inset: auto 0 0; width: min(100%, 860px); max-width: none; height: calc(100dvh - 28px); max-height: 900px; margin: 0 auto; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: var(--bg); overflow: hidden; box-shadow: inset 0 1px 0 rgb(255 244 225 / .2), 0 -20px 80px rgb(0 0 0 / .5); }
+.door-call[open] { display: flex; flex-direction: column; animation: door-up .45s cubic-bezier(.2, .8, .2, 1); transition: transform .3s ease-in; }
+.door-call.is-pulled { transition: none; }
+.door-call.is-leaving { transform: translateY(105%); }
+.door-call::backdrop { background: rgb(8 7 6 / .6); animation: appear .45s; transition: opacity .3s; }
+.door-call.is-leaving::backdrop { opacity: 0; }
+@keyframes door-up { from { transform: translateY(100%); } }
+.still .door-call { animation: none; transition: none; }
+.door-grip { flex: none; height: 26px; margin: 0 -16px; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.door-grip i { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); }
+.door-call > header { flex: none; display: flex; align-items: center; gap: 14px; padding: 4px 0 14px; }
+.door-call > header > div { flex: 1; min-width: 0; }
+.door-call > header > svg { color: var(--lamp); }
+.door-call h2 { font-size: 1.5rem; font-weight: 300; }
+@media (max-width: 480px) { .door-call h2 { font-size: 1.3rem; } }
+.door-call > .camera-move { flex: none; margin-top: 16px; gap: 10px; }
+.door-call > .camera-move > .btn { flex: 1 1 130px; min-height: 58px; border-radius: 29px; }
 
 /* The panel with someone's own items. The slot keeps room for its top row, and the rest slides up over the page. */
 .zone-live > .panel-slot { position: relative; z-index: 3; }

@@ -9,6 +9,7 @@ import { start, useApp } from './client.js';
 import { PagePicture } from './backdrop.jsx';
 import { BottomBar, SERVICES } from './bar.jsx';
 import { HomePage, LightRoomPage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
+import { DoorCalls } from './door-call.jsx';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { SettingsPage } from './settings.jsx';
@@ -45,6 +46,7 @@ function Main({ home, connected }) {
       <Page page={page} sub={sub} part={part} owner={home.user.role === 'owner'} />
     </main>
     <BottomBar home={home} service={page === 'see' ? sub : ''} zone={page === 'zone' ? sub : ''} watching={page === 'watch' ? sub : ''} />
+    <DoorCalls home={home} watching={page === 'watch' ? sub : ''} />
   </div>;
 }
 

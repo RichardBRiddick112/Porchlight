@@ -140,8 +140,9 @@ export function CameraMove({ d }) {
   </div>;
 }
 
-/** What you can do at a door: talk, and open the locks that came with this camera. */
-export function CameraDoors({ d, home }) {
+/** What you can do at a door: talk, and open the locks that came with this camera.
+ *  @param props.onEnd runs after someone ends the conversation themselves. */
+export function CameraDoors({ d, home, onEnd }) {
   const [asking, setAsking] = useState(null);
   const locks = home.devices.filter((x) => x.kind === 'lock' && x.connId === d.connId && !x.hidden);
   const talks = Boolean(d.meta.doorbell || d.meta.talk);
@@ -149,7 +150,7 @@ export function CameraDoors({ d, home }) {
   const what = (x) => x.name.replace(/ lock$/i, '');
   return <div class="camera-move">
     {locks.map((x) => <Button key={x.id} tone="primary" icon={LockOpen} disabled={!x.online || x.state.locked === false} onClick={() => setAsking(x)}>{x.state.locked === false ? `${what(x)} is open` : `Open ${what(x)}`}</Button>)}
-    {talks && <Talk key={d.id} d={d} />}
+    {talks && <Talk key={d.id} d={d} onEnd={onEnd} />}
     {asking && <Confirm title={`Open ${what(asking)}?`} text="Anyone at the door will be able to come in." yes="Open" danger={false} onYes={() => command(asking, { locked: false })} onClose={() => setAsking(null)} />}
   </div>;
 }
