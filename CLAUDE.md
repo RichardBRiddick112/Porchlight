@@ -1,7 +1,7 @@
 # Porchlight
 Self-hosted home control app. Node 24 server without a framework, Preact screens, one JSON file for storage.
 - People who aren't technical use this. Every message is a plain sentence that says what to do next. Throw `UserError` for those.
-- Pages should fit on one screen without scrolling as much as possible, on phones and computers. Check at 390×844 and 1280×800. Only let a page scroll when its content really doesn't fit, such as a long list. An activity's page never scrolls: added items go in the slide-up panel (`web/src/panel.jsx`).
+- Pages should fit on one screen without scrolling as much as possible, on phones and computers. Check at 390×844 and 1280×800. Only let a page scroll when its content really doesn't fit, such as a long list. An activity's page fills the screen: no menu at the top and no bar at the bottom, only a slim bar with back and the room. It never scrolls: added items go in the slide-up panel (`web/src/panel.jsx`).
 - `server/core` must stay free of Node imports, because the preview build runs it in the browser.
 - An activity (`core/activities.js`) is a list of steps; the guided setup only writes that list, so everything stays editable.
 - What people add to a page (`core/pages.js`) is saved with their account; the main part of a page is the same for everyone. A room only offers its own devices and shared ones: use `offeredIn`.

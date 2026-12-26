@@ -144,7 +144,7 @@ function AddSheet({ home, roomId, page, everyone, onAdd, onClose }) {
 
 // ---- the page's own parts ------------------------------------------------
 
-export const EditButton = ({ onClick }) => <button type="button" class="zone-button" onClick={onClick}><SlidersHorizontal size={20} aria-hidden="true" />Edit</button>;
+export const EditButton = ({ onClick }) => <button type="button" class="zone-button" aria-label="Edit" onClick={onClick}><SlidersHorizontal size={20} aria-hidden="true" /><span>Edit</span></button>;
 
 /** What the header shows while editing. */
 export function EditHead({ edit }) {

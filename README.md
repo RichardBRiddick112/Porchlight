@@ -60,6 +60,8 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
 
+An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Fix it*, *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons are behind the three dots.
+
 There are two kinds of activities:
 
 - A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.
@@ -73,7 +75,7 @@ Every activity has a widgets bar at the bottom of its page, where each person ca
 
 A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
 
-There, or in the door's *Name and room*, you can also choose a sensor that tells if the door is open: a door sensor of any brand, or an alarm zone that your hub shows as a door sensor. The app then believes the sensor and not the opener, on every page and under Security. If it says open while the door is closed, tick *It’s wired the other way around*. While the sensor doesn't respond, the app says so instead of guessing.
+There, or in the door's *Name and room*, you can also choose a sensor that tells if the door is open: anything connected that says open or closed, or on or off, whatever its brand. That can be a door sensor, an alarm zone or an input. The app then believes the sensor and not the opener, on every page and under Security. If it says open while the door is closed, tick *It’s wired the other way around*. While the sensor doesn't respond, the app says so instead of guessing.
 
 Doors from a Vera work, and so do openers with a simple wall button, through a relay of a Global Caché adapter. Newer LiftMaster and Chamberlain openers (yellow Learn button) don't react to a plain contact like that. Something else that opens and closes can be made a garage door with *Name and room*.
 

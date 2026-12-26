@@ -99,6 +99,14 @@ export const canPress = (d, ...keys) => d.caps.includes('keys') && (!d.meta.keys
 export const ARROWS = ['up', 'down', 'left', 'right', 'select'];
 export const KEY_NAMES = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'OK', back: 'Back', home: 'Home', volumeUp: 'Volume up', volumeDown: 'Volume down', mute: 'Mute', channelUp: 'Channel up', channelDown: 'Channel down' };
 
+/** The buttons to move through what's playing, which brands list under their own ids: { back, ahead, seconds }. */
+export function windKeys(d) {
+  const find = (name) => d.meta.extraKeys?.find((k) => name.test(k.name));
+  const [rewind, forward] = [find(/^rewind$/i), find(/^fast forward$/i)];
+  if (rewind || forward) return { back: rewind, ahead: forward };
+  return { back: find(/^(skip|jump) back/i), ahead: find(/^(skip|jump) ahead/i), seconds: true };
+}
+
 /** "turn on Corner lamp at 60%" */
 export function setWords(d, set, home) {
   const name = d?.name ?? 'a removed device';
