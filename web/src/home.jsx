@@ -8,6 +8,7 @@ import { goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isOpenGarage, isScreen, safety, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
+import { openPlaying } from './zones.jsx';
 import { Button, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { aim, isOn, listedAs, looseName, shortActivity, temp } from './words.js';
 
@@ -88,21 +89,21 @@ export function LightRoomPage({ id }) {
 }
 
 /** What's playing, with its volume. Lights and the rest have pages of their own. */
-function OnNow({ home, onOpen, onClose }) {
+function OnNow({ home, onClose }) {
   const { activities, music, screens } = playing(home);
   const [seen] = useState(() => new Set());
   // Something paused or switched off here stays in the list, so it can be started again.
   for (const d of [...music, ...screens]) seen.add(d.id);
   const used = new Set(activities.flatMap((a) => [...a.deviceIds, a.volumeId]));
   const rest = visible(home).filter((d) => seen.has(d.id) && !used.has(d.id));
-  const row = (d, plain) => <QuickRow key={d.id} device={d} plain={plain} onOpen={onOpen} />;
-  return <Sheet title="Playing now" sub="Tap a name for all its controls." onClose={onClose}>
+  const row = (d, plain, activity) => <QuickRow key={d.id} device={d} plain={plain} opens="Open its page" onOpen={() => (activity ? goTo(`#/zone/${activity.roomId}`) : openPlaying(home, d))} />;
+  return <Sheet title="Playing now" sub="Tap a name to open its page." onClose={onClose}>
     {activities.map((a) => {
       const devices = [...new Set([a.volumeId, a.controlId, ...a.deviceIds])].map((id) => home.devices.find((d) => d.id === id)).filter(Boolean);
       return <section class="on-now" key={a.id}>
         <div class="row-line"><div><h3>{a.name}</h3><p class="muted">{home.rooms.find((r) => r.id === a.roomId)?.name}</p></div>
           <div class="card-actions"><Button onClick={() => goTo(`#/zone/${a.roomId}`)}>Remote</Button><Button icon={Power} onClick={() => attempt('activity.stop', { roomId: a.roomId })}>Off</Button></div></div>
-        <ul>{devices.map((d) => row(d, d.id !== a.volumeId))}</ul></section>;
+        <ul>{devices.map((d) => row(d, d.id !== a.volumeId, a))}</ul></section>;
     })}
     {[['Music', isMusic], ['TV', isScreen]].map(([name, is]) => [name, rest.filter(is)]).filter(([, ds]) => ds.length).map(([name, ds]) => <section class="on-now" key={name}><h3>{name}</h3><ul>{ds.map((d) => row(d))}</ul></section>)}
     {!activities.length && !rest.length && <p class="muted">Nothing is playing.</p>}
@@ -111,7 +112,6 @@ function OnNow({ home, onOpen, onClose }) {
 
 export function HomePage() {
   const { home } = app;
-  const [openId, setOpen] = useState(null);
   const owner = home.user.role === 'owner';
   const devices = visible(home);
   const { urgent, text, busy } = headline(home);
@@ -125,8 +125,7 @@ export function HomePage() {
       {!devices.length && (owner ? <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add your first device</a> : <p>Ask the owner of this home to add some devices.</p>)}
       {devices.length > 0 && <ul class="glass-tiles">{statusTiles(home).map((t) => <li key={t.to}><a href={`#/see/${t.to}`} class={t.alert ? 'is-alert' : ''}><t.icon size={34} strokeWidth={1.3} aria-hidden="true" /><strong>{t.title}</strong><span>{t.text}</span></a></li>)}</ul>}
     </div>
-    {showing && <OnNow home={home} onOpen={setOpen} onClose={() => setShowing(false)} />}
-    {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
+    {showing && <OnNow home={home} onClose={() => setShowing(false)} />}
   </div>;
 }
 

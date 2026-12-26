@@ -7,7 +7,7 @@
 import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
 import * as subsystems from '../../server/core/subsystems.js';
-import { shortActivity } from './words.js';
+import { isOn, shortActivity } from './words.js';
 
 const THING = 'thing'; // the key for something the app can't control, such as a games console
 const find = (home, id) => home.devices.find((d) => d.id === id);
@@ -119,4 +119,17 @@ export function looksFor(device, name, room) {
   // "Living Room Apple TV" is just "Apple TV" to someone in the living room.
   const short = (room && name.toLowerCase().startsWith(`${room.name.toLowerCase()} `) ? name.slice(room.name.length + 1) : name).trim() || name;
   return { name: (device ? `Watch ${short}` : shortActivity(short)).slice(0, 30), icon: icon ?? (device ? 'stream' : 'zap') };
+}
+
+/**
+ * The activity that a playing device amounts to, though nobody started it here, such as music started from a phone.
+ * Everything it uses has to be on, and it has to be clear which one it is. What's on in its room already comes first.
+ */
+export function amountsTo(home, d) {
+  const could = home.activities.filter((a) => a.controlId === d.id && !isSubsystem(home, a) && !home.current[a.roomId]
+    && [...a.deviceIds, a.volumeId].map((id) => find(home, id)).filter(Boolean).every((x) => x.online && (!x.caps.includes('on') || isOn(x))));
+  const inputOf = (a) => a.steps.findLast((s) => s.deviceId === d.id && s.set?.source)?.set.source;
+  const exact = could.filter((a) => inputOf(a) && inputOf(a) === d.state.source);
+  const open = could.filter((a) => !inputOf(a));
+  return exact.length === 1 ? exact[0] : !exact.length && open.length === 1 ? open[0] : null;
 }

@@ -74,6 +74,15 @@ export class Activities {
     return this.run(next.roomId, id, 'starting', steps);
   }
 
+  /** What it does is going on already, started some other way, so it counts as on from now. Nothing is sent to any device. */
+  join(id) {
+    const a = this.find(id);
+    if (this.isSubsystem(a) || this.current[a.roomId]) throw new UserError('Something else is on in that room now. Go back and try again.');
+    this.current[a.roomId] = id;
+    this.runs.delete(a.roomId);
+    this.hub.changed();
+  }
+
   stop(roomId, by = '') {
     const a = this.list.find((x) => x.id === this.current[roomId]);
     if (!a) return undefined;

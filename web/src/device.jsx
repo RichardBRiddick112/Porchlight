@@ -47,7 +47,7 @@ export function Tile({ device: d, onOpen }) {
   const level = on && (d.caps.includes('brightness') ? d.state.brightness : d.caps.includes('speed') ? d.state.speed : null);
   return (
     <article class={`tile ${on ? 'is-on' : ''} ${d.online ? '' : 'is-lost'} ${alarming(d) ? 'is-alarm' : ''} kind-${d.kind}`} style={on ? { '--glow': glow(d) } : undefined}>
-      <button type="button" class="tile-open" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. Open controls`}>
+      <button type="button" class="tile-open" onClick={() => onOpen(d.id)} aria-label={`${d.name}, ${status(d, app.home.home)}. ${opens}`}>
         <span class="disc"><KindIcon device={d} /></span>
         <span class="tile-text"><strong>{d.name}</strong><span>{status(d, app.home.home)}</span></span>
       </button>
@@ -88,7 +88,7 @@ function QuickSetting({ d }) {
 }
 
 /** A device in a list, with its most used control unless it's `plain`. Its name opens everything else, if there's an `onOpen`. */
-export function QuickRow({ device: d, plain, onOpen }) {
+export function QuickRow({ device: d, plain, opens = 'Open controls', onOpen }) {
   const [coloring, setColoring] = useState(false);
   const on = d.online && isOn(d);
   const look = d.online && d.kind === 'light' && lightLook(d);

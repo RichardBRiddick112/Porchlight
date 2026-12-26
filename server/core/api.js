@@ -179,6 +179,8 @@ export function createApi(hub, services) {
       return hub.command(id, set, user.name);
     },
     'activity.start': ({ id }, user) => { hub.activities.start(id, user.name); },
+    /** For something that's playing already. */
+    'activity.join': ({ id }) => { hub.activities.join(id); return { joined: true }; },
     'activity.stop': ({ roomId }, user) => { hub.activities.stop(roomId, user.name); },
     /** One of the owner's buttons. Anyone may press it, also when it sends a custom code, because the owner chose what it does. */
     'activity.press': ({ id, buttonId }, user) => hub.activities.press(id, buttonId, user.name),

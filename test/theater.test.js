@@ -291,3 +291,24 @@ test('activity steps are checked before they are saved', async () => {
   await own.hub.automations.run(rule, new Date(), { force: true });
   assert.equal(own.hub.data.current[own.room.id], own.game.id);
 });
+
+test('something that plays already opens its activity without sending anything', async () => {
+  const { amountsTo } = await import('../web/src/endpoints.js');
+  const device = (id, state, caps = ['on', 'source']) => ({ id, name: id, kind: 'tv', online: true, caps, meta: {}, state });
+  const watch = (id, source, more = {}) => ({ id, roomId: 'r', controlId: 'tv', volumeId: 'avr', deviceIds: ['tv', 'avr'], steps: [{ type: 'device', deviceId: 'tv', set: { source } }], ...more });
+  const home = { current: {}, devices: [device('tv', { on: true, source: 'b' }), device('avr', { on: true })], activities: [watch('one', 'a'), watch('two', 'b')] };
+  const [tv, avr] = home.devices;
+  assert.equal(amountsTo(home, tv).id, 'two');
+  assert.equal(amountsTo(home, avr), null, 'the receiver isn’t what’s being used');
+  assert.equal(amountsTo({ ...home, current: { r: 'one' } }, tv), null, 'the room is busy');
+  assert.equal(amountsTo({ ...home, devices: [tv, device('avr', { on: false })] }, tv), null, 'the receiver is off');
+  assert.equal(amountsTo({ ...home, activities: [watch('two', 'b'), watch('three', 'b')] }, tv), null, 'it could be either');
+
+  const own = await theater();
+  const sent = [];
+  own.hub.command = async (...args) => { sent.push(args); };
+  await own.call('activity.join', { id: own.game.id }, member);
+  assert.equal(own.hub.data.current[own.room.id], own.game.id);
+  await assert.rejects(own.call('activity.join', { id: own.game.id }, member), /Something else is on/);
+  assert.deepEqual(sent, []);
+});

@@ -7,7 +7,7 @@ import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet, Speakers, together } from './device.jsx';
-import { isCamera, isShown, isSubsystem } from './endpoints.js';
+import { amountsTo, isCamera, isShown, isSubsystem } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
 import { Icon } from './icons.jsx';
 import { used } from './recent.js';
@@ -30,6 +30,15 @@ export async function openActivity(home, a) {
   }
   goTo(`#/zone/${a.roomId}`);
   if (home.current[a.roomId] !== a.id) await attempt('activity.start', { id: a.id });
+}
+
+/** A tap on something that's playing: the page of its activity, or one like it when it has none. */
+export async function openPlaying(home, d) {
+  const running = home.activities.find((a) => home.current[a.roomId] === a.id && [...a.deviceIds, a.volumeId].includes(d.id));
+  if (running) { goTo(`#/zone/${running.roomId}`); return; }
+  const a = amountsTo(home, d);
+  if (a && await attempt('activity.join', { id: a.id })) goTo(`#/zone/${a.roomId}`);
+  else goTo(`#/play/${encodeURIComponent(d.id)}`);
 }
 
 function Buttons({ home, list }) {
@@ -233,6 +242,27 @@ function LivePage({ home, room, list, activity, run }) {
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
     {fixing && <FixSheet home={home} activity={activity} failed={failed} onClose={() => setFixing(false)} />}
     {switching && <Sheet title="What would you like to do?" sub={room.name} onClose={() => setSwitching(false)}><Buttons home={home} list={list} /></Sheet>}
+  </div>;
+}
+
+/** Something that's playing without an activity: the same screen, with only the device itself on it. */
+export function PlayPage({ id }) {
+  const { home } = app;
+  const d = home.devices.find((x) => x.id === id);
+  if (!d) return <Empty icon={Music} title="This isn’t here any more" text="It may have been removed." />;
+  const conn = home.connections.find((c) => c.id === d.connId);
+  const room = home.rooms.find((r) => r.id === d.roomId)?.name;
+  const loud = d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
+  return <div class="zone-live" key={id}>
+    <img class="zone-picture" src={living} alt="" />
+    <header class="zone-head"><Back /><div class="zone-name"><h1>{room ?? d.name}</h1>{room && <p>{d.name}</p>}</div>
+      {d.caps.includes('on') && <button type="button" class="zone-button" aria-label={d.state.on ? 'Turn off' : 'Turn on'} disabled={!d.online} onClick={() => command(d, { on: !d.state.on })}><Power size={20} aria-hidden="true" /><span>{d.state.on ? 'Off' : 'On'}</span></button>}</header>
+    <div class="zone-fixed">
+      <section class="zone-remote" aria-label={`Remote, ${d.name}`}>
+        {!d.online && <p class="notice">{conn?.message || `${d.name} isn’t responding yet.`}</p>}
+        <div class="zone-fit"><Remote d={d} activity={{}} /></div></section>
+      {loud && <Volume d={d} />}
+    </div>
   </div>;
 }
 
