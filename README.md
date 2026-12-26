@@ -57,20 +57,34 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 1. Add your devices, then open Settings, Rooms and tick what belongs in each room.
 2. Open Settings, Media zones, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
 3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
-
 4. *Test and adjust* runs the whole activity on your real devices and shows what each step did: confirmed by the device, sent but impossible to check, or failed and why. Give a step a pause or let it try again, move it, and test once more. Then run it 5 or 20 times in a row to be sure. Everything switches off and on again in between.
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
 
+There are two kinds of activities:
+
+- A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.
+- A **subsystem activity**, such as an entry, cameras or a garage, is a page about something in the house. Opening it doesn't change what's playing. The owner puts buttons and readings directly on the page, and everyone sees them. Start with a camera, an intercom or a garage door, or choose *Empty page*.
+
+### Add your own items
+
+Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
+
 ## Garage doors
 
-A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. It can show a camera too, and a door sensor for a door that can't say whether it's open. Doors from a Vera work, and so do openers with a simple wall button, through a relay of a Global Caché adapter. Newer LiftMaster and Chamberlain openers (yellow Learn button) don't react to a plain contact like that. Something else that opens and closes can be made a garage door with *Name and room*.
+A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
+
+There, or in the door's *Name and room*, you can also choose a sensor that tells if the door is open: a door sensor of any brand, or an alarm zone that your hub shows as a door sensor. The app then believes the sensor and not the opener, on every page and under Security. If it says open while the door is closed, tick *It’s wired the other way around*. While the sensor doesn't respond, the app says so instead of guessing.
+
+Doors from a Vera work, and so do openers with a simple wall button, through a relay of a Global Caché adapter. Newer LiftMaster and Chamberlain openers (yellow Learn button) don't react to a plain contact like that. Something else that opens and closes can be made a garage door with *Name and room*.
 
 Opening always asks first, and automations, scenes and activity steps can only close a garage door.
 
 ## Shared equipment
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
+
+A room only offers its own devices and the shared ones, both when you set up an activity and when you add items to its page. So the living room never lists the kitchen's Apple TV. To use one device in every room, such as the thermostat in the hallway, open it, choose *Name and room*, and set its room to *Shared by all rooms*. Shared equipment without a room is offered everywhere too. Activities that already use a device from another room keep it.
 
 RadioRA 2 and 3 can list their loads by themselves, with names and rooms. If RadioRA 2 doesn't, add each load by its Integration ID.
 
@@ -100,6 +114,7 @@ Only add files you trust: they run as part of the app.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
+- When someone rings, the door comes up from the bottom over whatever is on the screen, with its picture and buttons to talk and open. *End*, the cross, or pulling it down brings back the page you were on. If nobody touches it, it goes away by itself. This works on every screen where Porchlight is open. A phone that's locked, or that has another app in front, doesn't get a message.
 - Talking at the door works with 2N intercoms so far. Other cameras show their live picture without sound. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - Voice assistants, Matter and Z-Wave aren't supported yet.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.

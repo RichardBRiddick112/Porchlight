@@ -3,11 +3,13 @@
 import { UserError } from './errors.js';
 import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
-import { isGarage } from './garage.js';
+import { isGarage, sensedState } from './garage.js';
 import { Automations } from './automations.js';
+import { activitiesFor } from './pages.js';
+import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
 
-export const newId = () => globalThis.crypto.randomUUID().slice(0, 8);
+export { newId };
 const ACTIVITY_LIMIT = 400;
 const RELOCATE_AFTER = 2 * 60_000;
 const RELOCATE_EVERY = 15 * 60_000;
@@ -90,7 +92,13 @@ export class Hub {
       get parts() { return structuredClone(conn.parts ?? []); },
       log: (...a) => this.log(`[${conn.type} ${conn.name}]`, ...a),
       setDevices: (list) => live() && this.setDevices(conn, list),
-      setState: (nativeId, patch) => { if (live()) { this.report(`${conn.id}:${nativeId}`, patch); this.setState(`${conn.id}:${nativeId}`, patch); } },
+      setState: (nativeId, patch) => {
+        if (!live()) return;
+        const id = `${conn.id}:${nativeId}`;
+        const right = this.righted(id, patch);
+        this.report(id, right);
+        this.setState(id, right);
+      },
       setOnline: (nativeId, on) => live() && this.setDeviceOnline(`${conn.id}:${nativeId}`, on),
       ok: () => live() && this.setStatus(conn.id, 'ok'),
       fail: (error) => {
@@ -328,7 +336,7 @@ export class Hub {
     conn.parts = [...list.map((p) => ({ ...p, ...parts.find((x) => x.id === p.id) })), ...parts.filter((x) => !list.some((p) => p.id === x.id))];
     for (const p of parts) {
       const d = this.data.devices[`${id}:${p.id}`];
-      if (d) Object.assign(d, { name: p.name, roomId: p.roomId, renamed: false });
+      if (d) { Object.assign(d, { name: p.name, roomId: p.roomId, renamed: false }); if (p.roomId) delete d.shared; }
     }
     this.refreshParts(conn, api);
   }
@@ -360,7 +368,7 @@ export class Hub {
     this.online.delete(id);
     this.reports.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
-    for (const d of Object.values(this.data.devices)) if (d.out?.to === id) delete d.out;
+    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) delete d.sensor; }
     this.activities.forget(id);
   }
 
@@ -398,10 +406,12 @@ export class Hub {
   /** The device as people see it: a plug that runs a lamp counts as a light. */
   view(d) {
     const rt = this.runtime.get(d.connId);
+    const state = this.states.get(d.id) ?? {};
+    const sensor = isGarage(d) && d.sensor && this.data.devices[d.sensor];
     return {
       ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
       online: rt?.status === 'ok' && this.online.get(d.id) !== false,
-      state: this.states.get(d.id) ?? {},
+      state: sensor ? sensedState(state, this.view(sensor)) : state,
     };
   }
 
@@ -418,6 +428,24 @@ export class Hub {
     if (!d) return;
     const v = this.view(d);
     this.emit({ type: 'state', id, state: v.state, online: v.online });
+    for (const door of Object.values(this.data.devices)) if (door.sensor === id) this.emitState(door.id);
+  }
+
+  /** Some contacts are wired the other way around, so they're closed while the door is open. */
+  righted(id, patch) {
+    return this.data.devices[id]?.opposite && patch.contact != null ? { ...patch, contact: !patch.contact } : patch;
+  }
+
+  /** Says that a contact is wired the other way around, or not any more. No door moved, so no automation hears of it. */
+  setOpposite(id, on) {
+    const d = this.data.devices[id];
+    if (Boolean(d.opposite) === on) return;
+    if (on) d.opposite = true; else delete d.opposite;
+    const state = this.states.get(id);
+    if (state?.contact != null) this.states.set(id, { ...state, contact: !state.contact });
+    const said = this.reports.get(id);
+    if (said?.contact?.value != null) said.contact = { ...said.contact, value: !said.contact.value };
+    this.emitState(id);
   }
 
   /** The live state also holds what a command should lead to. This only keeps what the device said. */
@@ -426,6 +454,16 @@ export class Hub {
     const said = this.reports.get(id) ?? {};
     for (const [k, value] of Object.entries(patch)) if (value !== undefined) said[k] = { value, at: Date.now() };
     this.reports.set(id, said);
+  }
+
+  /** What a device last said about itself. A garage door with a sensor goes by that sensor. */
+  said(id) {
+    const d = this.data.devices[id];
+    const own = this.reports.get(id) ?? {};
+    if (!isGarage(d) || !d.sensor) return own;
+    const { position, ...rest } = own;
+    const contact = this.reports.get(d.sensor)?.contact;
+    return contact?.value == null ? rest : { ...rest, position: { value: contact.value ? 0 : 100, at: contact.at } };
   }
 
   setState(id, patch) {
@@ -545,7 +583,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
-      activities: this.data.activities, current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
+      activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

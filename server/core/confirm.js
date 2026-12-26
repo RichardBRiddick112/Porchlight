@@ -15,14 +15,14 @@ export function matches(prop, said, wanted) {
 export function expects(hub, deviceId, set) {
   const device = hub.device(deviceId);
   if (device.meta.assumed) return null;
-  const said = hub.reports.get(deviceId) ?? {};
+  const said = hub.said(deviceId);
   const known = Object.entries(predict(cleanCommand(device, set))).filter(([k]) => k !== 'colorMode' && k in said);
   return known.length ? Object.fromEntries(known) : null;
 }
 
 /** When the device said it did the step, or null if it hasn't. What was already right before the step doesn't need to be said again. */
 export function heardIt(hub, step, target) {
-  const said = hub.reports.get(step.deviceId) ?? {};
+  const said = hub.said(step.deviceId);
   let at = 0;
   for (const [k, wanted] of Object.entries(target)) {
     const r = said[k];

@@ -65,7 +65,7 @@ function converse(id, tell) {
 const pretend = (tell) => { const t = setTimeout(() => tell((s) => ({ ...s, on: 'yes' })), 600); return { end() { clearTimeout(t); tell({ on: '', mic: false, problem: '' }); }, mute() {}, async speak() {} }; };
 
 /** Buttons to hear and talk to whoever is at the door. */
-export function Talk({ d }) {
+export function Talk({ d, onEnd }) {
   const [state, tell] = useState({ on: '', mic: false, problem: '' });
   const [help, setHelp] = useState('');
   const line = useRef(null);
@@ -101,7 +101,7 @@ export function Talk({ d }) {
   const mute = () => { line.current?.mute(); tell((s) => ({ ...s, mic: false })); };
   return <>
     {state.mic ? <Button icon={MicOff} onClick={mute}>Mute</Button> : <Button tone={state.on ? 'primary' : 'plain'} icon={Mic} aria-label={`Talk at ${d.name}`} onClick={talk}>Talk</Button>}
-    {state.on ? <Button tone="danger" icon={PhoneOff} onClick={stop}>End</Button> : <Button icon={Ear} aria-label={`Listen at ${d.name}`} onClick={listen}>Listen</Button>}
+    {state.on ? <Button tone="danger" icon={PhoneOff} onClick={() => { stop(); onEnd?.(); }}>End</Button> : <Button icon={Ear} aria-label={`Listen at ${d.name}`} onClick={listen}>Listen</Button>}
     {(state.on || state.problem) && <p class="talk-note" role="status">{state.problem || (state.on === 'soon' ? 'Connecting…' : state.mic ? <><Mic size={16} aria-hidden="true" />They can hear you</> : <><Ear size={16} aria-hidden="true" />Listening. They can’t hear you</>)}</p>}
     {help === 'off' && <Sheet title="No sound yet" sub={d.name} onClose={() => setHelp('')}><p>This door isn’t set up for sound, or can’t carry it. Its instructions say what it needs.</p><NotesButton type={app.home.connections.find((c) => c.id === d.connId)?.type} /></Sheet>}
     {help === 'address' && <SecureAddress onClose={() => setHelp('')} />}

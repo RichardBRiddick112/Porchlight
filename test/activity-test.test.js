@@ -23,9 +23,12 @@ async function home() {
       { nativeId: 'tv', name: 'TV', kind: 'tv', caps: ['on', 'source', 'keys'], meta: { sources: inputs } },
       { nativeId: 'avr', name: 'Receiver', kind: 'receiver', caps: ['on', 'source', 'volume'], meta: { sources: inputs } },
       { nativeId: 'ir', name: 'Old box', kind: 'media', caps: ['on'], meta: { assumed: true } },
+      { nativeId: 'door', name: 'Garage door', kind: 'cover', caps: ['coverMove'], meta: { garage: true } },
+      { nativeId: 'reed', name: 'Door sensor', kind: 'sensor', caps: [] },
     ]);
     ctx.setState('tv', { on: false, source: 'b' });
     ctx.setState('avr', { on: false, source: 'b', volume: 10 });
+    ctx.setState('reed', { contact: false });
     ctx.ok();
     return {
       async command(id, set) {
@@ -33,6 +36,7 @@ async function home() {
         const [k] = Object.keys(set);
         if (quirks.lose[`${id}.${k}`] > 0) { quirks.lose[`${id}.${k}`]--; return; }
         if (id === 'tv' && set.on === false && quirks.stubborn) return;
+        if (id === 'door') { if (quirks.closes) say('reed', { contact: true }, 20); return; }
         if (id !== 'ir' && !set.key) say(id, set);
         if (id === 'tv' && set.on && quirks.pull) say('avr', { source: 'b' }, 140);
       },
@@ -131,6 +135,20 @@ test('a test can be stopped, switched off, and gives way to someone starting an 
   await h.hub.activities.runs.get(h.room.id).finished;
   assert.equal(h.hub.snapshot().runs[h.room.id].phase, 'on');
   await assert.rejects(h.call('activity.test', { activity: saved }, { name: 'Sam', role: 'member' }), /Only the owner/);
+});
+
+test('a garage door with a sensor is only closed when the sensor says so', async () => {
+  const h = await home();
+  await h.call('device.update', { id: 'f:door', sensor: 'f:reed' });
+  const close = h.draft(...h.usual, h.step('door', { move: 'close' }));
+  assert.equal((await h.run(close)).steps[3].verdict, 'failed');
+  h.quirks.closes = true;
+  assert.equal((await h.run(close)).steps[3].verdict, 'ok');
+});
+
+test('a page that only shows something has nothing to test', async () => {
+  const h = await home();
+  await assert.rejects(h.call('activity.test', { activity: { ...h.draft(...h.usual), subsystem: true } }), /no steps to test/);
 });
 
 test('allows for devices that round', () => {

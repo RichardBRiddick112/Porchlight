@@ -7,9 +7,9 @@
 //   endSteps   extra things to do when it ends
 //   endpoint   what it's about: { deviceId }, or { name, out } for something the app can't control. See web/src/endpoints.js
 // A device step can have `retries`: how often to send it again when the device doesn't do it.
-import { standsAlone } from './garage.js';
 import { ActivityTest } from './activity-test.js';
 import { confirmLimit, expects, heardIt } from './confirm.js';
+import { isSubsystem } from './subsystems.js';
 import { UserError } from './errors.js';
 
 const WAKE_LIMIT = 25_000;
@@ -44,7 +44,7 @@ export class Activities {
   /** Starts an activity and returns straight away. The screen follows along through the snapshot. */
   start(id, by = '') {
     const next = this.find(id);
-    if (this.onlyLooks(next)) {
+    if (this.isSubsystem(next)) {
       // Checking who's at the door doesn't change what's on in the room, so the movie goes on.
       this.hub.note(`"${next.name}" opened`, { icon: 'play', by });
       return this.run(`look:${id}`, id, 'starting', next.steps);
@@ -69,8 +69,8 @@ export class Activities {
     return this.run(roomId, a.id, 'ending', [...a.endSteps, ...this.offSteps(a, null)]);
   }
 
-  /** Only shows cameras or garage doors. The screen has a page for that, and it isn't something that's on in a room. */
-  onlyLooks(a) { return standsAlone(a.deviceIds.map((id) => this.hub.data.devices[id])); }
+  /** The screen has a page for it, and it isn't something that's on in a room. */
+  isSubsystem(a) { return isSubsystem(a, (id) => this.hub.data.devices[id]); }
 
   /** Switches off what `from` used, except anything `to` or another room still needs. */
   offSteps(from, to) {

@@ -33,7 +33,7 @@ const LOOKS = {
   garage(devices) {
     const doors = devices.filter((d) => isGarage(d) && d.state.position != null);
     // A sensor in the same activity knows it for a door that can't say so itself.
-    const open = devices.some((d) => d.kind === 'sensor' && d.state.contact === false) ? 100 : Math.max(0, ...doors.map((d) => d.state.position));
+    const open = devices.some((d) => d.kind === 'sensor' && d.state.contact === false && !doors.some((x) => x.sensor)) ? 100 : Math.max(0, ...doors.map((d) => d.state.position));
     return [GarageIcon, { open }, open ? 'open' : doors.length || devices.some((d) => d.kind === 'sensor' && d.state.contact) ? 'closed' : ''];
   },
   entry(devices) {

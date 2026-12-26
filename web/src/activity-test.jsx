@@ -96,12 +96,11 @@ export function ActivityTest({ a, setA, onBack, busy }) {
     setStarting(false);
   };
   const stop = (off) => attempt('activity.testStop', { off }).then((ok) => { if (ok && off) setMine(null); });
-  const changed = test && (a.steps.length !== mine.steps.length || a.steps.some((s, i) => s !== mine.steps[i]));
   return <div class="testing" ref={top}>
     {test ? <Summary test={test} home={home} /> : <p>This runs the whole activity on your real devices, and shows what each step did.</p>}
     {running ? <Button icon={Square} onClick={() => stop(false)}>Stop the test</Button> : <>
       <label class="check"><input type="checkbox" checked={fromOff} onChange={(e) => setFromOff(e.currentTarget.checked)} /><span>Switch everything off first</span></label>
-      <div class="button-row"><Button tone="primary" icon={Play} busy={starting} onClick={() => go(1)}>{changed ? 'Test the changes' : test ? 'Test again' : 'Test once'}</Button><Button disabled={starting} onClick={() => go(5)}>5 times</Button><Button disabled={starting} onClick={() => go(20)}>20 times</Button></div>
+      <div class="run-row"><Button tone="primary" icon={Play} busy={starting} onClick={() => go(1)}>{test ? 'Test again' : 'Test once'}</Button><Button disabled={starting} onClick={() => go(5)}>5 times</Button><Button disabled={starting} onClick={() => go(20)}>20 times</Button></div>
       <p class="help">With 5 or 20 times, everything switches off and on again each time. Keep this page open until it’s done.</p></>}
     <ol class="steps">{a.steps.map((s, i) => {
       const at = test ? mine.steps.indexOf(s) : -1;

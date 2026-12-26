@@ -82,7 +82,7 @@ export class ActivityTest {
     const run = await this.go(test, steps, false);
     // Something that's asleep may not answer when it's told to go to sleep, and that's fine.
     const troubles = run.steps.filter((s) => s.status === 'failed' && !(s.set?.on === false && hub.states.get(s.deviceId)?.on === false)).map((s) => s.message);
-    const awake = () => off.map((s) => s.deviceId).filter((id) => hub.data.devices[id] && !hub.data.devices[id].meta.assumed && hub.reports.get(id)?.on?.value === true);
+    const awake = () => off.map((s) => s.deviceId).filter((id) => hub.data.devices[id] && !hub.data.devices[id].meta.assumed && hub.said(id).on?.value === true);
     const end = Date.now() + OFF_LIMIT / activities.speed;
     while (awake().length && Date.now() < end) await activities.sleep(run, 200);
     troubles.push(...awake().map((id) => `${hub.device(id).name} didn't switch off.`));
@@ -106,7 +106,7 @@ export class ActivityTest {
         const key = `${step.deviceId} ${k}`;
         if (settled.has(key)) continue;
         settled.add(key);
-        const said = hub.reports.get(step.deviceId)[k].value;
+        const said = hub.said(step.deviceId)[k].value;
         if (!LASTING.includes(k) || step.status !== 'done' || !(step.check === 'yes' || step.already) || matches(k, said, wanted)) continue;
         const d = hub.device(step.deviceId);
         const input = k === 'source' && d.meta.sources?.find((s) => s.id === said)?.name;
