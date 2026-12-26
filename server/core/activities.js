@@ -1,6 +1,6 @@
 // "Watch Apple TV" as one tap: everything on, everything on the right input, and only what's no longer needed switched off.
 //
-// An activity belongs to a room (its media zone) and holds:
+// An activity belongs to a room and holds:
 //   deviceIds  the devices it uses, which is also what gets switched off afterwards
 //   controlId  whose remote the screen shows, volumeId whose volume it changes
 //   steps      what to do when it starts, in order. Any command any device has can be a step.

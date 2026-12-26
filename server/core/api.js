@@ -273,7 +273,7 @@ export function createApi(hub, services) {
       return room;
     },
     'room.delete': ({ id }) => {
-      if (hub.data.activities.some((a) => a.roomId === id)) throw new UserError('This room has activities. Delete them first, in Settings, Media zones.');
+      if (hub.data.activities.some((a) => a.roomId === id)) throw new UserError('This room has activities. Delete them first, in Settings, Activities.');
       hub.data.rooms = hub.data.rooms.filter((r) => r.id !== id);
       for (const d of Object.values(hub.data.devices)) if (d.roomId === id) d.roomId = null;
       hub.changed();

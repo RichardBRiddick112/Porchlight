@@ -239,7 +239,7 @@ function BackupSection() {
 const SECTIONS = {
   devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
   rooms: ['Rooms', 'Names, order, and equipment that rooms share', LayoutGrid, RoomsSection, true],
-  zones: ['Media zones', 'One-tap activities like “Watch Apple TV”', MonitorPlay, ZonesSection, true],
+  zones: ['Activities', 'One tap for “Watch Apple TV”, cameras or the garage', MonitorPlay, ZonesSection, true],
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this app', Users, PeopleSection, false],

@@ -1,4 +1,4 @@
-// Media zones: starting an activity, the page you land on, and where they're set up.
+// Activities: starting one, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Cctv, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, FastForward, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, Rewind, RotateCcw, RotateCw, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
@@ -285,7 +285,7 @@ function WatchLive({ home, activity }) {
 export function ZonesSection({ home }) {
   const [editing, setEditing] = useState(null);
   const [more, setMore] = useState('');
-  if (!home.rooms.length) return <Empty icon={Zap} title="Add a room first" text="A media zone is a room with something to watch or listen to."><a class="btn btn-primary" href="#/settings/rooms">Go to Rooms</a></Empty>;
+  if (!home.rooms.length) return <Empty icon={Zap} title="Add a room first" text="Every activity belongs to a room, such as “Watch TV” in the living room."><a class="btn btn-primary" href="#/settings/rooms">Go to Rooms</a></Empty>;
   const playable = (r) => home.devices.some((d) => d.roomId === r.id && (isShown(d) || ['tv', 'receiver', 'media'].includes(d.kind)));
   const shown = home.rooms.filter((r) => inRoom(home, r.id).length || playable(r));
   const rest = home.rooms.filter((r) => !shown.includes(r));

@@ -50,12 +50,12 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 
 Older TVs, receivers and cable boxes can be controlled through a Global Caché adapter (iTach, iTach Flex or Global Connect). An Atlona PRO3 matrix can send RS-232 commands to the TVs behind it. Add the adapter, then open it in Settings, Rooms and add each device it controls. Choose the brand and test which codes it listens to: codes for over 900 brands are included, in the `ir-codes` folder, with one file per model where the model is known. Anything that's missing can be taught from the device's own remote or pasted. After that it works like any other device, in activities too. Infrared only goes one way, so the app shows what it last sent. Models with relays work screens, shades, gates and garage doors.
 
-## Media zones
+## Activities
 
 One button gets a room ready: “Watch Apple TV” turns on the TV and receiver, sets both to the right input and opens the Apple TV remote.
 
 1. Add your devices, then open Settings, Rooms and tick what belongs in each room.
-2. Open Settings, Media zones, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
+2. Open Settings, Activities, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
 3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. When a step didn't work, the page says so, and *See why* lets you put that device right.
@@ -88,7 +88,7 @@ Buttons can't unlock doors or open garage doors. For that, add the door itself. 
 
 ## Garage doors
 
-A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
+A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Activities, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
 
 There, or in the door's *Name and room*, you can also choose a sensor that tells if the door is open: anything connected that says open or closed, or on or off, whatever its brand. That can be a door sensor, an alarm zone or an input. The app then believes the sensor and not the opener, on every page and under Security. If it says open while the door is closed, tick *It’s wired the other way around*. While the sensor doesn't respond, the app says so instead of guessing.
 

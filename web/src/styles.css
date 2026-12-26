@@ -416,7 +416,7 @@ div.list-main { cursor: default; }
 .quick-keys { display: flex; align-items: center; gap: 10px; }
 .quick-keys span { flex: 1; font-weight: 500; font-size: .95rem; }
 
-/* Media zones */
+/* Activities */
 .activities { display: flex; flex-wrap: wrap; gap: 14px; }
 .activities > button { width: 92px; display: grid; justify-items: center; align-content: start; gap: 8px; padding: 0; border: 0; background: none; color: inherit; text-shadow: inherit; font-weight: 500; font-size: .92rem; line-height: 1.2; overflow-wrap: anywhere; }
 .activities > button > span { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
