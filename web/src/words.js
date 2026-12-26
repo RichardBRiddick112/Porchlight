@@ -107,23 +107,31 @@ export function windKeys(d) {
   return { back: find(/^(skip|jump) back/i), ahead: find(/^(skip|jump) ahead/i), seconds: true };
 }
 
+/** A device's buttons without a place of their own on the remote. */
+export function otherKeys(d) {
+  const { back, ahead } = windKeys(d);
+  return (d.meta.extraKeys ?? []).filter((k) => k !== back && k !== ahead && !(d.meta.toggle && ['playPause', 'previous', 'next'].includes(k.id)));
+}
+
 // What people reach for most comes first. Numbers, and what the volume and inputs already do, come last.
 const HANDY = [/guide/i, /^menu$/i, /^settings menu$/i, /^info$/i, /^options/i, /^exit$/i, /^search$/i, /caption|subtitle/i, /^control center$/i, /replay/i, /^stop$/i];
 const RARELY = /^(number )?\d$|^volume|^enter$|^hdmi|^sound mode/i;
 const SHORT = { 'TV guide': 'Guide', 'Settings menu': 'Menu', 'Instant replay': 'Replay' };
+/** What to write on a button that does this: "Sound mode: Movie" is just "Movie". */
+export const shortName = (name) => (SHORT[name] ?? name.replace(/^(sound mode|mode|speed|input): |^(switch to|press) /i, '').replace(/ \(.*\)$|…$/g, '')).replace(/^./, (c) => c.toUpperCase()).slice(0, 20).trim();
 /** A device's other buttons, the handiest first, each with a label that fits in a row. */
 export function handyFirst(keys) {
   const rank = (k) => { const at = HANDY.findIndex((r) => r.test(k.name)); return at >= 0 ? at : RARELY.test(k.name) ? HANDY.length + 1 : HANDY.length; };
-  return keys.toSorted((a, b) => rank(a) - rank(b)).map((k) => ({ ...k, short: SHORT[k.name] ?? k.name.replace(/ \(.*\)$/, '') }));
+  return keys.toSorted((a, b) => rank(a) - rank(b)).map((k) => ({ ...k, short: shortName(k.name) }));
 }
 
-/** How many of these buttons fit in a row on a phone with their whole name, next to a More button when some don't. */
-export function fitOnPhone(keys) {
-  const widths = keys.map((k) => k.short.length * 8 + 36);
-  if (widths.reduce((a, b) => a + b, 0) <= 345) return keys.length;
-  let left = 270;
+/** How many of these names fit in a row on a phone, next to a More button when some don't. @param room 1 is a phone, 1.5 a wider screen */
+export function fitInRow(names, { more = false, room = 1 } = {}) {
+  const widths = names.map((name) => name.length * 8 + 36);
+  if (!more && widths.reduce((a, b) => a + b, 0) <= 345 * room) return names.length;
+  let left = 345 * room - 75;
   const count = widths.findIndex((w) => (left -= w) < 0);
-  return Math.max(1, count < 0 ? keys.length : count);
+  return Math.max(1, count < 0 ? names.length : count);
 }
 
 /** "turn on Corner lamp at 60%" */

@@ -478,9 +478,31 @@ div.list-main { cursor: default; }
 .remote-extra .key-pill { background: rgb(38 34 30 / .88); box-shadow: inset 0 1px 0 rgb(255 244 225 / .12); }
 .remote-extra .key-pill:active:not(:disabled) { background: var(--accent); color: var(--on-accent); }
 .remote-extra span { overflow: hidden; text-overflow: ellipsis; }
+.zone-plain { container-type: inline-size; }
+.zone-plain .remote-extra { flex-wrap: wrap; }
+/* While the row is being changed, it's above the remote instead of in it. On a small screen there's only room for the row. */
+.is-editing:has(> .button-grid) .remote-extra { display: none; }
+.is-editing:has(> .button-grid) .remote-fit { --extra: 0px; }
+@media (max-height: 700px) { .is-editing:has(> .button-grid) > .zone-fixed { visibility: hidden; } }
+.zone-plain .remote-extra { margin-top: 22px; }
+.more-buttons { display: grid; gap: 14px; }
+.more-buttons h3 { color: var(--accent); font-weight: 500; }
 .remote-side .only-tight { display: none; }
-@container (max-width: 479px) { .remote-extra .only-wide { display: none; } }
-@container (min-width: 480px) { .remote-extra .only-phone { display: none; } }
+/* The same row while the owner changes it: every button, over as many lines as it takes. */
+.button-grid { flex: none; max-height: 34dvh; overflow-y: auto; scrollbar-width: thin; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 2px; }
+.button-grid > .items-empty { width: 100%; }
+.button-edit { display: flex; align-items: center; border-radius: 26px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.button-edit.is-picked { box-shadow: 0 0 0 2px var(--accent); }
+.button-edit > button { min-height: 48px; padding: 0 2px 0 18px; border: 0; border-radius: 26px 0 0 26px; background: none; font-weight: 500; }
+.button-edit > span { width: 40px; height: 48px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; }
+@container (min-width: 480px) { .remote-extra .key-pill:not(.on-wide) { display: none; } }
+@container (max-width: 479px) { .remote-extra .key-pill:not(.on-phone, .on-tall) { display: none; } }
+@container (max-width: 479px) and (max-height: 469px) { .remote-extra .key-pill:not(.on-phone) { display: none; } }
+@container (max-width: 479px) and (min-height: 470px) {
+  .remote-extra { flex-wrap: wrap; }
+  .remote-extra .key-pill:not(.on-tall) { display: none; }
+  .remote-fit:has(> .has-two) { --extra: calc(100px + var(--gap)); }
+}
 @container (max-height: 330px) { .remote-extra.remote-extra { display: none; } .remote-fit:has(> .remote-extra) { --extra: 0px; } .remote-side .only-tight { display: block; } }
 .remote-fit .remote-row { flex-wrap: nowrap; max-width: 100%; gap: 8px; }
 .remote-fit .transport { max-width: 100%; gap: clamp(4px, 3cqw, 22px); }

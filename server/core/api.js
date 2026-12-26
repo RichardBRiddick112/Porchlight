@@ -89,6 +89,23 @@ function cleanStep(hub, a = {}) {
   return step;
 }
 
+const MOST_BUTTONS = 24;
+const LONGEST_WAIT = 10;
+/** The owner's buttons above the arrows. Each has a name and does one thing or a few in a row. */
+function cleanButtons(hub, list) {
+  if (!Array.isArray(list)) throw new UserError('Please choose the buttons to show.');
+  if (list.length > MOST_BUTTONS) throw new UserError(`There’s room for ${MOST_BUTTONS} buttons. Remove one first.`);
+  const clean = list.map((b) => {
+    const steps = (Array.isArray(b?.steps) ? b.steps : []).slice(0, 10).map((s) => cleanStep(hub, s));
+    const name = text(b?.name, 'name for the button', 20);
+    if (!steps.some((s) => s.type !== 'wait')) throw new UserError(`Choose what “${name}” should do.`);
+    if (steps.reduce((sum, s) => sum + (s.type === 'wait' ? s.seconds : 0), 0) > LONGEST_WAIT) throw new UserError(`A button can wait ${LONGEST_WAIT} seconds at most.`);
+    return { id: /^[\w-]{1,40}$/.test(b.id ?? '') ? b.id : newId(), name, steps };
+  });
+  if (new Set(clean.map((b) => b.id)).size < clean.length) throw new UserError('Each button can only be there once.');
+  return clean;
+}
+
 /** Where a device is plugged in: the next device and the input on that one, or null for nowhere. */
 function cleanOut(hub, out, id = null) {
   if (!out) return null;
@@ -160,6 +177,8 @@ export function createApi(hub, services) {
     },
     'activity.start': ({ id }, user) => { hub.activities.start(id, user.name); },
     'activity.stop': ({ roomId }, user) => { hub.activities.stop(roomId, user.name); },
+    /** One of the owner's buttons. Anyone may press it, also when it sends a custom code, because the owner chose what it does. */
+    'activity.press': ({ id, buttonId }, user) => hub.activities.press(id, buttonId, user.name),
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
     /** What this person added below the main part of a page. Only their own account changes. */
@@ -287,7 +306,7 @@ export function createApi(hub, services) {
         id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
         deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
         endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
-        ...(input.subsystem === true && { subsystem: true }), ...(old?.items && { items: old.items }),
+        ...(input.subsystem === true && { subsystem: true }), ...(old?.items && { items: old.items }), ...(old?.buttons && { buttons: old.buttons }),
       };
       if (!a.steps.length && !a.subsystem && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
       if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];
@@ -297,6 +316,12 @@ export function createApi(hub, services) {
     },
     /** The buttons on a subsystem's page itself, the same for everyone. */
     'activity.items': ({ id, items }) => { saveItems(hub.data, find(hub.data.activities, id, 'activity'), items); hub.changed(); },
+    /** The row above the arrows, the same for everyone. Without a list, it goes back to choosing the buttons by itself. */
+    'activity.buttons': ({ id, buttons }) => {
+      const a = find(hub.data.activities, id, 'activity');
+      if (buttons === null) delete a.buttons; else a.buttons = cleanButtons(hub, buttons);
+      hub.changed();
+    },
     /** Does a single step right away, so it can be tried out while setting up. */
     'activity.try': async ({ step }, user) => {
       const s = cleanStep(hub, step);
@@ -318,7 +343,7 @@ export function createApi(hub, services) {
     },
 
     'scene.delete': ({ id }) => {
-      const act = hub.data.activities.find((a) => [...a.steps, ...a.endSteps].some((s) => s.sceneId === id));
+      const act = hub.data.activities.find((a) => [...a.steps, ...a.endSteps, ...(a.buttons ?? []).flatMap((b) => b.steps)].some((s) => s.sceneId === id));
       if (act) throw new UserError(`"${act.name}" uses this scene. Change that activity first.`);
       const user = hub.data.automations.find((a) => a.actions.some((s) => s.sceneId === id));
       if (user) throw new UserError(`"${user.name}" uses this scene. Change that automation first.`);

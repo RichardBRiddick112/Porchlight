@@ -5,6 +5,7 @@
 //   controlId  whose remote the screen shows, volumeId whose volume it changes
 //   steps      what to do when it starts, in order. Any command any device has can be a step.
 //   endSteps   extra things to do when it ends
+//   buttons    the owner's own row above the arrows: [{ id, name, steps }]. Without it, the row follows from the device in charge.
 //   endpoint   what it's about: { deviceId }, or { name, out } for something the app can't control. See web/src/endpoints.js
 import { isSubsystem } from './subsystems.js';
 import { UserError } from './errors.js';
@@ -32,6 +33,21 @@ export class Activities {
     if (!a) throw new UserError('That activity was deleted.', 'missing');
     return a;
   }
+
+  /** Does what one of the owner's buttons is for. Whoever pressed it is waiting, so it says right away what went wrong. */
+  async press(id, buttonId, by = '') {
+    const button = this.find(id).buttons?.find((b) => b.id === buttonId);
+    if (!button) throw new UserError('That button was removed.', 'missing');
+    for (const step of button.steps) {
+      if (step.type === 'wait') { await this.pause(step.seconds * 1000); continue; }
+      for (let i = 0; i < (step.times ?? 1); i++) {
+        if (i) await this.pause(350);
+        const result = await this.hub.act(step, by);
+        if (result?.failed?.length) throw new UserError(`${result.failed.join(', ')} didn't respond.`);
+      }
+    }
+  }
+  pause(ms) { return new Promise((resolve) => { setTimeout(resolve, ms / this.speed); }); }
 
   stopAll() { for (const run of this.runs.values()) this.cancel(run); this.runs.clear(); }
   cancel(run) { run.stopped = true; for (const wake of run.sleepers) wake(); }
@@ -220,6 +236,7 @@ export class Activities {
       a.deviceIds = a.deviceIds.filter((d) => d !== deviceId);
       a.steps = keep(a.steps);
       a.endSteps = keep(a.endSteps);
+      if (a.buttons) a.buttons = a.buttons.map((b) => ({ ...b, steps: keep(b.steps) })).filter((b) => b.steps.some((s) => s.type !== 'wait'));
       if (a.controlId === deviceId) a.controlId = null;
       if (a.volumeId === deviceId) a.volumeId = null;
       if (a.endpoint?.deviceId === deviceId) a.endpoint = null;

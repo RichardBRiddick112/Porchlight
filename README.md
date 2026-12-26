@@ -67,9 +67,13 @@ There are two kinds of activities:
 - A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.
 - A **subsystem activity**, such as an entry, cameras or a garage, is a page about something in the house. Opening it doesn't change what's playing. The owner puts buttons and readings directly on the page, and everyone sees them. Start with a camera, an intercom or a garage door, or choose *Empty page*.
 
+### Change the buttons above the arrows
+
+The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add buttons in that row. Everyone in the home sees them. A button can do anything a device in the room can: a receiver's sound mode, an input, an app, a custom code from the manual, a scene, a web request, or several of those in a row. *Start over* brings the standard buttons back. When they don't all fit, the rest is under *More*.
+
 ### Add your own items
 
-Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
+Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *My widgets bar* if you're the owner, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
 
 ## Garage doors
 

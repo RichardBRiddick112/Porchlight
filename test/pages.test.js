@@ -7,7 +7,7 @@ const { pagesFor } = await import('../server/core/pages.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { cameras, mediaEndpoints, wiring } = await import('../web/src/endpoints.js');
 const { choicesFor, reading } = await import('../web/src/page-choices.js');
-const { fitOnPhone, handyFirst, windKeys } = await import('../web/src/words.js');
+const { fitInRow, handyFirst, windKeys } = await import('../web/src/words.js');
 const open = [];
 after(async () => { for (const c of open) await c(); });
 
@@ -144,9 +144,38 @@ test('the buttons above the arrows start with the ones people use most', () => {
 });
 
 test('a phone only shows the buttons whose whole name fits', () => {
-  const fit = (...names) => fitOnPhone(names.map((short) => ({ short })));
+  const fit = (...names) => fitInRow(names);
   assert.equal(fit('Guide'), 1);
   assert.equal(fit('Guide', 'Control Center', 'Screen saver'), 2);
   assert.equal(fit('Guide', 'Menu', 'Info', 'Exit', 'Captions'), 3);
   assert.equal(fit('A very long name that somebody made up themselves', 'Info'), 1);
+});
+
+test('The owner makes the row above the arrows, and everyone can press its buttons', async () => {
+  const { hub, call, dev, member, living } = await makeHome();
+  const sent = [];
+  const real = hub.command.bind(hub);
+  hub.command = (id, set, ...rest) => { sent.push(set); return real(id, set, ...rest); };
+  const avr = dev('receiver').id;
+  const step = (set, extra) => ({ type: 'device', deviceId: avr, set, ...extra });
+  const save = (buttons, user) => call('activity.buttons', { id: living.id, buttons }, user);
+  const row = () => hub.snapshot().activities.find((a) => a.id === living.id).buttons;
+  await save([{ id: 'movie', name: 'Movie', steps: [step({ key: 'movie' })] }, { id: 'code', name: 'My code', steps: [step({ raw: 'MSMOVIE' }, { times: 2 }), { type: 'wait', seconds: 0.5 }, step({ volume: 30 })] }]);
+  assert.deepEqual(row().map((b) => b.name), ['Movie', 'My code']);
+  await assert.rejects(save([], member), /owner/);
+  await assert.rejects(call('device.command', { id: avr, set: { raw: 'MSMOVIE' } }, member), /custom codes/);
+  await call('activity.press', { id: living.id, buttonId: 'code' }, member);
+  assert.deepEqual(sent, [{ raw: 'MSMOVIE' }, { raw: 'MSMOVIE' }, { volume: 30 }], 'the owner chose this code, so anyone can use the button');
+  await assert.rejects(call('activity.press', { id: living.id, buttonId: 'gone' }, member), /removed/);
+  await assert.rejects(save([{ name: 'Empty', steps: [] }]), /what “Empty” should do/);
+  await assert.rejects(save([{ name: 'Slow', steps: [step({ key: 'movie' }), { type: 'wait', seconds: 60 }] }]), /10 seconds/);
+  await call('activity.save', { ...living, name: 'Films' });
+  assert.equal(row().length, 2, 'changing the activity keeps them');
+  const scene = await call('scene.save', { name: 'Cozy', deviceIds: [dev('ceiling').id] });
+  await save([{ id: 's', name: 'Cozy', steps: [{ type: 'scene', sceneId: scene.id }] }, { id: 'movie', name: 'Movie', steps: [step({ key: 'movie' })] }]);
+  await assert.rejects(call('scene.delete', { id: scene.id }), /uses this scene/);
+  hub.activities.forget(avr);
+  assert.deepEqual(row().map((b) => b.id), ['s'], 'a removed device takes its buttons along');
+  await save(null);
+  assert.equal(row(), undefined);
 });
