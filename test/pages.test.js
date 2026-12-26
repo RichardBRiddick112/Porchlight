@@ -7,7 +7,7 @@ const { pagesFor } = await import('../server/core/pages.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { cameras, mediaEndpoints, wiring } = await import('../web/src/endpoints.js');
 const { choicesFor, reading } = await import('../web/src/page-choices.js');
-const { buttonPages, handyFirst, windKeys } = await import('../web/src/words.js');
+const { buttonPages, handyFirst, numberKeys, otherKeys, windKeys } = await import('../web/src/words.js');
 const open = [];
 after(async () => { for (const c of open) await c(); });
 
@@ -183,4 +183,17 @@ test('The owner makes the row above the arrows, and everyone can press its butto
   assert.deepEqual(row().map((b) => b.id), ['s'], 'a removed device takes its buttons along');
   await save(null);
   assert.equal(row(), undefined);
+});
+
+test('numbers have a pad of their own, so they aren’t above the arrows too', () => {
+  const tv = (...names) => ({ caps: ['keys'], meta: { extraKeys: names.map((name) => ({ id: name, name })) } });
+  const all = Array.from({ length: 10 }, (_, n) => `Number ${n}`);
+  const full = tv('Guide', ...all, 'Enter');
+  assert.deepEqual(numberKeys(full).digits.map((k) => k.id), all);
+  assert.equal(numberKeys(full).enter.id, 'Enter');
+  assert.deepEqual(otherKeys(full).map((k) => k.id), ['Guide']);
+  const some = tv('Guide', 'Number 1', 'Enter');
+  assert.equal(numberKeys(some), null, 'only with all ten');
+  assert.equal(otherKeys(some).length, 3);
+  assert.equal(numberKeys({ ...full, caps: [] }), null, 'without arrows there’s no page next to them');
 });

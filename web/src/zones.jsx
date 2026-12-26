@@ -14,7 +14,7 @@ import living from './living.jpg';
 import { EditButton, EditHead, EditTools, ItemGrid, PageItems, usePage } from './page-items.jsx';
 import { goingBack, goTo } from './route.js';
 import { ACTIVITY_ICONS, Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
-import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, otherKeys, windKeys } from './words.js';
+import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, numberKeys, otherKeys, windKeys } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
 export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICONS[activity.icon] ?? Zap; return <I aria-hidden="true" {...rest} />; };
@@ -95,6 +95,7 @@ function PickSheet({ title, list, current, onPick, onClose }) {
  */
 function Remote({ d, activity }) {
   const [picking, setPicking] = useState('');
+  const [page, setPage] = useState('arrows'); // or 'numbers', for a device that has them
   const go = (set) => command(d, set);
   const has = (c) => d.caps.includes(c);
   const s = d.state;
@@ -104,6 +105,8 @@ function Remote({ d, activity }) {
   const sources = has('source') ? d.meta.sources ?? [] : [];
   const wind = windKeys(d);
   const extra = otherKeys(d);
+  const numbers = numberKeys(d);
+  const pad = numbers && page === 'numbers';
   const mates = together(d);
   const inputs = d.meta.music ? 'Music' : d.kind === 'receiver' ? 'Inputs' : 'Apps';
   const arrows = canPress(d, ...ARROWS);
@@ -127,15 +130,15 @@ function Remote({ d, activity }) {
     !arrows && !activity.buttons && extra.length > 0 && <button type="button" key="extra" class="key-pill" disabled={off} onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>,
   ].filter(Boolean);
   return <>
-    <div class={`remote-fit ${arrows ? 'has-dpad' : ''}`}>
+    <div class={`remote-fit ${arrows ? 'has-dpad' : ''} ${pad ? 'has-pad' : ''}`}>
       {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
       {/* Without arrows, the row is only there when the owner made one. The rest is behind More. */}
       {(arrows || activity.buttons) && <ButtonRow d={d} activity={activity} />}
       {arrows ? <>
         <div class="remote-main">
-          <div class="remote-side">{back}{home}</div>
-          <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ChevronUp} set={{ key: 'up' }} /><Key label="Left" icon={ChevronLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={off || !canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ChevronRight} set={{ key: 'right' }} /><Key label="Down" icon={ChevronDown} set={{ key: 'down' }} /></div>
-          <div class="remote-side">{sources.length > 0 && <button type="button" class="key" aria-label={inputs} disabled={off} onClick={() => setPicking('sources')}><SourceIcon aria-hidden="true" /></button>}{(extra.length > 0 || activity.buttons?.length > 0) && <button type="button" class="key only-tight" aria-label="More buttons" onClick={() => setPicking('extra')}><Ellipsis aria-hidden="true" /></button>}</div>
+          <div class="remote-side">{pad ? <button type="button" class="key" aria-label="Back to the arrows" onClick={() => setPage('arrows')}><ChevronLeft aria-hidden="true" /></button> : <>{back}{home}</>}</div>
+          {pad ? <NumberPad numbers={numbers} off={off} onPress={(k) => go({ key: k.id })} /> : <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ChevronUp} set={{ key: 'up' }} /><Key label="Left" icon={ChevronLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={off || !canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ChevronRight} set={{ key: 'right' }} /><Key label="Down" icon={ChevronDown} set={{ key: 'down' }} /></div>}
+          <div class="remote-side">{numbers && !pad && <button type="button" class="key key-123" aria-label="Numbers" onClick={() => setPage('numbers')}>123</button>}{sources.length > 0 && <button type="button" class="key" aria-label={inputs} disabled={off} onClick={() => setPicking('sources')}><SourceIcon aria-hidden="true" /></button>}{(extra.length > 0 || activity.buttons?.length > 0) && <button type="button" class="key only-tight" aria-label="More buttons" onClick={() => setPicking('extra')}><Ellipsis aria-hidden="true" /></button>}</div>
         </div>
         {transport}
         {pills.length > 0 && <div class="remote-row">{pills}</div>}
@@ -148,6 +151,11 @@ function Remote({ d, activity }) {
     {picking === 'speakers' && <Sheet title="Play together" sub={`These play the same as ${d.name}.`} onClose={() => setPicking('')}><Speakers d={d} /></Sheet>}
     {picking === 'extra' && <AllButtons d={d} activity={activity} onClose={() => setPicking('')} />}
   </>;
+}
+
+function NumberPad({ numbers: { digits, dash, enter }, off, onPress }) {
+  const key = (k, text) => (k ? <button type="button" class="key" aria-label={k.name} disabled={off} onClick={() => onPress(k)}>{text}</button> : <span />);
+  return <div class="number-pad" role="group" aria-label="Numbers">{digits.slice(1).map((k, n) => key(k, n + 1))}{key(dash, '–')}{key(digits[0], 0)}{key(enter, 'Enter')}</div>;
 }
 
 /** Like the Help button on a universal remote: shows what each device is up to and puts it right. */

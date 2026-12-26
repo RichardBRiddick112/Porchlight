@@ -488,7 +488,6 @@ div.list-main { cursor: default; }
 .zone-plain { container-type: inline-size; }
 .zone-plain .remote-extra { margin: 22px auto 0; }
 .remote-side .only-tight { display: none; }
-@container (max-height: 330px) { .remote-extra.remote-extra { display: none; } .remote-fit:has(> .remote-extra) { --extra: 0px; } .remote-side .only-tight { display: block; } }
 /* While the row is being changed, it's above the remote instead of in it. On a small screen there's only room for the row. */
 .is-editing:has(> .button-grid) .remote-extra { display: none; }
 .is-editing:has(> .button-grid) .remote-fit { --extra: 0px; }
@@ -501,6 +500,19 @@ div.list-main { cursor: default; }
 .button-edit > button { min-height: 48px; padding: 0 2px 0 18px; border: 0; border-radius: 26px 0 0 26px; background: none; font-weight: 500; }
 .button-edit > span { width: 40px; height: 48px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; }
 @container (max-height: 330px) { .remote-extra.remote-extra { display: none; } .remote-fit:has(> .remote-extra) { --extra: 0px; } .remote-side .only-tight { display: block; } }
+.remote-fit .key-123 { font-size: 1.12rem; letter-spacing: .04em; }
+@container (max-height: 330px) { .remote-side:has(> :nth-child(3)) { gap: 0; } }
+/* The number pad takes the place of the arrows, and on a small screen that of the playback buttons too. */
+.number-pad { flex: none; width: max(var(--ring), min(100cqw - 124px, 220px)); height: var(--ring); display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr); gap: 6px; animation: from-right .22s ease-out; }
+.remote-fit .number-pad .key { width: 100%; height: 100%; border-radius: 16px; background: linear-gradient(160deg, #2b2722, #171513); box-shadow: inset 0 1px 0 rgb(255 244 225 / .14); font-size: 1.4rem; font-weight: 400; }
+.remote-fit .number-pad .key:nth-child(12) { font-size: 1rem; }
+@keyframes from-right { from { opacity: 0; transform: translateX(40px); } }
+@media (prefers-reduced-motion: reduce) { .number-pad { animation: none; } }
+@container (max-width: 330px) or (max-height: 440px) {
+  .has-pad > .transport { display: none; }
+  .has-pad { --play: 0px; }
+  .has-pad .number-pad { height: min(220px, 100cqh - var(--row) - var(--title) - var(--extra)); }
+}
 .remote-fit .remote-row { flex-wrap: nowrap; max-width: 100%; gap: 8px; }
 .remote-fit .transport { max-width: 100%; gap: clamp(4px, 3cqw, 22px); }
 .has-dpad .transport.transport .key { flex: 0 1 56px; min-width: 44px; height: 48px; }

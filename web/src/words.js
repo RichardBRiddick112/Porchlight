@@ -107,10 +107,20 @@ export function windKeys(d) {
   return { back: find(/^(skip|jump) back/i), ahead: find(/^(skip|jump) ahead/i), seconds: true };
 }
 
+/** The buttons of the number pad, or null when a device doesn't have all ten: { digits, dash, enter }. It's on a page next to the arrows. */
+export function numberKeys(d) {
+  if (!canPress(d, ...ARROWS)) return null;
+  const find = (name) => d.meta.extraKeys?.find((k) => name.test(k.name));
+  const digits = Array.from({ length: 10 }, (_, n) => find(new RegExp(`^(number )?${n}$`, 'i')));
+  return digits.every(Boolean) ? { digits, dash: find(/^(dash|-)$/i), enter: find(/^enter$/i) } : null;
+}
+
 /** A device's buttons without a place of their own on the remote. */
 export function otherKeys(d) {
   const { back, ahead } = windKeys(d);
-  return (d.meta.extraKeys ?? []).filter((k) => k !== back && k !== ahead && !(d.meta.toggle && ['playPause', 'previous', 'next'].includes(k.id)));
+  const pad = numberKeys(d);
+  const placed = [back, ahead, ...(pad ? [...pad.digits, pad.dash, pad.enter] : [])];
+  return (d.meta.extraKeys ?? []).filter((k) => !placed.includes(k) && !(d.meta.toggle && ['playPause', 'previous', 'next'].includes(k.id)));
 }
 
 // What people reach for most comes first. Numbers, and what the volume and inputs already do, come last.
