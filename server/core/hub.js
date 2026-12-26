@@ -3,9 +3,9 @@
 import { UserError } from './errors.js';
 import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
-import { isGarage, sensedState } from './garage.js';
+import { isGarage, saysOpen, sensedState } from './garage.js';
 import { Automations } from './automations.js';
-import { activitiesFor } from './pages.js';
+import { activitiesFor, customPagesFor } from './pages.js';
 import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -19,6 +19,7 @@ export const emptyData = () => ({
   setupDone: false,
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
+  customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -368,7 +369,7 @@ export class Hub {
     this.online.delete(id);
     this.reports.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
-    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) delete d.sensor; }
+    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) { delete d.sensor; delete d.reverse; } }
     this.activities.forget(id);
   }
 
@@ -411,7 +412,7 @@ export class Hub {
     return {
       ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
       online: rt?.status === 'ok' && this.online.get(d.id) !== false,
-      state: sensor ? sensedState(state, this.view(sensor)) : state,
+      state: sensor ? sensedState(state, this.view(sensor), Boolean(d.reverse)) : state,
     };
   }
 
@@ -462,8 +463,12 @@ export class Hub {
     const own = this.reports.get(id) ?? {};
     if (!isGarage(d) || !d.sensor) return own;
     const { position, ...rest } = own;
-    const contact = this.reports.get(d.sensor)?.contact;
-    return contact?.value == null ? rest : { ...rest, position: { value: contact.value ? 0 : 100, at: contact.at } };
+    const sensor = this.device(d.sensor);
+    const prop = saysOpen(sensor);
+    const heard = this.reports.get(d.sensor)?.[prop];
+    if (heard?.value == null) return rest;
+    const { position: sensed } = sensedState({}, { ...sensor, online: true, state: { [prop]: heard.value } }, Boolean(d.reverse));
+    return { ...rest, position: { value: sensed, at: heard.at } };
   }
 
   setState(id, patch) {
@@ -583,7 +588,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
-      activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
+      customPages: customPagesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

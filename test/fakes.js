@@ -753,6 +753,7 @@ export async function vera(port = 0) {
     { id: 14, name: 'Garage', category: 32, room: 0, status: '0' },
     { id: 15, name: 'Siren', category: 24, room: 0, status: '0' },
     { id: 16, name: 'Carbon monoxide', category: 4, subcategory: 5, room: 0, tripped: '0' },
+    { id: 17, name: 'Zone 2', category: 4, subcategory: 0, room: 0, tripped: '1' },
   ] };
   const versions = new Map();
   const waiting = new Set();

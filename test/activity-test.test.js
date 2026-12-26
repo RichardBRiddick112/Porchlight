@@ -25,10 +25,12 @@ async function home() {
       { nativeId: 'ir', name: 'Old box', kind: 'media', caps: ['on'], meta: { assumed: true } },
       { nativeId: 'door', name: 'Garage door', kind: 'cover', caps: ['coverMove'], meta: { garage: true } },
       { nativeId: 'reed', name: 'Door sensor', kind: 'sensor', caps: [] },
+      { nativeId: 'zone', name: 'Alarm zone', kind: 'sensor', caps: [] },
     ]);
     ctx.setState('tv', { on: false, source: 'b' });
     ctx.setState('avr', { on: false, source: 'b', volume: 10 });
     ctx.setState('reed', { contact: false });
+    ctx.setState('zone', { motion: false });
     ctx.ok();
     return {
       async command(id, set) {
@@ -36,7 +38,7 @@ async function home() {
         const [k] = Object.keys(set);
         if (quirks.lose[`${id}.${k}`] > 0) { quirks.lose[`${id}.${k}`]--; return; }
         if (id === 'tv' && set.on === false && quirks.stubborn) return;
-        if (id === 'door') { if (quirks.closes) say('reed', { contact: true }, 20); return; }
+        if (id === 'door') { if (quirks.closes) say(...(quirks.closes === 'zone' ? ['zone', { motion: true }] : ['reed', { contact: true }]), 20); return; }
         if (id !== 'ir' && !set.key) say(id, set);
         if (id === 'tv' && set.on && quirks.pull) say('avr', { source: 'b' }, 140);
       },
@@ -143,6 +145,11 @@ test('a garage door with a sensor is only closed when the sensor says so', async
   const close = h.draft(...h.usual, h.step('door', { move: 'close' }));
   assert.equal((await h.run(close)).steps[3].verdict, 'failed');
   h.quirks.closes = true;
+  assert.equal((await h.run(close)).steps[3].verdict, 'ok');
+  // An alarm zone that shows up as movement works too, here one that's on while the door is closed.
+  await h.call('device.update', { id: 'f:door', sensor: 'f:zone' });
+  await h.call('device.update', { id: 'f:door', opposite: true });
+  h.quirks.closes = 'zone';
   assert.equal((await h.run(close)).steps[3].verdict, 'ok');
 });
 

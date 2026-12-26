@@ -1,12 +1,14 @@
 // The bar along the bottom: activities and the things a home does, in the order the household likes.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Blinds, Fan, Lightbulb, Music, Plug, ShieldCheck, Thermometer } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Blinds, Fan, Lightbulb, Music, Plug, Plus, ShieldCheck, Thermometer } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { attempt } from './client.js';
+import { PageForm } from './custom-page.jsx';
+import { Icon } from './icons.jsx';
 import { liveLook } from './live-icons.jsx';
 import { recent, used } from './recent.js';
 import { DeviceSheet } from './device.jsx';
-import { Empty, KindIcon } from './ui.jsx';
+import { Button, Empty, KindIcon } from './ui.jsx';
 import { isOn, listedAs, shortActivity, temp } from './words.js';
 import { ActivityIcon, RoomPicker, openActivity, sameActivities } from './zones.jsx';
 
@@ -44,18 +46,19 @@ function arranged(home) {
   const devices = visible(home);
   const items = [
     ...sameActivities(home).map((group) => ({ keys: group.map(({ a }) => `activity:${a.id}`), name: barName(group), group, on: group.some(({ a, room }) => home.current[room.id] === a.id), look: liveLook(group[0].a.icon, devices.filter((d) => group.some(({ a }) => a.deviceIds.includes(d.id)))) })),
+    ...home.customPages.map((p) => ({ keys: [`page:${p.id}`], name: p.name, page: p })),
     ...Object.entries(SERVICES).filter(([, s]) => devices.some(s.has)).map(([key, s]) => ({ keys: [key], name: s.name, service: key, look: liveLook(key, devices.filter(s.has), s.active), on: key === 'music' && devices.some((d) => s.has(d) && d.online && s.active(d)) })),
     // Single devices are only here when someone ticked that in their settings.
     ...devices.filter((d) => d.inBar).map((d) => ({ keys: [`device:${d.id}`], name: d.name, device: d, on: d.online && isOn(d) })),
   ];
   // Buttons that haven't been arranged yet: activities come first, the rest last.
   const place = placeIn(home.home.bar?.order ?? []);
-  return sortBy(items, (x) => place(x) ?? (x.group ? -1 : Infinity));
+  return sortBy(items, (x) => place(x) ?? (x.group || x.page ? -1 : Infinity));
 }
 const placeIn = (list) => (item) => { const at = list.findIndex((k) => item.keys.includes(k)); return at < 0 ? null : at; };
 const sortBy = (items, of) => items.map((x) => [of(x), x]).sort(([a], [b]) => (a === b ? 0 : a - b)).map(([, x]) => x);
 
-const ItemIcon = ({ item, ...rest }) => { if (item.group) return <ActivityIcon activity={item.group[0].a} {...rest} />; if (item.device) return <KindIcon device={item.device} {...rest} />; const I = SERVICES[item.service].icon; return <I aria-hidden="true" {...rest} />; };
+const ItemIcon = ({ item, ...rest }) => { if (item.group) return <ActivityIcon activity={item.group[0].a} {...rest} />; if (item.page) return <Icon name={item.page.icon} {...rest} />; if (item.device) return <KindIcon device={item.device} {...rest} />; const I = SERVICES[item.service].icon; return <I aria-hidden="true" {...rest} />; };
 
 /** The thermostats that know how warm it is, each with the name of its room, or its own when it shares that room with another. */
 function readings(home) {
@@ -104,6 +107,7 @@ export function BottomBar({ home, service, zone, watching }) {
       const inside = showTemp ? <ClimateFace list={warm} /> : <Face item={x} />;
       const words = x.look?.[2] ? `${x.name}, ${x.look[2]}` : undefined;
       if (x.service) return <a key={x.keys[0]} href={`#/see/${x.service}`} aria-label={showTemp ? `Climate, ${warm.map((r) => `${r.name} ${r.temp}`).join(', ')}` : words} aria-current={service === x.service ? 'page' : undefined}>{inside}</a>;
+      if (x.page) return <a key={x.keys[0]} href={`#/page/${x.page.id}`} onClick={() => used(x.keys[0])}>{inside}</a>;
       if (x.device) return <button type="button" key={x.keys[0]} aria-haspopup="dialog" onClick={() => { used(x.keys[0]); setOpen(x.device.id); }}>{inside}</button>;
       const here = x.group.some(({ a, room }) => a.id === watching || room.id === zone && home.current[zone] === a.id);
       return <button type="button" key={x.keys[0]} aria-label={words} aria-current={here ? 'page' : undefined} onClick={() => (x.group.length > 1 ? setAsking(x) : openActivity(home, x.group[0].a))}>{inside}</button>;
@@ -115,18 +119,21 @@ export function BottomBar({ home, service, zone, watching }) {
 
 export function BarSection({ home }) {
   const items = arranged(home);
+  const [making, setMaking] = useState(false);
+  const own = <><Button tone="primary" icon={Plus} onClick={() => setMaking(true)}>Add a page of your own</Button>{making && <PageForm onClose={() => setMaking(false)} />}</>;
   const move = (i, by) => {
     const next = [...items];
     [next[i], next[i + by]] = [next[i + by], next[i]];
     attempt('home.bar', { order: next.flatMap((x) => x.keys) });
   };
-  if (!items.length) return <Empty icon={Lightbulb} title="Nothing in the bar yet" text="Its buttons appear when you add devices and activities." />;
+  if (!items.length) return <Empty icon={Lightbulb} title="Nothing in the bar yet" text="Its buttons appear when you add devices, activities and pages of your own.">{own}</Empty>;
   return <>
+    <div>{own}<p class="help">It starts blank. Give it a name and an icon, then fill it with your own buttons.</p></div>
     <ul class="ticks"><li><label><input type="checkbox" checked={Boolean(home.home.bar?.recent)} onChange={(e) => attempt('home.bar', { recent: e.currentTarget.checked })} />
       <span>Move the most recently used to the far left<span class="muted">Each phone and computer remembers its own.</span></span></label></li></ul>
     <p>{home.home.bar?.recent ? 'Buttons you haven’t used yet follow in this order.' : 'The top one is on the far left. Use the arrows to move a button.'} To add a single device, such as a TV, open it under <a href="#/settings/devices">Devices</a> and tick “Show on the bottom bar”.</p>
     <ul class="list">{items.map((x, i) => <li key={x.keys[0]}>
-      <div class="list-main"><span class="disc"><ItemIcon item={x} size={22} /></span><span><strong>{x.name}</strong>{x.group && <span class="muted">Activity, {x.group.map(({ room }) => room.name).join(' and ')}</span>}{x.device && <span class="muted">Device{home.rooms.filter((r) => r.id === x.device.roomId).map((r) => `, ${r.name}`)}</span>}</span></div>
+      <div class="list-main"><span class="disc"><ItemIcon item={x} size={22} /></span><span><strong>{x.name}</strong>{x.group && <span class="muted">Activity, {x.group.map(({ room }) => room.name).join(' and ')}</span>}{x.page && <span class="muted"><a href={`#/page/${x.page.id}`}>Your own page</a></span>}{x.device && <span class="muted">Device{home.rooms.filter((r) => r.id === x.device.roomId).map((r) => `, ${r.name}`)}</span>}</span></div>
       <button type="button" class="round" aria-label={`Move ${x.name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={20} aria-hidden="true" /></button>
       <button type="button" class="round" aria-label={`Move ${x.name} down`} disabled={i === items.length - 1} onClick={() => move(i, 1)}><ArrowDown size={20} aria-hidden="true" /></button></li>)}</ul>
   </>;

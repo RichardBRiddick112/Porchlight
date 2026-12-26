@@ -59,22 +59,39 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
 4. *Test and adjust* runs the whole activity on your real devices and shows what each step did: confirmed by the device, sent but impossible to check, or failed and why. Give a step a pause or let it try again, move it, and test once more. Then run it 5 or 20 times in a row to be sure. Everything switches off and on again in between.
 
-Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
+Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. When a step didn't work, the page says so, and *See why* lets you put that device right.
+
+An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons, such as Guide, Menu and Info, are above the arrows. A TV with number buttons has *123* next to the arrows, which opens a number pad. When the buttons above the arrows don't all fit, the arrows on either side go to the next page.
 
 There are two kinds of activities:
 
 - A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.
 - A **subsystem activity**, such as an entry, cameras or a garage, is a page about something in the house. Opening it doesn't change what's playing. The owner puts buttons and readings directly on the page, and everyone sees them. Start with a camera, an intercom or a garage door, or choose *Empty page*.
 
+### Change the buttons above the arrows
+
+The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add buttons in that row. Everyone in the home sees them. A button can do anything a device in the room can: a receiver's sound mode, an input, an app, a custom code from the manual, a scene, a web request, or several of those in a row. *Start over* brings the standard buttons back. What you remove is gone from the page until you add it again.
+
 ### Add your own items
 
-Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
+Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *My widgets bar* if you're the owner, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
+
+## Pages of your own
+
+The owner can add pages to the bar at the bottom. Open Settings, Bottom bar, choose *Add a page of your own*, and give it a name and an icon: one that comes with the app, or a picture you upload. The page starts blank, can use the devices of every room, and everyone in the home sees it.
+
+Choose *Edit*, then *Add*:
+
+- **Button** does any command of a device, a scene, a custom code, a web request, or several of those in a row. It has a name, an icon, a color and three sizes. It lights up when what it does is already on, or you choose a device or sensor it follows, such as *Garage door is open*.
+- Lights, volume, readings, cameras, headings, a clock and links to other pages work like they do in a widgets bar.
+
+Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
 
 ## Garage doors
 
 A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
 
-There, or in the door's *Name and room*, you can also choose a sensor that tells if the door is open: a door sensor of any brand, or an alarm zone that your hub shows as a door sensor. The app then believes the sensor and not the opener, on every page and under Security. If it says open while the door is closed, tick *It’s wired the other way around*. While the sensor doesn't respond, the app says so instead of guessing.
+There, or in the door's *Name and room*, you can also choose a sensor that tells if the door is open: anything connected that says open or closed, or on or off, whatever its brand. That can be a door sensor, an alarm zone or an input. The app then believes the sensor and not the opener, on every page and under Security. If it says open while the door is closed, tick *It’s wired the other way around*. While the sensor doesn't respond, the app says so instead of guessing.
 
 Doors from a Vera work, and so do openers with a simple wall button, through a relay of a Global Caché adapter. Newer LiftMaster and Chamberlain openers (yellow Learn button) don't react to a plain contact like that. Something else that opens and closes can be made a garage door with *Name and room*.
 
