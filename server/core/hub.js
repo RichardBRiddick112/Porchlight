@@ -36,6 +36,7 @@ export class Hub {
     this.log = log;
     this.states = new Map(); // device id -> live state
     this.online = new Map(); // device id -> boolean
+    this.reports = new Map(); // device id -> what the device itself last said, by property: { value, at }
     this.runtime = new Map(); // connection id -> { status, message, api }
     this.listeners = new Set();
     this.automations = new Automations(this);
@@ -91,7 +92,13 @@ export class Hub {
       get parts() { return structuredClone(conn.parts ?? []); },
       log: (...a) => this.log(`[${conn.type} ${conn.name}]`, ...a),
       setDevices: (list) => live() && this.setDevices(conn, list),
-      setState: (nativeId, patch) => live() && this.setState(`${conn.id}:${nativeId}`, this.righted(`${conn.id}:${nativeId}`, patch)),
+      setState: (nativeId, patch) => {
+        if (!live()) return;
+        const id = `${conn.id}:${nativeId}`;
+        const right = this.righted(id, patch);
+        this.report(id, right);
+        this.setState(id, right);
+      },
       setOnline: (nativeId, on) => live() && this.setDeviceOnline(`${conn.id}:${nativeId}`, on),
       ok: () => live() && this.setStatus(conn.id, 'ok'),
       fail: (error) => {
@@ -359,6 +366,7 @@ export class Hub {
     delete this.data.devices[id];
     this.states.delete(id);
     this.online.delete(id);
+    this.reports.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
     for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) delete d.sensor; }
     this.activities.forget(id);
@@ -435,7 +443,27 @@ export class Hub {
     if (on) d.opposite = true; else delete d.opposite;
     const state = this.states.get(id);
     if (state?.contact != null) this.states.set(id, { ...state, contact: !state.contact });
+    const said = this.reports.get(id);
+    if (said?.contact?.value != null) said.contact = { ...said.contact, value: !said.contact.value };
     this.emitState(id);
+  }
+
+  /** The live state also holds what a command should lead to. This only keeps what the device said. */
+  report(id, patch) {
+    if (!this.data.devices[id]) return;
+    const said = this.reports.get(id) ?? {};
+    for (const [k, value] of Object.entries(patch)) if (value !== undefined) said[k] = { value, at: Date.now() };
+    this.reports.set(id, said);
+  }
+
+  /** What a device last said about itself. A garage door with a sensor goes by that sensor. */
+  said(id) {
+    const d = this.data.devices[id];
+    const own = this.reports.get(id) ?? {};
+    if (!isGarage(d) || !d.sensor) return own;
+    const { position, ...rest } = own;
+    const contact = this.reports.get(d.sensor)?.contact;
+    return contact?.value == null ? rest : { ...rest, position: { value: contact.value ? 0 : 100, at: contact.at } };
   }
 
   setState(id, patch) {
@@ -555,7 +583,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
-      activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(),
+      activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

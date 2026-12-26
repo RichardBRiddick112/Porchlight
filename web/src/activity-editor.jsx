@@ -1,10 +1,11 @@
 // Setting up an activity: pick the thing you want to use, say what it's plugged into, and the rest follows from that.
 import { useState } from 'preact/hooks';
-import { Gamepad2, LayoutGrid, Zap } from 'lucide-preact';
+import { FlaskConical, Gamepad2, LayoutGrid, Zap } from 'lucide-preact';
 import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } from './ui.jsx';
 import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
+import { ActivityTest } from './activity-test.jsx';
 import { blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, isShown, isSubsystem, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { DoorSensor } from './garage.jsx';
 import { goTo } from './route.js';
@@ -145,6 +146,7 @@ const Looks = ({ a, set }) => <><Field label="Name" value={a.name} maxLength={30
 export function ActivityEditor({ activity, home, onClose }) {
   const [a, setA] = useState({ name: '', icon: 'tv', deviceIds: [], controlId: null, volumeId: null, steps: [], endSteps: [], endpoint: null, ...activity });
   const [page, setPage] = useState(activity.id ? 'all' : 'what');
+  const [back, setBack] = useState('all'); // where the test was opened from
   const [cables, setCables] = useState({}); // answers from this visit, saved together with the activity
   const [opens, setOpens] = useState(activity.steps?.find((s) => isInputStep(s) && s.deviceId === activity.endpoint?.deviceId)?.set.source ?? ''); // what a TV shows when it's the endpoint
   const [busy, setBusy] = useState(false);
@@ -200,6 +202,7 @@ export function ActivityEditor({ activity, home, onClose }) {
   if (page === 'wiring') return <Sheet wide title="How is it connected?" sub={a.name} onClose={onClose}><form onSubmit={connect}>
     <Wiring stops={stops} onChange={(key, out) => setCables({ ...cables, [key]: out })} opens={opens} onOpens={setOpens} />
     <div class="form-end"><Button onClick={() => setPage(activity.id ? 'all' : 'what')}>Back</Button><Button type="submit" tone="primary" disabled={!wired(stops)}>Next</Button></div></form></Sheet>;
+  if (page === 'test') return <Sheet wide title={`Test ${a.name || 'this activity'}`} sub={room?.name} onClose={onClose}><form onSubmit={save} class="rule"><ActivityTest a={a} setA={setA} busy={busy} onBack={() => setPage(back)} /></form></Sheet>;
   const checking = page === 'check';
   const subsystem = isSubsystem(home, a);
   return <Sheet wide title={checking ? 'Ready to save' : activity.id ? `Change ${activity.name}` : 'New activity'} sub={room?.name} onClose={onClose}>
@@ -213,7 +216,8 @@ export function ActivityEditor({ activity, home, onClose }) {
       {checking && uses(home, a, isGarage) && <section><h3>Show with it</h3><Devices a={a} set={setA} home={home} brief /></section>}
       <section><h3>{subsystem ? 'What happens when it opens' : 'What happens when it starts'}</h3>
         {checking ? <>{a.steps.length ? <ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol> : <p>{uses(home, a, isGarage) ? 'It shows if the door is open, with buttons to open and close it.' : 'It shows the live picture.'} What’s playing in the room stays on.</p>}<Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>
-          : <><p class="help">In this order. Add any command of a device in this room or a shared one, including lights, and scenes. The play button tries a step right now.</p><StepList steps={a.steps} home={home} roomId={a.roomId} onChange={(steps) => setA({ ...a, steps })} empty="Nothing yet." /></>}</section>
+          : <><p class="help">In this order. Add any command of a device in this room or a shared one, including lights, and scenes. The play button tries a step right now.</p><StepList steps={a.steps} home={home} roomId={a.roomId} onChange={(steps) => setA({ ...a, steps })} empty="Nothing yet." /></>}
+        {a.steps.length > 0 && !isSubsystem(home, a) && <div class="try-it"><Button icon={FlaskConical} disabled={!ready} onClick={() => { setBack(page); setPage('test'); }}>Test and adjust</Button><p class="help">Runs it on your real devices and shows which steps worked.</p></div>}</section>
       {!checking && !isSubsystem(home, a) && <section><h3>What else happens when it ends</h3><p class="help">Devices the next activity doesn’t need are switched off by themselves.</p><StepList steps={a.endSteps} home={home} roomId={a.roomId} onChange={(endSteps) => setA({ ...a, endSteps })} empty="Nothing else." /></section>}
       <div class="form-end">{activity.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}{checking && <Button onClick={() => setPage(a.endpoint && isShown(stops[0]?.device) ? 'what' : 'wiring')}>Back</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready}>Save activity</Button></div>
     </form>

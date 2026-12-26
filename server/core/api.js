@@ -85,8 +85,22 @@ function cleanStep(hub, a = {}) {
   }
   if (a.type === 'activity') throw new UserError("An activity can't start another activity.");
   const step = cleanAction(hub, a);
+  if (step.type === 'device' && Number(a.retries) > 0) step.retries = Math.round(number(a.retries, 1, 5, 'The number of extra tries'));
   if (step.set?.key || step.set?.raw) step.times = Math.round(number(a.times ?? 1, 1, 30, 'The number of presses'));
   return step;
+}
+
+function cleanActivity(hub, input, old) {
+  const known = (id) => (id ? hub.device(id).id : null);
+  const steps = (list) => (Array.isArray(list) ? list : []).slice(0, 60).map((s) => cleanStep(hub, s));
+  const a = {
+    id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
+    deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
+    endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
+    ...(input.subsystem === true && { subsystem: true }), ...(old?.items && { items: old.items }),
+  };
+  if (!a.steps.length && !a.subsystem && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
+  return a;
 }
 
 /** Where a device is plugged in: the next device and the input on that one, or null for nowhere. */
@@ -276,15 +290,7 @@ export function createApi(hub, services) {
     },
     'activity.save': (input) => {
       const old = hub.data.activities.find((a) => a.id === input.id);
-      const known = (id) => (id ? hub.device(id).id : null);
-      const steps = (list) => (Array.isArray(list) ? list : []).slice(0, 60).map((s) => cleanStep(hub, s));
-      const a = {
-        id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
-        deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
-        endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
-        ...(input.subsystem === true && { subsystem: true }), ...(old?.items && { items: old.items }),
-      };
-      if (!a.steps.length && !a.subsystem && !a.deviceIds.some((id) => hub.device(id).kind === 'camera' || isGarage(hub.device(id)))) throw new UserError('Choose at least one device or step for this activity.');
+      const a = cleanActivity(hub, input, old);
       if (old && old.roomId !== a.roomId && hub.data.current[old.roomId] === a.id) delete hub.data.current[old.roomId];
       upsert(hub.data.activities, a);
       hub.changed();
@@ -299,6 +305,15 @@ export function createApi(hub, services) {
       const result = await hub.act(s, user.name);
       if (result?.failed?.length) throw new UserError(`${result.failed.join(', ')} didn't respond.`);
     },
+    /** Runs the whole activity as it is on the screen, saved or not. The results are in the snapshot, under `test`. */
+    'activity.test': ({ activity = {}, rounds = 1, fromOff = true }, user) => {
+      const old = hub.data.activities.find((a) => a.id === activity.id);
+      const a = cleanActivity(hub, { ...activity, name: String(activity.name ?? '').trim() || 'New activity' }, old);
+      if (!a.steps.length || hub.activities.isSubsystem(a)) throw new UserError('This activity has no steps to test.');
+      return { id: hub.activities.test.start(a, { rounds: Math.round(number(rounds, 1, 20, 'The number of times')), fromOff: Boolean(fromOff), saved: Boolean(old), by: user.name }) };
+    },
+    /** Ends the test. `off` also switches off what it used. */
+    'activity.testStop': ({ off = false }) => { hub.activities.test.stop({ off: Boolean(off) }); },
     'activity.delete': ({ id }) => {
       const user = usesActivity(hub, (s) => s.activityId === id);
       if (user) throw new UserError(`"${user.name}" uses this activity. Change that automation first.`);
