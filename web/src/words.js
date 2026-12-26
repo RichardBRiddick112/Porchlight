@@ -96,6 +96,8 @@ export function colorName({ h, s }) {
 
 /** Some devices only have a few of the usual buttons, such as one that was taught them from its remote. */
 export const canPress = (d, ...keys) => d.caps.includes('keys') && (!d.meta.keys || keys.some((k) => d.meta.keys.includes(k)));
+/** Something with a volume of its own. */
+export const isLoud = (d) => d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
 export const ARROWS = ['up', 'down', 'left', 'right', 'select'];
 export const KEY_NAMES = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'OK', back: 'Back', home: 'Home', volumeUp: 'Volume up', volumeDown: 'Volume down', mute: 'Mute', channelUp: 'Channel up', channelDown: 'Channel down' };
 

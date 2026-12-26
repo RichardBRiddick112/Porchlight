@@ -6,60 +6,17 @@ import { Button, Confirm, Field, KindIcon, Sheet } from './ui.jsx';
 import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
-import { blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, isShown, isSubsystem, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
+import { byKind, isInputStep, useDevice, useInput, useMusic, useWiring } from './setup-steps.js';
+import { blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, heardFrom, isShown, isSubsystem, speakersFor, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { DoorSensor } from './garage.jsx';
 import { goTo } from './route.js';
 import { StepList } from './steps.jsx';
-import { canPress, placeName, stepWords } from './words.js';
+import { isLoud, placeName, stepWords } from './words.js';
 
-const RANK = { tv: 0, receiver: 1, media: 2 };
-const byKind = (x, y) => (RANK[x.kind] ?? 3) - (RANK[y.kind] ?? 3);
 const PLAYERS = ['tv', 'receiver', 'media'];
 const uses = (home, a, is) => home.devices.some((d) => is(d) && a.deviceIds.includes(d.id));
 /** A sensor that knows whether a door is open. */
 const tells = (d) => d.kind === 'sensor' && d.state.contact !== undefined;
-const isOnStep = (s) => s.type === 'device' && s.set?.on === true && Object.keys(s.set).length === 1;
-const isInputStep = (s) => s.type === 'device' && 'source' in (s.set ?? {});
-const lastOf = (steps, test) => steps.reduce((at, s, i) => (test(s) ? i : at), -1);
-const insert = (steps, at, step) => [...steps.slice(0, at), step, ...steps.slice(at)];
-const loud = (d) => d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
-
-/** Ticking a device adds "turn it on" near the start. Unticking takes out everything it did. */
-function useDevice(a, d, on) {
-  if (!on) {
-    const drop = (list) => list.filter((s) => s.deviceId !== d.id);
-    return { ...a, deviceIds: a.deviceIds.filter((x) => x !== d.id), steps: drop(a.steps), endSteps: drop(a.endSteps), controlId: a.controlId === d.id ? null : a.controlId, volumeId: a.volumeId === d.id ? null : a.volumeId };
-  }
-  const steps = d.caps.includes('on') ? insert(a.steps, lastOf(a.steps, isOnStep) + 1, { type: 'device', deviceId: d.id, set: { on: true } }) : a.steps;
-  return { ...a, deviceIds: [...a.deviceIds, d.id], steps };
-}
-function useInput(a, deviceId, source) {
-  const at = a.steps.findIndex((s) => isInputStep(s) && s.deviceId === deviceId);
-  if (!source) return { ...a, steps: a.steps.filter((_, i) => i !== at) };
-  const step = { type: 'device', deviceId, set: { source } };
-  if (at >= 0) return { ...a, steps: a.steps.map((s, i) => (i === at ? step : s)) };
-  return { ...a, steps: insert(a.steps, Math.max(lastOf(a.steps, isOnStep), lastOf(a.steps, isInputStep)) + 1, step) };
-}
-/** A speaker starts to play something, and goes quiet when the activity ends. */
-function useMusic(a, d, source) {
-  const step = (playback) => ({ type: 'device', deviceId: d.id, set: { playback } });
-  const plays = (s) => s.deviceId === d.id && s.set?.playback === 'play';
-  const next = useInput({ ...a, steps: a.steps.filter((s) => !plays(s)) }, d.id, source);
-  return { ...next, steps: source ? next.steps : [...next.steps, step('play')], endSteps: next.endSteps.some((s) => s.deviceId === d.id && s.set?.playback === 'pause') ? next.endSteps : [...next.endSteps, step('pause')] };
-}
-/** Uses exactly the devices on the way from the endpoint, each on the right input. Steps someone added by hand stay. */
-function useWiring(a, home, stops, before = []) {
-  const chain = stops.map((s) => s.device).filter(Boolean).sort(byKind);
-  let next = a;
-  for (const id of before) if (!chain.some((d) => d.id === id)) { const d = home.devices.find((x) => x.id === id); if (d) next = useDevice(next, d, false); }
-  for (const d of chain) if (!next.deviceIds.includes(d.id)) next = useDevice(next, d, true);
-  // From the TV back to the source, so the picture is ready first.
-  for (const s of [...stops].reverse()) if (s.out) next = useInput(next, s.out.to, s.out.source);
-  const endpoint = stops[0].device;
-  const receiver = chain.find((d) => d.kind === 'receiver' && loud(d));
-  const hears = receiver ?? stops.slice(1).map((s) => s.device).find(loud) ?? (endpoint && loud(endpoint) ? endpoint : null);
-  return { ...next, volumeId: next.volumeId ?? hears?.id ?? null, controlId: next.controlId ?? endpoint?.id ?? null };
-}
 
 /** Why something isn't in the list, for whoever is looking for it. */
 export const Elsewhere = () => <p class="help">Only what’s in this room, or shared by all rooms, is listed. To change where a device belongs, open it under <a href="#/settings/devices">Devices</a> and choose <em>Name and room</em>.</p>;
@@ -92,8 +49,8 @@ function PickEndpoint({ home, room, onPick, onShow, onBlank, onEmpty }) {
 }
 
 /** One question for each cable, starting at the endpoint. */
-function Wiring({ stops, onChange, opens, onOpens }) {
-  const ask = (s) => (s.device?.kind === 'tv' ? [`Where does the sound of ${s.name} come from?`, 'Its own speakers'] : s.device?.meta.hdmi ? [`What is ${s.name} plugged into?`, 'Nothing yet'] : s.device?.kind === 'receiver' ? [`What is ${s.name} plugged into?`, 'No TV, only sound'] : [`What is ${s.name} plugged into?`, 'Nothing, it works by itself']);
+function Wiring({ stops, onChange, opens, onOpens, speakers, speaker, onSpeaker }) {
+  const ask = (s) => (s.device?.meta.hdmi ? [`What is ${s.name} plugged into?`, 'Nothing yet'] : s.device?.kind === 'receiver' ? [`What is ${s.name} plugged into?`, 'No TV, only sound'] : [`What is ${s.name} plugged into?`, 'Nothing, it works by itself']);
   const rows = stops.filter((s) => s.options.length);
   const tv = stops[0]?.device?.kind === 'tv' && stops[0].device.meta.sources?.length ? stops[0].device : null;
   const [inputs, apps] = tv ? inputsOf(tv) : [[], []];
@@ -102,10 +59,11 @@ function Wiring({ stops, onChange, opens, onOpens }) {
   return <>
     {tv && <Field label={`What should ${tv.name} show?`} help="If other devices are plugged into it, choose an app or channel here, so it doesn’t stay on one of those.">{(id) => <select id={id} value={opens} onChange={(e) => onOpens(e.currentTarget.value)}><option value="">Leave it as it is</option>{apps.map(option)}{apps.length ? <optgroup label="Inputs">{inputs.map(option)}</optgroup> : inputs.map(option)}</select>}</Field>}
     {music && <Field label={`What should ${music.name} play?`} help="These are your favorites in the speaker’s own app, and its inputs.">{(id) => <select id={id} value={opens} onChange={(e) => onOpens(e.currentTarget.value)}><option value="">Whatever was on last</option>{(music.meta.sources ?? []).map(option)}</select>}</Field>}
+    {speakers.length > 0 && <Field label="Which speakers should it use?" help="They’re switched on with this activity, and the volume buttons change them.">{(id) => <select id={id} value={speaker?.id ?? ''} required onChange={(e) => onSpeaker(e.currentTarget.value)}>{!speaker && <option value="">Choose the speakers</option>}{speakers.map(option)}</select>}</Field>}
     {rows.map((s) => { const [label, none] = ask(s); const to = s.options.find((d) => d.id === s.out?.to); const [plugs, others] = to ? inputsOf(to) : [[], []]; return <div class="cable" key={s.key}>
-      <Field label={label}>{(id) => <select id={id} value={s.out?.to ?? ''} onChange={(e) => onChange(s.key, e.currentTarget.value ? { to: e.currentTarget.value, source: '' } : null)}><option value="">{none}</option>{s.options.map(option)}</select>}</Field>
-      {to && <Field label={`Which input on ${to.name}?`}>{(id) => <select id={id} value={s.out.source} required onChange={(e) => onChange(s.key, { to: to.id, source: e.currentTarget.value })}><option value="">Choose the input</option>{plugs.map(option)}{others.length > 0 && <optgroup label="Other">{others.map(option)}</optgroup>}</select>}</Field>}</div>; })}
-    <p class="help">{tv && !rows.length ? 'Its sound comes from its own speakers.' : rows.length ? 'You only say this once. The next activity already knows it.' : 'There’s no TV or receiver to connect it to, so it works by itself.'}</p>
+      {!s.fixed && <Field label={label}>{(id) => <select id={id} value={s.out?.to ?? ''} onChange={(e) => onChange(s.key, e.currentTarget.value ? { to: e.currentTarget.value, source: '' } : null)}><option value="">{none}</option>{s.options.map(option)}</select>}</Field>}
+      {to && <Field label={s.fixed ? `Which input on ${to.name} plays ${s.name}?` : `Which input on ${to.name}?`}>{(id) => <select id={id} value={s.out.source} required onChange={(e) => onChange(s.key, { to: to.id, source: e.currentTarget.value })}><option value="">Choose the input</option>{plugs.map(option)}{others.length > 0 && <optgroup label="Other">{others.map(option)}</optgroup>}</select>}</Field>}</div>; })}
+    <p class="help">{rows.length ? 'You only say once how things are connected. The next activity already knows it.' : speakers.length ? 'There’s nothing else to connect.' : 'There’s no TV or receiver to connect it to, so it works by itself.'}</p>
     {!rows.length && <Elsewhere />}
   </>;
 }
@@ -131,11 +89,11 @@ function Inputs({ a, set, home }) {
       <option value="">{d.meta.box ? 'Don’t open anything' : 'Leave it as it is'}</option>{d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>)}</Field>);
 }
 
-function Remotes({ a, set, home }) {
+function Remotes({ a, set, home, onSpeaker }) {
   const used = a.deviceIds.map((id) => home.devices.find((d) => d.id === id)).filter(Boolean);
-  const others = home.devices.filter((d) => loud(d) && !used.includes(d) && (offeredIn(home, a.roomId, d) || d.id === a.volumeId));
+  const others = home.devices.filter((d) => isLoud(d) && !used.includes(d) && (offeredIn(home, a.roomId, d) || d.id === a.volumeId));
   return <>
-    <Field label="Volume buttons change" help="This is the device you hear, usually the receiver or sound bar.">{(id) => <select id={id} value={a.volumeId ?? ''} onChange={(e) => set({ ...a, volumeId: e.currentTarget.value || null })}><option value="">Nothing</option>{used.filter(loud).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}{others.length > 0 && <optgroup label="Not part of this activity">{others.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}</select>}</Field>
+    <Field label="Speakers for this activity" help="They’re switched on with it, and the volume buttons change them.">{(id) => <select id={id} value={a.volumeId ?? ''} onChange={(e) => onSpeaker(e.currentTarget.value || null)}><option value="">None</option>{used.filter(isLoud).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}{others.length > 0 && <optgroup label="Not used yet">{others.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}</select>}</Field>
     <Field label="Show the remote for" help="Its buttons fill the screen once everything is on.">{(id) => <select id={id} value={a.controlId ?? ''} onChange={(e) => set({ ...a, controlId: e.currentTarget.value || null })}><option value="">No remote (I use its own controller)</option>{used.filter((d) => d.kind !== 'light').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}</Field>
   </>;
 }
@@ -152,14 +110,30 @@ export function ActivityEditor({ activity, home, onClose }) {
   const [deleting, setDeleting] = useState(false);
   const room = home.rooms.find((r) => r.id === a.roomId);
   const ready = (a.steps.length > 0 || a.subsystem || uses(home, a, isShown)) && [...a.steps, ...a.endSteps].every((s) => s.type);
-  const stops = a.endpoint ? wiring(home, a.endpoint, a.roomId, cables) : [];
+  const [picked, setPicked] = useState(activity.volumeId ?? null); // the speakers someone chose; until then it's what you'd hear
+  const route = (id, answers = cables) => (a.endpoint ? wiring(home, a.endpoint, a.roomId, answers, id ?? heardFrom(wiring(home, a.endpoint, a.roomId, answers))?.id) : []);
+  const stops = route(picked);
+  const speaker = home.devices.find((d) => d.id === picked) ?? heardFrom(stops);
+  const speakers = a.endpoint ? speakersFor(home, a.endpoint, a.roomId) : [];
+  if (speaker && !speakers.includes(speaker)) speakers.push(speaker);
+  // What the activity used until now for its picture and sound, which goes when the new way doesn't need it.
+  const used = () => [...[{}, cables].flatMap((answers) => wiring(home, a.endpoint, a.roomId, answers, a.volumeId)).map((s) => s.key), ...(a.volumeId ? [a.volumeId] : [])];
+  /** Other speakers, on the page with everything. When it isn't known which input they need, that's asked first. */
+  const listen = (id) => {
+    setPicked(id);
+    const d = home.devices.find((x) => x.id === id);
+    if (!d) { setA({ ...a, volumeId: null }); return; }
+    if (!a.endpoint) { setA({ ...(a.deviceIds.includes(id) ? a : useDevice(a, d, true)), volumeId: id }); return; }
+    const next = route(id);
+    if (wired(next)) setA(useWiring(a, home, next, used(), d)); else setPage('wiring');
+  };
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
     let ok = true;
     for (const s of stops) {
       // A stop without choices was never asked about, so what's saved stays.
-      if (ok && s.device && s.options.length && !sameCable(home, s.device.out ?? null, s.out)) ok = await attempt('device.update', { id: s.device.id, out: s.out });
+      if (ok && s.device && s.options.length && (!s.out || s.out.source) && !sameCable(home, s.device.out ?? null, s.out)) ok = await attempt('device.update', { id: s.device.id, out: s.out });
     }
     const endpoint = a.endpoint && !a.endpoint.deviceId ? { ...a.endpoint, out: stops[0].out } : a.endpoint;
     const saved = ok && await attempt('activity.save', { ...a, endpoint }, `${a.name} is ready`);
@@ -176,14 +150,15 @@ export function ActivityEditor({ activity, home, onClose }) {
     const moved = Object.fromEntries(stops.filter((s) => s.device && s.options.length).map((s) => [s.key, s.out]));
     for (const other of home.activities) {
       if (!other.endpoint || other.id === a.id) continue;
-      const [was, now] = [wiring(home, other.endpoint, other.roomId), wiring(home, other.endpoint, other.roomId, moved)];
-      const route = (list) => JSON.stringify(list.map((s) => [s.key, s.out]));
-      if (wired(now) && route(was) !== route(now)) await attempt('activity.save', useWiring(other, home, now, was.map((s) => s.key)));
+      const [was, now] = [{}, moved].map((changes) => wiring(home, other.endpoint, other.roomId, changes, other.volumeId));
+      const path = (list) => JSON.stringify(list.map((s) => [s.key, s.out]));
+      if (wired(now) && path(was) !== path(now)) await attempt('activity.save', useWiring(other, home, now, was.map((s) => s.key)));
     }
   };
   const pick = (endpoint) => {
     const device = home.devices.find((d) => d.id === endpoint.deviceId);
     setCables({});
+    setPicked(null);
     setOpens('');
     setA({ ...a, subsystem: false, ...looksFor(device, device?.name ?? endpoint.name, room), endpoint, deviceIds: [], steps: [], endSteps: [], controlId: null, volumeId: null });
     setPage('wiring');
@@ -191,7 +166,7 @@ export function ActivityEditor({ activity, home, onClose }) {
   const connect = (e) => {
     e.preventDefault();
     // A new activity starts clean each time, so going back and forth doesn't leave anything behind.
-    const next = activity.id ? useWiring(a, home, stops, wiring(home, a.endpoint, a.roomId).map((s) => s.key)) : useWiring({ ...a, deviceIds: [], steps: [], controlId: null, volumeId: null }, home, stops);
+    const next = activity.id ? useWiring(a, home, stops, used(), speaker) : useWiring({ ...a, deviceIds: [], steps: [], endSteps: [], controlId: null, volumeId: null }, home, stops, [], speaker);
     setA(stops[0].device?.meta.music ? useMusic(next, stops[0].device, opens) : stops[0].device?.kind === 'tv' ? useInput(next, stops[0].key, opens) : next);
     setPage(activity.id ? 'all' : 'check');
   };
@@ -199,7 +174,7 @@ export function ActivityEditor({ activity, home, onClose }) {
   if (page === 'what') return <Sheet wide title={`What do you want to use in ${room?.name ?? 'this room'}?`} sub="Pick the thing itself. How it’s connected comes next." onClose={onClose}>
     <PickEndpoint home={home} room={room} onPick={pick} onShow={(next) => { setA({ ...a, ...next }); setPage('check'); }} onBlank={() => { setA({ ...a, subsystem: false, name: '', icon: 'zap', endpoint: null }); setPage('all'); }} onEmpty={() => { setA({ ...a, ...blankSubsystem(room.id) }); setPage('all'); }} /></Sheet>;
   if (page === 'wiring') return <Sheet wide title="How is it connected?" sub={a.name} onClose={onClose}><form onSubmit={connect}>
-    <Wiring stops={stops} onChange={(key, out) => setCables({ ...cables, [key]: out })} opens={opens} onOpens={setOpens} />
+    <Wiring stops={stops} onChange={(key, out) => setCables({ ...cables, [key]: out })} opens={opens} onOpens={setOpens} speakers={speakers} speaker={speaker} onSpeaker={setPicked} />
     <div class="form-end"><Button onClick={() => setPage(activity.id ? 'all' : 'what')}>Back</Button><Button type="submit" tone="primary" disabled={!wired(stops)}>Next</Button></div></form></Sheet>;
   const checking = page === 'check';
   const subsystem = isSubsystem(home, a);
@@ -210,7 +185,7 @@ export function ActivityEditor({ activity, home, onClose }) {
         {a.endpoint && !isShown(stops[0]?.device) && <section><h3>How it’s connected</h3><p>{[stops[0]?.name, ...stops.slice(1).map((s) => s.name)].filter(Boolean).join(' → ')}</p><Button onClick={() => setPage('wiring')}>Change the connection</Button></section>}
         {subsystem ? <section><h3>Show at the top</h3><Devices a={a} set={setA} home={home} brief /></section> : <section><h3>Devices it uses</h3><Devices a={a} set={setA} home={home} /></section>}
         {!subsystem && a.deviceIds.length > 0 && <section><h3>Inputs</h3><Inputs a={a} set={setA} home={home} /></section>}</>}
-      {a.deviceIds.length > 0 && !isSubsystem(home, a) && <section><h3>Volume and remote</h3><Remotes a={a} set={setA} home={home} /></section>}
+      {a.deviceIds.length > 0 && !isSubsystem(home, a) && <section><h3>Sound and remote</h3><Remotes a={a} set={setA} home={home} onSpeaker={listen} /></section>}
       {checking && uses(home, a, isGarage) && <section><h3>Show with it</h3><Devices a={a} set={setA} home={home} brief /></section>}
       <section><h3>{subsystem ? 'What happens when it opens' : 'What happens when it starts'}</h3>
         {checking ? <>{a.steps.length ? <ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol> : <p>{uses(home, a, isGarage) ? 'It shows if the door is open, with buttons to open and close it.' : 'It shows the live picture.'} What’s playing in the room stays on.</p>}<Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>

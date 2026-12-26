@@ -14,7 +14,7 @@ import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { CustomPage } from './custom-page.jsx';
 import { SettingsPage } from './settings.jsx';
-import { WatchPage, ZonePage } from './zones.jsx';
+import { PlayPage, WatchPage, ZonePage } from './zones.jsx';
 import { applyTheme } from './theme.js';
 import { Mark, SignIn, Welcome, Wizard } from './welcome.jsx';
 
@@ -24,6 +24,7 @@ function Page({ page, sub, part, owner }) {
   if (page === 'rooms') return sub ? <RoomPage id={sub} /> : <RoomsPage />;
   if (page === 'see' && Object.hasOwn(SERVICES, sub)) return sub === 'lights' && part ? <LightRoomPage id={part} /> : <ServicePage name={sub} />;
   if (page === 'zone') return <ZonePage roomId={sub} />;
+  if (page === 'play') return <PlayPage id={decodeURIComponent(sub)} />;
   if (page === 'watch') return <WatchPage id={sub} />;
   if (page === 'page') return <CustomPage id={sub} />;
   if (page === 'scenes') return <ScenesPage />;
@@ -35,9 +36,9 @@ function Page({ page, sub, part, owner }) {
 
 function Main({ home, connected }) {
   const [page, sub, part] = useRoute();
-  const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone', 'watch', 'page'].includes(page);
+  const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone', 'watch', 'page', 'play'].includes(page);
   return <div class={`shell ${known ? '' : 'on-front'}`}>
-    {known && !['zone', 'watch', 'page'].includes(page) && <PagePicture home={home} room={page === 'rooms' && sub} />}
+    {known && !['zone', 'watch', 'page', 'play'].includes(page) && <PagePicture home={home} room={page === 'rooms' && sub} />}
     <header class="top">
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>
       <nav aria-label="Main">{NAV.map(([k, name]) => <a key={k} href={`#/${k}`} aria-current={page === k ? 'page' : undefined}>{name}</a>)}</nav>

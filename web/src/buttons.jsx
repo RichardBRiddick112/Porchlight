@@ -6,6 +6,7 @@ import { offeredIn, TONES } from '../../server/core/pages.js';
 import { app, attempt, command } from './client.js';
 import { IconChoice } from './icons.jsx';
 import { busy } from './lit.js';
+import { LiveText } from './live-text.jsx';
 import { shortId, Tool, useDrag, useList } from './page-items.jsx';
 import { canDo, commandsFor, roomName, StepList } from './steps.jsx';
 import { Button, Field, Sheet } from './ui.jsx';
@@ -137,9 +138,12 @@ export function MakeButton({ button, home, roomId, onSave, onClose }) {
 }
 
 const TONE_NAMES = { plain: 'Dark', amber: 'Amber', green: 'Green', blue: 'Blue', red: 'Red' };
-function Looks({ b, set, home }) {
+function Looks({ b, set, home, roomId }) {
   const lights = home.devices.filter((d) => !d.hidden && busy(d)).sort((x, y) => x.name.localeCompare(y.name));
-  return <><section><IconChoice none value={b.icon} onChange={(icon) => set({ ...b, icon })} />
+  return <><section><h3>Text on the button</h3>
+    <LiveText label="Line below the name (optional)" help="Your own words, live values from any device here, or both." placeholder="Type here, or add a live value" parts={b.text ?? []} onChange={(text) => set((old) => ({ ...old, text }))} home={home} roomId={roomId} />
+    {b.text?.length > 0 && <ul class="ticks"><li><label><input type="checkbox" checked={Boolean(b.only)} onChange={(e) => set({ ...b, only: e.currentTarget.checked })} /><span>Show this line instead of the name<span class="muted">When there’s nothing to show, the name comes back.</span></span></label></li></ul>}</section>
+    <section><IconChoice none value={b.icon} onChange={(icon) => set({ ...b, icon })} />
     <p class="label">Color</p><div class="tones" role="group" aria-label="Color">{TONES.map((t) => <button type="button" key={t} class={`tone-${t}`} aria-label={TONE_NAMES[t]} aria-pressed={b.tone === t} onClick={() => set({ ...b, tone: t })} />)}</div></section>
     <section><Field label="When does it light up?" help="It can follow any device or sensor, whatever its brand.">{(id) => <select id={id} value={b.lit} onChange={(e) => set({ ...b, lit: e.currentTarget.value })}>
       <option value="">When what it does is already on</option><option value="never">Never</option>
@@ -153,7 +157,7 @@ function ButtonForm({ button, home, roomId, look, onBack, onSave, onClose }) {
     <form class="rule" onSubmit={(e) => { e.preventDefault(); onSave({ ...b, name: b.name.trim() }); }}>
       <section><Field label="Name on the button" help="Short names fit best." value={b.name} maxLength={20} placeholder="Movie sound" onInput={(e) => setB({ ...b, name: e.currentTarget.value })} required /></section>
       <section><h3>What it does</h3><p class="help">The play button tries it right now.</p><StepList steps={b.steps} home={home} roomId={roomId} onChange={(steps) => setB({ ...b, steps })} empty="Nothing yet." /></section>
-      {look && <Looks b={b} set={setB} home={home} />}
+      {look && <Looks b={b} set={setB} home={home} roomId={roomId} />}
       <div class="form-end">{onBack && <Button onClick={onBack}>Back</Button>}<Button type="submit" tone="primary" disabled={!ready}>{button.id ? 'Save' : 'Add button'}</Button></div>
     </form></Sheet>;
 }

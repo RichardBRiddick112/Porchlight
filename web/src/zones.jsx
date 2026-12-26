@@ -1,4 +1,4 @@
-// Media zones: starting an activity, the page you land on, and where they're set up.
+// Activities: starting one, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Cctv, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, FastForward, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, Rewind, RotateCcw, RotateCw, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
@@ -7,7 +7,7 @@ import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet, Speakers, together } from './device.jsx';
-import { isCamera, isShown, isSubsystem } from './endpoints.js';
+import { amountsTo, isCamera, isShown, isSubsystem } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
 import { Icon } from './icons.jsx';
 import { used } from './recent.js';
@@ -30,6 +30,15 @@ export async function openActivity(home, a) {
   }
   goTo(`#/zone/${a.roomId}`);
   if (home.current[a.roomId] !== a.id) await attempt('activity.start', { id: a.id });
+}
+
+/** A tap on something that's playing: the page of its activity, or one like it when it has none. */
+export async function openPlaying(home, d) {
+  const running = home.activities.find((a) => home.current[a.roomId] === a.id && [...a.deviceIds, a.volumeId].includes(d.id));
+  if (running) { goTo(`#/zone/${running.roomId}`); return; }
+  const a = amountsTo(home, d);
+  if (a && await attempt('activity.join', { id: a.id })) goTo(`#/zone/${a.roomId}`);
+  else goTo(`#/play/${encodeURIComponent(d.id)}`);
 }
 
 function Buttons({ home, list }) {
@@ -236,6 +245,27 @@ function LivePage({ home, room, list, activity, run }) {
   </div>;
 }
 
+/** Something that's playing without an activity: the same screen, with only the device itself on it. */
+export function PlayPage({ id }) {
+  const { home } = app;
+  const d = home.devices.find((x) => x.id === id);
+  if (!d) return <Empty icon={Music} title="This isn’t here any more" text="It may have been removed." />;
+  const conn = home.connections.find((c) => c.id === d.connId);
+  const room = home.rooms.find((r) => r.id === d.roomId)?.name;
+  const loud = d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
+  return <div class="zone-live" key={id}>
+    <img class="zone-picture" src={living} alt="" />
+    <header class="zone-head"><Back /><div class="zone-name"><h1>{room ?? d.name}</h1>{room && <p>{d.name}</p>}</div>
+      {d.caps.includes('on') && <button type="button" class="zone-button" aria-label={d.state.on ? 'Turn off' : 'Turn on'} disabled={!d.online} onClick={() => command(d, { on: !d.state.on })}><Power size={20} aria-hidden="true" /><span>{d.state.on ? 'Off' : 'On'}</span></button>}</header>
+    <div class="zone-fixed">
+      <section class="zone-remote" aria-label={`Remote, ${d.name}`}>
+        {!d.online && <p class="notice">{conn?.message || `${d.name} isn’t responding yet.`}</p>}
+        <div class="zone-fit"><Remote d={d} activity={{}} /></div></section>
+      {loud && <Volume d={d} />}
+    </div>
+  </div>;
+}
+
 function Cameras({ home, cameras, onOpen }) {
   const [d] = cameras;
   return <section class="zone-remote zone-cameras" aria-label="Cameras">{cameras.length > 1 ? <CameraWall home={home} cameras={cameras} onOpen={onOpen} fill />
@@ -285,7 +315,7 @@ function WatchLive({ home, activity }) {
 export function ZonesSection({ home }) {
   const [editing, setEditing] = useState(null);
   const [more, setMore] = useState('');
-  if (!home.rooms.length) return <Empty icon={Zap} title="Add a room first" text="A media zone is a room with something to watch or listen to."><a class="btn btn-primary" href="#/settings/rooms">Go to Rooms</a></Empty>;
+  if (!home.rooms.length) return <Empty icon={Zap} title="Add a room first" text="Every activity belongs to a room, such as “Watch TV” in the living room."><a class="btn btn-primary" href="#/settings/rooms">Go to Rooms</a></Empty>;
   const playable = (r) => home.devices.some((d) => d.roomId === r.id && (isShown(d) || ['tv', 'receiver', 'media'].includes(d.kind)));
   const shown = home.rooms.filter((r) => inRoom(home, r.id).length || playable(r));
   const rest = home.rooms.filter((r) => !shown.includes(r));
@@ -293,7 +323,7 @@ export function ZonesSection({ home }) {
   const about = (a) => {
     const uses = (is) => home.devices.some((d) => is(d) && a.deviceIds.includes(d.id));
     const buttons = a.items?.length ?? 0;
-    return [uses(isGarage) ? 'Shows the garage door' : uses(isCamera) && 'Shows the camera', a.steps.length > 0 && `${a.steps.length} ${a.steps.length === 1 ? 'step' : 'steps'}`, buttons > 0 && `${buttons} ${buttons === 1 ? 'item' : 'items'} on the page`, a.volumeId && `volume on ${home.devices.find((d) => d.id === a.volumeId)?.name}`]
+    return [uses(isGarage) ? 'Shows the garage door' : uses(isCamera) && 'Shows the camera', a.steps.length > 0 && `${a.steps.length} ${a.steps.length === 1 ? 'step' : 'steps'}`, buttons > 0 && `${buttons} ${buttons === 1 ? 'item' : 'items'} on the page`, a.volumeId && `plays through ${home.devices.find((d) => d.id === a.volumeId)?.name}`]
       .filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) || 'Empty page';
   };
   return <>
