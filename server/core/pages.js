@@ -1,8 +1,10 @@
 // What people add to a page for themselves. The main part of a page, such as an activity's remote and volume, is the
 // same for everyone. The items in the panel below it belong to an account, so they follow it to every screen.
 // A subsystem's page also has items on the page itself. The owner puts them there for everyone: activity.items.
+// A page of the household's own starts blank and has a button in the bar: customPages, a list of { id, name, icon, items }. It's
+// about the whole home instead of one room, so it can use every device.
 //
-// user.pages: page -> items. A page is "activity:<id>".
+// user.pages: page -> items. A page is "activity:<id>", or "custom:<id>" for a page of the household's own.
 // An item has an id, a type, and `wide` when it takes the whole width:
 //   device     deviceId, and `show`: which control or reading. See web/src/page-choices.js for the ones a device offers.
 //   scene      sceneId
@@ -10,18 +12,24 @@
 //   heading    text
 //   clock
 //   link       to: another page of the app
+//   button     name, icon, tone, steps, and lit: what lights it up. Only on pages the owner fills.
+//              `small` fits three in a row
 import { UserError } from './errors.js';
+import { cleanIcon } from './icons.js';
 import { newId } from './id.js';
 import { isSubsystem } from './subsystems.js';
 
 const MOST = 40;
 const SHOWS = ['power', 'brightness', 'speed', 'volume', 'playback', 'source', 'target', 'mode', 'lock', 'garage', 'cover', 'position', 'picture'];
+export const TONES = ['plain', 'amber', 'green', 'blue', 'red'];
 const LINKS = ['music', 'lights', 'shades', 'security', 'climate', 'fans', 'plugs'].map((s) => `see/${s}`);
 
 /** Whether a device serves the whole home instead of one room. Choosing a room for it ends that. */
 export const isShared = (home, d) => !d.roomId && Boolean(d.shared || home.connections.find((c) => c.id === d.connId)?.shared);
+/** Instead of a room, for a page about the whole home. */
+export const ANYWHERE = 'anywhere';
 /** A room only offers its own devices and the shared ones. */
-export const offeredIn = (home, roomId, d) => (d.roomId ? d.roomId === roomId : isShared(home, d));
+export const offeredIn = (home, roomId, d) => roomId === ANYWHERE || (d.roomId ? d.roomId === roomId : isShared(home, d));
 
 const roomOf = (data, page) => data.activities.find((a) => `activity:${a.id}` === page)?.roomId;
 
@@ -29,12 +37,14 @@ const roomOf = (data, page) => data.activities.find((a) => `activity:${a.id}` ==
 function isThere(data, roomId, item) {
   if (item.type === 'device') { const d = data.devices[item.deviceId]; return Boolean(d) && offeredIn(data, roomId, d); }
   if (item.type === 'scene') return data.scenes.some((s) => s.id === item.sceneId);
-  if (item.type === 'activity') return data.activities.some((a) => a.id === item.activityId && a.roomId === roomId);
-  if (item.type === 'link') return LINKS.includes(item.to) || data.rooms.some((r) => `rooms/${r.id}` === item.to);
+  if (item.type === 'activity') return data.activities.some((a) => a.id === item.activityId && (roomId === ANYWHERE || a.roomId === roomId));
+  if (item.type === 'button') return item.steps.length > 0;
+  if (item.type === 'link') return LINKS.includes(item.to) || data.customPages.some((p) => `page/${p.id}` === item.to) || data.rooms.some((r) => `rooms/${r.id}` === item.to);
   return ['heading', 'clock'].includes(item.type);
 }
 
-function cleanItem(data, roomId, item) {
+/** @param cleanButton checks what a button does, for pages that can have buttons */
+function cleanItem(data, roomId, item, cleanButton) {
   const base = { id: /^[\w-]{1,40}$/.test(item?.id ?? '') ? item.id : newId(), type: item?.type, wide: Boolean(item?.wide) };
   if (base.type === 'device') {
     const show = String(item.show ?? '');
@@ -43,7 +53,11 @@ function cleanItem(data, roomId, item) {
   } else if (base.type === 'scene') base.sceneId = String(item.sceneId);
   else if (base.type === 'activity') base.activityId = String(item.activityId);
   else if (base.type === 'link') base.to = String(item.to);
-  else if (base.type === 'heading') {
+  else if (base.type === 'button') {
+    if (!cleanButton) throw new UserError('Only the owner can make buttons, on a page that everyone sees.');
+    const { name, steps } = cleanButton(item);
+    Object.assign(base, { name, steps, small: Boolean(item.small) && !base.wide, icon: item.icon ? cleanIcon(data, item.icon, '') : '', tone: TONES.includes(item.tone) ? item.tone : 'plain', lit: item.lit === 'never' || data.devices[item.lit] ? item.lit : '' });
+  } else if (base.type === 'heading') {
     base.text = String(item.text ?? '').trim().slice(0, 40);
     if (!base.text) throw new UserError('Please type a heading.');
   }
@@ -51,11 +65,15 @@ function cleanItem(data, roomId, item) {
 }
 
 /** Whatever was removed from the home in the meantime is left out. */
-function cleanItems(data, roomId, items) {
+function cleanItems(data, roomId, items, { cleanButton, before = [] } = {}) {
   if (!roomId) throw new UserError('That page isn’t here any more.', 'missing');
   if (!Array.isArray(items)) throw new UserError('Please choose what to show.');
   if (items.length > MOST) throw new UserError(`A page has room for ${MOST} items. Remove one first.`);
-  const clean = items.map((i) => cleanItem(data, roomId, i)).filter(Boolean);
+  const clean = items.map((i) => {
+    // What didn't change stays as it is. Otherwise one button whose device has changed since would keep the whole page from being saved.
+    const same = cleanButton && before.find((b) => b.id === i?.id && b.type === 'button' && JSON.stringify(b) === JSON.stringify(i));
+    return same || cleanItem(data, roomId, i, cleanButton);
+  }).filter(Boolean);
   if (new Set(clean.map((i) => i.id)).size < clean.length) throw new UserError('Each item can only be on a page once.');
   return clean;
 }
@@ -77,10 +95,22 @@ export function pagesFor(data, user) {
 }
 
 /** Saves the items on a subsystem's page itself, which everyone sees. */
-export function saveItems(data, a, items) {
+export function saveItems(data, a, items, cleanButton) {
   if (!isSubsystem(a, (id) => data.devices[id])) throw new UserError('The page of a media activity always has its remote and volume. Add this to your widgets bar instead.');
-  a.items = cleanItems(data, a.roomId, items);
+  a.items = cleanItems(data, a.roomId, items, { cleanButton, before: a.items });
 }
+
+/** Saves what's on a page of the household's own. */
+export function saveCustom(data, page, items, cleanButton) { page.items = cleanItems(data, ANYWHERE, items, { cleanButton, before: page.items }); }
+
+/** A button that's on a page itself. */
+export function buttonOn(data, page, id) {
+  const [kind, of] = String(page).split(':');
+  return (kind === 'custom' ? data.customPages : data.activities).find((x) => x.id === of)?.items?.find((i) => i.id === id && i.type === 'button');
+}
+
+/** Pages of the household's own the way the screen gets them. */
+export const customPagesFor = (data) => data.customPages.map((p) => ({ ...p, items: p.items.filter((i) => isThere(data, ANYWHERE, i)) }));
 
 /** Activities the way the screen gets them, without items whose device or scene is gone. */
 export const activitiesFor = (data) => data.activities.map((a) => (a.items?.length ? { ...a, items: a.items.filter((i) => isThere(data, a.roomId, i)) } : a));

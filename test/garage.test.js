@@ -17,6 +17,8 @@ async function home() {
         { nativeId: 'small', name: 'Small door', kind: 'cover', caps: ['coverMove'], meta: {} },
         { nativeId: 'press', name: 'Gate', kind: 'switch', caps: [], meta: { garage: true, extraKeys: [{ id: 'press', name: 'Press' }] } },
         { nativeId: 'reed', name: 'Gate sensor', kind: 'sensor', caps: [] },
+        { nativeId: 'zone', name: 'Zone 2', kind: 'sensor', caps: [] },
+        { nativeId: 'input', name: 'Input 1', kind: 'switch', caps: ['on'] },
         { nativeId: 'tv', name: 'TV', kind: 'tv', caps: ['on'] }]);
       c.setState('big', { position: 0 });
       c.ok();
@@ -114,7 +116,7 @@ test('a contact that is wired the other way around', async () => {
   a.say('reed', { contact: false });
   await a.run('device.update', { id: a.id('press'), sensor: a.id('reed') });
   assert.equal(a.dev('press').state.position, 100);
-  await a.run('device.update', { id: a.id('reed'), opposite: true });
+  await a.run('device.update', { id: a.id('press'), opposite: true });
   assert.deepEqual([a.dev('press').state.position, a.dev('reed').state.contact], [0, true]);
   a.say('reed', { contact: true });
   assert.equal(a.dev('press').state.position, 100);
@@ -122,5 +124,23 @@ test('a contact that is wired the other way around', async () => {
   assert.equal(a.dev('press').sensor, a.id('reed'), 'other changes keep it');
   a.drop('reed');
   assert.equal(a.dev('press').sensor, undefined);
+  await a.hub.stop();
+});
+
+test('an alarm zone or an input that is on or off can tell it too', async () => {
+  const a = await home();
+  for (const [name, prop] of [['zone', 'motion'], ['input', 'on']]) {
+    a.say(name, { [prop]: true });
+    await a.run('device.update', { id: a.id('press'), sensor: a.id(name) });
+    assert.equal(a.dev('press').state.position, 100);
+    a.say(name, { [prop]: false });
+    assert.equal(a.dev('press').state.position, 0);
+    await a.run('device.update', { id: a.id('press'), opposite: true });
+    assert.deepEqual([a.dev('press').state.position, a.dev(name).state[prop]], [100, false], 'only the door is turned around');
+  }
+  await a.run('device.update', { id: a.id('press'), sensor: a.id('zone') });
+  assert.equal(a.dev('press').state.position, 0, 'another sensor starts the right way around');
+  await assert.rejects(a.run('device.update', { id: a.id('press'), sensor: a.id('tv') }), /can’t tell/);
+  await assert.rejects(a.run('device.update', { id: a.id('press'), sensor: a.id('press') }), /can’t tell/);
   await a.hub.stop();
 });

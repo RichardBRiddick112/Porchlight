@@ -33,8 +33,9 @@ test('Vera: everything on a VeraEdge, and only what changed after that', async (
   const fake = await fakes.vera();
   const { hub, dev, go } = await home('vera', fake);
   await until(() => dev('Color bulb')?.state.color, 'the bulb to say its color');
-  assert.deepEqual(hub.devices().map((d) => d.name).sort(), ['Attic', 'Back door', 'Color bulb', 'Den ceiling fan', 'Front lock', 'Garage', 'Hall dimmer', 'Heater plug', 'Laundry leak', 'Thermostat', 'Vera scenes', 'Window shade'], 'no siren, no carbon monoxide');
+  assert.deepEqual(hub.devices().map((d) => d.name).sort(), ['Attic', 'Back door', 'Color bulb', 'Den ceiling fan', 'Front lock', 'Garage', 'Hall dimmer', 'Heater plug', 'Laundry leak', 'Thermostat', 'Vera scenes', 'Window shade', 'Zone 2'], 'no siren, no carbon monoxide');
   const { battery, contact } = dev('Back door').state;
+  assert.equal(dev('Zone 2').state.contact, false, 'an alarm zone of no particular kind is open when it’s tripped');
   assert.deepEqual([contact, battery, dev('Laundry leak').state.leak, dev('Attic').state.temperature], [false, 80, false, 10]);
   assert.deepEqual([dev('Hall dimmer').kind, dev('Hall dimmer').state.brightness, dev('Hall dimmer').state.power, dev('Den ceiling fan').kind], ['light', 40, 12.5, 'fan']);
   assert.deepEqual([dev('Heater plug').online, dev('Hall dimmer').online], [false, true]);

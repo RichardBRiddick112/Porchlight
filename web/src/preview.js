@@ -57,7 +57,7 @@ const connect = (ctx) => {
 for (const [, type] of PRETEND) stubs[type].connect = connect;
 // The garage has a sensor on the door too, which can be linked to it.
 stubs.vera.connect = (ctx) => {
-  const zone = { nativeId: 'zone', name: 'Garage door sensor', kind: 'sensor', room: 'Garage', roomHint: 'Garage', caps: [] };
+  const zone = { nativeId: 'zone', name: 'Alarm zone 2', kind: 'sensor', room: 'Garage', roomHint: 'Garage', caps: [] };
   const api = connect({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices([...list, zone]), setState: (n, patch) => { ctx.setState(n, patch); if (patch.position != null) ctx.setState('zone', { contact: patch.position === 0 }); } });
   return { ...api, command(n, set, d) { if (n === 'garage' && set.move === 'open') setTimeout(() => ctx.setState('zone', { contact: false }), 1000); return api.command(n, set, d); } };
 };
@@ -145,6 +145,16 @@ store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roo
 activity({ name: 'Entry', icon: 'entry', roomId: store.data.devices['bell:main'].roomId, endpoint: { deviceId: 'bell:main' }, volumeId: null, deviceIds: ['bell:main'], controlId: 'bell:main', steps: [], subsystem: true, items: [
   { id: 'lock', type: 'device', deviceId: id('lock'), show: 'lock', wide: false }, { id: 'motion', type: 'device', deviceId: id('motion'), show: 'read:motion', wide: false }] });
 activity({ name: 'Garage', icon: 'garage', roomId: roomId('Garage'), endpoint: { deviceId: id('garage') }, volumeId: null, deviceIds: [id('garage')], controlId: id('garage'), steps: [] });
+
+// A page of this household's own, with buttons for a party.
+const own = (name, icon, tone, steps, extra) => ({ id: newId(), type: 'button', name, icon, tone, steps, lit: '', small: false, wide: false, ...extra });
+const sound = (key) => ({ type: 'device', deviceId: id('receiver'), set: { key } });
+store.data.customPages.push({ id: 'party', name: 'Party', icon: 'party', items: [
+  own('Start the party', 'party', 'amber', [on('ceiling'), { type: 'device', deviceId: id('corner'), set: { color: { h: 275, s: 90 } } }, on('receiver'), sound('music')], { wide: true, lit: id('receiver') }),
+  own('Movie sound', 'film', 'plain', [sound('movie')], { small: true, lit: 'never' }), own('Music sound', 'music', 'plain', [sound('music')], { small: true, lit: 'never' }), own('Mute', 'speaker', 'red', [{ type: 'device', deviceId: id('receiver'), set: { muted: true } }], { small: true }),
+  { id: 'vol', type: 'device', deviceId: id('receiver'), show: 'volume', wide: true },
+  own('Purple lamp', 'lamp', 'blue', [{ type: 'device', deviceId: id('corner'), set: { color: { h: 275, s: 90 } } }], { lit: id('corner') }), own('Garage is open', 'garage', 'red', [{ type: 'device', deviceId: id('garage'), set: { move: 'close' } }], { lit: id('garage') }),
+] });
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),

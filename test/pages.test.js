@@ -7,6 +7,7 @@ const { pagesFor } = await import('../server/core/pages.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { cameras, mediaEndpoints, wiring } = await import('../web/src/endpoints.js');
 const { choicesFor, reading } = await import('../web/src/page-choices.js');
+const { buttonPages, handyFirst, numberKeys, otherKeys, windKeys } = await import('../web/src/words.js');
 const open = [];
 after(async () => { for (const c of open) await c(); });
 
@@ -127,4 +128,72 @@ test('Opening a subsystem leaves what’s on in the room alone', async () => {
   await call('activity.start', { id: alarm.id });
   assert.equal(hub.data.current[rooms['Living room']], living.id);
   await assert.rejects(call('activity.save', { name: 'Nothing', roomId: rooms['Living room'] }), /at least one/);
+});
+
+test('rewind and fast forward are found under every brand’s own ids', () => {
+  const ids = (...keys) => { const { back, ahead, seconds } = windKeys({ meta: { extraKeys: keys.map(([id, name]) => ({ id, name })) } }); return [back?.id, ahead?.id, Boolean(seconds)]; };
+  assert.deepEqual(ids(['InstantReplay', 'Instant replay'], ['Rev', 'Rewind'], ['Fwd', 'Fast forward']), ['Rev', 'Fwd', false]);
+  assert.deepEqual(ids(['KEY_REWIND', 'Rewind'], ['KEY_FF', 'Fast forward']), ['KEY_REWIND', 'KEY_FF', false]);
+  assert.deepEqual(ids(['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds']), ['skipBack', 'skipForward', true]);
+  assert.deepEqual(windKeys({ meta: {} }), { back: undefined, ahead: undefined, seconds: true });
+});
+
+test('the buttons above the arrows start with the ones people use most', () => {
+  const names = handyFirst(['Number 1', 'Red', 'Info', 'Settings menu', 'Options (star button)', 'TV guide'].map((name) => ({ id: name, name }))).map((k) => k.short);
+  assert.deepEqual(names, ['Guide', 'Menu', 'Info', 'Options', 'Red', '1']);
+});
+
+test('the buttons above the arrows are divided into pages, and none gets lost', () => {
+  const few = ['Guide', 'Menu', 'Info'];
+  assert.deepEqual(buttonPages(few, { width: 358, lines: 1 }), [[[0, 1, 2]]]);
+  assert.deepEqual(buttonPages([], { width: 358, lines: 2 }), []);
+  const many = ['Guide', 'Control Center', 'Screen saver', 'A name of 20 letters', ...Array.from({ length: 20 }, (_, n) => `Number ${n}`)];
+  for (const width of [288, 358, 560]) for (const lines of [1, 2, 3]) {
+    const pages = buttonPages(many, { width, lines });
+    assert.deepEqual(pages.flat(2), many.map((_, n) => n), 'all of them, in order');
+    assert.ok(pages.length > 1 && pages.every((p) => p.length <= lines));
+  }
+  assert.ok(buttonPages(many, { width: 358, lines: 3 }).length < buttonPages(many, { width: 358, lines: 1 }).length);
+});
+
+test('The owner makes the row above the arrows, and everyone can press its buttons', async () => {
+  const { hub, call, dev, member, living } = await makeHome();
+  const sent = [];
+  const real = hub.command.bind(hub);
+  hub.command = (id, set, ...rest) => { sent.push(set); return real(id, set, ...rest); };
+  const avr = dev('receiver').id;
+  const step = (set, extra) => ({ type: 'device', deviceId: avr, set, ...extra });
+  const save = (buttons, user) => call('activity.buttons', { id: living.id, buttons }, user);
+  const row = () => hub.snapshot().activities.find((a) => a.id === living.id).buttons;
+  await save([{ id: 'movie', name: 'Movie', steps: [step({ key: 'movie' })] }, { id: 'code', name: 'My code', steps: [step({ raw: 'MSMOVIE' }, { times: 2 }), { type: 'wait', seconds: 0.5 }, step({ volume: 30 })] }]);
+  assert.deepEqual(row().map((b) => b.name), ['Movie', 'My code']);
+  await assert.rejects(save([], member), /owner/);
+  await assert.rejects(call('device.command', { id: avr, set: { raw: 'MSMOVIE' } }, member), /custom codes/);
+  await call('activity.press', { id: living.id, buttonId: 'code' }, member);
+  assert.deepEqual(sent, [{ raw: 'MSMOVIE' }, { raw: 'MSMOVIE' }, { volume: 30 }], 'the owner chose this code, so anyone can use the button');
+  await assert.rejects(call('activity.press', { id: living.id, buttonId: 'gone' }, member), /removed/);
+  await assert.rejects(save([{ name: 'Empty', steps: [] }]), /what “Empty” should do/);
+  await assert.rejects(save([{ name: 'Slow', steps: [step({ key: 'movie' }), { type: 'wait', seconds: 60 }] }]), /10 seconds/);
+  await call('activity.save', { ...living, name: 'Films' });
+  assert.equal(row().length, 2, 'changing the activity keeps them');
+  const scene = await call('scene.save', { name: 'Cozy', deviceIds: [dev('ceiling').id] });
+  await save([{ id: 's', name: 'Cozy', steps: [{ type: 'scene', sceneId: scene.id }] }, { id: 'movie', name: 'Movie', steps: [step({ key: 'movie' })] }]);
+  await assert.rejects(call('scene.delete', { id: scene.id }), /uses this scene/);
+  hub.activities.forget(avr);
+  assert.deepEqual(row().map((b) => b.id), ['s'], 'a removed device takes its buttons along');
+  await save(null);
+  assert.equal(row(), undefined);
+});
+
+test('numbers have a pad of their own, so they aren’t above the arrows too', () => {
+  const tv = (...names) => ({ caps: ['keys'], meta: { extraKeys: names.map((name) => ({ id: name, name })) } });
+  const all = Array.from({ length: 10 }, (_, n) => `Number ${n}`);
+  const full = tv('Guide', ...all, 'Enter');
+  assert.deepEqual(numberKeys(full).digits.map((k) => k.id), all);
+  assert.equal(numberKeys(full).enter.id, 'Enter');
+  assert.deepEqual(otherKeys(full).map((k) => k.id), ['Guide']);
+  const some = tv('Guide', 'Number 1', 'Enter');
+  assert.equal(numberKeys(some), null, 'only with all ten');
+  assert.equal(otherKeys(some).length, 3);
+  assert.equal(numberKeys({ ...full, caps: [] }), null, 'without arrows there’s no page next to them');
 });

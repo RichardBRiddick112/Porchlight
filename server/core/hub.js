@@ -5,7 +5,7 @@ import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
 import { isGarage, sensedState } from './garage.js';
 import { Automations } from './automations.js';
-import { activitiesFor } from './pages.js';
+import { activitiesFor, customPagesFor } from './pages.js';
 import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -19,6 +19,7 @@ export const emptyData = () => ({
   setupDone: false,
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
+  customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -360,7 +361,7 @@ export class Hub {
     this.states.delete(id);
     this.online.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
-    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) delete d.sensor; }
+    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) { delete d.sensor; delete d.reverse; } }
     this.activities.forget(id);
   }
 
@@ -403,7 +404,7 @@ export class Hub {
     return {
       ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
       online: rt?.status === 'ok' && this.online.get(d.id) !== false,
-      state: sensor ? sensedState(state, this.view(sensor)) : state,
+      state: sensor ? sensedState(state, this.view(sensor), Boolean(d.reverse)) : state,
     };
   }
 
@@ -555,7 +556,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
-      activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(),
+      customPages: customPagesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

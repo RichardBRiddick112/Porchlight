@@ -1,7 +1,7 @@
 // Garage doors: whether they're open, and the buttons that move them.
 import { useEffect, useState } from 'preact/hooks';
 import { ChevronDown, ChevronUp, Square, Warehouse } from 'lucide-preact';
-import { tellsDoor } from '../../server/core/garage.js';
+import { saysOpen } from '../../server/core/garage.js';
 import { attempt, command } from './client.js';
 import { Button, Confirm, Field } from './ui.jsx';
 import { status } from './words.js';
@@ -42,15 +42,18 @@ export function GarageButtons({ d, sensor, onMove = () => {} }) {
 
 /** Which sensor tells if a garage door is open. It's part of the door, so every page, tile and the Security list follow it. Saved right away. */
 export function DoorSensor({ d, home }) {
-  const sensors = home.devices.filter((s) => tellsDoor(s) || s.id === d.sensor);
-  const linked = sensors.find((s) => s.id === d.sensor);
+  const linked = home.devices.find((s) => s.id === d.sensor);
+  const usable = home.devices.filter((s) => saysOpen(s) || s === linked);
+  const change = (patch) => attempt('device.update', { id: d.id, ...patch }, 'Saved');
   const own = d.caps.includes('coverMove') && !d.sensor && d.state.position != null;
   const place = (s) => home.rooms.find((r) => r.id === s.roomId)?.name;
-  const help = linked ? (doorOpen(d) === undefined ? `${linked.name} isn’t responding, so the app can’t see if the door is open.` : `Right now it says the door is ${doorOpen(d) ? 'open' : 'closed'}. Open the door once to check that this changes.`)
-    : sensors.length ? 'A sensor on the door is more reliable than what the opener says.' : 'Connect a door sensor under Settings, Devices first. Then you can choose it here.';
-  return <div class="door-sensor"><Field label={`What tells if ${d.name} is open?`} help={help}>{(id) => <select id={id} value={linked?.id ?? ''} onChange={(e) => attempt('device.update', { id: d.id, sensor: e.currentTarget.value || null }, 'Saved')}>
-    <option value="">{own ? 'The door itself' : 'No sensor'}</option>{sensors.map((s) => <option key={s.id} value={s.id}>{[s.name, place(s)].filter(Boolean).join(', ')}</option>)}</select>}</Field>
-    {linked && <ul class="ticks"><li><label><input type="checkbox" checked={Boolean(linked.opposite)} onChange={(e) => attempt('device.update', { id: linked.id, opposite: e.currentTarget.checked }, 'Saved')} /><span>It’s wired the other way around<span class="muted">Tick this if the app says open while the door is closed.</span></span></label></li></ul>}</div>;
+  const group = (label, is) => { const some = usable.filter(is); return some.length > 0 && <optgroup label={label}>{some.map((s) => <option key={s.id} value={s.id}>{[s.name, place(s)].filter(Boolean).join(', ')}</option>)}</optgroup>; };
+  const open = doorOpen(d);
+  const help = linked ? (open === undefined ? `${linked.name} isn’t responding, so the app can’t see if the door is open.` : `Right now it says the door is ${open ? 'open' : 'closed'}. Open the door once to check that this changes.`)
+    : usable.length ? 'Any brand works: a door sensor, an alarm zone, or an input that’s on or off.' : 'Connect a sensor or alarm zone under Settings, Devices first. Then you can choose it here.';
+  return <div class="door-sensor"><Field label={`What tells if ${d.name} is open?`} help={help}>{(id) => <select id={id} value={linked?.id ?? ''} onChange={(e) => change({ sensor: e.currentTarget.value || null })}>
+    <option value="">{own ? 'The door itself' : 'No sensor'}</option>{group('Sensors and alarm zones', (s) => s.kind === 'sensor')}{group('On or off', (s) => s.kind !== 'sensor')}</select>}</Field>
+    {linked && <ul class="ticks"><li><label><input type="checkbox" checked={Boolean(linked.opposite || d.reverse)} onChange={(e) => change({ opposite: e.currentTarget.checked })} /><span>It’s wired the other way around<span class="muted">Tick this if the app says open while the door is closed.</span></span></label></li></ul>}</div>;
 }
 
 function Door({ d, sensor, home }) {

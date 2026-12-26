@@ -99,6 +99,66 @@ export const canPress = (d, ...keys) => d.caps.includes('keys') && (!d.meta.keys
 export const ARROWS = ['up', 'down', 'left', 'right', 'select'];
 export const KEY_NAMES = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'OK', back: 'Back', home: 'Home', volumeUp: 'Volume up', volumeDown: 'Volume down', mute: 'Mute', channelUp: 'Channel up', channelDown: 'Channel down' };
 
+/** The buttons to move through what's playing, which brands list under their own ids: { back, ahead, seconds }. */
+export function windKeys(d) {
+  const find = (name) => d.meta.extraKeys?.find((k) => name.test(k.name));
+  const [rewind, forward] = [find(/^rewind$/i), find(/^fast forward$/i)];
+  if (rewind || forward) return { back: rewind, ahead: forward };
+  return { back: find(/^(skip|jump) back/i), ahead: find(/^(skip|jump) ahead/i), seconds: true };
+}
+
+/** The buttons of the number pad, or null when a device doesn't have all ten: { digits, dash, enter }. It's on a page next to the arrows. */
+export function numberKeys(d) {
+  if (!canPress(d, ...ARROWS)) return null;
+  const find = (name) => d.meta.extraKeys?.find((k) => name.test(k.name));
+  const digits = Array.from({ length: 10 }, (_, n) => find(new RegExp(`^(number )?${n}$`, 'i')));
+  return digits.every(Boolean) ? { digits, dash: find(/^(dash|-)$/i), enter: find(/^enter$/i) } : null;
+}
+
+/** A device's buttons without a place of their own on the remote. */
+export function otherKeys(d) {
+  const { back, ahead } = windKeys(d);
+  const pad = numberKeys(d);
+  const placed = [back, ahead, ...(pad ? [...pad.digits, pad.dash, pad.enter] : [])];
+  return (d.meta.extraKeys ?? []).filter((k) => !placed.includes(k) && !(d.meta.toggle && ['playPause', 'previous', 'next'].includes(k.id)));
+}
+
+// What people reach for most comes first. Numbers, and what the volume and inputs already do, come last.
+const HANDY = [/guide/i, /^menu$/i, /^settings menu$/i, /^info$/i, /^options/i, /^exit$/i, /^search$/i, /caption|subtitle/i, /^control center$/i, /replay/i, /^stop$/i];
+const RARELY = /^(number )?\d$|^volume|^enter$|^hdmi|^sound mode/i;
+const SHORT = { 'TV guide': 'Guide', 'Settings menu': 'Menu', 'Instant replay': 'Replay' };
+/** What to write on a button that does this: "Sound mode: Movie" is just "Movie". */
+export const shortName = (name) => (SHORT[name] ?? name.replace(/^(sound mode|mode|speed|input): |^(switch to|press) |^number (?=\d$)/i, '').replace(/ \(.*\)$|…$/g, '')).replace(/^./, (c) => c.toUpperCase()).slice(0, 20).trim();
+/** A device's other buttons, the handiest first, each with a label that fits in a row. */
+export function handyFirst(keys) {
+  const rank = (k) => { const at = HANDY.findIndex((r) => r.test(k.name)); return at >= 0 ? at : RARELY.test(k.name) ? HANDY.length + 1 : HANDY.length; };
+  return keys.toSorted((a, b) => rank(a) - rank(b)).map((k) => ({ ...k, short: shortName(k.name) }));
+}
+
+const SPACE = 8; // between two buttons
+export const ARROW = 40; // on each side when there's more than one page
+/**
+ * Divides the buttons above the arrows into pages of a few lines, so that every name fits whole.
+ * @returns a list of pages, each a list of lines, each a list of positions in `names`
+ */
+export function buttonPages(names, { width, lines }) {
+  const small = width < 330; // matches the smaller buttons in the styles
+  const wide = (name) => name.length * (small ? 7.2 : 8) + (small ? 22 : 34);
+  const fill = (room) => {
+    const rows = [];
+    let left = 0;
+    names.forEach((name, n) => {
+      const w = wide(name);
+      if (rows.length && w + SPACE <= left) { rows.at(-1).push(n); left -= w + SPACE; } else { rows.push([n]); left = room - w; }
+    });
+    return rows;
+  };
+  const whole = fill(width);
+  if (whole.length <= lines) return whole.length ? [whole] : [];
+  const rows = fill(width - 2 * (ARROW + SPACE));
+  return Array.from({ length: Math.ceil(rows.length / lines) }, (_, p) => rows.slice(p * lines, (p + 1) * lines));
+}
+
 /** "turn on Corner lamp at 60%" */
 export function setWords(d, set, home) {
   const name = d?.name ?? 'a removed device';
