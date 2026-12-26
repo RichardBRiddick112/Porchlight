@@ -6,6 +6,7 @@ import { CircleAlert, CircleCheck, RotateCcwSquare, WifiOff } from 'lucide-preac
 import { AddPage } from './add.jsx';
 import { AutomationsPage } from './automations.jsx';
 import { start, useApp } from './client.js';
+import { PagePicture } from './backdrop.jsx';
 import { BottomBar, SERVICES } from './bar.jsx';
 import { HomePage, LightRoomPage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
 import { useRoute } from './route.js';
@@ -33,6 +34,7 @@ function Main({ home, connected }) {
   const [page, sub, part] = useRoute();
   const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone', 'watch'].includes(page);
   return <div class={`shell ${known ? '' : 'on-front'}`}>
+    {known && !['zone', 'watch'].includes(page) && <PagePicture home={home} room={page === 'rooms' && sub} />}
     <header class="top">
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>
       <nav aria-label="Main">{NAV.map(([k, name]) => <a key={k} href={`#/${k}`} aria-current={page === k ? 'page' : undefined}>{name}</a>)}</nav>

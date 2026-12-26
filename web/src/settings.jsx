@@ -174,8 +174,8 @@ function PhotoPicker({ home }) {
     if (image) await attempt('photo.save', { image }, 'Your photo is on the home screen');
     setBusy(false);
   };
-  return <div><p class="label">Home screen background</p><p class="help">Use a photo of your own home, or keep the drawn house, whose windows light up with your real lights.</p>
-    <div class="button-row"><Button icon={ImagePlus} busy={busy} onClick={() => file.current.click()}>{home.home.photo ? 'Change photo' : 'Use my own photo'}</Button>{home.home.photo ? <Button onClick={() => attempt('photo.remove', {}, 'Back to the drawn house')}>Use the drawn house</Button> : null}</div>
+  return <div><p class="label">Home screen background</p><p class="help">Use a photo of your own home, or keep the house that comes with Porchlight.</p>
+    <div class="button-row"><Button icon={ImagePlus} busy={busy} onClick={() => file.current.click()}>{home.home.photo ? 'Change photo' : 'Use my own photo'}</Button>{home.home.photo ? <Button onClick={() => attempt('photo.remove', {}, 'Back to Porchlight’s own picture')}>Use Porchlight’s own picture</Button> : null}</div>
     <input ref={file} type="file" accept="image/*" hidden onChange={pick} /></div>;
 }
 
