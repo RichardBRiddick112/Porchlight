@@ -9,15 +9,16 @@ import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } 
 import { DeviceSheet, Speakers, together } from './device.jsx';
 import { isCamera, isShown, isSubsystem } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
+import { Icon } from './icons.jsx';
 import { used } from './recent.js';
 import living from './living.jpg';
 import { EditButton, EditHead, EditTools, ItemGrid, PageItems, usePage } from './page-items.jsx';
 import { goingBack, goTo } from './route.js';
-import { ACTIVITY_ICONS, Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
+import { Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
 import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, numberKeys, otherKeys, windKeys } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
-export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICONS[activity.icon] ?? Zap; return <I aria-hidden="true" {...rest} />; };
+export const ActivityIcon = ({ activity, ...rest }) => <Icon name={activity.icon} {...rest} />;
 
 /** One tap: start it, and go straight to its page. */
 export async function openActivity(home, a) {
@@ -170,7 +171,7 @@ function FixSheet({ home, activity, failed, onClose }) {
   </Sheet>;
 }
 
-const Back = () => <a class="zone-button is-round" href={goingBack()} aria-label="Back"><ChevronLeft size={24} aria-hidden="true" /></a>;
+export const Back = () => <a class="zone-button is-round" href={goingBack()} aria-label="Back"><ChevronLeft size={24} aria-hidden="true" /></a>;
 
 export function ZonePage({ roomId }) {
   const { home } = app;

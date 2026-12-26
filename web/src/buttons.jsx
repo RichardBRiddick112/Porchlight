@@ -2,8 +2,10 @@
 // changes it, it's a list of their own (activity.buttons), where a button can do anything a step of an activity can.
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, X } from 'lucide-preact';
-import { offeredIn } from '../../server/core/pages.js';
+import { offeredIn, TONES } from '../../server/core/pages.js';
 import { app, attempt, command } from './client.js';
+import { IconChoice } from './icons.jsx';
+import { busy } from './lit.js';
 import { shortId, Tool, useDrag, useList } from './page-items.jsx';
 import { canDo, commandsFor, roomName, StepList } from './steps.jsx';
 import { Button, Field, Sheet } from './ui.jsx';
@@ -15,14 +17,16 @@ const MOST = 60; // the server takes no more
 const byItself = (d) => (d ? handyFirst(otherKeys(d)).slice(0, MOST).map((k) => ({ id: `auto-${k.id}`, name: k.short, full: k.name, steps: [keyStep(d, k)] })) : []);
 const rowOf = (activity, d) => activity.buttons ?? byItself(d);
 
-/** One press of a device's button goes straight there. Anything more is up to the server, which knows the steps. */
-function press(activity, b) {
+/** One press of a device's button goes straight there. Anything more is up to the server, which knows the steps.
+ *  @param action what to ask the server for, with `args` */
+export function press(b, action, args) {
   const [s] = b.steps;
   const d = b.steps.length === 1 && s.type === 'device' && (s.times ?? 1) === 1 && s.set.raw === undefined && app.home.devices.find((x) => x.id === s.deviceId);
-  return d ? command(d, s.set) : attempt('activity.press', { id: activity.id, buttonId: b.id });
+  return d ? command(d, s.set) : attempt(action, args);
 }
+const pressTop = (activity, b) => press(b, 'activity.press', { id: activity.id, buttonId: b.id });
 /** A button works as long as one of the devices it's for does. */
-const works = (b) => { const ids = b.steps.filter((s) => s.type === 'device').map((s) => s.deviceId); return ids.length < b.steps.length || app.home.devices.some((d) => ids.includes(d.id) && d.online); };
+export const works = (b) => { const ids = b.steps.filter((s) => s.type === 'device').map((s) => s.deviceId); return ids.length < b.steps.length || app.home.devices.some((d) => ids.includes(d.id) && d.online); };
 
 const LINE = 46;
 const GAP = 8;
@@ -60,7 +64,7 @@ export function ButtonRow({ d, activity }) {
   const turn = (by, label, I) => pages.length > 1 && <button type="button" class="remote-turn" aria-label={label} disabled={!pages[page + by]} onClick={() => setAt(page + by)}><I size={24} aria-hidden="true" /></button>;
   return <div class="remote-extra" ref={box} role="group" aria-label={pages.length > 1 ? `Buttons, page ${page + 1} of ${pages.length}` : 'Buttons'}>
     {turn(-1, 'Previous buttons', ChevronLeft)}
-    <div class="remote-lines" style={{ height: `${tall}px` }}>{(pages[page] ?? []).map((line) => <div key={line[0]}>{line.map((n) => { const b = list[n]; return <button type="button" key={b.id} class="key-pill" aria-label={b.full ?? b.name} disabled={!works(b)} onClick={() => press(activity, b)}><span>{b.name}</span></button>; })}</div>)}</div>
+    <div class="remote-lines" style={{ height: `${tall}px` }}>{(pages[page] ?? []).map((line) => <div key={line[0]}>{line.map((n) => { const b = list[n]; return <button type="button" key={b.id} class="key-pill" aria-label={b.full ?? b.name} disabled={!works(b)} onClick={() => pressTop(activity, b)}><span>{b.name}</span></button>; })}</div>)}</div>
     {turn(1, 'More buttons', ChevronRight)}
     {pages.length > 1 && <div class="remote-dots" aria-hidden="true">{pages.map((_, n) => <i key={n} class={n === page ? 'is-now' : ''} />)}</div>}
   </div>;
@@ -68,7 +72,7 @@ export function ButtonRow({ d, activity }) {
 
 /** The whole row at once, for a screen without room for it. */
 export function AllButtons({ d, activity, onClose }) {
-  return <Sheet title="More buttons" onClose={onClose}><div class="chips">{rowOf(activity, d).map((b) => <button type="button" key={b.id} disabled={!works(b)} onClick={() => press(activity, b)}>{b.full ?? b.name}</button>)}</div></Sheet>;
+  return <Sheet title="More buttons" onClose={onClose}><div class="chips">{rowOf(activity, d).map((b) => <button type="button" key={b.id} disabled={!works(b)} onClick={() => pressTop(activity, b)}>{b.full ?? b.name}</button>)}</div></Sheet>;
 }
 
 // ---- changing the row ----------------------------------------------------
@@ -119,19 +123,37 @@ function AddButton({ home, activity, control, onPick, onClose }) {
   const row = (x) => <Row key={x.id} name={roomName(home, x)} onClick={() => setId(x.id)} />;
   return <Sheet title="Add a button" sub="Everyone in your home will see it." onClose={onClose}><div class="pick-list">
     {here.length > 0 && <Group title="Used by this activity">{here.map(row)}</Group>}
-    {others.length > 0 && <Group title="Other devices">{others.map(row)}</Group>}
+    {others.length > 0 && <Group title={here.length ? 'Other devices' : 'Devices'}>{others.map(row)}</Group>}
     {home.scenes.length > 0 && <Group title="Scenes">{home.scenes.map((s) => <Row key={s.id} name={s.name} onClick={() => onPick({ name: s.name.slice(0, 20), steps: [{ type: 'scene', sceneId: s.id }] })} />)}</Group>}
     <Group title="Something else"><Row name="Several things at once" onClick={() => onPick({ name: '', steps: [{}] })} /><Row name="Web request" onClick={() => onPick({ name: '', steps: [{ type: 'web', method: 'GET', url: '', body: '' }] })} /></Group>
   </div></Sheet>;
 }
 
-function ButtonForm({ button, home, roomId, onBack, onSave, onClose }) {
+/** A button for a page itself, which also has a look. */
+export function MakeButton({ button, home, roomId, onSave, onClose }) {
+  const [form, setForm] = useState(button.id ? button : null);
+  if (!form) return <AddButton home={home} activity={{ roomId, deviceIds: [] }} onPick={(b) => setForm({ icon: '', tone: 'plain', lit: '', small: false, ...b })} onClose={onClose} />;
+  return <ButtonForm look button={form} home={home} roomId={roomId} onBack={form.id ? null : () => setForm(null)} onSave={onSave} onClose={onClose} />;
+}
+
+const TONE_NAMES = { plain: 'Dark', amber: 'Amber', green: 'Green', blue: 'Blue', red: 'Red' };
+function Looks({ b, set, home }) {
+  const lights = home.devices.filter((d) => !d.hidden && busy(d)).sort((x, y) => x.name.localeCompare(y.name));
+  return <><section><IconChoice none value={b.icon} onChange={(icon) => set({ ...b, icon })} />
+    <p class="label">Color</p><div class="tones" role="group" aria-label="Color">{TONES.map((t) => <button type="button" key={t} class={`tone-${t}`} aria-label={TONE_NAMES[t]} aria-pressed={b.tone === t} onClick={() => set({ ...b, tone: t })} />)}</div></section>
+    <section><Field label="When does it light up?" help="It can follow any device or sensor, whatever its brand.">{(id) => <select id={id} value={b.lit} onChange={(e) => set({ ...b, lit: e.currentTarget.value })}>
+      <option value="">When what it does is already on</option><option value="never">Never</option>
+      <optgroup label="When…">{lights.map((d) => <option key={d.id} value={d.id}>{`${d.name} ${busy(d)[1]}`}</option>)}</optgroup></select>}</Field></section></>;
+}
+
+function ButtonForm({ button, home, roomId, look, onBack, onSave, onClose }) {
   const [b, setB] = useState(button);
   const ready = b.name.trim() && b.steps.length > 0 && b.steps.every((s) => s.type);
   return <Sheet wide title={button.id ? `Change ${button.name}` : 'New button'} onClose={onClose}>
     <form class="rule" onSubmit={(e) => { e.preventDefault(); onSave({ ...b, name: b.name.trim() }); }}>
       <section><Field label="Name on the button" help="Short names fit best." value={b.name} maxLength={20} placeholder="Movie sound" onInput={(e) => setB({ ...b, name: e.currentTarget.value })} required /></section>
       <section><h3>What it does</h3><p class="help">The play button tries it right now.</p><StepList steps={b.steps} home={home} roomId={roomId} onChange={(steps) => setB({ ...b, steps })} empty="Nothing yet." /></section>
+      {look && <Looks b={b} set={setB} home={home} />}
       <div class="form-end">{onBack && <Button onClick={onBack}>Back</Button>}<Button type="submit" tone="primary" disabled={!ready}>{button.id ? 'Save' : 'Add button'}</Button></div>
     </form></Sheet>;
 }

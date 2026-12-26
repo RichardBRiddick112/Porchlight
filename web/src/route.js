@@ -28,6 +28,6 @@ export function useRoute() {
     listeners.add(go);
     return () => listeners.delete(go);
   }, []);
-  if (!['zone', 'watch'].includes(route[0])) before = `#/${route.join('/')}`;
+  if (!['zone', 'watch', 'page'].includes(route[0])) before = `#/${route.join('/')}`;
   return route;
 }

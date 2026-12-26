@@ -1,7 +1,7 @@
 // The list of steps inside an activity. Every command a device has can be picked here, plus custom codes, waits and web requests.
 import { ArrowDown, ArrowUp, Play, Plus, Trash2 } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
-import { offeredIn } from '../../server/core/pages.js';
+import { ANYWHERE, offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
 import { Button } from './ui.jsx';
 import { canPress, colorName, fromUnit, KEY_NAMES, speedSteps, toUnit } from './words.js';
@@ -66,7 +66,7 @@ function StepRow({ step, home, roomId, set, remove, move, first, last, n }) {
           <option value="" disabled>Choose what to control</option>
           <optgroup label="Devices">{usable.map((d) => <option key={d.id} value={`d:${d.id}`}>{roomName(home, d)}</option>)}</optgroup>
           {home.scenes.length > 0 && <optgroup label="Scenes">{home.scenes.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup>}
-          <optgroup label="Lots at once"><option value="g:lights:">All the lights</option>{home.rooms.filter((r) => r.id === roomId || r.id === step.roomId).map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
+          <optgroup label="Lots at once"><option value="g:lights:">All the lights</option>{home.rooms.filter((r) => roomId === ANYWHERE || r.id === roomId || r.id === step.roomId).map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
           <optgroup label="Other"><option value="wait">Wait a moment</option><option value="web">Send a web request</option></optgroup>
         </select>
         {device && <select aria-label={`Step ${n}: command`} value={key} onChange={(e) => { const c = groups.flatMap(([, l]) => l).find((x) => x.key === e.currentTarget.value); set({ type: 'device', deviceId: step.deviceId, set: c.set }); }}>

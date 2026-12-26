@@ -1,7 +1,8 @@
 // Setting up an activity: pick the thing you want to use, say what it's plugged into, and the rest follows from that.
 import { useState } from 'preact/hooks';
 import { Gamepad2, LayoutGrid, Zap } from 'lucide-preact';
-import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } from './ui.jsx';
+import { IconChoice } from './icons.jsx';
+import { Button, Confirm, Field, KindIcon, Sheet } from './ui.jsx';
 import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
@@ -140,7 +141,7 @@ function Remotes({ a, set, home }) {
 }
 
 const Looks = ({ a, set }) => <><Field label="Name" value={a.name} maxLength={30} onInput={(e) => set({ ...a, name: e.currentTarget.value })} placeholder="Watch Apple TV" required />
-  <p class="label">Icon</p><IconPicker label="Icon" icons={ACTIVITY_ICONS} value={a.icon} onChange={(icon) => set({ ...a, icon })} /></>;
+  <IconChoice value={a.icon} onChange={(icon) => set({ ...a, icon })} /></>;
 
 export function ActivityEditor({ activity, home, onClose }) {
   const [a, setA] = useState({ name: '', icon: 'tv', deviceIds: [], controlId: null, volumeId: null, steps: [], endSteps: [], endpoint: null, ...activity });

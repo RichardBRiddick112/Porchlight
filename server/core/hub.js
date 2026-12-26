@@ -5,7 +5,7 @@ import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
 import { isGarage, sensedState } from './garage.js';
 import { Automations } from './automations.js';
-import { activitiesFor } from './pages.js';
+import { activitiesFor, customPagesFor } from './pages.js';
 import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -19,6 +19,7 @@ export const emptyData = () => ({
   setupDone: false,
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
+  customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -555,7 +556,7 @@ export class Hub {
     const sun = sunTimes(now, home);
     return {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
-      activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(),
+      customPages: customPagesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(),
       devices: this.devices(),
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

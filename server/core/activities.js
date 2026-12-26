@@ -36,7 +36,9 @@ export class Activities {
 
   /** Does what one of the owner's buttons is for. Whoever pressed it is waiting, so it says right away what went wrong. */
   async press(id, buttonId, by = '') {
-    const button = this.find(id).buttons?.find((b) => b.id === buttonId);
+    return this.pressButton(this.find(id).buttons?.find((b) => b.id === buttonId), by);
+  }
+  async pressButton(button, by = '') {
     if (!button) throw new UserError('That button was removed.', 'missing');
     for (const step of button.steps) {
       if (step.type === 'wait') { await this.pause(step.seconds * 1000); continue; }
@@ -232,6 +234,9 @@ export class Activities {
   /** Takes a removed device out of every activity. */
   forget(deviceId) {
     const keep = (steps) => steps.filter((s) => s.deviceId !== deviceId);
+    for (const x of [...this.list, ...this.hub.data.customPages]) if (x.items) {
+      x.items = x.items.map((i) => (i.type === 'button' ? { ...i, steps: keep(i.steps), lit: i.lit === deviceId ? '' : i.lit } : i)).filter((i) => i.type !== 'button' || i.steps.some((s) => s.type !== 'wait'));
+    }
     for (const a of this.list) {
       a.deviceIds = a.deviceIds.filter((d) => d !== deviceId);
       a.steps = keep(a.steps);

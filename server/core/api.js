@@ -3,7 +3,8 @@ import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
 import { isGarage, opensGarage, saysOpen } from './garage.js';
-import { saveItems, savePage } from './pages.js';
+import { cleanIcon, saveIcon } from './icons.js';
+import { buttonOn, saveCustom, saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 
@@ -95,15 +96,17 @@ const LONGEST_WAIT = 10;
 function cleanButtons(hub, list) {
   if (!Array.isArray(list)) throw new UserError('Please choose the buttons to show.');
   if (list.length > MOST_BUTTONS) throw new UserError(`There’s room for ${MOST_BUTTONS} buttons. Remove one first.`);
-  const clean = list.map((b) => {
-    const steps = (Array.isArray(b?.steps) ? b.steps : []).slice(0, 10).map((s) => cleanStep(hub, s));
-    const name = text(b?.name, 'name for the button', 20);
-    if (!steps.some((s) => s.type !== 'wait')) throw new UserError(`Choose what “${name}” should do.`);
-    if (steps.reduce((sum, s) => sum + (s.type === 'wait' ? s.seconds : 0), 0) > LONGEST_WAIT) throw new UserError(`A button can wait ${LONGEST_WAIT} seconds at most.`);
-    return { id: /^[\w-]{1,40}$/.test(b.id ?? '') ? b.id : newId(), name, steps };
-  });
+  const clean = list.map((b) => cleanOwnButton(hub, b));
   if (new Set(clean.map((b) => b.id)).size < clean.length) throw new UserError('Each button can only be there once.');
   return clean;
+}
+/** A name, and one thing to do or a few in a row. */
+function cleanOwnButton(hub, b) {
+  const steps = (Array.isArray(b?.steps) ? b.steps : []).slice(0, 10).map((s) => cleanStep(hub, s));
+  const name = text(b?.name, 'name for the button', 20);
+  if (!steps.some((s) => s.type !== 'wait')) throw new UserError(`Choose what “${name}” should do.`);
+  if (steps.reduce((sum, s) => sum + (s.type === 'wait' ? s.seconds : 0), 0) > LONGEST_WAIT) throw new UserError(`A button can wait ${LONGEST_WAIT} seconds at most.`);
+  return { id: /^[\w-]{1,40}$/.test(b.id ?? '') ? b.id : newId(), name, steps };
 }
 
 /** Where a device is plugged in: the next device and the input on that one, or null for nowhere. */
@@ -179,6 +182,9 @@ export function createApi(hub, services) {
     'activity.stop': ({ roomId }, user) => { hub.activities.stop(roomId, user.name); },
     /** One of the owner's buttons. Anyone may press it, also when it sends a custom code, because the owner chose what it does. */
     'activity.press': ({ id, buttonId }, user) => hub.activities.press(id, buttonId, user.name),
+    /** A button on a page itself, by the page's name: "custom:<id>" or "activity:<id>". */
+    'page.press': ({ page, id }, user) => hub.activities.pressButton(buttonOn(hub.data, page, id), user.name),
+    'icon.get': ({ id }) => ({ image: (Object.hasOwn(hub.data.icons, id) && hub.data.icons[id].image) || '' }),
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
     /** What this person added below the main part of a page. Only their own account changes. */
@@ -303,7 +309,7 @@ export function createApi(hub, services) {
       const known = (id) => (id ? hub.device(id).id : null);
       const steps = (list) => (Array.isArray(list) ? list : []).slice(0, 60).map((s) => cleanStep(hub, s));
       const a = {
-        id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: String(input.icon ?? 'tv').slice(0, 20), roomId: find(hub.data.rooms, input.roomId, 'room').id,
+        id: old?.id ?? newId(), name: text(input.name, 'name', 30), icon: cleanIcon(hub.data, input.icon, 'tv'), roomId: find(hub.data.rooms, input.roomId, 'room').id,
         deviceIds: [...new Set((input.deviceIds ?? []).map(known))], controlId: known(input.controlId), volumeId: known(input.volumeId),
         endpoint: cleanEndpoint(hub, input.endpoint), steps: steps(input.steps), endSteps: steps(input.endSteps),
         ...(input.subsystem === true && { subsystem: true }), ...(old?.items && { items: old.items }), ...(old?.buttons && { buttons: old.buttons }),
@@ -315,7 +321,7 @@ export function createApi(hub, services) {
       return a;
     },
     /** The buttons on a subsystem's page itself, the same for everyone. */
-    'activity.items': ({ id, items }) => { saveItems(hub.data, find(hub.data.activities, id, 'activity'), items); hub.changed(); },
+    'activity.items': ({ id, items }) => { saveItems(hub.data, find(hub.data.activities, id, 'activity'), items, (b) => cleanOwnButton(hub, b)); hub.changed(); },
     /** The row above the arrows, the same for everyone. Without a list, it goes back to choosing the buttons by itself. */
     'activity.buttons': ({ id, buttons }) => {
       const a = find(hub.data.activities, id, 'activity');
@@ -342,7 +348,22 @@ export function createApi(hub, services) {
       hub.changed();
     },
 
+    /** A page of the household's own, which starts blank. Its button is in the bar at the bottom. */
+    'custom.save': ({ id, name, icon }) => {
+      const old = id && find(hub.data.customPages, id, 'page');
+      if (!old && hub.data.customPages.length >= 30) throw new UserError('There’s room for 30 pages. Delete one first.');
+      const page = { id: old ? old.id : newId(), name: text(name, 'name', 20), icon: cleanIcon(hub.data, icon, 'sparkles'), items: old ? old.items : [] };
+      upsert(hub.data.customPages, page);
+      hub.changed();
+      return page;
+    },
+    'custom.items': ({ id, items }) => { saveCustom(hub.data, find(hub.data.customPages, id, 'page'), items, (b) => cleanOwnButton(hub, b)); hub.changed(); },
+    'custom.delete': ({ id }) => { hub.data.customPages = hub.data.customPages.filter((p) => p.id !== id); hub.changed(); },
+    'icon.save': ({ image }) => { const saved = saveIcon(hub.data, image); hub.changed(); return saved; },
+
     'scene.delete': ({ id }) => {
+      const on = [...hub.data.customPages, ...hub.data.activities].find((p) => p.items?.some((i) => i.steps?.some((s) => s.sceneId === id)));
+      if (on) throw new UserError(`A button on "${on.name}" uses this scene. Change that button first.`);
       const act = hub.data.activities.find((a) => [...a.steps, ...a.endSteps, ...(a.buttons ?? []).flatMap((b) => b.steps)].some((s) => s.sceneId === id));
       if (act) throw new UserError(`"${act.name}" uses this scene. Change that activity first.`);
       const user = hub.data.automations.find((a) => a.actions.some((s) => s.sceneId === id));

@@ -75,6 +75,17 @@ The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add 
 
 Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *My widgets bar* if you're the owner, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
 
+## Pages of your own
+
+The owner can add pages to the bar at the bottom. Open Settings, Bottom bar, choose *Add a page of your own*, and give it a name and an icon: one that comes with the app, or a picture you upload. The page starts blank, can use the devices of every room, and everyone in the home sees it.
+
+Choose *Edit*, then *Add*:
+
+- **Button** does any command of a device, a scene, a custom code, a web request, or several of those in a row. It has a name, an icon, a color and three sizes. It lights up when what it does is already on, or you choose a device or sensor it follows, such as *Garage door is open*.
+- Lights, volume, readings, cameras, headings, a clock and links to other pages work like they do in a widgets bar.
+
+Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
+
 ## Garage doors
 
 A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
