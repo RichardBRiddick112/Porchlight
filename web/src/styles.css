@@ -457,13 +457,14 @@ div.list-main { cursor: default; }
 .zone-plain { justify-content: center; text-align: center; padding: 24px 0; }
 .zone-plain h2 { font-weight: 400; }
 .zone-fit { flex: 1; min-height: 0; container-type: size; }
-.remote-fit { --row: 0px; --title: 0px; --play: 0px; --gap: clamp(8px, 3cqh, 26px); height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); }
+.remote-fit { --row: 0px; --title: 0px; --play: 0px; --extra: 0px; --gap: clamp(8px, 3cqh, 26px); height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); }
 .remote-fit:has(> .remote-row) { --row: calc(50px + var(--gap)); }
 .remote-fit:has(> .transport) { --play: calc(clamp(48px, 16cqh, 72px) + var(--gap)); }
+.remote-fit:has(> .remote-extra) { --extra: calc(46px + var(--gap)); }
 .remote-fit:has(> .now-playing) { --title: calc(50px + var(--gap)); }
 .remote-fit > .now-playing { max-width: 100%; }
 .remote-fit > .now-playing > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.remote-main { --ring: clamp(112px, min(100cqw - 140px, 100cqh - var(--row) - var(--title) - var(--play)), 300px); width: 100%; max-width: 460px; display: flex; align-items: center; justify-content: space-between; }
+.remote-main { --ring: clamp(112px, min(100cqw - 140px, 100cqh - var(--row) - var(--title) - var(--play) - var(--extra)), 300px); width: 100%; max-width: 460px; display: flex; align-items: center; justify-content: space-between; }
 .remote-side { width: 56px; display: grid; justify-items: center; gap: calc(var(--ring) * .16); }
 .remote-fit .key { width: 56px; height: min(56px, max(44px, 24cqh)); background: none; color: var(--ink); border-radius: 28px; }
 .remote-fit .key svg { width: 25px; height: 25px; stroke-width: 1.6; }
@@ -472,6 +473,15 @@ div.list-main { cursor: default; }
 .remote-fit .dpad .key-ok { border-radius: 50%; background: linear-gradient(160deg, #3b352e, #28241f); box-shadow: inset 0 1px 0 rgb(255 244 225 / .2), 0 6px 16px rgb(0 0 0 / .4); font-weight: 400; font-size: 1.06rem; }
 .remote-fit .key:active:not(:disabled) { background: var(--accent); color: var(--on-accent); }
 @media (hover: hover) { .remote-fit .key:hover:not(:disabled, .key-ok, :active), .volume-row button.key:hover:not(:active) { background: rgb(244 239 231 / .1); } }
+/* The device's other buttons, above the arrows. Where there's no room, they're all behind the dots beside the arrows. */
+.remote-extra { max-width: 100%; display: flex; justify-content: center; gap: 8px; }
+.remote-extra .key-pill { background: rgb(38 34 30 / .88); box-shadow: inset 0 1px 0 rgb(255 244 225 / .12); }
+.remote-extra .key-pill:active:not(:disabled) { background: var(--accent); color: var(--on-accent); }
+.remote-extra span { overflow: hidden; text-overflow: ellipsis; }
+.remote-side .only-tight { display: none; }
+@container (max-width: 479px) { .remote-extra .only-wide { display: none; } }
+@container (min-width: 480px) { .remote-extra .only-phone { display: none; } }
+@container (max-height: 330px) { .remote-extra.remote-extra { display: none; } .remote-fit:has(> .remote-extra) { --extra: 0px; } .remote-side .only-tight { display: block; } }
 .remote-fit .remote-row { flex-wrap: nowrap; max-width: 100%; gap: 8px; }
 .remote-fit .transport { max-width: 100%; gap: clamp(4px, 3cqw, 22px); }
 .has-dpad .transport.transport .key { flex: 0 1 56px; min-width: 44px; height: 48px; }

@@ -13,7 +13,7 @@ import living from './living.jpg';
 import { EditButton, EditHead, EditTools, ItemGrid, PageItems, usePage } from './page-items.jsx';
 import { goingBack, goTo } from './route.js';
 import { ACTIVITY_ICONS, Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
-import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, windKeys } from './words.js';
+import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, fitOnPhone, handyFirst, windKeys } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
 export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICONS[activity.icon] ?? Zap; return <I aria-hidden="true" {...rest} />; };
@@ -102,7 +102,9 @@ function Remote({ d }) {
   const sources = has('source') ? d.meta.sources ?? [] : [];
   const wind = windKeys(d);
   // What has a button of its own isn't under More as well.
-  const extra = (d.meta.extraKeys ?? []).filter((k) => k !== wind.back && k !== wind.ahead);
+  const extra = (d.meta.extraKeys ?? []).filter((k) => k !== wind.back && k !== wind.ahead && !(d.meta.toggle && ['playPause', 'previous', 'next'].includes(k.id)));
+  const handy = handyFirst(extra).slice(0, 5);
+  const fit = fitOnPhone(handy);
   const mates = together(d);
   const inputs = d.meta.music ? 'Music' : d.kind === 'receiver' ? 'Inputs' : 'Apps';
   const arrows = canPress(d, ...ARROWS);
@@ -129,10 +131,12 @@ function Remote({ d }) {
     <fieldset class={`bare remote-fit ${arrows ? 'has-dpad' : ''}`} disabled={!d.online}>
       {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
       {arrows ? <>
+        {/* A phone shows the ones that fit, a wider screen up to five. More has all of them. */}
+        {extra.length > 0 && <div class="remote-extra">{handy.map((k, i) => <button type="button" key={k.id} class={`key-pill ${i < fit ? '' : 'only-wide'}`} aria-label={k.name} onClick={() => go({ key: k.id })}><span>{k.short}</span></button>)}{extra.length > fit && <button type="button" class={`key-pill ${extra.length > handy.length ? '' : 'only-phone'}`} onClick={() => setPicking('extra')}>More</button>}</div>}
         <div class="remote-main">
           <div class="remote-side">{back}{home}</div>
           <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ChevronUp} set={{ key: 'up' }} /><Key label="Left" icon={ChevronLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ChevronRight} set={{ key: 'right' }} /><Key label="Down" icon={ChevronDown} set={{ key: 'down' }} /></div>
-          <div class="remote-side">{sources.length > 0 && <button type="button" class="key" aria-label={inputs} onClick={() => setPicking('sources')}><SourceIcon aria-hidden="true" /></button>}{extra.length > 0 && <button type="button" class="key" aria-label="More buttons" onClick={() => setPicking('extra')}><Ellipsis aria-hidden="true" /></button>}</div>
+          <div class="remote-side">{sources.length > 0 && <button type="button" class="key" aria-label={inputs} onClick={() => setPicking('sources')}><SourceIcon aria-hidden="true" /></button>}{extra.length > 0 && <button type="button" class="key only-tight" aria-label="More buttons" onClick={() => setPicking('extra')}><Ellipsis aria-hidden="true" /></button>}</div>
         </div>
         {transport}
         {pills.length > 0 && <div class="remote-row">{pills}</div>}

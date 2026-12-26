@@ -7,7 +7,7 @@ const { pagesFor } = await import('../server/core/pages.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { cameras, mediaEndpoints, wiring } = await import('../web/src/endpoints.js');
 const { choicesFor, reading } = await import('../web/src/page-choices.js');
-const { windKeys } = await import('../web/src/words.js');
+const { fitOnPhone, handyFirst, windKeys } = await import('../web/src/words.js');
 const open = [];
 after(async () => { for (const c of open) await c(); });
 
@@ -136,4 +136,17 @@ test('rewind and fast forward are found under every brand’s own ids', () => {
   assert.deepEqual(ids(['KEY_REWIND', 'Rewind'], ['KEY_FF', 'Fast forward']), ['KEY_REWIND', 'KEY_FF', false]);
   assert.deepEqual(ids(['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds']), ['skipBack', 'skipForward', true]);
   assert.deepEqual(windKeys({ meta: {} }), { back: undefined, ahead: undefined, seconds: true });
+});
+
+test('the buttons above the arrows start with the ones people use most', () => {
+  const names = handyFirst(['Number 1', 'Red', 'Info', 'Settings menu', 'Options (star button)', 'TV guide'].map((name) => ({ id: name, name }))).map((k) => k.short);
+  assert.deepEqual(names, ['Guide', 'Menu', 'Info', 'Options', 'Red', 'Number 1']);
+});
+
+test('a phone only shows the buttons whose whole name fits', () => {
+  const fit = (...names) => fitOnPhone(names.map((short) => ({ short })));
+  assert.equal(fit('Guide'), 1);
+  assert.equal(fit('Guide', 'Control Center', 'Screen saver'), 2);
+  assert.equal(fit('Guide', 'Menu', 'Info', 'Exit', 'Captions'), 3);
+  assert.equal(fit('A very long name that somebody made up themselves', 'Info'), 1);
 });
