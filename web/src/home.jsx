@@ -4,7 +4,6 @@ import { isGarage } from '../../server/core/garage.js';
 import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
 import { DeviceSheet, QuickRow, Tile } from './device.jsx';
-import { soundOf, speakersIn } from './endpoints.js';
 import { goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isOpenGarage, isScreen, safety, visible } from './bar.jsx';
@@ -147,10 +146,9 @@ const TYPES = {
 const rowOrder = (home, room) => [...new Set([...(room.rows ?? home.home.rows ?? []).filter((k) => TYPES[k]), ...Object.keys(TYPES)])];
 const rowsOf = (home, room, devices) => rowOrder(home, room).map((key) => [key, devices.filter((d) => TYPES[key][2].includes(listedAs(d)))]).filter(([, ds]) => ds.length);
 
-function ByType({ rows, sound = [], onOpen }) {
-  const note = (d) => { const [video, music] = sound.map((x) => x === d); return video && music ? 'All sound' : video ? 'TV sound' : music ? 'Music' : ''; };
+function ByType({ rows, onOpen }) {
   return <div class="rows">{rows.map(([key, ds]) => { const [name, I] = TYPES[key]; return (
-    <section class="room" key={key}><header><h2><I size={22} aria-hidden="true" />{name}</h2></header><div class="tiles">{ds.toSorted((a, b) => Boolean(note(b)) - Boolean(note(a))).map((d) => <Tile key={d.id} device={d} note={note(d)} onOpen={onOpen} />)}</div></section>); })}</div>;
+    <section class="room" key={key}><header><h2><I size={22} aria-hidden="true" />{name}</h2></header><div class="tiles">{ds.map((d) => <Tile key={d.id} device={d} onOpen={onOpen} />)}</div></section>); })}</div>;
 }
 
 /** Moves whole rows up and down. Each move is saved right away. */
@@ -239,7 +237,7 @@ export function RoomPage({ id }) {
       {owner && rows.length > 1 && !arranging && <Button icon={ArrowUpDown} onClick={() => setArranging(true)}>Arrange</Button>}
       {owner && <Button icon={Plus} onClick={() => setEditing(true)}>Add or remove devices</Button>}
     </PageHead>
-    {devices.length ? (arranging ? <ArrangeRows home={home} room={room} rows={rows} onDone={() => setArranging(false)} /> : <ByType rows={rows} sound={speakersIn(home, id).length > 1 ? ['video', 'music'].map((k) => soundOf(home, room, k)) : []} onOpen={setOpen} />) : <Empty icon={Lightbulb} title="Nothing in this room yet" text="Choose which of your devices belong here.">{owner && <Button tone="primary" onClick={() => setEditing(true)}>Choose devices</Button>}</Empty>}
+    {devices.length ? (arranging ? <ArrangeRows home={home} room={room} rows={rows} onDone={() => setArranging(false)} /> : <ByType rows={rows} onOpen={setOpen} />) : <Empty icon={Lightbulb} title="Nothing in this room yet" text="Choose which of your devices belong here.">{owner && <Button tone="primary" onClick={() => setEditing(true)}>Choose devices</Button>}</Empty>}
     {editing && <RoomSheet room={room} home={home} onClose={() => setEditing(false)} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </>;

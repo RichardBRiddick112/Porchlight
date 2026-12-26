@@ -6,8 +6,8 @@ import { AllButtons, ButtonGrid, ButtonRow, ButtonTools, useButtons } from './bu
 import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
-import { DeviceSheet, QuickRow, Speakers, together } from './device.jsx';
-import { amountsTo, isCamera, isShown, isSubsystem, soundOf } from './endpoints.js';
+import { DeviceSheet, Speakers, together } from './device.jsx';
+import { amountsTo, isCamera, isShown, isSubsystem } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
 import { Icon } from './icons.jsx';
 import { used } from './recent.js';
@@ -15,7 +15,7 @@ import living from './living.jpg';
 import { EditButton, EditHead, EditTools, ItemGrid, PageItems, usePage } from './page-items.jsx';
 import { goingBack, goTo } from './route.js';
 import { Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
-import { ARROWS, canPress, isLoud, KEY_NAMES, shortActivity, status, stepWords, numberKeys, otherKeys, windKeys } from './words.js';
+import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, numberKeys, otherKeys, windKeys } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
 export const ActivityIcon = ({ activity, ...rest }) => <Icon name={activity.icon} {...rest} />;
@@ -189,12 +189,10 @@ export function ZonePage({ roomId }) {
   if (!room || !list.length) return <Empty icon={Zap} title="Nothing here yet" text="Activities you set up for this room show up here." />;
   const activity = list.find((a) => a.id === home.current[roomId]);
   const run = home.runs[roomId];
-  const speaker = soundOf(home, room, 'music');
   if (!activity) return <>
     <PageHead title={room.name} text="What would you like to do?" back={['#/', 'Home']} />
     {run && <Progress home={home} run={run} />}
     <Buttons home={home} list={list} />
-    {speaker && <ul class="light-rooms room-speaker" aria-label="Music in this room"><QuickRow device={speaker} opens="Open its page" onOpen={() => goTo(`#/play/${encodeURIComponent(speaker.id)}`)} /></ul>}
   </>;
   return <LivePage key={activity.id} home={home} room={room} list={list} activity={activity} run={run} />;
 }
@@ -214,7 +212,7 @@ function LivePage({ home, room, list, activity, run }) {
   const change = (next) => { edit?.done(); next.start(); };
   const cameras = control && isCamera(control) ? activity.deviceIds.map(device).filter((d) => d && isCamera(d)) : [];
   // Without a chosen volume device, the one in charge handles the sound if it can.
-  const volume = device(activity.volumeId) ?? (control && isLoud(control) ? control : null);
+  const volume = device(activity.volumeId) ?? (control && (control.caps.includes('volume') || canPress(control, 'volumeUp', 'volumeDown')) ? control : null);
   const failed = run?.activityId === activity.id && run.phase === 'on' ? run.steps.filter((s) => s.status === 'failed') : [];
   const conn = control && home.connections.find((c) => c.id === control.connId);
   const name = shortActivity(activity.name).replace(/^./, (c) => c.toUpperCase());
@@ -254,6 +252,7 @@ export function PlayPage({ id }) {
   if (!d) return <Empty icon={Music} title="This isn’t here any more" text="It may have been removed." />;
   const conn = home.connections.find((c) => c.id === d.connId);
   const room = home.rooms.find((r) => r.id === d.roomId)?.name;
+  const loud = d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
   return <div class="zone-live" key={id}>
     <img class="zone-picture" src={living} alt="" />
     <header class="zone-head"><Back /><div class="zone-name"><h1>{room ?? d.name}</h1>{room && <p>{d.name}</p>}</div>
@@ -262,7 +261,7 @@ export function PlayPage({ id }) {
       <section class="zone-remote" aria-label={`Remote, ${d.name}`}>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn’t responding yet.`}</p>}
         <div class="zone-fit"><Remote d={d} activity={{}} /></div></section>
-      {isLoud(d) && <Volume d={d} />}
+      {loud && <Volume d={d} />}
     </div>
   </div>;
 }
@@ -324,7 +323,7 @@ export function ZonesSection({ home }) {
   const about = (a) => {
     const uses = (is) => home.devices.some((d) => is(d) && a.deviceIds.includes(d.id));
     const buttons = a.items?.length ?? 0;
-    return [uses(isGarage) ? 'Shows the garage door' : uses(isCamera) && 'Shows the camera', a.steps.length > 0 && `${a.steps.length} ${a.steps.length === 1 ? 'step' : 'steps'}`, buttons > 0 && `${buttons} ${buttons === 1 ? 'item' : 'items'} on the page`, a.volumeId && `volume on ${home.devices.find((d) => d.id === a.volumeId)?.name}`]
+    return [uses(isGarage) ? 'Shows the garage door' : uses(isCamera) && 'Shows the camera', a.steps.length > 0 && `${a.steps.length} ${a.steps.length === 1 ? 'step' : 'steps'}`, buttons > 0 && `${buttons} ${buttons === 1 ? 'item' : 'items'} on the page`, a.volumeId && `plays through ${home.devices.find((d) => d.id === a.volumeId)?.name}`]
       .filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) || 'Empty page';
   };
   return <>

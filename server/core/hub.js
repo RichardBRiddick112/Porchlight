@@ -362,7 +362,6 @@ export class Hub {
     this.online.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
     for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) { delete d.sensor; delete d.reverse; } }
-    for (const r of this.data.rooms) for (const k of ['video', 'music']) if (r.sound?.[k] === id) delete r.sound[k];
     this.activities.forget(id);
   }
 

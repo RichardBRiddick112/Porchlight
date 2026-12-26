@@ -260,14 +260,11 @@ export function createApi(hub, services) {
       hub.changed();
     },
 
-    'room.save': ({ id, name, icon, deviceIds, sound }) => {
+    'room.save': ({ id, name, icon, deviceIds }) => {
       const room = { id: id ?? newId(), name: text(name, 'name', 30), icon: String(icon ?? 'home').slice(0, 20) };
       if (hub.data.rooms.some((r) => r.id !== room.id && r.name.toLowerCase() === room.name.toLowerCase())) throw new UserError('You already have a room with that name.');
-      const old = hub.data.rooms.find((r) => r.id === id);
-      if (old?.rows) room.rows = old.rows;
-      // Which device plays what's on the TV, and which one plays music. Without a choice, the app picks: see soundOf in web/src/endpoints.js.
-      const heard = sound === undefined ? old?.sound : Object.fromEntries(['video', 'music'].filter((k) => sound?.[k]).map((k) => [k, hub.device(sound[k]).id]));
-      if (heard && Object.keys(heard).length) room.sound = heard;
+      const rows = hub.data.rooms.find((r) => r.id === id)?.rows;
+      if (rows) room.rows = rows;
       upsert(hub.data.rooms, room);
       if (Array.isArray(deviceIds)) {
         for (const d of Object.values(hub.data.devices)) {
