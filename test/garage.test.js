@@ -7,11 +7,12 @@ import demo from '../integrations/demo.js';
 /** A garage whose doors only report what the test tells them to. */
 async function home() {
   let ctx;
+  let list;
   const sent = [];
   const doors = { ...demo, type: 'doors', async setup() { return { uid: 'doors', config: {} }; },
     connect(c) {
       ctx = c;
-      c.setDevices([
+      c.setDevices(list = [
         { nativeId: 'big', name: 'Big door', kind: 'cover', caps: ['coverMove'], meta: { garage: true } },
         { nativeId: 'small', name: 'Small door', kind: 'cover', caps: ['coverMove'], meta: {} },
         { nativeId: 'press', name: 'Gate', kind: 'switch', caps: [], meta: { garage: true, extraKeys: [{ id: 'press', name: 'Press' }] } },
@@ -26,7 +27,7 @@ async function home() {
   const api = createApi(hub, {});
   const run = (name, args) => api.call(name, args, { name: 'Alex', role: 'owner' });
   const id = (n) => hub.devices().find((d) => d.nativeId === n).id;
-  return { hub, sent, id, run, dev: (n) => hub.device(id(n)), say: (n, s) => ctx.setState(n, s), room: await run('room.save', { name: 'Garage' }) };
+  return { hub, sent, id, run, dev: (n) => hub.device(id(n)), say: (n, s) => ctx.setState(n, s), online: (n, on) => ctx.setOnline(n, on), drop: (n) => ctx.setDevices(list.filter((d) => d.nativeId !== n)), room: await run('room.save', { name: 'Garage' }) };
 }
 const about = (a, ...names) => ({ name: 'Garage', icon: 'garage', roomId: a.room.id, endpoint: { deviceId: a.id(names[0]) }, deviceIds: names.map(a.id), controlId: a.id(names[0]), steps: [] });
 
@@ -81,5 +82,45 @@ test('nothing opens a garage door by itself', async () => {
   await rule('big', { move: 'close' });
   await assert.rejects(a.run('activity.save', { ...about(a, 'big'), steps: [{ type: 'device', deviceId: a.id('big'), set: { move: 'open' } }] }), /by hand/);
   await assert.rejects(a.run('scene.save', { name: 'Home', items: [{ deviceId: a.id('big'), set: { move: 'open' } }] }), /can't open garage/);
+  await a.hub.stop();
+});
+
+test('a linked sensor decides whether the garage door is open', async () => {
+  const a = await home();
+  const link = (door, sensor) => a.run('device.update', { id: a.id(door), sensor });
+  await assert.rejects(link('big', a.id('reed')), /can’t tell/, 'it hasn’t said anything yet');
+  a.say('reed', { contact: true });
+  await assert.rejects(link('tv', a.id('reed')), /isn’t a garage door/);
+  await link('press', a.id('reed'));
+  await link('big', a.id('reed'));
+  assert.deepEqual([a.dev('press').state.position, a.dev('big').state.position], [0, 0]);
+  const heard = [];
+  a.hub.on((e) => e.type === 'state' && heard.push([e.id, e.state.position]));
+  a.say('reed', { contact: false });
+  assert.deepEqual([a.dev('press').state.position, a.dev('big').state.position], [100, 100], 'the sensor is right, whatever the door says');
+  assert.deepEqual(heard.slice(1).sort(), [[a.id('big'), 100], [a.id('press'), 100]].sort(), 'open screens hear it at once');
+  a.say('big', { position: 40 });
+  assert.equal(a.dev('big').state.position, 40, 'the door knows how far');
+  a.online('reed', false);
+  assert.equal(a.dev('big').state.position, null, 'no guess without the sensor');
+  a.online('reed', true);
+  await link('big', null);
+  assert.equal(a.dev('big').state.position, 40);
+  await a.hub.stop();
+});
+
+test('a contact that is wired the other way around', async () => {
+  const a = await home();
+  a.say('reed', { contact: false });
+  await a.run('device.update', { id: a.id('press'), sensor: a.id('reed') });
+  assert.equal(a.dev('press').state.position, 100);
+  await a.run('device.update', { id: a.id('reed'), opposite: true });
+  assert.deepEqual([a.dev('press').state.position, a.dev('reed').state.contact], [0, true]);
+  a.say('reed', { contact: true });
+  assert.equal(a.dev('press').state.position, 100);
+  await a.run('device.update', { id: a.id('press'), section: 'x' });
+  assert.equal(a.dev('press').sensor, a.id('reed'), 'other changes keep it');
+  a.drop('reed');
+  assert.equal(a.dev('press').sensor, undefined);
   await a.hub.stop();
 });

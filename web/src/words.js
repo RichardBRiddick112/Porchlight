@@ -65,7 +65,7 @@ export function status(d, home) {
   }
   if (d.kind === 'camera') return SEEN.find(([k]) => s[k])?.[1] ?? 'Live';
   if (d.kind === 'lock') return s.locked === undefined ? 'Waiting for a reading' : s.locked ? 'Locked' : 'Unlocked';
-  if (d.kind === 'cover') return s.position == null ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
+  if (d.kind === 'cover' || (isGarage(d) && s.position != null)) return s.position == null ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
   if (d.kind === 'climate') return s.temperature === undefined ? (s.mode ?? 'Ready') : `${temp(s.temperature, home.units)} now${s.note ? `, ${s.note}` : ''}`;
   if (['tv', 'media', 'receiver'].includes(d.kind)) {
     if (d.caps.includes('on') && !s.on) return 'Off';

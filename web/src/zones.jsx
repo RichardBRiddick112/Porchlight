@@ -1,8 +1,8 @@
 // Media zones: starting an activity, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Cctv, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
-import { ActivityEditor } from './activity-editor.jsx';
+import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet, Speakers, together } from './device.jsx';
@@ -227,6 +227,7 @@ export function WatchPage({ id }) {
 /** Cameras and doors on top, then the buttons the owner put on the page for everyone, and everyone's own widgets bar. */
 function WatchLive({ home, activity }) {
   const [openId, setOpen] = useState(null);
+  const [choosing, setChoosing] = useState(false); // what's at the top
   const page = `activity:${activity.id}`;
   const owner = home.user.role === 'owner';
   const ours = usePage(home, page, activity);
@@ -241,7 +242,8 @@ function WatchLive({ home, activity }) {
   return <div class={`zone-live zone-watch ${main.length ? '' : 'is-plain'} ${edit ? 'is-editing' : ''}`}>
     <header class="zone-head">{edit ? <EditHead key={edit.everyone} edit={edit} /> : <><Back /><div class="zone-name"><h1>{activity.name}</h1><p class="muted">{about}</p></div><EditButton onClick={() => change(owner ? ours : mine)} /></>}</header>
     {edit && owner && <div class="zone-tabs"><Choice label="What to change" value={edit.everyone} options={[{ value: true, name: 'On the page' }, { value: false, name: 'My widgets bar' }]} onChange={(all) => { if (all !== edit.everyone) change(all ? ours : mine); }} />
-      <p class="muted">{edit.everyone ? 'Everyone in your home sees these.' : 'Only you see these.'}</p></div>}
+      {edit.everyone ? <Button icon={Cctv} onClick={() => setChoosing(true)}>Cameras and doors</Button> : <p class="muted">Only you see these.</p>}</div>}
+    {choosing && <TopSheet activity={activity} home={home} onClose={() => setChoosing(false)} />}
     {main.length > 0 && <div class="zone-fixed" inert={Boolean(edit)}>
       {cameras.length > 0 && <Cameras home={home} cameras={cameras} onOpen={setOpen} />}
       {doors.length > 0 && <GarageDoors home={home} devices={devices} doors={doors} slim={cameras.length > 0} />}

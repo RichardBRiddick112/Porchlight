@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
-import { GarageButtons, GaragePill } from './garage.jsx';
+import { DoorSensor, GarageButtons, GaragePill } from './garage.jsx';
 import { app, attempt, command } from './client.js';
 import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
@@ -216,6 +216,7 @@ export function DeviceSettings({ d, home, onDone }) {
     {added && <Field label="What is it?">{(id) => <select id={id} value={load} onChange={(e) => setLoad(e.currentTarget.value)}>{conn.parts.kinds.map((k) => <option key={k.value} value={k.value}>{k.name}</option>)}</select>}</Field>}
     {d.kind === 'cover' && !d.meta.garage && <Field label="What does it open?" help="A garage door is listed under Security, asks before it opens, and stays out of “all shades”.">{(id) => (
       <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="shades">Blinds, shades or a screen</option><option value="garage">A garage door or gate</option></select>)}</Field>}
+    {isGarage(d) && <DoorSensor d={d} home={home} />}
     {d.factoryKind === 'switch' && !d.meta.garage && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
       <select id={id} value={kind} onChange={(e) => { setKind(e.currentTarget.value); setKeep(e.currentTarget.value === 'switch'); }}><option value="switch">Something else</option><option value="light">A light or lamp</option><option value="fan">A fan</option><option value="media">A speaker or TV</option></select>)}</Field>}
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}

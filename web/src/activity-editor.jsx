@@ -6,6 +6,7 @@ import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
 import { blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, isShown, isSubsystem, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
+import { DoorSensor } from './garage.jsx';
 import { goTo } from './route.js';
 import { StepList } from './steps.jsx';
 import { canPress, placeName, stepWords } from './words.js';
@@ -108,16 +109,16 @@ function Wiring({ stops, onChange, opens, onOpens }) {
   </>;
 }
 
-function Devices({ a, set, home, brief }) {
+export function Devices({ a, set, home, brief }) {
   const [all, setAll] = useState(false);
   const here = (d) => offeredIn(home, a.roomId, d);
   const likely = (d) => (isShown(d) && uses(home, a, isShown)) || (tells(d) && uses(home, a, isGarage)) || PLAYERS.includes(d.kind);
-  const list = home.devices.filter((d) => a.deviceIds.includes(d.id) || (here(d) && (brief ? isShown(d) || tells(d) : likely(d) || (all && d.kind !== 'sensor' && d.kind !== 'lock')))).sort((x, y) => here(y) - here(x) || byKind(x, y));
+  const list = home.devices.filter((d) => a.deviceIds.includes(d.id) || (here(d) && (brief ? isShown(d) : likely(d) || (all && d.kind !== 'sensor' && d.kind !== 'lock')))).sort((x, y) => here(y) - here(x) || byKind(x, y));
   return <>
     {list.length ? <ul class="ticks">{list.map((d) => <li key={d.id}><label><input type="checkbox" checked={a.deviceIds.includes(d.id)} onChange={(e) => set(useDevice(a, d, e.currentTarget.checked))} /><KindIcon device={d} /><span>{d.name}<span class="muted">{placeName(home, d)}</span></span></label></li>)}</ul>
       : <p class="muted">{brief ? 'There’s no camera or garage door in this room.' : 'There’s no TV, receiver or player in this room yet.'}</p>}
     {!all && !brief && <Button tone="quiet" onClick={() => setAll(true)}>Show everything in this room</Button>}
-    {brief ? <p class="help">Tick a camera or a garage door to show it at the top of the page. A door sensor tells if a door with only one button is open.</p> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
+    {brief ? <><p class="help">Tick a camera or a garage door to show it at the top of the page.{!list.some(isCamera) && ' Is your camera missing? Open the camera, choose Name and room, and pick this room or “Shared by all rooms”.'}</p>{list.filter((d) => isGarage(d) && a.deviceIds.includes(d.id)).map((d) => <DoorSensor key={d.id} d={d} home={home} />)}</> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
   </>;
 }
 
@@ -218,4 +219,20 @@ export function ActivityEditor({ activity, home, onClose }) {
     </form>
     {deleting && <Confirm title={`Delete ${activity.name}?`} text="Its button disappears from the bar at the bottom. Your devices stay as they are." yes="Delete" onYes={async () => { if (await attempt('activity.delete', { id: activity.id }, 'Activity deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
   </Sheet>;
+}
+
+/** What a subsystem's page shows at the top, changed from the page itself. */
+export function TopSheet({ activity, home, onClose }) {
+  const [a, setA] = useState(activity);
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const ok = await attempt('activity.save', { ...activity, subsystem: true, deviceIds: a.deviceIds }, 'Saved');
+    setBusy(false);
+    if (ok) onClose();
+  };
+  return <Sheet title="Cameras and doors" sub="Everyone in your home will see them." onClose={onClose}><form onSubmit={save} class="rule">
+    <section><Devices a={a} set={setA} home={home} brief /></section>
+    <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Save</Button></div></form></Sheet>;
 }

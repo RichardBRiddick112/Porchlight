@@ -44,7 +44,8 @@ function statusTiles(home) {
     out.push({ to: 'lights', icon: on.length ? Lightbulb : LightbulbOff, title: on.length ? count(on.length, 'light') + ' on' : 'Lights off', text: on.length ? (rooms ? `In ${count(rooms, 'room')}` : 'Tap to see them') : 'In every room' });
   }
   // A garage door that can't say whether it's open is no reason to call the home secure.
-  const guard = live.filter((d) => safety(d) && !unseen(d));
+  // Its sensor says the same thing as the door, so it isn't listed next to it.
+  const guard = live.filter((d) => safety(d) && !unseen(d) && !live.some((x) => x.sensor === d.id));
   if (guard.length) {
     const open = guard.filter((d) => isOpenGarage(d) || d.state.contact === false || d.state.locked === false);
     const doors = guard.some((d) => d.kind === 'lock' || isGarage(d) || d.state.contact !== undefined);

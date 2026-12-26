@@ -3,7 +3,7 @@
 import { UserError } from './errors.js';
 import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
-import { isGarage } from './garage.js';
+import { isGarage, sensedState } from './garage.js';
 import { Automations } from './automations.js';
 import { activitiesFor } from './pages.js';
 import { newId } from './id.js';
@@ -91,7 +91,7 @@ export class Hub {
       get parts() { return structuredClone(conn.parts ?? []); },
       log: (...a) => this.log(`[${conn.type} ${conn.name}]`, ...a),
       setDevices: (list) => live() && this.setDevices(conn, list),
-      setState: (nativeId, patch) => live() && this.setState(`${conn.id}:${nativeId}`, patch),
+      setState: (nativeId, patch) => live() && this.setState(`${conn.id}:${nativeId}`, this.righted(`${conn.id}:${nativeId}`, patch)),
       setOnline: (nativeId, on) => live() && this.setDeviceOnline(`${conn.id}:${nativeId}`, on),
       ok: () => live() && this.setStatus(conn.id, 'ok'),
       fail: (error) => {
@@ -360,7 +360,7 @@ export class Hub {
     this.states.delete(id);
     this.online.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
-    for (const d of Object.values(this.data.devices)) if (d.out?.to === id) delete d.out;
+    for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) delete d.sensor; }
     this.activities.forget(id);
   }
 
@@ -398,10 +398,12 @@ export class Hub {
   /** The device as people see it: a plug that runs a lamp counts as a light. */
   view(d) {
     const rt = this.runtime.get(d.connId);
+    const state = this.states.get(d.id) ?? {};
+    const sensor = isGarage(d) && d.sensor && this.data.devices[d.sensor];
     return {
       ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
       online: rt?.status === 'ok' && this.online.get(d.id) !== false,
-      state: this.states.get(d.id) ?? {},
+      state: sensor ? sensedState(state, this.view(sensor)) : state,
     };
   }
 
@@ -418,6 +420,22 @@ export class Hub {
     if (!d) return;
     const v = this.view(d);
     this.emit({ type: 'state', id, state: v.state, online: v.online });
+    for (const door of Object.values(this.data.devices)) if (door.sensor === id) this.emitState(door.id);
+  }
+
+  /** Some contacts are wired the other way around, so they're closed while the door is open. */
+  righted(id, patch) {
+    return this.data.devices[id]?.opposite && patch.contact != null ? { ...patch, contact: !patch.contact } : patch;
+  }
+
+  /** Says that a contact is wired the other way around, or not any more. No door moved, so no automation hears of it. */
+  setOpposite(id, on) {
+    const d = this.data.devices[id];
+    if (Boolean(d.opposite) === on) return;
+    if (on) d.opposite = true; else delete d.opposite;
+    const state = this.states.get(id);
+    if (state?.contact != null) this.states.set(id, { ...state, contact: !state.contact });
+    this.emitState(id);
   }
 
   setState(id, patch) {

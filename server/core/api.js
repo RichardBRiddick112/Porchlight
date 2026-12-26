@@ -2,7 +2,7 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
-import { isGarage, opensGarage } from './garage.js';
+import { isGarage, opensGarage, tellsDoor } from './garage.js';
 import { saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
@@ -194,7 +194,7 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, shared, hidden, keepOn, inBar, out, section, kind }) => {
+    'device.update': ({ id, name, roomId, shared, hidden, keepOn, inBar, out, section, kind, sensor, opposite }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
@@ -210,6 +210,14 @@ export function createApi(hub, services) {
         if (next === 'garage' && d.section !== 'garage' && !d.caps.includes('position')) hub.setState(id, { position: null });
         d.section = next;
       }
+      // Which sensor knows whether this garage door is open.
+      if (sensor) {
+        if (!isGarage(d)) throw new UserError(`${d.name} isn’t a garage door. Choose “A garage door or gate” under Name and room first.`);
+        const s = hub.device(sensor);
+        if (d.sensor !== s.id && !tellsDoor(s)) throw new UserError(`${s.name} can’t tell if a door is open. Choose a door sensor.`);
+        d.sensor = s.id;
+      } else if (sensor === null || !isGarage(d)) delete d.sensor;
+      if (opposite !== undefined && d.kind === 'sensor') hub.setOpposite(id, Boolean(opposite));
       if (inBar !== undefined) d.inBar = Boolean(inBar);
       if (keepOn !== undefined) d.keepOn = Boolean(keepOn);
       if (kind !== undefined) {
