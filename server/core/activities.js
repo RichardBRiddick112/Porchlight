@@ -7,6 +7,7 @@
 //   endSteps   extra things to do when it ends
 //   buttons    the owner's own row above the arrows: [{ id, name, steps }]. Without it, the row follows from the device in charge.
 //   endpoint   what it's about: { deviceId }, or { name, out } for something the app can't control. See web/src/endpoints.js
+import { forgetDevice } from './item-lists.js';
 import { isSubsystem } from './subsystems.js';
 import { UserError } from './errors.js';
 
@@ -243,9 +244,7 @@ export class Activities {
   /** Takes a removed device out of every activity. */
   forget(deviceId) {
     const keep = (steps) => steps.filter((s) => s.deviceId !== deviceId);
-    for (const x of [...this.list, ...this.hub.data.customPages]) if (x.items) {
-      x.items = x.items.map((i) => (i.type === 'button' ? { ...i, steps: keep(i.steps), lit: i.lit === deviceId ? '' : i.lit } : i)).filter((i) => i.type !== 'button' || i.steps.some((s) => s.type !== 'wait'));
-    }
+    forgetDevice(this.hub.data, deviceId);
     for (const a of this.list) {
       a.deviceIds = a.deviceIds.filter((d) => d !== deviceId);
       a.steps = keep(a.steps);

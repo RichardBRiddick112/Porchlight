@@ -1,19 +1,20 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Eye, EyeOff, Fan, House, Lightbulb, LightbulbOff, Lock, Music, Pause, Plug, Plus, Power, Radar, ShieldAlert, ShieldCheck, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
-import { isGarage } from '../../server/core/garage.js';
+import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Eye, EyeOff, Fan, House, Lightbulb, LightbulbOff, Lock, Pause, Plug, Plus, Power, Radar, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
+import { ANYWHERE } from '../../server/core/pages.js';
 import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
 import { DeviceSheet, QuickRow, Tile } from './device.jsx';
+import { EditButton, EditHead, EditTools, ItemGrid, useFavorites, usePage } from './page-items.jsx';
 import { goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
-import { SERVICES, isMusic, isOpenGarage, isScreen, safety, visible } from './bar.jsx';
+import { SERVICES, isMusic, isScreen, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
 import { openPlaying } from './zones.jsx';
+import { unseen } from './summary.js';
 import { Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
-import { aim, isOn, listedAs, looseName, shortActivity, temp } from './words.js';
+import { count, isOn, listedAs, looseName, shortActivity, temp } from './words.js';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
-const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** What's being watched or listened to: running activities first, then anything playing outside of one. */
 function playing(home) {
   const live = visible(home).filter((d) => d.online && isOn(d));
@@ -30,33 +31,6 @@ function headline(home) {
   const on = [...new Set([...names, ...(music.length ? ['music'] : []), ...(screens.length ? ['TV'] : [])])];
   const text = on.length ? `${list(on)} ${on.length > 1 ? 'are' : 'is'} on`.replace(/^./, (c) => c.toUpperCase()) : 'Nothing is playing';
   return { urgent, text, busy: on.length > 0 };
-}
-
-const unseen = (d) => isGarage(d) && d.state.position == null;
-
-/** The big glass tiles: what matters most, readable from across the room. */
-function statusTiles(home) {
-  const live = visible(home).filter((d) => d.online);
-  const out = [];
-  const lights = live.filter((d) => listedAs(d) === 'light');
-  if (lights.length) {
-    const on = lights.filter(isOn);
-    const rooms = new Set(on.map((d) => d.roomId).filter(Boolean)).size;
-    out.push({ to: 'lights', icon: on.length ? Lightbulb : LightbulbOff, title: on.length ? count(on.length, 'light') + ' on' : 'Lights off', text: on.length ? (rooms ? `In ${count(rooms, 'room')}` : 'Tap to see them') : 'In every room' });
-  }
-  // A garage door that can't say whether it's open is no reason to call the home secure.
-  // Its sensor says the same thing as the door, so it isn't listed next to it.
-  const guard = live.filter((d) => safety(d) && !unseen(d) && !live.some((x) => x.sensor === d.id));
-  if (guard.length) {
-    const open = guard.filter((d) => isOpenGarage(d) || d.state.contact === false || d.state.locked === false);
-    const doors = guard.some((d) => d.kind === 'lock' || isGarage(d) || d.state.contact !== undefined);
-    out.push({ to: 'security', alert: open.length > 0, icon: open.length ? ShieldAlert : ShieldCheck, title: open.length ? 'Check doors' : doors ? 'Home secure' : 'All clear', text: open.length ? open.map((d) => `${d.name} ${d.kind === 'lock' ? 'unlocked' : 'open'}`).join(', ') : doors ? 'Closed and locked' : 'Nothing to report' });
-  }
-  const heat = live.find((d) => d.kind === 'climate' && d.state.temperature !== undefined) ?? live.find((d) => d.state.temperature !== undefined);
-  if (heat) out.push({ to: 'climate', icon: Thermometer, title: `${temp(heat.state.temperature, home.home.units)} inside`, text: heat.kind === 'climate' && aim(heat, home.home.units) ? `Set to ${aim(heat, home.home.units)}` : heat.name });
-  const playing = live.find((d) => isMusic(d) && isOn(d));
-  if (playing) out.push({ to: 'music', icon: Music, title: playing.state.title || 'Music playing', text: playing.name });
-  return out;
 }
 
 const LOOSE = { id: 'none', name: 'Not in a room yet', icon: 'home' };
@@ -116,16 +90,36 @@ export function HomePage() {
   const devices = visible(home);
   const { urgent, text, busy } = headline(home);
   const [showing, setShowing] = useState(false);
+  const mine = usePage(home, 'home');
+  const shared = useFavorites(home);
+  const edit = [mine, shared].find((e) => e.editing);
+  const change = (next) => { edit?.done(); next.start(); };
+  if (edit) return <EditFavorites key={edit.everyone} edit={edit} home={home} onSwitch={owner && (() => change(edit === mine ? shared : mine))} />;
+  // Everyone's come first, so they're at the same place for the whole family.
+  const items = [...shared.items.map((i) => ({ ...i, page: shared.page })), ...mine.items];
   return <div class="front">
     <Backdrop home={home} />
     <div class="front-main">
       <h1>{home.home.name}</h1>
-      {busy ? <button type="button" class="front-line" aria-haspopup="dialog" onClick={() => setShowing(true)}>{text}<ChevronRight size={22} aria-hidden="true" /></button> : <p class="front-line">{devices.length ? text : 'Nothing connected yet'}</p>}
+      <div class="front-top">{busy ? <button type="button" class="front-line" aria-haspopup="dialog" onClick={() => setShowing(true)}>{text}<ChevronRight size={22} aria-hidden="true" /></button> : <p class="front-line">{devices.length ? text : 'Nothing connected yet'}</p>}
+        {items.length > 0 && <EditButton onClick={() => change(mine)} />}</div>
       {urgent.map((u) => <p key={u} class="front-alarm" role="alert">{u}</p>)}
       {!devices.length && (owner ? <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add your first device</a> : <p>Ask the owner of this home to add some devices.</p>)}
-      {devices.length > 0 && <ul class="glass-tiles">{statusTiles(home).map((t) => <li key={t.to}><a href={`#/see/${t.to}`} class={t.alert ? 'is-alert' : ''}><t.icon size={34} strokeWidth={1.3} aria-hidden="true" /><strong>{t.title}</strong><span>{t.text}</span></a></li>)}</ul>}
+      {items.length > 0 ? <section class="favorites" aria-label="Favorites"><ItemGrid edit={{ ...mine, items }} home={home} /></section>
+        : devices.length > 0 && <button type="button" class="front-add" onClick={() => change(mine)}><Plus size={22} aria-hidden="true" />Add favorites</button>}
     </div>
     {showing && <OnNow home={home} onClose={() => setShowing(false)} />}
+  </div>;
+}
+
+/** Arranging the favorites takes the whole screen, like on every other page. @param props.onSwitch goes to the other list, for the owner */
+function EditFavorites({ edit, home, onSwitch }) {
+  return <div class="zone-live zone-watch is-plain is-editing">
+    <header class="zone-head"><EditHead edit={edit} /></header>
+    <div class="zone-tabs">{onSwitch && <Choice label="Whose favorites" value={edit.everyone} options={[{ value: false, name: 'Only mine' }, { value: true, name: 'For everyone' }]} onChange={(all) => { if (all !== edit.everyone) onSwitch(); }} />}
+      <p class="muted">{edit.everyone ? 'Everyone in your home sees these, above their own.' : 'Only you see these on your home page.'}</p></div>
+    <section class="page-buttons" aria-label="Favorites"><ItemGrid edit={edit} home={home} /></section>
+    <EditTools edit={edit} home={home} roomId={ANYWHERE} />
   </div>;
 }
 

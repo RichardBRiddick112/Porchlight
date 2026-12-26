@@ -79,6 +79,12 @@ The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add 
 
 Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *My widgets bar* if you're the owner, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
 
+## Favorites on the home page
+
+The home page starts without buttons. Choose *Add favorites* and pick what you want there: a light, a reading, a scene, an activity, a shortcut, or a button you make yourself that does one thing or several. *Whole home* has tiles that sum up the lights, the doors, the temperature or the music. They belong to your account, so they're on every phone and computer you sign in on, and nobody else sees them.
+
+The owner can also choose *For everyone* at the top while editing. Everyone sees those favorites, above their own. Only the owner can make buttons that send a web request.
+
 ## Pages of your own
 
 The owner can add pages to the bar at the bottom. Open Settings, Bottom bar, choose *Add a page of your own*, and give it a name and an icon: one that comes with the app, or a picture you upload. The page starts blank, can use the devices of every room, and everyone in the home sees it.

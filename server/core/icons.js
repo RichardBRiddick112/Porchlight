@@ -2,6 +2,7 @@
 // colors, or "tint:<id>" for one that takes the color of the icons around it. Any other name is one that comes with the app.
 import { UserError } from './errors.js';
 import { newId } from './id.js';
+import { itemIcons } from './item-lists.js';
 
 const LARGEST = 120_000; // characters; the screen makes every picture 128 pixels wide first
 const PNG = /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/;
@@ -9,7 +10,7 @@ const PNG = /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/;
 export const ownIcon = (name) => /^(?:own|tint):([\w-]{1,20})$/.exec(name ?? '')?.[1] ?? null;
 
 /** Every icon that's in use. */
-const used = (data) => new Set([...data.customPages, ...data.activities].flatMap((x) => [x.icon, ...(x.items ?? []).map((i) => i.icon)]).map(ownIcon));
+const used = (data) => new Set([...[...data.customPages, ...data.activities].map((x) => x.icon), ...itemIcons(data)].map(ownIcon));
 
 /** Keeps a new icon, and lets go of the ones nothing uses any more. */
 export function saveIcon(data, image) {

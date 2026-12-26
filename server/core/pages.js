@@ -3,8 +3,9 @@
 // A subsystem's page also has items on the page itself. The owner puts them there for everyone: activity.items.
 // A page of the household's own starts blank and has a button in the bar: customPages, a list of { id, name, icon, items }. It's
 // about the whole home instead of one room, so it can use every device.
+// The home page starts without buttons. People add their own favorites (user.pages.home), and the owner adds some for everyone (data.favorites).
 //
-// user.pages: page -> items. A page is "activity:<id>", or "custom:<id>" for a page of the household's own.
+// user.pages: page -> items. A page is "activity:<id>", "home" for the home page, or "custom:<id>" for a page of the household's own.
 // An item has an id, a type, and `wide` when it takes the whole width:
 //   device     deviceId, and `show`: which control or reading. See web/src/page-choices.js for the ones a device offers.
 //   scene      sceneId
@@ -12,7 +13,8 @@
 //   heading    text
 //   clock
 //   link       to: another page of the app
-//   button     name, icon, tone, steps, and lit: what lights it up. Only on pages the owner fills.
+//   summary    of: what a tile sums up about the whole home, such as how many lights are on. See web/src/summary.js
+//   button     name, icon, tone, steps, and lit: what lights it up. Only on pages the owner fills, and on someone's own home page.
 //              `small` fits three in a row. `text` is a line below the name, or instead of it with `only`
 //   text       text: a list of someone's own words and live values, { deviceId, key }. See web/src/values.js
 import { UserError } from './errors.js';
@@ -25,6 +27,8 @@ const SHOWS = ['power', 'brightness', 'speed', 'volume', 'playback', 'source', '
 export const TONES = ['plain', 'amber', 'green', 'blue', 'red'];
 const LINKS = ['music', 'lights', 'shades', 'security', 'climate', 'fans', 'plugs'].map((s) => `see/${s}`);
 
+const SUMMARIES = ['lights', 'security', 'climate', 'music'];
+
 /** Whether a device serves the whole home instead of one room. Choosing a room for it ends that. */
 export const isShared = (home, d) => !d.roomId && Boolean(d.shared || home.connections.find((c) => c.id === d.connId)?.shared);
 /** Instead of a room, for a page about the whole home. */
@@ -32,7 +36,7 @@ export const ANYWHERE = 'anywhere';
 /** A room only offers its own devices and the shared ones. */
 export const offeredIn = (home, roomId, d) => roomId === ANYWHERE || (d.roomId ? d.roomId === roomId : isShared(home, d));
 
-const roomOf = (data, page) => data.activities.find((a) => `activity:${a.id}` === page)?.roomId;
+const roomOf = (data, page) => (page === 'home' ? ANYWHERE : data.activities.find((a) => `activity:${a.id}` === page)?.roomId);
 
 /** Whether what an item is about is still there, and still belongs to this room. */
 function isThere(data, roomId, item) {
@@ -41,6 +45,7 @@ function isThere(data, roomId, item) {
   if (item.type === 'activity') return data.activities.some((a) => a.id === item.activityId && (roomId === ANYWHERE || a.roomId === roomId));
   if (item.type === 'button') return item.steps.length > 0;
   if (item.type === 'link') return LINKS.includes(item.to) || data.customPages.some((p) => `page/${p.id}` === item.to) || data.rooms.some((r) => `rooms/${r.id}` === item.to);
+  if (item.type === 'summary') return roomId === ANYWHERE && SUMMARIES.includes(item.of);
   return ['heading', 'clock', 'text'].includes(item.type);
 }
 
@@ -66,6 +71,7 @@ function cleanItem(data, roomId, item, cleanButton) {
   } else if (base.type === 'scene') base.sceneId = String(item.sceneId);
   else if (base.type === 'activity') base.activityId = String(item.activityId);
   else if (base.type === 'link') base.to = String(item.to);
+  else if (base.type === 'summary') base.of = String(item.of);
   else if (base.type === 'button') {
     if (!cleanButton) throw new UserError('Only the owner can make buttons, on a page that everyone sees.');
     const { name, steps } = cleanButton(item);
@@ -96,9 +102,9 @@ function cleanItems(data, roomId, items, { cleanButton, before = [] } = {}) {
   return clean;
 }
 
-/** Saves someone's own items on a page. */
-export function savePage(data, user, page, items) {
-  const clean = cleanItems(data, roomOf(data, page), items);
+/** Saves someone's own items on a page. Only their home page can have buttons they made. */
+export function savePage(data, user, page, items, cleanButton) {
+  const clean = cleanItems(data, roomOf(data, page), items, page === 'home' ? { cleanButton, before: user.pages?.home } : {});
   const pages = Object.fromEntries(Object.entries(user.pages ?? {}).filter(([p]) => p !== page && roomOf(data, p)));
   if (clean.length) pages[page] = clean;
   user.pages = pages;
@@ -121,10 +127,15 @@ export function saveItems(data, a, items, cleanButton) {
 /** Saves what's on a page of the household's own. */
 export function saveCustom(data, page, items, cleanButton) { page.items = cleanItems(data, ANYWHERE, items, { cleanButton, before: page.items }); }
 
-/** A button that's on a page itself. */
-export function buttonOn(data, page, id) {
+/** Saves the favorites on the home page that everyone sees. */
+export function saveFavorites(data, items, cleanButton) { data.favorites = cleanItems(data, ANYWHERE, items, { cleanButton, before: data.favorites }); }
+export const favoritesFor = (data) => data.favorites.filter((i) => isThere(data, ANYWHERE, i));
+
+/** A button that's on a page itself, or among someone's own favorites. */
+export function buttonOn(data, page, id, user) {
   const [kind, of] = String(page).split(':');
-  return (kind === 'custom' ? data.customPages : data.activities).find((x) => x.id === of)?.items?.find((i) => i.id === id && i.type === 'button');
+  const items = kind === 'home' ? (of === 'all' ? data.favorites : user?.pages?.home) : (kind === 'custom' ? data.customPages : data.activities).find((x) => x.id === of)?.items;
+  return items?.find((i) => i.id === id && i.type === 'button');
 }
 
 /** Pages of the household's own the way the screen gets them. */
