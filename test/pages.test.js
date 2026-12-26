@@ -7,6 +7,7 @@ const { pagesFor } = await import('../server/core/pages.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const { cameras, mediaEndpoints, wiring } = await import('../web/src/endpoints.js');
 const { choicesFor, reading } = await import('../web/src/page-choices.js');
+const { windKeys } = await import('../web/src/words.js');
 const open = [];
 after(async () => { for (const c of open) await c(); });
 
@@ -127,4 +128,12 @@ test('Opening a subsystem leaves what’s on in the room alone', async () => {
   await call('activity.start', { id: alarm.id });
   assert.equal(hub.data.current[rooms['Living room']], living.id);
   await assert.rejects(call('activity.save', { name: 'Nothing', roomId: rooms['Living room'] }), /at least one/);
+});
+
+test('rewind and fast forward are found under every brand’s own ids', () => {
+  const ids = (...keys) => { const { back, ahead, seconds } = windKeys({ meta: { extraKeys: keys.map(([id, name]) => ({ id, name })) } }); return [back?.id, ahead?.id, Boolean(seconds)]; };
+  assert.deepEqual(ids(['InstantReplay', 'Instant replay'], ['Rev', 'Rewind'], ['Fwd', 'Fast forward']), ['Rev', 'Fwd', false]);
+  assert.deepEqual(ids(['KEY_REWIND', 'Rewind'], ['KEY_FF', 'Fast forward']), ['KEY_REWIND', 'KEY_FF', false]);
+  assert.deepEqual(ids(['skipForward', 'Skip ahead 10 seconds'], ['skipBack', 'Skip back 10 seconds']), ['skipBack', 'skipForward', true]);
+  assert.deepEqual(windKeys({ meta: {} }), { back: undefined, ahead: undefined, seconds: true });
 });

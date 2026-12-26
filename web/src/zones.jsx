@@ -1,6 +1,6 @@
 // Media zones: starting an activity, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Cctv, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Cctv, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, FastForward, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, Rewind, RotateCcw, RotateCw, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
@@ -11,9 +11,9 @@ import { GarageDoors } from './garage.jsx';
 import { used } from './recent.js';
 import living from './living.jpg';
 import { EditButton, EditHead, EditTools, ItemGrid, PageItems, usePage } from './page-items.jsx';
-import { goTo } from './route.js';
+import { goingBack, goTo } from './route.js';
 import { ACTIVITY_ICONS, Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
-import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords } from './words.js';
+import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, windKeys } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
 export const ActivityIcon = ({ activity, ...rest }) => { const I = ACTIVITY_ICONS[activity.icon] ?? Zap; return <I aria-hidden="true" {...rest} />; };
@@ -100,7 +100,9 @@ function Remote({ d }) {
   const playing = s.playback === 'playing';
   const Key = ({ label, icon: I, set, main }) => <button type="button" class={`key ${main ? 'key-main' : ''}`} aria-label={label} disabled={Boolean(set.key) && set.key in KEY_NAMES && !canPress(d, set.key)} onClick={() => go(set)}><I aria-hidden="true" /></button>;
   const sources = has('source') ? d.meta.sources ?? [] : [];
-  const extra = d.meta.extraKeys ?? [];
+  const wind = windKeys(d);
+  // What has a button of its own isn't under More as well.
+  const extra = (d.meta.extraKeys ?? []).filter((k) => k !== wind.back && k !== wind.ahead);
   const mates = together(d);
   const inputs = d.meta.music ? 'Music' : d.kind === 'receiver' ? 'Inputs' : 'Apps';
   const arrows = canPress(d, ...ARROWS);
@@ -111,13 +113,17 @@ function Remote({ d }) {
   const skips = has('playback') ? has('skip') && ['previous', 'next'].map((playback) => ({ playback })) : d.meta.toggle && ['previous', 'next'].map((key) => ({ key }));
   const previous = skips && <Key label="Previous" icon={SkipBack} set={skips[0]} />;
   const next = skips && <Key label="Next" icon={SkipForward} set={skips[1]} />;
+  const [BackIcon, AheadIcon] = wind.seconds ? [RotateCcw, RotateCw] : [Rewind, FastForward];
+  const rewind = wind.back && <Key label={wind.back.name} icon={BackIcon} set={{ key: wind.back.id }} />;
+  const forward = wind.ahead && <Key label={wind.ahead.name} icon={AheadIcon} set={{ key: wind.ahead.id }} />;
+  const transport = (play || previous || rewind || forward) && <div class="transport">{previous}{rewind}{play}{forward}{next}</div>;
   const channels = d.meta.keys && canPress(d, 'channelUp', 'channelDown');
   const pills = [
     !arrows && sources.length > 0 && <button type="button" key="sources" class="key-pill" onClick={() => setPicking('sources')}><SourceIcon size={18} aria-hidden="true" />{inputs}</button>,
     mates && <button type="button" key="mates" class="key-pill" onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>,
     channels && canPress(d, 'channelDown') && <button type="button" key="down" class="key-pill" aria-label="Channel down" onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel</button>,
     channels && canPress(d, 'channelUp') && <button type="button" key="up" class="key-pill" aria-label="Channel up" onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel</button>,
-    extra.length > 0 && <button type="button" key="extra" class="key-pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>,
+    !arrows && extra.length > 0 && <button type="button" key="extra" class="key-pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>,
   ].filter(Boolean);
   return <>
     <fieldset class={`bare remote-fit ${arrows ? 'has-dpad' : ''}`} disabled={!d.online}>
@@ -126,11 +132,12 @@ function Remote({ d }) {
         <div class="remote-main">
           <div class="remote-side">{back}{home}</div>
           <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ChevronUp} set={{ key: 'up' }} /><Key label="Left" icon={ChevronLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ChevronRight} set={{ key: 'right' }} /><Key label="Down" icon={ChevronDown} set={{ key: 'down' }} /></div>
-          <div class="remote-side">{sources.length > 0 && <button type="button" class="key" aria-label={inputs} onClick={() => setPicking('sources')}><SourceIcon aria-hidden="true" /></button>}{play}</div>
+          <div class="remote-side">{sources.length > 0 && <button type="button" class="key" aria-label={inputs} onClick={() => setPicking('sources')}><SourceIcon aria-hidden="true" /></button>}{extra.length > 0 && <button type="button" class="key" aria-label="More buttons" onClick={() => setPicking('extra')}><Ellipsis aria-hidden="true" /></button>}</div>
         </div>
-        {(previous || pills.length > 0) && <div class="remote-row">{previous}{pills}{next}</div>}
+        {transport}
+        {pills.length > 0 && <div class="remote-row">{pills}</div>}
       </> : <>
-        {(play || previous) && <div class="transport">{previous}{play}{next}</div>}
+        {transport}
         {(back || home || pills.length > 0) && <div class="remote-row">{back}{home}{pills}</div>}
       </>}
     </fieldset>
@@ -152,7 +159,7 @@ function FixSheet({ home, activity, failed, onClose }) {
   </Sheet>;
 }
 
-const Back = () => <a class="zone-button is-round" href="#/" aria-label="Back to Home"><ChevronLeft size={24} aria-hidden="true" /></a>;
+const Back = () => <a class="zone-button is-round" href={goingBack()} aria-label="Back"><ChevronLeft size={24} aria-hidden="true" /></a>;
 
 export function ZonePage({ roomId }) {
   const { home } = app;
@@ -185,12 +192,10 @@ function LivePage({ home, room, list, activity, run }) {
   const name = shortActivity(activity.name).replace(/^./, (c) => c.toUpperCase());
   return <div class={`zone-live ${edit.editing ? 'is-editing' : ''}`}>
     <img class="zone-picture" src={living} alt="" />
-    <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><span class="zone-gap" />
-      <button type="button" class="zone-button" onClick={() => setFixing(true)}><Wrench size={20} aria-hidden="true" />Fix it</button><EditButton onClick={edit.start} /></>}</header>
-    <div class="zone-title">
-      <div><h1>{room.name}</h1>{edit.editing ? <p>Editing, only for you</p> : list.length > 1 ? <button type="button" aria-haspopup="dialog" aria-label={`${name}. Choose another activity`} onClick={() => setSwitching(true)}>{name}<ChevronDown size={18} aria-hidden="true" /></button> : <p>{name}</p>}</div>
-      {!edit.editing && <button type="button" class="zone-button" aria-label="Turn off" onClick={() => attempt('activity.stop', { roomId: room.id })}><Power size={20} aria-hidden="true" />Off</button>}
-    </div>
+    <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back />
+      <div class="zone-name"><h1>{room.name}</h1>{list.length > 1 ? <button type="button" aria-haspopup="dialog" aria-label={`${name}. Choose another activity`} onClick={() => setSwitching(true)}><span>{name}</span><ChevronDown size={18} aria-hidden="true" /></button> : <p>{name}</p>}</div>
+      <button type="button" class="zone-button" aria-label="Fix it" onClick={() => setFixing(true)}><Wrench size={20} aria-hidden="true" /><span>Fix it</span></button><EditButton onClick={edit.start} />
+      <button type="button" class="zone-button" aria-label="Turn off" onClick={() => attempt('activity.stop', { roomId: room.id })}><Power size={20} aria-hidden="true" /><span>Off</span></button></>}</header>
     {run && <Progress home={home} run={run} name={activity.name} />}
     {failed.length > 0 && <div class="notice zone-alert" role="alert"><strong>{failed.length === 1 ? 'One step didn’t work' : `${failed.length} steps didn’t work`}</strong><Button onClick={() => setFixing(true)}>See why</Button></div>}
     <div class="zone-fixed" inert={edit.editing}>
