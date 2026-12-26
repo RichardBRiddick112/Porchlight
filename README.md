@@ -60,7 +60,7 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
 
-An activity's page fills the screen. The slim bar at the top goes back, shows the room, and holds *Fix it*, *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons are behind the three dots.
+An activity's page fills the screen, without the menu and the bottom bar; go back to see them again. The slim bar at the top goes back, shows the room, and holds *Fix it*, *Edit* and *Off*. Tap the activity's name there to switch to another one. Rewind, fast forward, skip and next sit under the arrows when the device has them; its other buttons are behind the three dots.
 
 There are two kinds of activities:
 

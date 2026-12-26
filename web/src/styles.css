@@ -426,7 +426,9 @@ div.list-main { cursor: default; }
    the height that's left, and someone's own items are in a panel that slides up over it. */
 .shell:has(.zone-live) { position: relative; height: 100dvh; overflow: hidden; background: var(--bg); }
 .shell:has(.zone-live) .page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-block: max(6px, env(safe-area-inset-top)) 12px; }
-.shell:has(.zone-live) .top { display: none; }
+.shell:has(.zone-live) :is(.top, .services) { display: none; }
+/* While editing, the buttons at the bottom keep clear of the phone's edge themselves. */
+.shell:has(.zone-live):not(:has(.is-editing)) { padding-bottom: env(safe-area-inset-bottom); }
 .shell:has(.is-editing) .services { display: none; }
 .zone-picture { position: absolute; z-index: 0; top: 0; left: 50%; width: min(100%, 1100px); height: min(62dvh, 560px); translate: -50% 0; object-fit: cover; object-position: 50% 45%; -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); pointer-events: none; }
 @media (min-width: 1100px) { .zone-picture { -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } }
@@ -617,7 +619,6 @@ div.list-main { cursor: default; }
 .bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s; }
 .zone-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; }
 .zone-failed { display: grid; gap: 6px; margin-bottom: 14px; }
-@media (max-height: 700px) { .shell:has(.zone-live) .services { display: none; } }
 .zone-failed ul { font-weight: 450; }
 .more-keys summary { min-height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 500; color: var(--muted); cursor: pointer; }
 .more-keys .chips { margin-top: 8px; justify-content: center; }
