@@ -1,7 +1,7 @@
 // Everything a device can say in words, whatever its brand, and lines of text that mix those with someone's own words.
 // A line is saved as a list: 'Now: ' is text, and { deviceId, key } is a value that keeps itself up to date.
 import { READINGS } from './page-choices.js';
-import { isOn, nearestStep, status, temp } from './words.js';
+import { colorName, isOn, nearestStep, status, temp } from './words.js';
 
 const percent = (v) => `${Math.round(v)}%`;
 const named = (list, id) => list?.find((x) => x.id === id)?.name;
@@ -48,6 +48,26 @@ export const valuesFor = (d, home) => [
   ...Object.keys(READINGS).filter((k) => d.state[k] != null),
   ...Object.keys(d.state).filter((k) => isOther(d, k)),
 ].map((key) => ({ key, name: nameOf(key), now: valueOf(d, key, home) }));
+
+/** Everything in a device's state, also what other lists leave out because a screen shows it another way. */
+const MORE = {
+  muted: ['Sound off', (d) => has(d, 'mute'), (v) => (v ? 'Yes' : 'No')],
+  locked: ['Locked', (d) => has(d, 'locked'), (v) => (v ? 'Yes' : 'No')],
+  heatTo: ['Heat to', (d) => has(d, 'range'), (v, d, home) => temp(v, home.units)],
+  coolTo: ['Cool to', (d) => has(d, 'range'), (v, d, home) => temp(v, home.units)],
+  color: ['Color', (d) => has(d, 'color'), (v) => capital(colorName(v))],
+  ct: ['Kind of white', (d) => has(d, 'ct'), (v) => `${Math.round(v)} K`],
+  colorMode: ['Shows a color or white', () => false, (v) => (v === 'color' ? 'Color' : 'White')],
+  with: ['Playing together with', (d) => has(d, 'group'), (v, d) => [v].flat().map((id) => named(d.meta.partners, id) ?? id).join(', ')],
+};
+const plain = (v) => (v == null ? '' : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : typeof v === 'object' ? JSON.stringify(v) : String(v));
+export function everyValue(d, home) {
+  const list = valuesFor(d, home);
+  const add = (key) => { if (!list.some((v) => v.key === key)) list.push({ key, name: MORE[key]?.[0] ?? nameOf(key), now: !d.online || d.state[key] == null ? '' : MORE[key] ? MORE[key][2](d.state[key], d, home) : READINGS[key] || VALUES[key] ? valueOf(d, key, home) : plain(d.state[key]) }); };
+  Object.keys(MORE).filter((k) => MORE[k][1](d)).forEach(add);
+  Object.keys(d.state).forEach(add);
+  return list;
+}
 
 /** The line as it reads now. When none of its values has anything to say, neither has the line: "Playing" by itself is no use. */
 export function say(parts, home) {

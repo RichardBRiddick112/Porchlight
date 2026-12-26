@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Boxes, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
-import { DeviceSheet } from './device.jsx';
+import { DevicePage, devicePage } from './device-page.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NetworkButton } from './network.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
@@ -87,11 +87,10 @@ function ConnectionHead({ c, onRemove }) {
 }
 
 function DevicesSection({ home }) {
-  const [open, setOpen] = useState(null);
   const [removing, setRemoving] = useState(null);
   const [view, setView] = useState('room');
   const roomOf = (d) => home.rooms.find((r) => r.id === d.roomId);
-  const rows = (list, line) => <ul class="list">{list.map((d) => <li key={d.id}><button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[line(d), d.hidden ? 'hidden' : status(d, home.home)].filter(Boolean).join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul>;
+  const rows = (list, line) => <ul class="list">{list.map((d) => <li key={d.id}><a class="list-main" href={devicePage(d)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[line(d), d.hidden ? 'hidden' : status(d, home.home)].filter(Boolean).join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul>;
   const inRoom = (r) => home.devices.filter((d) => !isShared(home, d) && !d.shared && roomOf(d)?.id === r?.id).sort((a, b) => a.name.localeCompare(b.name));
   const common = home.devices.filter((d) => d.shared && !isShared(home, d));
   // Devices without a room come first, because those still need something done.
@@ -107,7 +106,6 @@ function DevicesSection({ home }) {
       {(home.connections.some((c) => c.shared) || common.length > 0) && <section class="card conn"><h2 class="room-title"><Boxes size={22} aria-hidden="true" />Shared equipment</h2><EquipmentList home={home} />{rows(common, () => '')}</section>}
       {home.connections.length > 0 && <p class="help">To remove a device, choose “By connection”.</p>}
     </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{c.shared ? <EquipmentList home={{ ...home, connections: [c] }} /> : rows(home.devices.filter((d) => d.connId === c.id), (d) => `${placeName(home, d)}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
-    {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
     {removing && <Confirm title={`Remove ${removing.name}?`} text="Its devices disappear from this app, along with their names and rooms. The devices themselves keep working." yes="Remove" onYes={() => attempt('connection.remove', { id: removing.id }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;
 }
@@ -252,6 +250,7 @@ const SECTIONS = {
 export function SettingsPage({ section }) {
   const { home } = app;
   if (section?.startsWith('equipment-') && home.user.role === 'owner') return <EquipmentPage id={section.slice(10)} home={home} />;
+  if (section?.startsWith('device-') && home.user.role === 'owner') return <DevicePage id={decodeURIComponent(section.slice(7))} home={home} />;
   const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner');
   const picked = mine.find(([k]) => k === section);
   if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} /></div></>; }

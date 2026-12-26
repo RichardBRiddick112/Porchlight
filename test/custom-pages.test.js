@@ -135,3 +135,11 @@ test('A line can be typed, with its values by name', async () => {
   assert.deepEqual(book.read(text).filter((p) => typeof p === 'object'), line.filter((p) => typeof p === 'object'));
   assert.ok(valuesFor(dev('motion'), home.home).some((v) => v.name === 'Water level' && v.now === 'High'), 'whatever a brand calls it');
 });
+
+test('the list of variables holds everything a device reports, also what buttons can’t show', async () => {
+  const { everyValue } = await import('../web/src/values.js');
+  const d = { id: 'x', name: 'Oven', kind: 'switch', online: true, caps: ['on', 'mute'], meta: {}, state: { on: true, muted: false, waterLevel: 'low', childLock: true, title: null } };
+  const now = Object.fromEntries(everyValue(d, { units: 'C' }).map((v) => [v.key, v.now]));
+  assert.deepEqual([now.on, now.muted, now.waterLevel, now.childLock, now.title], ['On', 'No', 'low', 'Yes', '']);
+  assert.ok(everyValue({ ...d, online: false }, { units: 'C' }).filter((v) => v.key !== 'status').every((v) => v.now === ''));
+});

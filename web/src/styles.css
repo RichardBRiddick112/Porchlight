@@ -683,6 +683,37 @@ div.list-main { cursor: default; }
 .pick-list li { border-top: 1px solid var(--line); }
 .pick-list li > button { width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 0; border: 0; background: none; text-align: left; }
 .pick-list li > button > :first-child { flex: 1; min-width: 0; }
+.device-tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.device-tools > .btn { flex: 1 1 auto; }
+.device-tools > .btn:first-child { flex-grow: 2; }
+.device-page form { display: grid; gap: 12px; }
+.device-page form > .field:not(:has(.help)) { grid-template-columns: 64px 1fr; align-items: center; }
+.device-page .card { padding: 16px 20px; }
+.device-page .form-end { margin: 0; }
+@media (min-width: 700px) {
+  .device-page form { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .device-page form > :not(.field:nth-child(-n + 2)) { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) {
+  .section.device-page { gap: 12px; }
+  .device-tools { gap: 8px; }
+  .device-tools > .btn:first-child { flex-basis: 100%; }
+  .device-tools > .btn:not(:first-child) svg { display: none; }
+  .device-tools > .btn:not(:first-child) { padding-inline: 8px; min-height: 44px; font-size: .94rem; }
+  .device-page .card { padding: 14px 16px; }
+  .device-page form { gap: 8px; }
+  .device-page .ticks label { min-height: 0; }
+}
+.everything { display: grid; gap: 14px; }
+.command-list li > form { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.command-list form > :first-child { flex: 1; min-width: 0; }
+.command-list input { min-height: 44px; padding: 0 12px; border: 1.5px solid color-mix(in oklab, var(--muted) 60%, var(--surface)); border-radius: 12px; background: var(--surface); }
+.command-list .code { flex: 1.4; min-width: 0; }
+.value-list { margin: 0; }
+.value-list > div { min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--line); }
+.value-list code { display: block; color: var(--muted); font-size: .8rem; }
+.value-list dd { margin: 0; max-width: 60%; text-align: right; overflow-wrap: anywhere; font-weight: 500; }
+.value-list dd.muted { font-weight: 400; }
 .pick-list li .muted { max-width: 50%; text-align: right; font-size: .94rem; }
 .key[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
 .zone-progress { display: grid; gap: 8px; }

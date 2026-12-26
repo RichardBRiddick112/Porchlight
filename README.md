@@ -112,6 +112,8 @@ Every integration comes with its own notes: how to connect it step by step, what
 
 Next to it, *Configuration* has what's needed to reach the device: its address, and any sign-in or key. Change it there when your router gave the device a new address, or when you changed its password. Rooms, activities and scenes stay as they are. *Pair again* is for a device that was reset or replaced. It's easiest to reserve a fixed address for each device in your router.
 
+Tap a device in Settings, Devices for its own settings: name, room and how it behaves, and *Connection* for how it’s reached. *Commands and variables* there lists everything the device can be told, each with a button to try it, and everything it reports, with what it says right now.
+
 ## Add your own integrations
 
 Every brand is one JavaScript file in the `integrations` folder. Drop in a new file, or edit one, and the running app picks it up within seconds. Settings, Integrations lists them and points out mistakes. Start from `_template.js`, ideally in VS Code; the folder has [a short guide](integrations/README.md).

@@ -5,6 +5,7 @@ import { Boxes, ChevronRight, Grid3x3, Lightbulb, Plus, RadioReceiver, RefreshCw
 import { attempt, rpc } from './client.js';
 import { ConfigurationButton } from './configuration.jsx';
 import { DeviceSheet } from './device.jsx';
+import { devicePage } from './device-page.jsx';
 import { NotesButton } from './notes.jsx';
 import { behind, RelaySettings, RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
@@ -122,7 +123,7 @@ function AddParts({ c, home, onClose }) {
 }
 
 /** Everything a piece of equipment controls, each with its room. Also shown right after connecting one. */
-export function EquipmentParts({ c, home }) {
+export function EquipmentParts({ c, home, settings }) {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState(null);
   const [removing, setRemoving] = useState(null);
@@ -142,7 +143,7 @@ export function EquipmentParts({ c, home }) {
     {c.parts && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>{adapter ? `Add a ${word}` : `Add ${word}s`}</Button>}
     {c.parts?.behind && <Button icon={Plus} onClick={() => setConnecting(true)}>{`Add a ${c.parts.behind.word}`}</Button>}
     {parts.length ? <ul class={`list parts-list ${parts.some(made) ? 'remote-list' : ''}`}>{parts.map((d) => <li key={d.id}>
-      <button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[kind(d), buttonCount(d), d.hidden ? 'hidden' : !kind(d) && status(d, home.home), { fan: d.kind === 'light' && 'under Fans', garage: d.section === 'garage' && 'garage door' }[listedAs(d)]].filter(Boolean).join(', ')}</span></span></button>
+      <button type="button" class="list-main" onClick={() => (settings ? goTo(devicePage(d)) : setOpen(d.id))}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[kind(d), buttonCount(d), d.hidden ? 'hidden' : !kind(d) && status(d, home.home), { fan: d.kind === 'light' && 'under Fans', garage: d.section === 'garage' && 'garage door' }[listedAs(d)]].filter(Boolean).join(', ')}</span></span></button>
       <RoomSelect home={home} label={`Room for ${d.name}`} value={d.roomId} onChange={(roomId) => attempt('device.update', { id: d.id, roomId: roomId || null }, `${d.name} moved`)} />
       {made(d) && (onRelay(d) ? <Button icon={Settings2} aria-label={`Settings of ${d.name}`} onClick={() => setRelay(d.nativeId)}>Settings</Button> : <Button icon={Grid3x3} aria-label={`Buttons of ${d.name}`} onClick={() => setButtons(d.nativeId)}>Buttons</Button>)}
       {c.added.some((p) => p.id === d.nativeId) && <button type="button" class="round" aria-label={`Remove ${d.name}`} onClick={() => setRemoving(d)}><Trash2 size={18} /></button>}</li>)}</ul>
@@ -162,7 +163,7 @@ export function EquipmentPage({ id, home }) {
   if (!c) return <><PageHead title="Shared equipment" back={back} /><Empty icon={Boxes} title="This isn’t here any more" text="It may have been removed." /></>;
   return <><PageHead title={c.name} text="Shared equipment" back={back} /><div class="section">
     {c.status === 'error' && <div class="notice"><p>{c.message}</p><Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button></div>}
-    <EquipmentParts c={c} home={home} />
+    <EquipmentParts c={c} home={home} settings />
     <div class="card-actions"><NotesButton type={c.type} /><ConfigurationButton c={c} /></div>
     {c.shared && <div><Button tone="quiet" onClick={async () => { if (await attempt('connection.share', { id: c.id, shared: false }, `${c.name} is an ordinary device again`)) goTo('#/settings/rooms'); }}>Stop sharing</Button><p class="help">{`Nothing is lost. What it controls goes back to the devices list. To remove ${c.name} completely, go to Settings, Devices.`}</p></div>}
   </div></>;

@@ -228,7 +228,7 @@ export function DeviceSettings({ d, home, onDone }) {
   </form>;
 }
 
-export function DeviceSheet({ id, home, onClose }) {
+export function DeviceSheet({ id, home, plain, onClose }) {
   const [editing, setEditing] = useState(false);
   const d = home.devices.find((x) => x.id === id);
   if (!d) return null;
@@ -236,7 +236,7 @@ export function DeviceSheet({ id, home, onClose }) {
   const conn = home.connections.find((c) => c.id === d.connId);
   return (
     <Sheet title={d.name} sub={editing ? 'Change how this device appears' : [room, status(d, home.home)].filter(Boolean).join(', ')} onClose={onClose}
-      footer={!editing && home.user.role === 'owner' && <>{conn && <><NotesButton type={conn.type} tone="quiet" /><ConfigurationButton c={conn} tone="quiet" /></>}<Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button></>}>
+      footer={!plain && !editing && home.user.role === 'owner' && <>{conn && <><NotesButton type={conn.type} tone="quiet" /><ConfigurationButton c={conn} tone="quiet" /></>}<Button icon={Settings2} onClick={() => setEditing(true)}>Name and room</Button></>}>
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>
