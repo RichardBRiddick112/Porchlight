@@ -3,10 +3,11 @@ import { useState } from 'preact/hooks';
 import { Gamepad2, Zap } from 'lucide-preact';
 import { ACTIVITY_ICONS, Button, Confirm, Field, IconPicker, KindIcon, Sheet } from './ui.jsx';
 import { isGarage } from '../../server/core/garage.js';
+import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
 import { cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, isShown, looksFor, onlyLooks, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { StepList } from './steps.jsx';
-import { canPress, stepWords } from './words.js';
+import { canPress, placeName, stepWords } from './words.js';
 
 const RANK = { tv: 0, receiver: 1, media: 2 };
 const byKind = (x, y) => (RANK[x.kind] ?? 3) - (RANK[y.kind] ?? 3);
@@ -57,29 +58,29 @@ function useWiring(a, home, stops, before = []) {
   return { ...next, volumeId: next.volumeId ?? hears?.id ?? null, controlId: next.controlId ?? endpoint?.id ?? null };
 }
 
+/** Why something isn't in the list, for whoever is looking for it. */
+export const Elsewhere = () => <p class="help">Only what’s in this room, or shared by all rooms, is listed. To change where a device belongs, open it under <a href="#/settings/devices">Devices</a> and choose <em>Name and room</em>.</p>;
+
 /** Which thing it's about. A TV that other devices are plugged into comes last, since those are usually what you watch. */
 function PickEndpoint({ home, room, onPick, onShow, onBlank }) {
-  const eyes = cameras(home);
-  const doors = garageDoors(home);
+  const eyes = cameras(home, room?.id);
+  const doors = garageDoors(home, room?.id);
   const guards = eyes.filter((d) => !isDoorbell(d));
-  const [all, setAll] = useState(false);
   const [name, setName] = useState(null);
-  const every = mediaEndpoints(home);
-  const here = every.filter((d) => d.roomId === room?.id);
-  const list = (all ? [...here, ...every.filter((d) => d.roomId !== room?.id)] : here).sort((x, y) => (y.roomId === room?.id) - (x.roomId === room?.id) || isEndpoint(home, y) - isEndpoint(home, x) || byKind(y, x));
+  const list = mediaEndpoints(home, room?.id).sort((x, y) => (y.roomId === room?.id) - (x.roomId === room?.id) || isEndpoint(home, y) - isEndpoint(home, x) || byKind(y, x));
   if (name !== null) return <form onSubmit={(e) => { e.preventDefault(); onPick({ name: name.trim() }); }}>
     <Field label="What is it?" help="Something without its own connection to this app, such as a game console, cable box or disc player." value={name} maxLength={30} onInput={(e) => setName(e.currentTarget.value)} placeholder="PlayStation" required />
     <div class="form-end"><Button onClick={() => setName(null)}>Back</Button><Button type="submit" tone="primary" disabled={!name.trim()}>Next</Button></div></form>;
   return <>
     <div class="what">
-      {list.map((d) => <button type="button" key={d.id} onClick={() => onPick({ deviceId: d.id })}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}{!isEndpoint(home, d) && <span class="muted">Its own apps and channels</span>}</span></button>)}
-      {eyes.map((d) => <button type="button" key={d.id} onClick={() => onShow(cameraActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}</span></button>)}
+      {list.map((d) => <button type="button" key={d.id} onClick={() => onPick({ deviceId: d.id })}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{placeName(home, d)}</span>}{!isEndpoint(home, d) && <span class="muted">Its own apps and channels</span>}</span></button>)}
+      {eyes.map((d) => <button type="button" key={d.id} onClick={() => onShow(cameraActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{placeName(home, d)}</span>}</span></button>)}
       {guards.length > 1 && <button type="button" onClick={() => onShow(cameraActivity(guards, room.id))}><KindIcon device={guards[0]} size={28} strokeWidth={1.5} />All cameras</button>}
-      {doors.map((d) => <button type="button" key={d.id} onClick={() => onShow(garageActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span>}</span></button>)}
+      {doors.map((d) => <button type="button" key={d.id} onClick={() => onShow(garageActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{placeName(home, d)}</span>}</span></button>)}
       {doors.length > 1 && <button type="button" onClick={() => onShow(garageActivity(doors, room.id))}><KindIcon device={doors[0]} size={28} strokeWidth={1.5} />All garage doors</button>}
       <button type="button" onClick={() => setName('')}><Gamepad2 size={28} strokeWidth={1.5} aria-hidden="true" />Something not listed</button>
       <button type="button" onClick={onBlank}><Zap size={28} strokeWidth={1.5} aria-hidden="true" />Start from scratch</button></div>
-    {!all && every.length > here.length && <Button tone="quiet" onClick={() => setAll(true)}>Show the whole home</Button>}
+    <Elsewhere />
   </>;
 }
 
@@ -98,18 +99,19 @@ function Wiring({ stops, onChange, opens, onOpens }) {
       <Field label={label}>{(id) => <select id={id} value={s.out?.to ?? ''} onChange={(e) => onChange(s.key, e.currentTarget.value ? { to: e.currentTarget.value, source: '' } : null)}><option value="">{none}</option>{s.options.map(option)}</select>}</Field>
       {to && <Field label={`Which input on ${to.name}?`}>{(id) => <select id={id} value={s.out.source} required onChange={(e) => onChange(s.key, { to: to.id, source: e.currentTarget.value })}><option value="">Choose the input</option>{plugs.map(option)}{others.length > 0 && <optgroup label="Other">{others.map(option)}</optgroup>}</select>}</Field>}</div>; })}
     <p class="help">{tv && !rows.length ? 'Its sound comes from its own speakers.' : rows.length ? 'You only say this once. The next activity already knows it.' : 'There’s no TV or receiver to connect it to, so it works by itself.'}</p>
+    {!rows.length && <Elsewhere />}
   </>;
 }
 
 function Devices({ a, set, home, brief }) {
   const [all, setAll] = useState(false);
-  const here = (d) => d.roomId === a.roomId;
-  const likely = (d) => a.deviceIds.includes(d.id) || (isShown(d) && uses(home, a, isShown)) || (tells(d) && uses(home, a, isGarage)) || (PLAYERS.includes(d.kind) && here(d));
-  const list = home.devices.filter((d) => (brief ? isShown(d) || tells(d) : likely(d) || (all && d.kind !== 'sensor' && d.kind !== 'lock'))).sort((x, y) => here(y) - here(x) || byKind(x, y));
+  const here = (d) => offeredIn(home, a.roomId, d);
+  const likely = (d) => (isShown(d) && uses(home, a, isShown)) || (tells(d) && uses(home, a, isGarage)) || PLAYERS.includes(d.kind);
+  const list = home.devices.filter((d) => a.deviceIds.includes(d.id) || (here(d) && (brief ? isShown(d) || tells(d) : likely(d) || (all && d.kind !== 'sensor' && d.kind !== 'lock')))).sort((x, y) => here(y) - here(x) || byKind(x, y));
   return <>
-    {list.length ? <ul class="ticks">{list.map((d) => <li key={d.id}><label><input type="checkbox" checked={a.deviceIds.includes(d.id)} onChange={(e) => set(useDevice(a, d, e.currentTarget.checked))} /><KindIcon device={d} /><span>{d.name}<span class="muted">{home.rooms.find((r) => r.id === d.roomId)?.name ?? 'No room yet'}</span></span></label></li>)}</ul>
+    {list.length ? <ul class="ticks">{list.map((d) => <li key={d.id}><label><input type="checkbox" checked={a.deviceIds.includes(d.id)} onChange={(e) => set(useDevice(a, d, e.currentTarget.checked))} /><KindIcon device={d} /><span>{d.name}<span class="muted">{placeName(home, d)}</span></span></label></li>)}</ul>
       : <p class="muted">There’s no TV, receiver or player in this room yet.</p>}
-    {!all && !brief && <Button tone="quiet" onClick={() => setAll(true)}>Show devices from the whole home</Button>}
+    {!all && !brief && <Button tone="quiet" onClick={() => setAll(true)}>Show everything in this room</Button>}
     {brief ? <p class="help">Tick a camera to see the picture above the door. A door sensor tells if a door with only one button is open.</p> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
   </>;
 }
@@ -124,7 +126,7 @@ function Inputs({ a, set, home }) {
 
 function Remotes({ a, set, home }) {
   const used = a.deviceIds.map((id) => home.devices.find((d) => d.id === id)).filter(Boolean);
-  const others = home.devices.filter((d) => loud(d) && !used.includes(d));
+  const others = home.devices.filter((d) => loud(d) && !used.includes(d) && (offeredIn(home, a.roomId, d) || d.id === a.volumeId));
   return <>
     <Field label="Volume buttons change" help="This is the device you hear, usually the receiver or sound bar.">{(id) => <select id={id} value={a.volumeId ?? ''} onChange={(e) => set({ ...a, volumeId: e.currentTarget.value || null })}><option value="">Nothing</option>{used.filter(loud).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}{others.length > 0 && <optgroup label="Not part of this activity">{others.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}</select>}</Field>
     <Field label="Show the remote for" help="Its buttons fill the screen once everything is on.">{(id) => <select id={id} value={a.controlId ?? ''} onChange={(e) => set({ ...a, controlId: e.currentTarget.value || null })}><option value="">No remote (I use its own controller)</option>{used.filter((d) => d.kind !== 'light').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}</Field>
@@ -200,8 +202,8 @@ export function ActivityEditor({ activity, home, onClose }) {
       {checking && uses(home, a, isGarage) && <section><h3>Show with it</h3><Devices a={a} set={setA} home={home} brief /></section>}
       <section><h3>What happens when it starts</h3>
         {checking ? <>{a.steps.length ? <ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol> : <p>{uses(home, a, isGarage) ? 'It shows if the door is open, with buttons to open and close it.' : 'It shows the live picture.'} What’s playing in the room stays on.</p>}<Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>
-          : <><p class="help">In this order. Add any command from any device, including lights and scenes. The play button tries a step right now.</p><StepList steps={a.steps} home={home} onChange={(steps) => setA({ ...a, steps })} empty="Nothing yet." /></>}</section>
-      {!checking && !onlyLooks(home, a) && <section><h3>What else happens when it ends</h3><p class="help">Devices the next activity doesn’t need are switched off by themselves.</p><StepList steps={a.endSteps} home={home} onChange={(endSteps) => setA({ ...a, endSteps })} empty="Nothing else." /></section>}
+          : <><p class="help">In this order. Add any command of a device in this room or a shared one, including lights, and scenes. The play button tries a step right now.</p><StepList steps={a.steps} home={home} roomId={a.roomId} onChange={(steps) => setA({ ...a, steps })} empty="Nothing yet." /></>}</section>
+      {!checking && !onlyLooks(home, a) && <section><h3>What else happens when it ends</h3><p class="help">Devices the next activity doesn’t need are switched off by themselves.</p><StepList steps={a.endSteps} home={home} roomId={a.roomId} onChange={(endSteps) => setA({ ...a, endSteps })} empty="Nothing else." /></section>}
       <div class="form-end">{activity.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}{checking && <Button onClick={() => setPage(a.endpoint && isShown(stops[0]?.device) ? 'what' : 'wiring')}>Back</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready}>Save activity</Button></div>
     </form>
     {deleting && <Confirm title={`Delete ${activity.name}?`} text="Its button disappears from the bar at the bottom. Your devices stay as they are." yes="Delete" onYes={async () => { if (await attempt('activity.delete', { id: activity.id }, 'Activity deleted')) onClose(); }} onClose={() => setDeleting(false)} />}

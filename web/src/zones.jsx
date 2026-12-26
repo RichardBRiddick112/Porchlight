@@ -1,6 +1,6 @@
 // Media zones: starting an activity, the page you land on, and where they're set up.
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Ellipsis, House, LayoutGrid, Minus, Music, Pause, Play, Plus, Power, SkipBack, SkipForward, Speaker, Undo2, Volume2, VolumeX, Wrench, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
@@ -9,6 +9,8 @@ import { DeviceSheet, Speakers, together } from './device.jsx';
 import { isCamera, isShown, onlyLooks } from './endpoints.js';
 import { GarageDoors } from './garage.jsx';
 import { used } from './recent.js';
+import living from './living.jpg';
+import { EditButton, EditHead, EditTools, PageItems, usePage } from './page-items.jsx';
 import { goTo } from './route.js';
 import { ACTIVITY_ICONS, Button, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } from './ui.jsx';
 import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords } from './words.js';
@@ -60,12 +62,13 @@ function Volume({ d }) {
   const now = d.state.volume ?? 0;
   const nudge = (by) => go(exact ? { volume: Math.max(0, Math.min(max, now + by * 2)) } : { key: by > 0 ? 'volumeUp' : 'volumeDown' });
   const mute = d.caps.includes('mute') ? () => go({ muted: !d.state.muted }) : canPress(d, 'mute') && (d.meta.keys || !d.meta.box) ? () => go({ key: 'mute' }) : null;
-  return <section class="card zone-volume" aria-label={`Volume, ${d.name}`}>
+  const Sound = d.state.muted ? VolumeX : Volume2;
+  return <section class="zone-volume" aria-label={`Volume, ${d.name}`}>
     <fieldset class="bare" disabled={!d.online}>
-      <div class="volume-row"><button type="button" class="key" aria-label="Quieter" onClick={() => nudge(-1)}><Minus size={26} aria-hidden="true" /></button>
+      <div class="volume-row">
+        {mute ? <button type="button" class="key" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={mute}><Sound aria-hidden="true" /></button> : <span class="key is-static"><Volume2 aria-hidden="true" /></span>}
         {exact ? <Slider label={d.state.muted ? `${d.name}, muted` : d.name} name="Volume" max={max} value={now} show={(v) => (d.meta.maxVolume ? String(Math.round(v)) : `${Math.round(v)}%`)} onChange={(volume) => go({ volume })} /> : <span class="muted">{d.name}</span>}
-        <button type="button" class="key" aria-label="Louder" onClick={() => nudge(1)}><Plus size={26} aria-hidden="true" /></button>
-        {mute && <button type="button" class="key" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={mute}>{d.state.muted ? <VolumeX size={24} aria-hidden="true" /> : <Volume2 size={24} aria-hidden="true" />}</button>}</div>
+        <button type="button" class="key" aria-label="Quieter" onClick={() => nudge(-1)}><Minus aria-hidden="true" /></button><button type="button" class="key" aria-label="Louder" onClick={() => nudge(1)}><Plus aria-hidden="true" /></button></div>
     </fieldset>
   </section>;
 }
@@ -85,7 +88,10 @@ function PickSheet({ title, list, current, onPick, onClose }) {
   return <Sheet title={title} onClose={onClose}><div class="chips">{list.map((x) => <button type="button" key={x.id} aria-pressed={current === undefined ? undefined : x.id === current} onClick={() => onPick(x.id)}>{x.name}</button>)}</div></Sheet>;
 }
 
-/** The buttons for the device in charge. They share out the height there is, so nothing ends up off the screen. */
+/**
+ * The buttons for the device in charge. They share out the space there is, so nothing ends up off the screen. With arrows,
+ * the most used buttons sit on either side of them. Without, everything is in rows.
+ */
 function Remote({ d }) {
   const [picking, setPicking] = useState('');
   const go = (set) => command(d, set);
@@ -97,21 +103,36 @@ function Remote({ d }) {
   const extra = d.meta.extraKeys ?? [];
   const mates = together(d);
   const inputs = d.meta.music ? 'Music' : d.kind === 'receiver' ? 'Inputs' : 'Apps';
+  const arrows = canPress(d, ...ARROWS);
+  const SourceIcon = d.meta.music ? Music : LayoutGrid;
+  const back = canPress(d, 'back') && <Key label="Back" icon={Undo2} set={{ key: 'back' }} />;
+  const home = canPress(d, 'home') && <Key label="Home" icon={House} set={{ key: 'home' }} />;
+  const play = has('playback') ? <Key label={playing ? 'Pause' : 'Play'} icon={playing ? Pause : Play} set={{ playback: playing ? 'pause' : 'play' }} main /> : d.meta.toggle && <Key label="Play or pause" icon={Play} set={{ key: 'playPause' }} main />;
+  const skips = has('playback') ? has('skip') && ['previous', 'next'].map((playback) => ({ playback })) : d.meta.toggle && ['previous', 'next'].map((key) => ({ key }));
+  const previous = skips && <Key label="Previous" icon={SkipBack} set={skips[0]} />;
+  const next = skips && <Key label="Next" icon={SkipForward} set={skips[1]} />;
+  const channels = d.meta.keys && canPress(d, 'channelUp', 'channelDown');
+  const pills = [
+    !arrows && sources.length > 0 && <button type="button" key="sources" class="key-pill" onClick={() => setPicking('sources')}><SourceIcon size={18} aria-hidden="true" />{inputs}</button>,
+    mates && <button type="button" key="mates" class="key-pill" onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>,
+    channels && canPress(d, 'channelDown') && <button type="button" key="down" class="key-pill" aria-label="Channel down" onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel</button>,
+    channels && canPress(d, 'channelUp') && <button type="button" key="up" class="key-pill" aria-label="Channel up" onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel</button>,
+    extra.length > 0 && <button type="button" key="extra" class="key-pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>,
+  ].filter(Boolean);
   return <>
-    <fieldset class={`bare remote-fit ${canPress(d, ...ARROWS) ? 'has-dpad' : ''}`} disabled={!d.online}>
-      {canPress(d, ...ARROWS) && <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ArrowUp} set={{ key: 'up' }} /><Key label="Left" icon={ArrowLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ArrowRight} set={{ key: 'right' }} /><Key label="Down" icon={ArrowDown} set={{ key: 'down' }} /></div>}
-      <div class="remote-side">
-        {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
-        {(canPress(d, 'back', 'home') || sources.length > 0 || extra.length > 0 || mates) && <div class="remote-row">
-          {canPress(d, 'back') && <Key label="Back" icon={Undo2} set={{ key: 'back' }} />}{canPress(d, 'home') && <Key label="Home" icon={House} set={{ key: 'home' }} />}
-          {sources.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('sources')}>{d.meta.music ? <Music size={18} aria-hidden="true" /> : <LayoutGrid size={18} aria-hidden="true" />}{inputs}</button>}
-          {mates && <button type="button" class="key-pill" onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>}
-          {extra.length > 0 && <button type="button" class="key-pill" onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>}
-        </div>}
-        {d.meta.keys && canPress(d, 'channelUp', 'channelDown') && <div class="remote-row">{canPress(d, 'channelDown') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel down</button>}{canPress(d, 'channelUp') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel up</button>}</div>}
-        {d.meta.toggle && <div class="transport"><Key label="Previous" icon={SkipBack} set={{ key: 'previous' }} /><Key label="Play or pause" icon={Play} set={{ key: 'playPause' }} main /><Key label="Next" icon={SkipForward} set={{ key: 'next' }} /></div>}
-        {has('playback') && <div class="transport">{has('skip') && <Key label="Previous" icon={SkipBack} set={{ playback: 'previous' }} />}<Key label={playing ? 'Pause' : 'Play'} icon={playing ? Pause : Play} set={{ playback: playing ? 'pause' : 'play' }} main />{has('skip') && <Key label="Next" icon={SkipForward} set={{ playback: 'next' }} />}</div>}
-      </div>
+    <fieldset class={`bare remote-fit ${arrows ? 'has-dpad' : ''}`} disabled={!d.online}>
+      {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
+      {arrows ? <>
+        <div class="remote-main">
+          <div class="remote-side">{back}{home}</div>
+          <div class="dpad" role="group" aria-label="Arrows"><Key label="Up" icon={ChevronUp} set={{ key: 'up' }} /><Key label="Left" icon={ChevronLeft} set={{ key: 'left' }} /><button type="button" class="key key-ok" disabled={!canPress(d, 'select')} onClick={() => go({ key: 'select' })}>OK</button><Key label="Right" icon={ChevronRight} set={{ key: 'right' }} /><Key label="Down" icon={ChevronDown} set={{ key: 'down' }} /></div>
+          <div class="remote-side">{sources.length > 0 && <button type="button" class="key" aria-label={inputs} onClick={() => setPicking('sources')}><SourceIcon aria-hidden="true" /></button>}{play}</div>
+        </div>
+        {(previous || pills.length > 0) && <div class="remote-row">{previous}{pills}{next}</div>}
+      </> : <>
+        {(play || previous) && <div class="transport">{previous}{play}{next}</div>}
+        {(back || home || pills.length > 0) && <div class="remote-row">{back}{home}{pills}</div>}
+      </>}
     </fieldset>
     {picking === 'sources' && <PickSheet title={d.kind === 'tv' ? 'Apps and inputs' : inputs} list={sources} current={s.source ?? null} onClose={() => setPicking('')} onPick={(source) => { go({ source }); setPicking(''); }} />}
     {picking === 'speakers' && <Sheet title="Play together" sub={`These play the same as ${d.name}.`} onClose={() => setPicking('')}><Speakers d={d} /></Sheet>}
@@ -131,46 +152,61 @@ function FixSheet({ home, activity, failed, onClose }) {
   </Sheet>;
 }
 
+const Back = () => <a class="zone-button is-round" href="#/" aria-label="Back to Home"><ChevronLeft size={24} aria-hidden="true" /></a>;
+
 export function ZonePage({ roomId }) {
   const { home } = app;
-  const [fixing, setFixing] = useState(false);
-  const [openId, setOpen] = useState(null);
   const room = home.rooms.find((r) => r.id === roomId);
   const list = inRoom(home, roomId);
   if (!room || !list.length) return <Empty icon={Zap} title="Nothing here yet" text="Activities you set up for this room show up here." />;
   const activity = list.find((a) => a.id === home.current[roomId]);
   const run = home.runs[roomId];
-  const device = (id) => home.devices.find((d) => d.id === id);
-  const control = activity && device(activity.controlId);
-  const cameras = control && isCamera(control) ? activity.deviceIds.map(device).filter((d) => d && isCamera(d)) : [];
-  // Without a chosen volume device, the one in charge handles the sound if it can.
-  const volume = activity && (device(activity.volumeId) ?? (control && (control.caps.includes('volume') || canPress(control, 'volumeUp', 'volumeDown')) ? control : null));
-  const failed = activity && run?.activityId === activity.id && run.phase === 'on' ? run.steps.filter((s) => s.status === 'failed') : [];
-  const conn = control && home.connections.find((c) => c.id === control.connId);
-  const progress = run && <Progress home={home} run={run} name={activity?.name} />;
   if (!activity) return <>
     <PageHead title={room.name} text="What would you like to do?" back={['#/', 'Home']} />
-    {progress}
+    {run && <Progress home={home} run={run} />}
     <Buttons home={home} list={list} />
   </>;
-  return <div class="zone-live">
-    <header class="zone-head">
-      <a class="round" href="#/" aria-label="Back to Home"><ChevronLeft size={24} aria-hidden="true" /></a>
-      <div><h1>{activity.name}</h1><p class="muted">{room.name}</p></div>
-      <Button icon={Wrench} aria-label="Fix it" onClick={() => setFixing(true)}><span class="wide-only">Fix it</span></Button>
-      <Button tone="primary" icon={Power} aria-label="Turn off" onClick={() => attempt('activity.stop', { roomId })}><span class="wide-only">Turn off</span><span class="narrow-only">Off</span></Button>
-    </header>
-    {progress}
+  return <LivePage key={activity.id} home={home} room={room} list={list} activity={activity} run={run} />;
+}
+
+/** The page of the activity that's on. The remote and volume are the same for everyone; what's below is up to each person. */
+function LivePage({ home, room, list, activity, run }) {
+  const [fixing, setFixing] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [openId, setOpen] = useState(null);
+  const edit = usePage(home, `activity:${activity.id}`);
+  const device = (id) => home.devices.find((d) => d.id === id);
+  const control = device(activity.controlId);
+  const cameras = control && isCamera(control) ? activity.deviceIds.map(device).filter((d) => d && isCamera(d)) : [];
+  // Without a chosen volume device, the one in charge handles the sound if it can.
+  const volume = device(activity.volumeId) ?? (control && (control.caps.includes('volume') || canPress(control, 'volumeUp', 'volumeDown')) ? control : null);
+  const failed = run?.activityId === activity.id && run.phase === 'on' ? run.steps.filter((s) => s.status === 'failed') : [];
+  const conn = control && home.connections.find((c) => c.id === control.connId);
+  const name = shortActivity(activity.name).replace(/^./, (c) => c.toUpperCase());
+  return <div class={`zone-live ${edit.items.length || edit.editing ? 'has-items' : ''} ${edit.editing ? 'is-editing' : ''}`}>
+    <img class="zone-picture" src={living} alt="" />
+    <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><span class="zone-gap" />
+      <button type="button" class="zone-button" onClick={() => setFixing(true)}><Wrench size={20} aria-hidden="true" />Fix it</button><EditButton edit={edit} /></>}</header>
+    <div class="zone-title">
+      <div><h1>{room.name}</h1>{edit.editing ? <p>Editing, only for you</p> : list.length > 1 ? <button type="button" aria-haspopup="dialog" aria-label={`${name}. Choose another activity`} onClick={() => setSwitching(true)}>{name}<ChevronDown size={18} aria-hidden="true" /></button> : <p>{name}</p>}</div>
+      {!edit.editing && <button type="button" class="zone-button" aria-label="Turn off" onClick={() => attempt('activity.stop', { roomId: room.id })}><Power size={20} aria-hidden="true" />Off</button>}
+    </div>
+    {run && <Progress home={home} run={run} name={activity.name} />}
     {failed.length > 0 && <div class="notice zone-alert" role="alert"><strong>{failed.length === 1 ? 'One step didn’t work' : `${failed.length} steps didn’t work`}</strong><Button onClick={() => setFixing(true)}>See why</Button></div>}
-    {cameras.length > 0 ? <Cameras home={home} cameras={cameras} onOpen={setOpen} />
-      : control && isGarage(control) ? <GarageDoors home={home} devices={activity.deviceIds.map(device).filter(Boolean)} doors={activity.deviceIds.map(device).filter(isGarage)} />
-      : control ? <section class="card zone-remote" aria-label={`Remote, ${control.name}`}>
-      {!control.online && <p class="notice">{conn?.message || `${control.name} isn’t responding yet.`}</p>}
-      <div class="zone-fit"><Remote d={control} /></div></section>
-      : <section class="card zone-remote zone-plain"><h2>You’re all set</h2><p class="muted">Use the device’s own controller.{volume && ' The volume is right below.'}</p></section>}
-    {volume && <Volume d={volume} />}
+    <div class="zone-fixed" inert={edit.editing}>
+      {cameras.length > 0 ? <Cameras home={home} cameras={cameras} onOpen={setOpen} />
+        : control && isGarage(control) ? <GarageDoors home={home} devices={activity.deviceIds.map(device).filter(Boolean)} doors={activity.deviceIds.map(device).filter(isGarage)} />
+        : control ? <section class="zone-remote" aria-label={`Remote, ${control.name}`}>
+        {!control.online && <p class="notice">{conn?.message || `${control.name} isn’t responding yet.`}</p>}
+        <div class="zone-fit"><Remote d={control} /></div></section>
+        : <section class="zone-remote zone-plain"><h2>You’re all set</h2><p class="muted">Use the device’s own controller.{volume && ' The volume is right below.'}</p></section>}
+      {volume && <Volume d={volume} />}
+    </div>
+    <PageItems edit={edit} home={home} />
+    {edit.editing && <EditTools edit={edit} home={home} roomId={room.id} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
     {fixing && <FixSheet home={home} activity={activity} failed={failed} onClose={() => setFixing(false)} />}
+    {switching && <Sheet title="What would you like to do?" sub={room.name} onClose={() => setSwitching(false)}><Buttons home={home} list={list} /></Sheet>}
   </div>;
 }
 
@@ -183,17 +219,28 @@ function Cameras({ home, cameras, onOpen }) {
 /** The page of an activity that shows cameras or garage doors. What's playing in the room goes on, so there's nothing to switch off. */
 export function WatchPage({ id }) {
   const { home } = app;
-  const [openId, setOpen] = useState(null);
   const activity = home.activities.find((a) => a.id === id);
   const devices = activity ? activity.deviceIds.map((x) => home.devices.find((d) => d.id === x)).filter(Boolean) : [];
   const [cameras, doors] = [devices.filter(isCamera), devices.filter(isGarage)];
   const main = doors.length ? doors : cameras;
   if (!main.length) return <Empty icon={Zap} title="Nothing here any more" text="This activity or its device was removed." />;
+  return <WatchLive key={id} home={home} activity={activity} devices={devices} cameras={cameras} doors={doors} />;
+}
+
+function WatchLive({ home, activity, devices, cameras, doors }) {
+  const [openId, setOpen] = useState(null);
+  const edit = usePage(home, `activity:${activity.id}`);
+  const main = doors.length ? doors : cameras;
   const room = home.rooms.find((r) => r.id === activity.roomId)?.name;
-  return <div class="zone-live zone-watch">
-    <header class="zone-head"><a class="round" href="#/" aria-label="Back to Home"><ChevronLeft size={24} aria-hidden="true" /></a><div><h1>{activity.name}</h1><p class="muted">{main.length > 1 ? `${main.length} ${doors.length ? 'doors' : 'cameras'}` : doors.length ? (room === activity.name ? '' : room) : room === main[0].name ? '' : main[0].name}</p></div></header>
-    {cameras.length > 0 && <Cameras home={home} cameras={cameras} onOpen={setOpen} />}
-    {doors.length > 0 && <GarageDoors home={home} devices={devices} doors={doors} slim={cameras.length > 0} />}
+  const about = main.length > 1 ? `${main.length} ${doors.length ? 'doors' : 'cameras'}` : doors.length ? (room === activity.name ? '' : room) : room === main[0].name ? '' : main[0].name;
+  return <div class={`zone-live zone-watch ${edit.items.length || edit.editing ? 'has-items' : ''} ${edit.editing ? 'is-editing' : ''}`}>
+    <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><div class="zone-name"><h1>{activity.name}</h1><p class="muted">{about}</p></div><EditButton edit={edit} /></>}</header>
+    <div class="zone-fixed" inert={edit.editing}>
+      {cameras.length > 0 && <Cameras home={home} cameras={cameras} onOpen={setOpen} />}
+      {doors.length > 0 && <GarageDoors home={home} devices={devices} doors={doors} slim={cameras.length > 0} />}
+    </div>
+    <PageItems edit={edit} home={home} />
+    {edit.editing && <EditTools edit={edit} home={home} roomId={activity.roomId} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </div>;
 }

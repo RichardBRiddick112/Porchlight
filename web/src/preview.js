@@ -3,6 +3,7 @@ import demo from '../../integrations/demo.js';
 import { adapter, cableBox, lighting, receiver } from './preview-equipment.js';
 import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
+import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
 import { zigbee } from './preview-zigbee.js';
 
@@ -127,6 +128,8 @@ activity({ name: 'Watch Apple TV', icon: 'apple', roomId: bedroom, endpoint: { d
 activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', out: { to: id('receiver'), source: 'game' } }, deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi1'), input('receiver', 'game')] });
 activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
+// Every room can use these two, so they can be added to any page.
+for (const d of [id('climate'), 'eye2:main']) Object.assign(store.data.devices[d], { roomId: null, shared: true });
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
 activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
 store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roomId = store.data.devices['eye1:main'].roomId;
@@ -135,7 +138,7 @@ activity({ name: 'Garage', icon: 'garage', roomId: roomId('Garage'), endpoint: {
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
-  snapshot: () => ({ ...hub.snapshot(), user, setupDone: true, problem: '' }),
+  snapshot: () => ({ ...hub.snapshot(), user, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
   'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };

@@ -3,6 +3,7 @@ import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
 import { isGarage, opensGarage } from './garage.js';
+import { savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 
@@ -161,6 +162,8 @@ export function createApi(hub, services) {
     'activity.stop': ({ roomId }, user) => { hub.activities.stop(roomId, user.name); },
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
+    /** What this person added below the main part of a page. Only their own account changes. */
+    'page.save': ({ page, items }, user) => { savePage(hub.data, user, String(page), items); hub.changed(); },
     'history.list': () => hub.data.activity,
   };
   const owner = {
@@ -191,11 +194,14 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, hidden, keepOn, inBar, out, section, kind }) => {
+    'device.update': ({ id, name, roomId, shared, hidden, keepOn, inBar, out, section, kind }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
       if (roomId !== undefined) d.roomId = roomId ? find(hub.data.rooms, roomId, 'room').id : null;
+      // Seen by every room. Choosing a room for it ends that.
+      if (shared && !d.roomId) d.shared = true;
+      else if (shared !== undefined || d.roomId) delete d.shared;
       if (hidden !== undefined) d.hidden = Boolean(hidden);
       if (out !== undefined) d.out = cleanOut(hub, out, id);
       if (section !== undefined) {
@@ -222,7 +228,7 @@ export function createApi(hub, services) {
       upsert(hub.data.rooms, room);
       if (Array.isArray(deviceIds)) {
         for (const d of Object.values(hub.data.devices)) {
-          if (deviceIds.includes(d.id)) d.roomId = room.id; else if (d.roomId === room.id) d.roomId = null;
+          if (deviceIds.includes(d.id)) { d.roomId = room.id; delete d.shared; } else if (d.roomId === room.id) d.roomId = null;
         }
       }
       hub.changed();

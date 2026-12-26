@@ -5,9 +5,10 @@ import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
 import { isGarage } from './garage.js';
 import { Automations } from './automations.js';
+import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
 
-export const newId = () => globalThis.crypto.randomUUID().slice(0, 8);
+export { newId };
 const ACTIVITY_LIMIT = 400;
 const RELOCATE_AFTER = 2 * 60_000;
 const RELOCATE_EVERY = 15 * 60_000;
@@ -327,7 +328,7 @@ export class Hub {
     conn.parts = [...list.map((p) => ({ ...p, ...parts.find((x) => x.id === p.id) })), ...parts.filter((x) => !list.some((p) => p.id === x.id))];
     for (const p of parts) {
       const d = this.data.devices[`${id}:${p.id}`];
-      if (d) Object.assign(d, { name: p.name, roomId: p.roomId, renamed: false });
+      if (d) { Object.assign(d, { name: p.name, roomId: p.roomId, renamed: false }); if (p.roomId) delete d.shared; }
     }
     this.refreshParts(conn, api);
   }

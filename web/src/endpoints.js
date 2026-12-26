@@ -5,6 +5,7 @@
 // Each device remembers where it's plugged in, as `out: { to, source }`: the next device, and the input on that one.
 // Following those from an endpoint gives everything an activity has to switch on. For a TV, `out` is where its sound goes.
 import { isGarage, standsAlone } from '../../server/core/garage.js';
+import { offeredIn } from '../../server/core/pages.js';
 import { shortActivity } from './words.js';
 
 const THING = 'thing'; // the key for something the app can't control, such as a games console
@@ -39,10 +40,9 @@ export const cameraActivity = (cameras, roomId) => ({ ...(cameras.every(isDoorbe
 export const garageActivity = (doors, roomId) => ({ ...cameraActivity(doors, roomId), name: 'Garage', icon: 'garage' });
 
 /** What an activity can be about, TVs that also show other devices included. Lights, shades and the like are endpoints too, but have pages of their own. */
-export const mediaEndpoints = (home) => home.devices.filter((d) => isPlayer(d) && !d.hidden && (d.kind === 'tv' || isEndpoint(home, d)));
-/** Cameras can be seen from any room, so all of them are on offer. */
-export const cameras = (home) => home.devices.filter((d) => isCamera(d) && !d.hidden);
-export const garageDoors = (home) => home.devices.filter((d) => isGarage(d) && !d.hidden);
+export const mediaEndpoints = (home, roomId) => home.devices.filter((d) => offeredIn(home, roomId, d) && isPlayer(d) && !d.hidden && (d.kind === 'tv' || isEndpoint(home, d)));
+export const cameras = (home, roomId) => home.devices.filter((d) => offeredIn(home, roomId, d) && isCamera(d) && !d.hidden);
+export const garageDoors = (home, roomId) => home.devices.filter((d) => offeredIn(home, roomId, d) && isGarage(d) && !d.hidden);
 
 const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
 /** Receivers often name their inputs after what's plugged in, so a matching name is a good first guess. */
@@ -90,7 +90,7 @@ export function wiring(home, endpoint, roomId, changes = {}) {
     if (out) out = { ...out, to: zoneIn(home, find(home, out.to), roomId)?.id ?? out.to };
     // The sound of a TV can go to a receiver whose picture goes to that TV. That cable is known, so it isn't asked about or changed.
     const loops = Boolean(out && taken.includes(out.to));
-    const options = loops || isShown(device) ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (device?.kind !== 'tv' || isReceiver(d)));
+    const options = loops || isShown(device) ? [] : home.devices.filter((d) => isHub(d) && !taken.includes(d.id) && (!d.hidden || d.id === out?.to) && zoneIn(home, d, roomId) === d && (offeredIn(home, roomId, d) || d.id === out?.to) && (device?.kind !== 'tv' || isReceiver(d)));
     if (out && !options.some((d) => d.id === out.to)) out = null;
     stops.push({ key, device, name: from.name, out, options: options.sort((a, b) => (b.roomId === roomId) - (a.roomId === roomId)) });
     key = out?.to ?? null;

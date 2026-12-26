@@ -1,6 +1,7 @@
 // The list of steps inside an activity. Every command a device has can be picked here, plus custom codes, waits and web requests.
 import { ArrowDown, ArrowUp, Play, Plus, Trash2 } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
+import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
 import { Button } from './ui.jsx';
 import { canPress, colorName, fromUnit, KEY_NAMES, speedSteps, toUnit } from './words.js';
@@ -38,8 +39,9 @@ function keyOf(set = {}) {
   return VALUE_KEYS.includes(k) ? k : k === 'color' ? `color:${set.color.h}` : `${k}:${set[k]}`;
 }
 
-function StepRow({ step, home, set, remove, move, first, last, n }) {
-  const usable = home.devices.filter(canDo);
+function StepRow({ step, home, roomId, set, remove, move, first, last, n }) {
+  // A step that already uses something from another room keeps it.
+  const usable = home.devices.filter((d) => canDo(d) && (offeredIn(home, roomId, d) || d.id === step.deviceId));
   const what = step.type === 'device' ? `d:${step.deviceId}` : step.type === 'scene' ? `s:${step.sceneId}` : step.type === 'group' ? `g:${step.target}:${step.roomId ?? ''}` : step.type ?? '';
   const pick = (v) => {
     const [k, ...rest] = v.split(':');
@@ -64,7 +66,7 @@ function StepRow({ step, home, set, remove, move, first, last, n }) {
           <option value="" disabled>Choose what to control</option>
           <optgroup label="Devices">{usable.map((d) => <option key={d.id} value={`d:${d.id}`}>{roomName(home, d)}</option>)}</optgroup>
           {home.scenes.length > 0 && <optgroup label="Scenes">{home.scenes.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup>}
-          <optgroup label="Lots at once"><option value="g:lights:">All the lights</option>{home.rooms.map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
+          <optgroup label="Lots at once"><option value="g:lights:">All the lights</option>{home.rooms.filter((r) => r.id === roomId || r.id === step.roomId).map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
           <optgroup label="Other"><option value="wait">Wait a moment</option><option value="web">Send a web request</option></optgroup>
         </select>
         {device && <select aria-label={`Step ${n}: command`} value={key} onChange={(e) => { const c = groups.flatMap(([, l]) => l).find((x) => x.key === e.currentTarget.value); set({ type: 'device', deviceId: step.deviceId, set: c.set }); }}>
@@ -91,10 +93,10 @@ function StepRow({ step, home, set, remove, move, first, last, n }) {
   );
 }
 
-export function StepList({ steps, home, onChange, empty }) {
+export function StepList({ steps, home, roomId, onChange, empty }) {
   const move = (i, by) => { const next = [...steps]; [next[i], next[i + by]] = [next[i + by], next[i]]; onChange(next); };
   return <>
-    {steps.length ? <ol class="steps">{steps.map((s, i) => <StepRow key={i} n={i + 1} step={s} home={home} first={i === 0} last={i === steps.length - 1} move={(by) => move(i, by)}
+    {steps.length ? <ol class="steps">{steps.map((s, i) => <StepRow key={i} n={i + 1} step={s} home={home} roomId={roomId} first={i === 0} last={i === steps.length - 1} move={(by) => move(i, by)}
       set={(x) => onChange(steps.map((y, j) => (j === i ? x : y)))} remove={() => onChange(steps.filter((_, j) => j !== i))} />)}</ol> : <p class="muted">{empty}</p>}
     <Button tone="quiet" icon={Plus} onClick={() => onChange([...steps, {}])}>Add a step</Button>
   </>;

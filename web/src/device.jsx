@@ -18,10 +18,15 @@ const glow = (d) => {
 };
 const alarming = (d) => d.state.leak || d.state.smoke;
 
-function TileControl({ d, onUnlock }) {
+const AskUnlock = ({ d, onClose }) => <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => command(d, { locked: false })} onClose={onClose} />;
+
+/** The one button on a device's tile. */
+export function TileControl({ d }) {
+  const [asking, setAsking] = useState(false);
   const go = (set) => command(d, set);
   if (!d.online) return null;
-  if (d.kind === 'lock') return <button type="button" class="pill" onClick={() => (d.state.locked ? onUnlock() : go({ locked: true }))}>{d.state.locked ? 'Unlock' : 'Lock'}</button>;
+  if (d.kind === 'lock') return <><button type="button" class="pill" onClick={() => (d.state.locked ? setAsking(true) : go({ locked: true }))}>{d.state.locked ? 'Unlock' : 'Lock'}</button>
+    {asking && <AskUnlock d={d} onClose={() => setAsking(false)} />}</>;
   if (isGarage(d)) return <GaragePill d={d} />;
   if (d.kind === 'cover') {
     const closed = d.state.position === 0;
@@ -38,7 +43,6 @@ function TileControl({ d, onUnlock }) {
 }
 
 export function Tile({ device: d, onOpen }) {
-  const [asking, setAsking] = useState(false);
   const on = d.online && isOn(d);
   const level = on && (d.caps.includes('brightness') ? d.state.brightness : d.caps.includes('speed') ? d.state.speed : null);
   return (
@@ -47,9 +51,8 @@ export function Tile({ device: d, onOpen }) {
         <span class="disc"><KindIcon device={d} /></span>
         <span class="tile-text"><strong>{d.name}</strong><span>{status(d, app.home.home)}</span></span>
       </button>
-      <TileControl d={d} onUnlock={() => setAsking(true)} />
+      <TileControl d={d} />
       {level ? <span class="level" aria-hidden="true"><i style={{ width: `${level}%` }} /></span> : null}
-      {asking && <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => command(d, { locked: false })} onClose={() => setAsking(false)} />}
     </article>
   );
 }
@@ -180,13 +183,15 @@ function Controls({ d, home }) {
     {d.kind === 'camera' && d.online && <><CameraView d={d} />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} />{d.meta.deaf && <p class="muted">{d.meta.deaf}</p>}</>}
     {!d.caps.length && d.kind !== 'camera' && <p class="reading">{status(d, home.home)}</p>}
     {s.battery !== undefined && <p class={`muted ${s.battery < 20 ? 'warn' : ''}`}>Battery {Math.round(s.battery)}%{s.battery < 20 ? '. Time to change it soon.' : ''}</p>}
-    {asking && <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => go({ locked: false })} onClose={() => setAsking(false)} />}
+    {asking && <AskUnlock d={d} onClose={() => setAsking(false)} />}
   </div>;
 }
 
+const SHARED = 'shared'; // in the list of rooms
 export function DeviceSettings({ d, home, onDone }) {
   const [name, setName] = useState(d.name);
-  const [roomId, setRoom] = useState(d.roomId ?? '');
+  const [roomId, setRoom] = useState(d.roomId ?? (d.shared ? SHARED : ''));
+  const place = { roomId: roomId === SHARED ? null : roomId || null, shared: roomId === SHARED };
   const [kind, setKind] = useState(d.kind);
   const [keepOn, setKeep] = useState(d.keepOn);
   const [hidden, setHidden] = useState(d.hidden);
@@ -201,13 +206,13 @@ export function DeviceSettings({ d, home, onDone }) {
     e.preventDefault();
     setBusy(true);
     // The kind goes first, because choosing it also resets what "everything off" does.
-    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: roomId || null }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, roomId: roomId || null, hidden, keepOn, inBar, ...(['light', 'cover'].includes(kind) ? { section } : {}) }, 'Saved');
+    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: place.roomId }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, ...place, hidden, keepOn, inBar, ...(['light', 'cover'].includes(kind) ? { section } : {}) }, 'Saved');
     setBusy(false);
     if (ok) onDone();
   };
   return <form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={60} required />
-    <Field label="Room">{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}</Field>
+    <Field label="Room" help={roomId === SHARED ? 'Every room can use it, in activities and on its pages.' : undefined}>{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option><option value={SHARED}>Shared by all rooms</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}</Field>
     {added && <Field label="What is it?">{(id) => <select id={id} value={load} onChange={(e) => setLoad(e.currentTarget.value)}>{conn.parts.kinds.map((k) => <option key={k.value} value={k.value}>{k.name}</option>)}</select>}</Field>}
     {d.kind === 'cover' && !d.meta.garage && <Field label="What does it open?" help="A garage door is listed under Security, asks before it opens, and stays out of “all shades”.">{(id) => (
       <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="shades">Blinds, shades or a screen</option><option value="garage">A garage door or gate</option></select>)}</Field>}

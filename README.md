@@ -60,6 +60,10 @@ One button gets a room ready: “Watch Apple TV” turns on the TV and receiver,
 
 Its button is now in the bar at the bottom. Settings, Bottom bar changes the order, and can move the most recently used button to the far left. A single device, such as a TV, gets a button there when you tick *Show on the bottom bar* in its settings. When several rooms have an activity with the same name, they share one button, and it asks which room you want. When you switch activities, only the devices the next one doesn't need are switched off. *Fix it* puts a device right when it missed a command.
 
+### Add your own items
+
+The remote and volume of an activity are the same for everyone. Below them, each person can add what they like: choose *Edit*, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
+
 ## Garage doors
 
 A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Media zones, or right after connecting. It can show a camera too, and a door sensor for a door that can't say whether it's open. Doors from a Vera work, and so do openers with a simple wall button, through a relay of a Global Caché adapter. Newer LiftMaster and Chamberlain openers (yellow Learn button) don't react to a plain contact like that. Something else that opens and closes can be made a garage door with *Name and room*.
@@ -69,6 +73,8 @@ Opening always asks first, and automations, scenes and activity steps can only c
 ## Shared equipment
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
+
+A room only offers its own devices and the shared ones, both when you set up an activity and when you add items to its page. So the living room never lists the kitchen's Apple TV. To use one device in every room, such as the thermostat in the hallway, open it, choose *Name and room*, and set its room to *Shared by all rooms*. Shared equipment without a room is offered everywhere too. Activities that already use a device from another room keep it.
 
 RadioRA 2 and 3 can list their loads by themselves, with names and rooms. If RadioRA 2 doesn't, add each load by its Integration ID.
 

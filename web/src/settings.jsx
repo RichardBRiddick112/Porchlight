@@ -8,7 +8,7 @@ import { NetworkButton } from './network.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentList, EquipmentPage, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
-import { ago, listedAs, status } from './words.js';
+import { ago, listedAs, looseName, placeName, status } from './words.js';
 import { ZonesSection } from './zones.jsx';
 import { theme, setTheme, motion, setMotion } from './theme.js';
 
@@ -56,7 +56,7 @@ export function RoomSheet({ room, home, onClose }) {
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={30} placeholder="Living room" required />
     <p class="label">Icon</p><IconPicker label="Icon" icons={ROOM_ICONS} value={icon} onChange={setIcon} />
     <p class="label">What’s in this room?</p>
-    {devices.length ? <ul class="ticks">{devices.map((d) => <li key={d.id}><label><input type="checkbox" checked={inside.has(d.id)} onChange={() => toggle(d.id)} /><KindIcon device={d} /><span>{d.name}<span class="muted">{d.roomId === room.id && room.id ? 'In this room' : d.roomId ? `Now in ${home.rooms.find((r) => r.id === d.roomId)?.name}` : 'Not in a room yet'}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
+    {devices.length ? <ul class="ticks">{devices.map((d) => <li key={d.id}><label><input type="checkbox" checked={inside.has(d.id)} onChange={() => toggle(d.id)} /><KindIcon device={d} /><span>{d.name}<span class="muted">{d.roomId === room.id && room.id ? 'In this room' : d.roomId ? `Now in ${home.rooms.find((r) => r.id === d.roomId)?.name}` : looseName(home, [d])}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
     {shared.map(([from, ds]) => <p key={from} class="help">{`Also here, from ${from}: ${ds.map((d) => d.name).join(', ')}.`}</p>)}
     <div class="form-end">{room.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary">Save room</Button></div></form>
     {deleting && <Confirm title={`Delete ${room.name}?`} text="Its devices stay connected. They move to “Not in a room yet”." yes="Delete room" onYes={async () => { if (await attempt('room.delete', { id: room.id }, 'Room deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
@@ -92,7 +92,8 @@ function DevicesSection({ home }) {
   const [view, setView] = useState('room');
   const roomOf = (d) => home.rooms.find((r) => r.id === d.roomId);
   const rows = (list, line) => <ul class="list">{list.map((d) => <li key={d.id}><button type="button" class="list-main" onClick={() => setOpen(d.id)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[line(d), d.hidden ? 'hidden' : status(d, home.home)].filter(Boolean).join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul>;
-  const inRoom = (r) => home.devices.filter((d) => !isShared(home, d) && roomOf(d)?.id === r?.id).sort((a, b) => a.name.localeCompare(b.name));
+  const inRoom = (r) => home.devices.filter((d) => !isShared(home, d) && !d.shared && roomOf(d)?.id === r?.id).sort((a, b) => a.name.localeCompare(b.name));
+  const common = home.devices.filter((d) => d.shared && !isShared(home, d));
   // Devices without a room come first, because those still need something done.
   const rooms = [[{ id: 'none', name: 'Not in a room yet', icon: 'home' }, inRoom(undefined)], ...home.rooms.map((r) => [r, inRoom(r)])].filter(([, ds]) => ds.length);
   const broken = home.connections.filter((c) => c.status === 'error');
@@ -103,9 +104,9 @@ function DevicesSection({ home }) {
     {view === 'room' ? <>
       {broken.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} /></section>)}
       {rooms.map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <section key={r.id} class="card conn"><h2 class="room-title"><I size={22} aria-hidden="true" />{r.name}</h2>{rows(ds, () => '')}</section>; })}
-      {home.connections.some((c) => c.shared) && <section class="card conn"><h2 class="room-title"><Boxes size={22} aria-hidden="true" />Shared equipment</h2><EquipmentList home={home} /></section>}
+      {(home.connections.some((c) => c.shared) || common.length > 0) && <section class="card conn"><h2 class="room-title"><Boxes size={22} aria-hidden="true" />Shared equipment</h2><EquipmentList home={home} />{rows(common, () => '')}</section>}
       {home.connections.length > 0 && <p class="help">To remove a device, choose “By connection”.</p>}
-    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{c.shared ? <EquipmentList home={{ ...home, connections: [c] }} /> : rows(home.devices.filter((d) => d.connId === c.id), (d) => `${roomOf(d)?.name ?? 'No room yet'}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
+    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{c.shared ? <EquipmentList home={{ ...home, connections: [c] }} /> : rows(home.devices.filter((d) => d.connId === c.id), (d) => `${placeName(home, d)}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
     {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
     {removing && <Confirm title={`Remove ${removing.name}?`} text="Its devices disappear from this app, along with their names and rooms. The devices themselves keep working." yes="Remove" onYes={() => attempt('connection.remove', { id: removing.id }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;

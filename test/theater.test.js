@@ -252,8 +252,8 @@ test('activities follow the cables from an endpoint', async () => {
 
   await call('device.update', { id: ids.avr, out: cables[ids.avr] });
   assert.ok(!isEndpoint(home(), hub.device(ids.tv)), 'the TV now shows something else');
-  assert.ok(mediaEndpoints(home()).some((d) => d.id === ids.tv), 'but it can still be chosen');
-  assert.ok(!mediaEndpoints(home()).some((d) => d.id === ids.avr));
+  assert.ok(mediaEndpoints(home(), room.id).some((d) => d.id === ids.tv), 'but it can still be chosen');
+  assert.ok(!mediaEndpoints(home(), room.id).some((d) => d.id === ids.avr));
   assert.equal(wiring(home(), box, room.id)[1].out.source, source(ids.tv, 0), 'it is only asked once');
 
   // Sound that goes back to a receiver on the way doesn't go round in circles.

@@ -8,6 +8,7 @@ import { Accounts, publicUser } from './accounts.js';
 import { createApi } from './core/api.js';
 import { showCamera } from './camera.js';
 import { UserError } from './core/errors.js';
+import { pagesFor } from './core/pages.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
 import { homeHost, request } from './lib/net.js';
@@ -161,7 +162,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
     if (name === 'sign-out') { accounts.endSession(cookie(req)); setCookie(res, ''); return null; }
     const user = accounts.bySession(cookie(req));
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
-    if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
+    if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), pages: pagesFor(store.data, user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
     if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
   }

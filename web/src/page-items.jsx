@@ -1,0 +1,185 @@
+// What people add below the main part of a page, and how they arrange it. Everything here belongs to one account.
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ArrowDown, ArrowUp, ChevronRight, GripVertical, Minus, MoveHorizontal, Pause, Play, Plus, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-preact';
+import { offeredIn } from '../../server/core/pages.js';
+import { SERVICES, visible } from './bar.jsx';
+import { CameraView, lostCamera } from './camera.jsx';
+import { attempt, command, runScene } from './client.js';
+import { DeviceSheet, TileControl } from './device.jsx';
+import { choicesFor, reading } from './page-choices.js';
+import { goTo } from './route.js';
+import { Button, Choice, Confirm, Field, Sheet, Slider } from './ui.jsx';
+import { clock, fromUnit, isOn, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+import { openActivity } from './zones.jsx';
+
+const capital = (t) => t.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+/** Someone's own items on a page, and what's needed to change them. Every change is saved right away. */
+export function usePage(home, page) {
+  const saved = home.pages?.[page] ?? [];
+  const [draft, setDraft] = useState(null); // only while editing
+  const [picked, pick] = useState(null);
+  const editing = draft !== null;
+  const items = draft ?? saved;
+  const save = async (list) => { if (await attempt('page.save', { page, items: list }) === undefined) setDraft(saved); };
+  const put = (list, store = true) => { setDraft(list); if (store) save(list); };
+  const at = items.findIndex((i) => i.id === picked);
+  const swap = (from, to) => { const next = [...items]; next.splice(to, 0, ...next.splice(from, 1)); return next; };
+  return {
+    page, items, editing, picked: at < 0 ? null : items[at], pick, at,
+    start: () => { setDraft(saved); pick(null); },
+    done: () => { setDraft(null); pick(null); },
+    move: (by) => put(swap(at, at + by)),
+    /** While dragging, nothing is saved until the finger lets go. */
+    drag: (id, overId) => { const [from, to] = [id, overId].map((x) => items.findIndex((i) => i.id === x)); if (from >= 0 && to >= 0 && from !== to) put(swap(from, to), false); },
+    drop: () => save(items),
+    widen: () => put(items.map((i, n) => (n === at ? { ...i, wide: !i.wide } : i))),
+    remove: () => { pick(items[at + 1]?.id ?? items[at - 1]?.id ?? null); put(items.filter((_, n) => n !== at)); },
+    add: (item) => { const next = { id: crypto.getRandomValues(new Uint32Array(1))[0].toString(36), wide: false, ...item }; put([...items, next]); pick(next.id); },
+    clear: () => { pick(null); put([]); },
+  };
+}
+
+// ---- one item ------------------------------------------------------------
+
+function Clock({ home }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
+  return <strong class="item-value">{clock(now, home.home)}</strong>;
+}
+
+function Sources({ d }) {
+  const [open, setOpen] = useState(false);
+  const now = d.meta.sources?.find((x) => x.id === d.state.source)?.name;
+  return <><button type="button" class="item-press" disabled={!d.online} aria-haspopup="dialog" onClick={() => setOpen(true)}><strong class="item-value">{now ?? 'Choose'}</strong><span class="item-name">{d.name}</span></button>
+    {open && <Sheet title={d.name} onClose={() => setOpen(false)}><div class="chips">{(d.meta.sources ?? []).map((x) => <button type="button" key={x.id} aria-pressed={x.id === d.state.source} onClick={() => { command(d, { source: x.id }); setOpen(false); }}>{x.name}</button>)}</div></Sheet>}</>;
+}
+
+/** The name opens everything else the device can do. */
+const Name = ({ d, onOpen, children }) => <button type="button" class="item-name" aria-label={`${d.name}, ${children ?? ''}. Open controls`} onClick={() => onOpen(d.id)}>{d.name}</button>;
+
+function DeviceItem({ d, show, home, onOpen }) {
+  const go = (set) => command(d, set);
+  const s = d.state;
+  const { units } = home.home;
+  if (show === 'picture') return d.online ? <div class="item-picture"><CameraView d={d} plain /><button type="button" aria-label={`${d.name}. Open`} onClick={() => onOpen(d.id)}><span>{d.name}</span></button></div> : <p class="item-text">{lostCamera(home, d)}</p>;
+  if (show.startsWith('read:')) { const r = reading(d, show.slice(5), home.home); return <button type="button" class={`item-press ${r.alarm ? 'is-alarm' : ''}`} onClick={() => onOpen(d.id)}><strong class="item-value">{r.value}</strong><span class="item-name">{r.name}</span></button>; }
+  if (show.startsWith('key:')) { const k = d.meta.extraKeys?.find((x) => x.id === show.slice(4)); return <button type="button" class="item-press" disabled={!d.online || !k} onClick={() => go({ key: k.id })}><strong class="item-value">{k?.name ?? 'Button removed'}</strong><span class="item-name">{d.name}</span></button>; }
+  if (show === 'source') return <Sources d={d} />;
+  if (!d.online) return <button type="button" class="item-press" onClick={() => onOpen(d.id)}><strong class="item-value">Not responding</strong><span class="item-name">{d.name}</span></button>;
+  if (show === 'brightness') return <Slider name={`Brightness, ${d.name}`} label={<Name d={d} onOpen={onOpen}>brightness</Name>} min={0} value={isOn(d) ? s.brightness ?? 100 : 0} show={(v) => (v < 1 ? 'Off' : `${Math.round(v)}%`)} onChange={(v) => go(v < 1 && d.caps.includes('on') ? { on: false } : { brightness: Math.max(1, v) })} />;
+  if (show === 'volume') return <Slider name={`Volume, ${d.name}`} label={<Name d={d} onOpen={onOpen}>volume</Name>} max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={s.volume ?? 0} onChange={(volume) => go({ volume })} />;
+  if (show === 'position') return <Slider name={`How far open, ${d.name}`} label={<Name d={d} onOpen={onOpen}>how far open</Name>} value={s.position ?? 0} onChange={(position) => go({ position })} />;
+  if (show === 'speed') return <div class="item-stack"><Name d={d} onOpen={onOpen}>speed</Name><Choice small label={`Speed, ${d.name}`} value={s.on && s.speed ? nearestStep(s.speed, d.meta.speeds).value : 0} options={[...(d.caps.includes('on') ? [{ value: 0, name: 'Off' }] : []), ...speedSteps(d.meta.speeds)]} onChange={(speed) => go(speed ? { speed } : { on: false })} /></div>;
+  if (show === 'mode') return <div class="item-stack"><Name d={d} onOpen={onOpen}>mode</Name><Choice small label={`Mode, ${d.name}`} value={s.mode} options={(d.meta.modes ?? []).map((m) => ({ value: m, name: capital(m) }))} onChange={(mode) => go({ mode })} /></div>;
+  if (show === 'target') {
+    // Set to heat and cool at once, it has two temperatures, and those are in its own controls.
+    const one = s.target != null && s.mode !== 'off' && !(d.caps.includes('range') && s.mode === 'auto');
+    const nudge = (by) => go({ target: fromUnit(toUnit(s.target, units) + by * (units === 'F' ? 1 : 0.5), units) });
+    return <div class="item-line"><button type="button" class="item-press" onClick={() => onOpen(d.id)}><strong class="item-value">{s.temperature == null ? capital(s.mode ?? 'Ready') : `${temp(s.temperature, units)} now`}</strong><span class="item-name">{d.name}</span></button>
+      {one ? <div class="item-nudge"><button type="button" class="key" aria-label={`Cooler, ${d.name}`} onClick={() => nudge(-1)}><Minus size={20} aria-hidden="true" /></button><span>{temp(s.target, units)}</span><button type="button" class="key" aria-label={`Warmer, ${d.name}`} onClick={() => nudge(1)}><Plus size={20} aria-hidden="true" /></button></div> : <TileControl d={d} />}</div>;
+  }
+  if (show === 'playback') {
+    const playing = s.playback === 'playing';
+    const skip = d.caps.includes('skip');
+    const key = (label, I, playback) => <button type="button" class="key" aria-label={`${label}, ${d.name}`} onClick={() => go({ playback })}><I size={20} aria-hidden="true" /></button>;
+    return <div class="item-line"><button type="button" class="item-press" onClick={() => onOpen(d.id)}><strong class="item-title">{s.title || status(d, home.home)}</strong><span class="item-name">{s.artist ? `${s.artist}, ${d.name}` : d.name}</span></button><div class="item-nudge">{skip && key('Previous', SkipBack, 'previous')}{key(playing ? 'Pause' : 'Play', playing ? Pause : Play, playing ? 'pause' : 'play')}{skip && key('Next', SkipForward, 'next')}</div></div>;
+  }
+  // On or off, locks, garage doors and blinds: what it's doing, and the one button that changes it.
+  return <div class="item-line"><button type="button" class="item-press" onClick={() => onOpen(d.id)}><strong class="item-value">{show === 'power' ? (isOn(d) ? 'On' : 'Off') : status(d, home.home)}</strong><span class="item-name">{d.name}</span></button><TileControl d={d} /></div>;
+}
+
+const linkName = (home, to) => { const [page, id] = to.split('/'); return page === 'see' ? SERVICES[id]?.name : home.rooms.find((r) => r.id === id)?.name; };
+const Press = ({ label, name, onClick }) => <button type="button" class="item-press" onClick={onClick}><strong class="item-title">{label}</strong><span class="item-name">{name}</span></button>;
+
+function Item({ item, home, onOpen }) {
+  if (item.type === 'heading') return <h2 class="item-heading">{item.text}</h2>;
+  if (item.type === 'clock') return <div class="item-press"><Clock home={home} /><span class="item-name">{new Intl.DateTimeFormat('en-US', { timeZone: home.home.tz, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())}</span></div>;
+  if (item.type === 'link') return <Press label={linkName(home, item.to)} name="Go to this page" onClick={() => goTo(`#/${item.to}`)} />;
+  if (item.type === 'scene') { const scene = home.scenes.find((s) => s.id === item.sceneId); return scene && <Press label={scene.name} name="Scene" onClick={() => runScene(scene)} />; }
+  if (item.type === 'activity') { const a = home.activities.find((x) => x.id === item.activityId); return a && <Press label={a.name} name="Activity" onClick={() => openActivity(home, a)} />; }
+  const d = home.devices.find((x) => x.id === item.deviceId);
+  return d && <DeviceItem d={d} show={item.show} home={home} onOpen={onOpen} />;
+}
+
+/** What to call an item while arranging, for people who can't see it. */
+function itemName(item, home) {
+  if (item.type === 'device') { const d = home.devices.find((x) => x.id === item.deviceId); return d ? `${d.name}, ${choicesFor(d, home.home).find((c) => c.show === item.show)?.name ?? 'reading'}` : 'Removed device'; }
+  return { heading: item.text, clock: 'Clock', link: item.type === 'link' && linkName(home, item.to), scene: home.scenes.find((s) => s.id === item.sceneId)?.name, activity: home.activities.find((a) => a.id === item.activityId)?.name }[item.type] ?? 'Item';
+}
+
+// ---- adding --------------------------------------------------------------
+
+function AddSheet({ home, roomId, page, onAdd, onClose }) {
+  const [step, setStep] = useState(null); // a device, 'heading' or 'link'
+  const [text, setText] = useState('');
+  const room = home.rooms.find((r) => r.id === roomId);
+  const devices = visible(home).filter((d) => offeredIn(home, roomId, d) && choicesFor(d, home.home).length);
+  const Row = ({ name, now, onClick }) => <li><button type="button" onClick={onClick}><span>{name}</span><span class="muted">{now}</span><ChevronRight size={18} aria-hidden="true" /></button></li>;
+  const Group = ({ title, children }) => <section><h3>{title}</h3><ul>{children}</ul></section>;
+  const add = (item) => { onAdd(item); onClose(); };
+  if (step === 'heading') return <Sheet title="Heading" onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); add({ type: 'heading', text: text.trim(), wide: true }); }}>
+    <Field label="What should it say?" value={text} maxLength={40} placeholder="Lights" onInput={(e) => setText(e.currentTarget.value)} required /><div class="form-end"><Button onClick={() => setStep(null)}>Back</Button><Button type="submit" tone="primary" disabled={!text.trim()}>Add</Button></div></form></Sheet>;
+  if (step === 'link') return <Sheet title="Shortcut" sub="Which page should it open?" onClose={onClose}><div class="pick-list">
+    <Group title="Whole home">{Object.entries(SERVICES).filter(([, s]) => home.devices.some((d) => !d.hidden && s.has(d))).map(([key, s]) => <Row key={key} name={s.name} onClick={() => add({ type: 'link', to: `see/${key}` })} />)}</Group>
+    <Group title="Rooms">{home.rooms.map((r) => <Row key={r.id} name={r.name} onClick={() => add({ type: 'link', to: `rooms/${r.id}` })} />)}</Group></div></Sheet>;
+  const d = step && home.devices.find((x) => x.id === step);
+  if (d) return <Sheet title={d.name} sub="What do you want to show?" onClose={onClose} footer={<Button onClick={() => setStep(null)}>Back</Button>}><div class="pick-list"><ul>{choicesFor(d, home.home).map((c) => <Row key={c.show} name={c.name} now={c.now} onClick={() => add({ type: 'device', deviceId: d.id, show: c.show, wide: Boolean(c.wide) })} />)}</ul></div></Sheet>;
+  const row = (x) => <Row key={x.id} name={x.name} now={status(x, home.home)} onClick={() => setStep(x.id)} />;
+  const [here, shared] = [devices.filter((x) => x.roomId), devices.filter((x) => !x.roomId)];
+  const others = home.activities.filter((a) => a.roomId === roomId && `activity:${a.id}` !== page);
+  return <Sheet title="Add to this page" sub="Only you will see it." onClose={onClose}><div class="pick-list">
+    {here.length > 0 && <Group title={room?.name}>{here.map(row)}</Group>}
+    {shared.length > 0 && <Group title="Shared by all rooms">{shared.map(row)}</Group>}
+    {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}
+    {home.scenes.length > 0 && <Group title="Scenes">{home.scenes.map((s) => <Row key={s.id} name={s.name} onClick={() => add({ type: 'scene', sceneId: s.id })} />)}</Group>}
+    <Group title="Other"><Row name="Heading" onClick={() => setStep('heading')} /><Row name="Clock" onClick={() => add({ type: 'clock' })} /><Row name="Shortcut to another page" onClick={() => setStep('link')} /></Group>
+    {home.user.role === 'owner' && <p class="help">Missing something from another room? Open it under <a href="#/settings/devices">Devices</a>, choose <em>Name and room</em>, and set its room to “Shared by all rooms”.</p>}
+  </div></Sheet>;
+}
+
+// ---- the page's own parts ------------------------------------------------
+
+export const EditButton = ({ edit }) => <button type="button" class="zone-button" onClick={edit.start}><SlidersHorizontal size={20} aria-hidden="true" />Edit</button>;
+
+/** What the header shows while editing. */
+export function EditHead({ edit }) {
+  const [asking, setAsking] = useState(false);
+  return <><button type="button" class="zone-button is-filled" disabled={!edit.items.length} onClick={() => setAsking(true)}>Back to simple</button><span class="zone-gap" /><button type="button" class="zone-button is-main" onClick={edit.done}>Done</button>
+    {asking && <Confirm title="Remove everything you added?" text="This page goes back to how it started. Only your own view changes." yes="Remove everything" onYes={edit.clear} onClose={() => setAsking(false)} />}</>;
+}
+
+export function PageItems({ edit, home }) {
+  const [openId, setOpen] = useState(null);
+  const box = useRef();
+  const dragging = useRef(null);
+  const { items, editing, picked } = edit;
+  useEffect(() => { if (editing && picked && !dragging.current) box.current?.querySelector('.is-picked')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [picked?.id, editing]);
+  const over = (e) => {
+    const drag = dragging.current;
+    if (!drag) return;
+    const id = document.elementsFromPoint(e.clientX, e.clientY).map((el) => el.closest?.('[data-item]')?.dataset.item).find((x) => x && x !== drag.id);
+    // Items have different sizes, so after trading places the finger can still be on the same one. It counts again once it has left.
+    if (id !== drag.last) { drag.last = id; if (id) { drag.moved = true; edit.drag(drag.id, id); } }
+  };
+  const letGo = () => { const drag = dragging.current; dragging.current = null; if (drag?.moved) edit.drop(); };
+  if (!items.length) return editing ? <p class="items-empty">Choose Add to put lights, readings or buttons here.</p> : null;
+  return <><div class="items" ref={box}>{items.map((item) => <div key={item.id} data-item={item.id} class={`item ${item.wide || item.type === 'heading' ? 'is-wide' : ''} ${item.type === 'heading' ? 'is-heading' : ''} ${editing && picked?.id === item.id ? 'is-picked' : ''}`}>
+      <div class="item-in" inert={editing}><Item item={item} home={home} onOpen={setOpen} /></div>
+      {editing && <><button type="button" class="item-pick" aria-pressed={picked?.id === item.id} aria-label={itemName(item, home)} onClick={() => edit.pick(item.id)} />
+        <span class="item-grip" aria-hidden="true" onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); dragging.current = { id: item.id }; edit.pick(item.id); }} onPointerMove={over} onPointerUp={letGo} onPointerCancel={letGo}><GripVertical size={20} /></span></>}
+    </div>)}</div>
+    {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}</>;
+}
+
+/** The buttons at the bottom while editing. */
+export function EditTools({ edit, home, roomId }) {
+  const [adding, setAdding] = useState(false);
+  const { picked, at, items } = edit;
+  const tool = (label, I, onClick, off) => <button type="button" disabled={off} onClick={onClick}><I size={22} aria-hidden="true" />{label}</button>;
+  return <div class="page-tools" role="toolbar" aria-label="Arrange this page">
+    {tool('Earlier', ArrowUp, () => edit.move(-1), !picked || at === 0)}{tool('Later', ArrowDown, () => edit.move(1), !picked || at === items.length - 1)}
+    {tool(picked?.wide ? 'Narrower' : 'Wider', MoveHorizontal, edit.widen, !picked || picked.type === 'heading')}{tool('Remove', X, edit.remove, !picked)}{tool('Add', Plus, () => setAdding(true))}
+    {adding && <AddSheet home={home} roomId={roomId} page={edit.page} onAdd={edit.add} onClose={() => setAdding(false)} />}
+  </div>;
+}
