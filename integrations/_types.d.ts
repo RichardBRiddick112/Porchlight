@@ -258,7 +258,14 @@ export interface Connection {
    * For speakers with `meta.browse`: a page of what's under `path`, which is the id of an item that can be opened, or empty for the
    * start. `searchBy` is what people can search for there, and `note` is a sentence below the list. Throw a UserError if it can't.
    */
-  browse?(nativeId: string, look: { path: string; search: { text: string; by: string } | null; from: number }): Promise<{ items: MusicItem[]; more: boolean; searchBy?: Named[]; note?: string }>;
+  browse?(nativeId: string, look: { path: string; search: { text: string; by: string } | null; from: number; owner: boolean }): Promise<{
+    items: MusicItem[]; more: boolean; searchBy?: Named[]; note?: string;
+    /** This service needs someone to sign in on its own page first. The screen asks again until it's gone. `code` is what to type there, if anything. */
+    signIn?: { url: string; code: string };
+    /** The owner can sign out here, with `signOut`. */
+    signOut?: boolean;
+  }>;
+  signOut?(nativeId: string, what: { path: string }): Promise<void>;
   playItem?(nativeId: string, what: { id: string; how: 'now' | 'next' | 'add' }): Promise<void>;
   /** What's lined up. `now` is the id of the song that's on. */
   queue?(nativeId: string, look: { from: number }): Promise<{ items: MusicItem[]; more: boolean; now?: string | null }>;

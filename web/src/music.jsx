@@ -1,10 +1,10 @@
 // Looking through the music a speaker can play, and what's lined up. Everything comes from the speaker while someone looks.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AudioLines, ChevronLeft, ChevronRight, Disc3, Folder, ListEnd, ListMusic, ListStart, Mic, Music, Play, Radio, Search, Trash2, X } from 'lucide-preact';
+import { AudioLines, ChevronLeft, ChevronRight, Disc3, Folder, ListEnd, ListMusic, ListStart, Mic, Music, Play, Plus, Radio, Search, Trash2, X } from 'lucide-preact';
 import { attempt, command, rpc, toast } from './client.js';
 import { Button, Choice, Confirm, Sheet } from './ui.jsx';
 
-const ICONS = { service: AudioLines, folder: Folder, artist: Mic, album: Disc3, playlist: ListMusic, song: Music, station: Radio };
+const ICONS = { service: AudioLines, add: Plus, folder: Folder, artist: Mic, album: Disc3, playlist: ListMusic, song: Music, station: Radio };
 const SAID = { now: 'Playing', next: 'Plays next', add: 'Added to the queue' };
 
 /** A list that grows a page at a time. @param load gets where to start, and `again` changes when everything is different */
@@ -15,7 +15,7 @@ function usePages(load, again) {
   const turn = useRef(0); // an answer that comes after someone moved on doesn't count
   const read = async (from, keep) => {
     const mine = ++turn.current;
-    setBusy(true);
+    if (!keep || from) setBusy(true);
     if (!keep) { setGot(null); setProblem(''); }
     try {
       const r = await load(from);
@@ -45,17 +45,30 @@ function Pages({ pages, empty, children }) {
     {got.more && <Button busy={busy} onClick={pages.more}>Show more</Button>}</>;
 }
 
+/** The service has its own page to sign in on. Once that's done, the music shows up here by itself. */
+function SignIn({ name, page, onCheck }) {
+  const check = useRef(onCheck);
+  check.current = onCheck;
+  useEffect(() => { const t = setInterval(() => check.current(), 4000); return () => clearInterval(t); }, []);
+  return <div class="music-empty"><AudioLines size={40} strokeWidth={1.2} aria-hidden="true" /><p>Sign in to {name} on its own page. Then come back here, and your music shows up by itself.</p>
+    {page.code && <p>If it asks for a code, type <strong class="music-code">{page.code}</strong></p>}
+    {/^https?:/.test(page.url) && <a class="btn btn-primary" href={page.url} target="_blank" rel="noreferrer">Open the sign-in page</a>}
+    <p class="help" role="status">Waiting for you to sign in…</p><p class="help">Also add {name} in the Sonos app if it isn’t there yet. The speakers play it with that account.</p></div>;
+}
+
 /** One folder, service, album or search. */
-function Shelf({ d, at, onOpen, onPlay, onService }) {
+function Shelf({ d, at, onOpen, onPlay, onService, onHome }) {
   const pages = usePages((from) => rpc('music.browse', { id: d.id, path: at.id, search: at.search, from }), 0);
   const [open, setOpen] = useState(null);
   const { got } = pages;
   useEffect(() => { if (got?.searchBy) onService(got.searchBy); }, [got?.searchBy]);
   // Its own sockets, such as the TV, are music of a kind too.
   const sockets = at.id || at.search ? [] : (d.meta.sources ?? []).filter((s) => !s.id.startsWith('fav:'));
+  if (got?.signIn) return <SignIn name={at.name} page={got.signIn} onCheck={() => pages.again(true)} />;
   return <>{at.play && <div class="music-do is-all"><PlayButtons item={at} onPlay={onPlay} /></div>}
     <Pages pages={pages} empty={at.search ? `Nothing found for “${at.search.text}”.` : 'There’s nothing here yet.'}>{(item, n) => <Line key={`${n}${item.id}`} item={item} open={open === n} onTap={() => (item.open ? onOpen(item) : setOpen(open === n ? null : n))}><PlayButtons item={item} onPlay={onPlay} /></Line>}</Pages>
     {got && sockets.length > 0 && <><h3 class="music-head">On this speaker</h3><ul class="music-list">{sockets.map((s) => <Line key={s.id} item={{ name: s.name, kind: 'service' }} now={d.state.source === s.id} onTap={() => command(d, { source: s.id })} />)}</ul></>}
+    {got?.signOut && <Button tone="quiet" onClick={async () => { if (await attempt('music.signOut', { id: d.id, path: at.id }, `Signed out of ${at.name}`) !== undefined) onHome(); }}>Sign out of {at.name}</Button>}
     {got?.note && <p class="help">{got.note}</p>}</>;
 }
 
@@ -79,7 +92,7 @@ function Browse({ d }) {
       <label><Search size={20} aria-hidden="true" /><input type="search" aria-label={`Search ${trail[place].id ? trail[place].name : 'the music library'}`} placeholder={`Search ${trail[place].id ? trail[place].name : 'your library'}`} value={text} maxLength={100} enterkeyhint="search" onInput={(e) => setText(e.currentTarget.value)} /></label>
       {(text.trim() || at.search) && kinds.length > 1 && <Choice small label="What to look for" value={chosen} options={kinds.map((k) => ({ value: k.id, name: k.name }))} onChange={(k) => { setKind(k); search(k); }} />}
     </form>}
-    <Shelf key={key} d={d} at={at} onPlay={play} onService={(list) => setBy((old) => ({ ...old, [trail.length - 1]: at.search ? [] : list }))} onOpen={(item) => setTrail([...trail, item])} />
+    <Shelf key={key} d={d} at={at} onPlay={play} onHome={() => setTrail(trail.slice(0, 1))} onService={(list) => setBy((old) => ({ ...old, [trail.length - 1]: at.search ? [] : list }))} onOpen={(item) => setTrail([...trail, item])} />
   </>;
 }
 

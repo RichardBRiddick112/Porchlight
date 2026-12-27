@@ -11,6 +11,8 @@ const lists = ['Dinner with friends', 'Focus', 'Road trip', 'Sunday morning'].ma
 const stations = (...names) => names.map((name) => ({ kind: 'station', name }));
 const SEARCH = [{ id: 'song', name: 'Songs' }, { id: 'album', name: 'Albums' }, { id: 'artist', name: 'Artists' }];
 const library = [{ kind: 'artist', name: 'Artists', in: artists }, { kind: 'album', name: 'Albums', in: albums }, { kind: 'song', name: 'Songs', in: songs(0) }];
+// Signing in works after a few seconds, without going anywhere.
+const ADDABLE = ['Pandora', 'TIDAL'];
 const sonos = [{ kind: 'folder', name: 'Favorites', in: [...stations('Morning Jazz', 'Indie Radio'), lists[0], albums[0]] }, { kind: 'playlist', name: 'Sonos playlists', in: lists }, ...library];
 const heos = [
   { kind: 'service', name: 'Pandora', in: stations('Paper Lanterns Radio', 'Mellow Evening Radio', 'Classic Soul Radio', 'Summer Hits Radio', 'Thumbprint Radio') },
@@ -21,7 +23,7 @@ const heos = [
 
 /** @param set changes the speaker's state */
 export function pretendMusic(set, brand) {
-  const root = brand === 'heos' ? { in: heos } : { in: sonos, search: SEARCH, note: 'To play Pandora, Spotify and other services from here, add their stations and playlists to your Favorites in the Sonos app.' };
+  const root = brand === 'heos' ? { in: heos } : { in: [heos.find((x) => x.name === 'TuneIn'), ...sonos, { kind: 'add', name: 'Add a music service', add: true, in: heos.filter((x) => ADDABLE.includes(x.name)).map((x) => ({ ...x, locked: 3, account: true })), note: 'Spotify, Apple Music and Amazon Music only work from their own apps and the Sonos app. Add their playlists to your Favorites in the Sonos app to play them here.' }], search: SEARCH };
   let queue = songs(1).slice(0, 4);
   let now = 0;
   const wait = () => new Promise((r) => { setTimeout(r, 250); });
@@ -33,14 +35,23 @@ export function pretendMusic(set, brand) {
     async browse(_, { path, search }) {
       await wait();
       const at = find(path);
+      if (at.locked) {
+        at.locked -= 1;
+        if (at.locked) return { items: [], more: false, signIn: { url: 'https://example.com/', code: 'DEMO' } };
+        if (!root.in.includes(at)) root.in.push(at);
+      }
       if (search) {
         const walk = (x, id) => [[x, id], ...(x.in ?? []).flatMap((y, i) => walk(y, id ? `${id}/${i}` : String(i)))];
         const seen = new Set();
         const found = walk(at, path).filter(([x]) => x.kind === search.by && !SEARCH.some((s) => s.name === x.name) && `${x.name} ${x.about ?? ''}`.toLowerCase().includes(search.text.toLowerCase()) && !seen.has(x.name) && seen.add(x.name));
         return { items: found.map(([x, id]) => show(x, id)), more: false };
       }
-      return { items: at.in.map((x, i) => show(x, path ? `${path}/${i}` : String(i))), more: false, searchBy: at.search, note: at.note };
+      const all = at.in.map((x, i) => show(x, path ? `${path}/${i}` : String(i))).filter((_x, i) => !at.add || at.in[i].locked);
+      // Services someone signed in to come first, like in the real app.
+      const first = path ? [] : all.filter((x) => x.kind === 'service');
+      return { items: [...first, ...all.filter((x) => !first.includes(x))], more: false, searchBy: at.search, note: at.note, signOut: Boolean(at.account) };
     },
+    async signOut(_, { path }) { const at = find(path); at.locked = 3; root.in = root.in.filter((x) => x !== at); },
     async playItem(_, { id, how }) {
       const x = find(id);
       if (x.kind === 'station') { now = -1; set({ playback: 'playing', title: x.name, artist: '', source: null }); return; }

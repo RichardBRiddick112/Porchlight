@@ -16,7 +16,7 @@ async function home(type, fake, name, extra) {
   await hub.addConnection(type, { host: '127.0.0.1', port: fake.port, ...extra });
   const dev = () => hub.devices().find((d) => d.name === name);
   for (let n = 0; !dev()?.online && n < 300; n++) await new Promise((r) => { setTimeout(r, 20); });
-  const call = (what, args) => api.call(`music.${what}`, { id: dev().id, ...args }, { id: 'm', name: 'Sam', role: 'member' });
+  const call = (what, args, role = 'member') => api.call(`music.${what}`, { id: dev().id, ...args }, { id: 'm', name: 'Sam', role });
   const pick = async (path, name2, more) => (await call('browse', { path, ...more })).items.find((i) => i.name === name2);
   return { hub, dev, call, pick };
 }
@@ -95,7 +95,7 @@ test('Sonos: playlists, the music library and the queue', async () => {
   const { call, pick } = await home('sonos', fake, 'Kitchen speaker');
   const start = await call('browse', {});
   assert.deepEqual(names(start), ['Favorites', 'Sonos playlists', 'Artists', 'Albums', 'Songs', 'Genres', 'Imported playlists']);
-  assert.match(start.note, /Favorites in the Sonos app/);
+  assert.equal(start.note, '');
   assert.deepEqual((await call('browse', { path: 'FV:2' })).items.map((i) => [i.name, i.queue]), [['Jazz & Soul', false], ['Dinner', true]]);
 
   const list = await pick('SQ:', 'Road trip');
@@ -128,4 +128,56 @@ test('Sonos: playlists, the music library and the queue', async () => {
   assert.equal(state.actions.at(-1), 'K:RemoveAllTracksFromQueue');
   await assert.rejects(call('browse', { path: 'Q:1' }), /isn’t there/);
   await assert.rejects(call('play', { item: 'http://192.168.1.2/x.mp3' }), /isn’t there/, 'only what the speaker listed itself');
+});
+
+test('Sonos: signs in to a music service, looks through it and plays from it', async () => {
+  const service = await fakes.sonosService();
+  open.push(() => service.close());
+  const fake = await fakes.sonos();
+  const { state } = fake;
+  state.services = service.list;
+  const { hub, call } = await home('sonos', fake, 'Kitchen speaker');
+  const start = await call('browse', {}, 'owner');
+  assert.equal(names(start).at(-1), 'Add a music service');
+  assert.ok(!names(await call('browse', {})).includes('Add a music service'), 'that is up to the owner');
+  const add = await call('browse', { path: 'add' }, 'owner');
+  assert.deepEqual(names(add), ['Pandora'], 'only what allows it');
+  const path = add.items[0].id;
+  await assert.rejects(call('browse', { path }), /owner of this home has to sign in to Pandora/);
+
+  const first = await call('browse', { path }, 'owner');
+  assert.deepEqual(first.signIn, { url: 'https://music.example/link?code=AB&x=1', code: 'AB12' });
+  assert.deepEqual((await call('browse', { path }, 'owner')).signIn, first.signIn, 'the same page while someone is busy signing in');
+  service.state.signedIn = true;
+  const root = await call('browse', { path }, 'owner');
+  assert.deepEqual(root.items.map((i) => [i.name, i.about, i.kind, i.open, i.play, i.queue]), [['Miles Radio', '', 'station', false, true, false], ['Blue Hours', 'Nora', 'album', true, true, true]]);
+  assert.deepEqual([root.signIn, root.signOut, root.searchBy.map((k) => k.name)], [undefined, true, ['Songs', 'Albums']]);
+  assert.equal(service.state.got.at(-1)[3], 'one');
+  assert.equal(hub.data.connections[0].config.services[236].token, 'one', 'remembered for next time');
+  assert.ok(!JSON.stringify(hub.snapshot()).includes('"services":{'), 'and never sent to a screen');
+  assert.deepEqual(names(await call('browse', {})).slice(0, 2), ['Pandora', 'Favorites'], 'from then on for everyone');
+
+  await call('play', { item: root.items[0].id });
+  assert.match(state.uri.K, /^x-sonosapi-radio:ST%3a0%3a7\?sid=236&amp;flags=8300$/);
+  assert.match(state.data.K, /SA_RINCON60423_X_#Svc60423-0-Token/);
+  const songs = await call('browse', { path: root.items[1].id });
+  assert.deepEqual([songs.items.length, songs.more, songs.items[0].name, songs.items[0].about], [50, true, 'Song & 1', 'Oak & Ember']);
+  assert.equal((await call('browse', { path: root.items[1].id, from: 50 })).more, false);
+  await call('play', { item: songs.items[0].id, how: 'add' });
+  assert.match(state.added[0], /^x-sonos-http:track%3a1\.flac\?sid=236/);
+  await call('play', { item: root.items[1].id, how: 'next' });
+  assert.match(state.added[0], /^x-rincon-cpcontainer:1004206calbum%3a9\?sid=236/);
+  assert.deepEqual(names(await call('browse', { path, search: { text: 'moon', by: 'find:track' } })), ['Song & moon']);
+
+  Object.assign(service.state, { token: 'two', renew: true });
+  assert.equal((await call('browse', { path })).items.length, 2, 'a renewed token is used right away');
+  assert.equal(hub.data.connections[0].config.services[236].token, 'two');
+  Object.assign(service.state, { token: 'three', renew: false });
+  await assert.rejects(call('browse', { path }), /sign in to Pandora again/);
+  assert.ok((await call('browse', { path }, 'owner')).signIn);
+  await call('browse', { path }, 'owner');
+  await assert.rejects(call('signOut', { path }), /Only the owner/);
+  await call('signOut', { path }, 'owner');
+  assert.equal(hub.data.connections[0].config.services[236], undefined);
+  await assert.rejects(call('play', { item: '{"s":"999","i":"x","t":"track","n":"x","m":""}' }), /isn’t there/);
 });

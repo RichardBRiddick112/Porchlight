@@ -18,9 +18,14 @@ async function ask(hub, id, job) {
 }
 
 export const musicApi = (hub) => ({
-  'music.browse': ({ id, path, search, from }) => ask(hub, id, (api, n) => {
+  'music.browse': ({ id, path, search, from }, user) => ask(hub, id, (api, n) => {
     const text = words(search?.text, 100).trim();
-    return api.browse(n, { path: words(path, 4000), search: text ? { text, by: words(search.by, 100) } : null, from: start(from) });
+    return api.browse(n, { path: words(path, 4000), search: text ? { text, by: words(search.by, 100) } : null, from: start(from), owner: user.role === 'owner' });
+  }),
+  /** Only the owner signs in and out, because it counts for the whole home. */
+  'music.signOut': ({ id, path }, user) => ask(hub, id, async (api, n) => {
+    if (user.role !== 'owner') throw new UserError('Only the owner of this home can sign out of a music service.');
+    await api.signOut?.(n, { path: words(path, 4000) });
   }),
   'music.play': ({ id, item, how }) => ask(hub, id, (api, n) => api.playItem(n, { id: words(item, 4000), how: HOW.includes(how) ? how : 'now' })),
   'music.queue': ({ id, from }) => ask(hub, id, (api, n) => api.queue(n, { from: start(from) })),

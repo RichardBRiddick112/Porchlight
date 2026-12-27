@@ -953,5 +953,6 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .music-do { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 14px; }
 .music-do .btn { flex: 1 1 auto; }
 .music-do.is-all { padding-bottom: 0; }
+.music-code { font-size: 1.3rem; letter-spacing: .08em; color: var(--accent); }
 .music-empty { display: grid; justify-items: center; gap: 14px; padding: 28px 12px; text-align: center; }
 @media (max-width: 599px) { .sheet:has(.music) .sheet-in { height: 92dvh; } .music-do .btn { padding-inline: 12px; } }

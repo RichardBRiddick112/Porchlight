@@ -264,6 +264,9 @@ export async function sonos(port = 0) {
       const part = known.slice(from, from + count);
       return reply(`<Result>${esc(`<DIDL-Lite>${part.join('')}</DIDL-Lite>`)}</Result><NumberReturned>${part.length}</NumberReturned><TotalMatches>${known.length}</TotalMatches>`);
     }
+    if (action === 'GetHouseholdID') return reply('<CurrentHouseholdID>Sonos_home&amp;1</CurrentHouseholdID>');
+    if (action === 'GetString') return reply('<StringValue>00-0E-58:1</StringValue>');
+    if (action === 'ListAvailableServices') return reply(`<AvailableServiceDescriptorList>${esc(s.services ?? '<Services SchemaVersion="1"></Services>')}</AvailableServiceDescriptorList>`);
     if (action === 'GetVolume') return reply(`<CurrentVolume>${s.volume}</CurrentVolume>`);
     if (action === 'GetMute') return reply(`<CurrentMute>${s.mute}</CurrentMute>`);
     if (action === 'GetTransportInfo') return reply(`<CurrentTransportState>${s.state}</CurrentTransportState>`);
@@ -298,6 +301,31 @@ export async function sonos(port = 0) {
   const all = [await speaker('K', port), await speaker('D', 0), await speaker('O', 0)];
   Object.assign(at, { K: all[0].port, D: all[1].port, O: all[2].port, O2: all[2].port });
   return { ...all[0], state: s, den: all[1].port, close: () => all.forEach((x) => x.close()) };
+}
+
+/** A music service the way Sonos speakers use one: someone signs in on its page, and it now and then renews the token. */
+export async function sonosService() {
+  const s = { signedIn: false, token: 'one', got: [], renew: false };
+  const w = await web(0, ({ req, path, body, send }) => {
+    if (path === '/map.xml') return send('<Presentation><PresentationMap><Match><SearchCategories><Category id="tracks" mappedId="find:track"/><Category id="albums" mappedId="find:album"/></SearchCategories></Match></PresentationMap></Presentation>') ?? true;
+    const action = /#(\w+)"/.exec(req.headers.soapaction ?? '')?.[1];
+    if (!action) return undefined;
+    const arg = (t) => new RegExp(`<${t}>([^<]*)`).exec(body)?.[1];
+    s.got.push([action, arg('id') ?? '', arg('householdId') ?? '', arg('token') ?? '']);
+    const reply = (inner) => send(`<soap:Envelope><soap:Body><ns:${action}Response>${inner}</ns:${action}Response></soap:Body></soap:Envelope>`) ?? true;
+    const no = (code, detail = '') => send(`<soap:Envelope><soap:Body><soap:Fault><faultcode>Client.${code}</faultcode><faultstring>${code}</faultstring><detail>${detail}</detail></soap:Fault></soap:Body></soap:Envelope>`, 500) ?? true;
+    if (action === 'getAppLink') return reply('<ns:getAppLinkResult><ns:authorizeAccount><ns:deviceLink><ns:regUrl>https://music.example/link?code=AB&amp;x=1</ns:regUrl><ns:linkCode>AB12</ns:linkCode><ns:showLinkCode>true</ns:showLinkCode></ns:deviceLink></ns:authorizeAccount></ns:getAppLinkResult>');
+    if (action === 'getDeviceAuthToken') return s.signedIn && arg('linkCode') === 'AB12' ? reply(`<ns:getDeviceAuthTokenResult><ns:authToken>${s.token}</ns:authToken><ns:privateKey>k</ns:privateKey></ns:getDeviceAuthTokenResult>`) : no('NOT_LINKED_RETRY');
+    if (arg('token') !== s.token) return s.renew ? no('TokenRefreshRequired', `<ms:RefreshAuthTokenResult><ms:authToken>${s.token}</ms:authToken><ms:privateKey>k2</ms:privateKey></ms:RefreshAuthTokenResult>`) : no('AuthTokenExpired');
+    const from = Number(arg('index'));
+    const song = (n) => `<ns:mediaMetadata><ns:id>track:${n}</ns:id><ns:itemType>track</ns:itemType><ns:title>Song &amp; ${n}</ns:title><ns:mimeType>audio/flac</ns:mimeType><ns:trackMetadata><ns:artist><![CDATA[Oak & Ember]]></ns:artist><ns:canPlay>true</ns:canPlay></ns:trackMetadata></ns:mediaMetadata>`;
+    if (action === 'search') return reply(`<ns:searchResult><ns:index>0</ns:index><ns:count>1</ns:count><ns:total>1</ns:total>${song(arg('term'))}</ns:searchResult>`);
+    if (arg('id') === 'root') return reply('<ns:getMetadataResult><ns:index>0</ns:index><ns:count>2</ns:count><ns:total>2</ns:total><ns:mediaCollection><ns:id>ST:0:7</ns:id><ns:itemType>program</ns:itemType><ns:title>Miles Radio</ns:title><ns:canPlay>true</ns:canPlay></ns:mediaCollection><ns:mediaCollection><ns:id>album:9</ns:id><ns:itemType>album</ns:itemType><ns:title>Blue Hours</ns:title><ns:artist>Nora</ns:artist><ns:canPlay>true</ns:canPlay></ns:mediaCollection></ns:getMetadataResult>');
+    const songs = Array.from({ length: 60 }, (_, i) => song(i + 1)).slice(from, from + Number(arg('count')));
+    return reply(`<ns:getMetadataResult><ns:index>${from}</ns:index><ns:count>${songs.length}</ns:count><ns:total>60</ns:total>${songs.join('')}</ns:getMetadataResult>`);
+  });
+  const service = (id, name, auth) => `<Service Id="${id}" Name="${name}" SecureUri="http://127.0.0.1:${w.port}/smapi"><Policy Auth="${auth}" PollInterval="30"/><Presentation><PresentationMap Version="1" Uri="http://127.0.0.1:${w.port}/map.xml"/></Presentation></Service>`;
+  return { ...w, state: s, list: `<Services SchemaVersion="1">${service(236, 'Pandora', 'AppLink')}${service(9, 'Spotify', 'AppLink')}${service(38, 'Old &amp; closed', 'UserId')}</Services>` };
 }
 
 /** Three speakers in one HEOS system. Like the real ones, it answers in two steps when something takes long, and sends news on its own. */
