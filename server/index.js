@@ -18,6 +18,7 @@ import { homeHost, request } from './lib/net.js';
 import { Integrations } from './integrations.js';
 import { Secure } from './secure.js';
 import { talkAt } from './talk.js';
+import { liveCall } from './live-call.js';
 import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
@@ -231,9 +232,9 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const onUpgrade = (req, socket, head) => {
     const user = accounts.bySession(cookie(req));
     const url = URL.parse(req.url, 'http://home');
-    if (!user || !sameSite(req) || !['/live', '/camera', '/talk'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+    if (!user || !sameSite(req) || !['/live', '/camera', '/talk', '/call'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
     if (url.pathname !== '/live') {
-      cameras.handleUpgrade(req, socket, head, (ws) => { ws.userId = user.id; (url.pathname === '/talk' ? talkAt : showCamera)(ws, hub, url.searchParams); });
+      cameras.handleUpgrade(req, socket, head, (ws) => { ws.userId = user.id; ({ '/talk': talkAt, '/call': liveCall }[url.pathname] ?? showCamera)(ws, hub, url.searchParams); });
       return;
     }
     sockets.handleUpgrade(req, socket, head, (ws) => {

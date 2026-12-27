@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Download, Ear, Lock, Mic, MicOff, PhoneOff } from 'lucide-preact';
 import { app, pretendCamera, rpc } from './client.js';
+import { joinCall } from './live-call.js';
 import { NotesButton } from './notes.jsx';
 import { Button, Sheet } from './ui.jsx';
 
@@ -80,7 +81,7 @@ export function Talk({ d, onEnd }) {
   }, [d.id]);
   const open = () => {
     tell({ on: 'soon', mic: false, problem: '' });
-    const mine = (pretendCamera ? pretend : (t) => converse(d.id, t))((s) => { if (here.current) tell(s); });
+    const mine = (pretendCamera ? pretend : (t) => (d.meta.live ? joinCall : converse)(d.id, t))((s) => { if (here.current) tell(s); });
     line.current = mine;
     return mine;
   };

@@ -4,7 +4,7 @@ import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { KINDS, brandsFor, searchBrands } from './add-kinds.js';
 import { app, attempt, rpc } from './client.js';
-import { DeviceFields } from './fields.jsx';
+import { DeviceFields, StepNote } from './fields.jsx';
 import { EquipmentParts, isShared } from './equipment.jsx';
 import { cameraActivity, garageActivity, isDoorbell, looksFor, mediaEndpoints } from './endpoints.js';
 import { NetworkDevices } from './network.jsx';
@@ -44,7 +44,7 @@ function Connect({ type, start, onDone, onBack }) {
   return (
     <form class="card connect" onSubmit={connect}>
       <h2>{start ? start.name : type.name}</h2>
-      {(ask ?? type.pairing) && <div class="pairing"><strong>{(ask ?? type.pairing).title}</strong><p>{(ask ?? type.pairing).text}</p></div>}
+      {(ask ?? type.pairing) && <StepNote step={ask ?? type.pairing} />}
       {!ask && type.note && <p class="muted">{type.note}</p>}
       {type.notes && <div><NotesButton type={type.type}>Step-by-step instructions</NotesButton></div>}
       {type.remembered?.length > 0 && <p class="muted">Your {type.name} sign-in is remembered from last time, so you can leave it empty.</p>}

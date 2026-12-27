@@ -1,6 +1,11 @@
 // What a brand asks for, such as an address or a password. Used when adding a device and when changing its configuration.
 import { useState } from 'preact/hooks';
+import { ExternalLink } from 'lucide-preact';
 import { Field } from './ui.jsx';
+
+/** What to do next, such as a button to press on the device or a page of the brand to open. */
+export const StepNote = ({ step }) => <div class="pairing"><strong>{step.title}</strong><p>{step.text}</p>
+  {step.link?.url.startsWith('https://') && <a class="btn btn-plain" href={step.link.url} target="_blank" rel="noreferrer"><ExternalLink size={20} aria-hidden="true" />{step.link.name}</a>}</div>;
 
 /** Several files at once, such as the keys that come out of pairing. Only their text is sent on. */
 function FilesField({ field, value, onChange }) {

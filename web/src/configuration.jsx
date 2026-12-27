@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Cable, Link } from 'lucide-preact';
 import { rpc, toast } from './client.js';
-import { DeviceFields } from './fields.jsx';
+import { DeviceFields, StepNote } from './fields.jsx';
 import { Button, Field, Sheet } from './ui.jsx';
 
 const STATUS = { ok: 'Working', connecting: 'Connecting…', error: 'Not working' };
@@ -43,7 +43,7 @@ function ConfigurationSheet({ c, onClose }) {
   const step = ask ?? about.pairing;
   return <Sheet title={pairing ? 'Pair again' : 'Configuration'} sub={pairing ? about.name : `${about.brand}, ${STATUS[c.status].toLowerCase()}`} onClose={onClose}>
     <form onSubmit={(e) => { e.preventDefault(); save(); }}>
-      {pairing ? <><div class="pairing"><strong>{step.title}</strong><p>{step.text}</p></div>
+      {pairing ? <><StepNote step={step} />
         <DeviceFields fields={ask?.fields ?? about.fields.map((f) => ({ ...f, saved: false }))} values={values} onChange={setValues} /></> : <>
         {c.message && <p class="notice">{c.message}</p>}
         {about.devices > 1 && <p class="muted">{`${c.name} connects ${about.devices} devices. What you change here is for all of them.`}</p>}

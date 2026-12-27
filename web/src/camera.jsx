@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LockOpen, Maximize, ZoomIn, ZoomOut } from 'lucide-preact';
 import { command, pretendCamera } from './client.js';
+import { liveCall } from './live-call.js';
 import { Talk } from './talk.jsx';
 import { Button, Confirm } from './ui.jsx';
 import { canPress } from './words.js';
@@ -103,23 +104,34 @@ function follow({ id, sharp, video, photo, tell }) {
   return () => { over = true; stop(); video.removeEventListener('playing', playing); document.removeEventListener('visibilitychange', seen); if (shown) URL.revokeObjectURL(shown); };
 }
 
+/** Runs something only while the page is on the screen. */
+function whileSeen(begin) {
+  let end = null;
+  const look = () => { if (document.hidden) { end?.(); end = null; } else end ??= begin(); };
+  document.addEventListener('visibilitychange', look);
+  look();
+  return () => { document.removeEventListener('visibilitychange', look); end?.(); };
+}
+
 /** @param props.fill takes up the height there is. `props.plain` leaves out the buttons, for when the picture is a button itself. */
 export function CameraView({ d, fill, plain }) {
   const [sharp, setSharp] = useState(false);
   const [view, tell] = useState({ mode: '', message: '' });
+  const [tries, setTries] = useState(0);
   const box = useRef();
   const video = useRef();
   const photo = useRef();
   useEffect(() => {
     tell({ mode: '', message: '' });
     if (pretendCamera) return pretendCamera(photo.current, d, tell);
+    if (d.meta.live && !plain) return whileSeen(() => liveCall({ d, video: video.current, tell }));
     return follow({ id: d.id, sharp, video: video.current, photo: photo.current, tell });
-  }, [d.id, sharp]);
+  }, [d.id, sharp, tries]);
   const enlarge = () => { if (box.current.requestFullscreen) box.current.requestFullscreen().catch(() => {}); else video.current.webkitEnterFullscreen?.(); };
   return <div class={`camera ${fill ? 'camera-fill' : ''} ${view.mode ? '' : 'is-waiting'}`} ref={box}>
     <video ref={video} muted autoplay playsInline aria-label={`Live picture, ${d.name}`} hidden={view.mode === 'stills'} />
     <img ref={photo} alt={`Live picture, ${d.name}`} hidden={view.mode !== 'stills'} />
-    {(!view.mode || view.message) && <p class="camera-note" role="status">{!view.message && <span class="spinner" />}{view.message || 'Getting the picture…'}</p>}
+    {(!view.mode || view.message) && <p class="camera-note" role="status">{!view.message && <span class="spinner" />}{view.message || 'Getting the picture…'}{view.lost && <button type="button" onClick={() => setTries(tries + 1)}>Try again</button>}</p>}
     {!plain && view.mode && <div class="camera-keys">
       {d.meta.sharp && view.mode === 'video' && <button type="button" aria-pressed={sharp} onClick={() => setSharp(!sharp)}>Sharp</button>}
       {(document.fullscreenEnabled || (view.mode === 'video' && video.current?.webkitEnterFullscreen)) && <button type="button" aria-label="Full screen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : enlarge())}><Maximize size={18} aria-hidden="true" /></button>}</div>}
