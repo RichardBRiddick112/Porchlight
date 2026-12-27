@@ -121,3 +121,17 @@ test('stops when the AI keeps going in circles, and when nothing was said', asyn
 test('every tool says exactly which words it takes', () => {
   for (const t of TOOLS) assert.equal(t.input.additionalProperties, false, t.name);
 });
+
+test('a scene from before a shade became a garage door doesn’t open it', async () => {
+  const { hub, call } = await makeHome();
+  const shade = hub.devices().find((d) => d.kind === 'cover' && !d.meta.garage);
+  await hub.command(shade.id, { move: 'close' });
+  const scene = await call('scene.save', { name: 'Morning', items: [{ deviceId: shade.id, set: { move: 'open' } }] });
+  await call('device.update', { id: shade.id, section: 'garage' });
+  const before = hub.device(shade.id).state.position;
+  const ai = scripted([['run_scene', { scene: scene.id }]], 'No.');
+  await answer(hub, ai.think, { text: 'good morning' }, user);
+  assert.equal(ai.results()[0].failed, true);
+  assert.match(ai.results()[0].text, /can't be started by voice/);
+  assert.equal(hub.device(shade.id).state.position, before);
+});

@@ -1,6 +1,7 @@
 // Reaches the AI behind the voice: OpenAI, or software someone runs at home. What it's for is in core/voice.js and core/assistant.js.
 //
-// OpenAI: gpt-transcribe hears, and the Responses API understands. `store: false` asks OpenAI not to keep the conversation.
+// OpenAI: gpt-transcribe hears, and the Responses API understands. `store: false` asks OpenAI not to keep the conversation,
+// so its own thoughts have to come along (`include`) and go back with the next question.
 // At home: anything with OpenAI's own way of asking (/v1/audio/transcriptions and /v1/chat/completions), such as LM Studio, llama.cpp
 // or a Whisper server. Ollama is asked in its own way, because otherwise it forgets all but 4096 tokens, and a home is longer than that.
 import { UserError } from '../core/errors.js';
@@ -69,7 +70,7 @@ const online = {
     });
     const answer = await openai(key, '/v1/responses', {
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, store: false, reasoning: { effort: 'low' }, instructions: about, input, tools: tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.input, strict: false })) }),
+      body: JSON.stringify({ model, store: false, include: ['reasoning.encrypted_content'], reasoning: { effort: 'low' }, instructions: about, input, tools: tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.input, strict: false })) }),
     });
     if (answer.status && answer.status !== 'completed') throw new UserError('OpenAI didn’t finish its answer. Please try again.', 'offline');
     const own = answer.output ?? [];

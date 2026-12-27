@@ -92,6 +92,17 @@ function allowed(device, set) {
   if (opensGarage(device, set)) throw new UserError(`For safety, ${device.name} can't be opened by voice. Open it by hand in the app.`);
 }
 
+/** A shade can become a garage door after a scene or an activity was made with it, so these are checked again. */
+function allowedSteps(hub, steps) {
+  for (const s of steps) {
+    if (s.type === 'scene') allowedSteps(hub, hub.data.scenes.find((x) => x.id === s.sceneId)?.items ?? []);
+    else if (s.set) {
+      const device = hub.device(s.deviceId);
+      if (opensGarage(device, s.set) || s.set.locked === false) throw new UserError(`For safety, this can't be started by voice, because it opens ${device.name}. Start it by hand in the app.`);
+    }
+  }
+}
+
 async function changeOne(hub, { device: id, set }, by) {
   const device = hub.device(id);
   const wanted = { ...set };
@@ -117,8 +128,8 @@ const DOES = {
     if (room) roomIn(hub, room);
     return failures(await hub.group({ target, roomId: room || undefined, on: Boolean(on) }, by));
   },
-  run_scene: async (hub, { scene }, by) => failures(await hub.runScene(scene, by)),
-  start_activity: (hub, { activity }, by) => { hub.activities.start(activity, by); return { started: true }; },
+  async run_scene(hub, { scene }, by) { allowedSteps(hub, [{ type: 'scene', sceneId: scene }]); return failures(await hub.runScene(scene, by)); },
+  start_activity(hub, { activity }, by) { allowedSteps(hub, hub.data.activities.find((a) => a.id === activity)?.steps ?? []); hub.activities.start(activity, by); return { started: true }; },
   stop_activity(hub, { room }, by) {
     const { id, name } = roomIn(hub, room);
     if (!hub.data.current[id]) throw new UserError(`Nothing is on in ${name}.`);

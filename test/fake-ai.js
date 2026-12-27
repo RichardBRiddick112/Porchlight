@@ -32,7 +32,9 @@ export async function fakeAi(kind, script = {}) {
     const calls = typeof next === 'string' ? [] : next;
     const text = typeof next === 'string' ? next : '';
     if (kind === 'openai' && req.url === '/v1/responses') {
-      send({ status: 'completed', output: [{ type: 'reasoning', id: 'rs_1', encrypted_content: 'secret', summary: [] }, ...calls.map(([name, a], i) => ({ type: 'function_call', id: `fc_${i}`, call_id: `call_${round}_${i}`, name, arguments: JSON.stringify(a) })), ...(text ? [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }] : [])] });
+      // Like the real one: it can only take back thoughts it doesn't keep when they were asked for.
+      if (body.input.some((i) => i.type === 'reasoning' && !i.encrypted_content)) { send({ error: { code: null, message: "Item with id 'rs_1' not found. Items are not persisted when `store` is set to false." } }, 404); return; }
+      send({ status: 'completed', output: [{ type: 'reasoning', id: 'rs_1', ...(body.include?.includes('reasoning.encrypted_content') && { encrypted_content: 'secret' }), summary: [] }, ...calls.map(([name, a], i) => ({ type: 'function_call', id: `fc_${i}`, call_id: `call_${round}_${i}`, name, arguments: JSON.stringify(a) })), ...(text ? [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] }] : [])] });
     } else if (kind === 'ollama' && req.url === '/api/chat') {
       send({ done: true, message: { role: 'assistant', content: text, ...(calls.length && { tool_calls: calls.map(([name, a]) => ({ function: { name, arguments: a } })) }) } });
     } else if (kind === 'other' && req.url === '/v1/chat/completions') {
