@@ -1,11 +1,12 @@
 // Settings, Add-ons: programs of other people that run next to the app, installed with one button.
 import { useEffect, useState } from 'preact/hooks';
-import { ChevronRight, Cpu, Download, Play, RefreshCw, Square, Trash2 } from 'lucide-preact';
+import { ChevronRight, Cctv, Cpu, Download, Play, RefreshCw, Square, Trash2 } from 'lucide-preact';
 import { attempt, rpc } from './client.js';
 import { Button, Confirm } from './ui.jsx';
 
 const ADDONS = {
   esphome: { name: 'ESPHome', icon: Cpu, page: '#/settings/esphome', text: 'Makes the software for small Wi-Fi boards, so you can build your own sensors, relays and lights.', size: 'It downloads about 300 MB, and needs 2 GB of memory and several GB of room to work.', kept: 'The devices you made keep working, and their configurations are kept for when you install it again.' },
+  eufy: { name: 'Eufy Security', icon: Cctv, page: '#/add', open: 'Add a device', text: 'Reaches Eufy doorbells and cameras, with your Eufy account. Once it’s running, add Eufy Security as a device.', size: 'It downloads about 65 MB.', kept: 'Your Eufy doorbells and cameras stop working here until you install it again.' },
 };
 const DOING = { install: 'Installing', update: 'Updating', start: 'Starting', stop: 'Stopping', remove: 'Removing' };
 
@@ -40,7 +41,7 @@ export function Addon({ a, look, children, here }) {
           {a.update && <Button tone="primary" icon={RefreshCw} onClick={() => act('update')}>Update</Button>}
           {a.state === 'stopped' && <Button tone="primary" icon={Play} onClick={() => act('start')}>Start</Button>}
           {!inUse && <Button tone="primary" icon={Download} onClick={() => act('install')}>Install</Button>}
-          {a.state === 'running' && !here && <a class={`btn btn-${a.update ? 'plain' : 'primary'}`} href={it.page}>Open<ChevronRight size={20} aria-hidden="true" /></a>}
+          {a.state === 'running' && !here && <a class={`btn btn-${a.update ? 'plain' : 'primary'}`} href={it.page}>{it.open ?? 'Open'}<ChevronRight size={20} aria-hidden="true" /></a>}
         </div></>}
     {removing && <Confirm title={`Remove ${it.name}?`} text={it.kept} yes="Remove" onClose={() => setRemoving(false)} onYes={() => act('remove')} />}</section>;
 }

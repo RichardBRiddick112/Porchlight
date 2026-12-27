@@ -320,6 +320,7 @@ details .inline-form { padding-top: 8px; max-width: 520px; }
 .connect { display: grid; gap: 18px; max-width: 600px; }
 .pairing { padding: 18px; border-radius: 15px; background: color-mix(in oklab, var(--lamp) 22%, var(--surface)); }
 .pairing strong { font-size: 1.1rem; }
+.pairing img { display: block; margin-top: 12px; min-width: 200px; max-width: 100%; border-radius: 10px; background: #fff; }
 .network .pairing { display: grid; gap: 10px; justify-items: start; }
 .network .pairing strong { display: flex; align-items: center; gap: 10px; }
 .network .list-main:disabled { opacity: 1; cursor: default; }

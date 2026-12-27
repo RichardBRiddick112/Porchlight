@@ -156,14 +156,16 @@ const codes = {
 };
 // The add-on is installed here. Removing and installing it again shows how that goes.
 const addon = { id: 'esphome', state: 'running', doing: '', percent: null, problem: '', version: '2026.12.2', update: false, url: '' };
+const installed = [addon, { ...addon, id: 'eufy', state: 'absent', version: '' }];
 const addons = {
-  list: async () => ({ helper: true, addons: [{ ...addon }] }),
-  async act({ action }) {
-    addon.doing = action;
-    const end = () => Object.assign(addon, { doing: '', percent: null, state: { stop: 'stopped', remove: 'absent' }[action] ?? 'running', version: action === 'remove' ? '' : '2026.12.2' });
+  list: async () => ({ helper: true, addons: installed.map((a) => ({ ...a })) }),
+  async act({ id, action }) {
+    const it = installed.find((a) => a.id === id);
+    it.doing = action;
+    const end = () => Object.assign(it, { doing: '', percent: null, state: { stop: 'stopped', remove: 'absent' }[action] ?? 'running', version: action === 'remove' || id !== 'esphome' ? '' : '2026.12.2' });
     if (action !== 'install') { setTimeout(end, 1200); return; }
-    addon.percent = 0;
-    const timer = setInterval(() => { addon.percent += 7; if (addon.percent > 99) { clearInterval(timer); end(); } }, 400);
+    it.percent = 0;
+    const timer = setInterval(() => { it.percent += 7; if (it.percent > 99) { clearInterval(timer); end(); } }, 400);
   },
 };
 const builderAbout = builder.about;

@@ -13,7 +13,7 @@ const pieces = (() => {
   for (let i = 0; i + 3 < raw.length; i += 1) if (raw[i] === 0 && raw[i + 1] === 0 && raw[i + 2] === 1) { starts.push(i + 3); i += 2; }
   return starts.map((s, i) => { let end = i + 1 < starts.length ? starts[i + 1] - 3 : raw.length; while (raw[end - 1] === 0) end -= 1; return raw.subarray(s, end); }).filter((p) => [1, 5, 7, 8].includes(p[0] & 31));
 })();
-const pictures = [];
+export const pictures = [];
 for (const p of pieces) { const last = pictures.at(-1); if (last && ![1, 5].includes(last.at(-1)[0] & 31)) last.push(p); else pictures.push([p]); }
 export const PICTURES = pictures.length;
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z', 'base64');

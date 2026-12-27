@@ -29,7 +29,7 @@ async function fakeDocker({ hostNetwork = false } = {}) {
     if (path === '/containers/create') {
       if (s.broken) return [500, { message: s.broken }];
       if (s.containers.has(query.get('name'))) return [409, { message: 'name in use' }];
-      s.containers.set(query.get('name'), { Id: `c-${s.asked.length}`, Image: `id-${s.latest}`, Config: { Labels: body.Labels }, HostConfig: body.HostConfig, State: { Running: false } });
+      s.containers.set(query.get('name'), { Id: `c-${s.asked.length}`, Image: `id-${s.latest}`, Config: { Labels: body.Labels, Entrypoint: body.Entrypoint, Cmd: body.Cmd }, HostConfig: body.HostConfig, State: { Running: false } });
       return [201, {}];
     }
     if (kind === 'images' && method === 'DELETE') { const id = name.replace(/^esphome\/esphome:latest$/, `id-${s.latest}`); if ([...s.containers.values()].some((c) => c.Image === id)) return [409, { message: 'in use' }]; s.images.delete(id); return [200, []]; }
@@ -137,6 +137,21 @@ test('add-ons: the app can only ask for what’s in the list', async () => {
   assert.equal(docker.asked.length, count);
   const alone = createAddons('/nowhere/addons.sock');
   assert.deepEqual([await alone.list(), await alone.url('esphome')], [{ helper: false, addons: [] }, '']);
+});
+
+test('add-ons: Eufy starts with Porchlight’s own script, and is made again when that changed', async () => {
+  const { docker, keeper } = await home();
+  keeper.act('eufy', 'install');
+  await keeper.done('eufy');
+  const it = () => docker.containers.get('porchlight-eufy');
+  assert.equal((await keeper.list()).find((a) => a.id === 'eufy').url, 'http://porchlight-eufy:3000');
+  assert.deepEqual([it().Config.Entrypoint, it().Config.Cmd.slice(0, 2), it().HostConfig.Mounts[0].Target], [['node'], ['--input-type=module', '--eval'], '/data']);
+  const before = it().Id;
+  await keeper.settle();
+  assert.equal(it().Id, before, 'nothing changed');
+  it().Config.Labels['porchlight.start'] = 'older';
+  await keeper.settle();
+  assert.notEqual(it().Id, before);
 });
 
 test('add-ons: how far a download is', () => {

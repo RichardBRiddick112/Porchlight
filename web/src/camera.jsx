@@ -8,6 +8,7 @@ import { Button, Confirm } from './ui.jsx';
 import { canPress } from './words.js';
 
 const RETRY = 3000;
+const RESTS = 10 * 60_000; // how long a camera with a battery stays awake
 const BEHIND = 1.5; // seconds
 // An iPhone only has the second one.
 const Source = globalThis.MediaSource ?? globalThis.ManagedMediaSource;
@@ -62,12 +63,12 @@ function joined(list) {
 }
 
 /** Follows the camera for as long as it's on the screen. Resolves nothing: it reports through `tell`. */
-function follow({ id, sharp, video, photo, tell }) {
+function follow({ id, sharp, video, photo, tell, stills = false, wakes = false }) {
   let socket = null;
   let play = null;
   let timer;
-  let stills = false;
   let over = false;
+  let rest;
   let shown = null;
   const stop = () => { clearTimeout(timer); play?.close(); play = null; if (socket) { socket.onclose = null; socket.close(); socket = null; } };
   const again = (ms) => { stop(); if (!over && !document.hidden) timer = setTimeout(open, ms); };
@@ -97,11 +98,12 @@ function follow({ id, sharp, video, photo, tell }) {
   }
   const playing = () => tell({ mode: 'video', message: '' });
   // A phone in a pocket shouldn't keep the camera busy.
-  const seen = () => { if (document.hidden) stop(); else if (!socket) open(); };
+  const seen = () => { if (document.hidden) stop(); else if (!socket && !over) open(); };
   video.addEventListener('playing', playing);
   document.addEventListener('visibilitychange', seen);
   if (!document.hidden) open();
-  return () => { over = true; stop(); video.removeEventListener('playing', playing); document.removeEventListener('visibilitychange', seen); if (shown) URL.revokeObjectURL(shown); };
+  if (wakes && !stills) rest = setTimeout(() => { over = true; stop(); tell({ mode: '', message: 'The picture stopped after ten minutes, to save the battery.', lost: true }); }, RESTS);
+  return () => { over = true; clearTimeout(rest); stop(); video.removeEventListener('playing', playing); document.removeEventListener('visibilitychange', seen); if (shown) URL.revokeObjectURL(shown); };
 }
 
 /** Runs something only while the page is on the screen. */
@@ -125,7 +127,7 @@ export function CameraView({ d, fill, plain }) {
     tell({ mode: '', message: '' });
     if (pretendCamera) return pretendCamera(photo.current, d, tell);
     if (d.meta.live && !plain) return whileSeen(() => liveCall({ d, video: video.current, tell }));
-    return follow({ id: d.id, sharp, video: video.current, photo: photo.current, tell });
+    return follow({ id: d.id, sharp, video: video.current, photo: photo.current, tell, stills: plain && d.meta.wakes, wakes: d.meta.wakes });
   }, [d.id, sharp, tries]);
   const enlarge = () => { if (box.current.requestFullscreen) box.current.requestFullscreen().catch(() => {}); else video.current.webkitEnterFullscreen?.(); };
   return <div class={`camera ${fill ? 'camera-fill' : ''} ${view.mode ? '' : 'is-waiting'}`} ref={box}>

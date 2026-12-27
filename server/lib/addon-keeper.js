@@ -1,15 +1,21 @@
 // Installs the add-ons: other people's programs that run in a container of their own, next to the app.
 // This runs in the helper container, the only one that can reach Docker. Whoever reaches Docker can do anything on this
 // computer, so the app itself can't: it can only ask for what's in this list, by name.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { DockerError } from './docker.js';
 
 const CATALOG = {
-  esphome: { image: 'esphome/esphome', tag: 'latest', container: 'porchlight-esphome', volume: 'porchlight-esphome', folder: '/config', port: 6052, usb: 'ESPHOME_USB' },
+  esphome: { image: 'esphome/esphome', tag: 'latest', container: 'porchlight-esphome', volume: 'porchlight-esphome', folder: '/config', port: 6052, usb: 'ESPHOME_USB', room: 'ESPHome needs several GB.' },
+  // It has a script of its own as its start, which is part of Porchlight: see eufy-starter.mjs.
+  eufy: { image: 'bropat/eufy-security-ws', tag: 'latest', container: 'porchlight-eufy', volume: 'porchlight-eufy', folder: '/data', port: 3000, start: readFileSync(new URL('eufy-starter.mjs', import.meta.url), 'utf8') },
 };
 export const ACTIONS = ['install', 'update', 'start', 'stop', 'remove'];
 const CHECK_EVERY = 6 * 3600_000;
 const LABEL = 'porchlight.addon';
 const NETWORK = 'porchlight.network';
+const START = 'porchlight.start';
+const startOf = (a) => (a.start ? createHash('sha256').update(a.start).digest('hex').slice(0, 16) : '');
 
 /** How far a download is, from what Docker says about every layer. Unpacking counts for a fifth. */
 export function meter() {
@@ -31,9 +37,9 @@ export function meter() {
 }
 
 /** What went wrong, as a sentence that says what to do. */
-function explain(e) {
+function explain(e, a) {
   const m = String(e?.message ?? e);
-  if (/no space left/i.test(m)) return 'This computer has no room left. Make some space and try again. ESPHome needs several GB.';
+  if (/no space left/i.test(m)) return `This computer has no room left. Make some space and try again.${a.room ? ` ${a.room}` : ''}`;
   if (/toomanyrequests|rate limit/i.test(m)) return 'Docker’s download site is busy with too many requests from your internet connection. Try again in an hour.';
   if (/lookup|dial tcp|timeout|timed out|Client\.Timeout|proxy|EOF|TLS/i.test(m)) return 'The download didn’t work. Check that this computer has internet, then try again.';
   if (/EACCES|ENOENT|ECONNREFUSED/.test(e?.code ?? '')) return 'The helper can’t reach Docker. Start Porchlight again, and check that Docker is running.';
@@ -84,7 +90,8 @@ export function createKeeper(docker, { self = '', env = {}, log = () => {} } = {
     const device = env[a.usb];
     const key = `${a.port}/tcp`;
     await docker.ask('POST', `/containers/create?name=${a.container}`, { body: {
-      Image: refOf(a), Labels: { [LABEL]: id, [NETWORK]: net.id }, ExposedPorts: { [key]: {} },
+      Image: refOf(a), Labels: { [LABEL]: id, [NETWORK]: net.id, ...(a.start && { [START]: startOf(a) }) }, ExposedPorts: { [key]: {} },
+      ...(a.start && { Entrypoint: ['node'], Cmd: ['--input-type=module', '--eval', a.start] }),
       HostConfig: {
         RestartPolicy: { Name: 'unless-stopped' }, Mounts: [{ Type: 'volume', Source: a.volume, Target: a.folder }], SecurityOpt: ['no-new-privileges'],
         ...(device && { Devices: [{ PathOnHost: device, PathInContainer: device, CgroupPermissions: 'rwm' }] }),
@@ -148,7 +155,7 @@ export function createKeeper(docker, { self = '', env = {}, log = () => {} } = {
       if (!c) return about;
       const image = await docker.find(`/images/${encodeURIComponent(c.Image)}/json`);
       return { ...about, state: c.State.Running && !c.State.Restarting ? 'running' : 'stopped', version: image?.Config.Labels?.['org.opencontainers.image.version'] ?? '', update: !step && await hasUpdate(id, a, image), url: urlOf(a, c) };
-    } catch (e) { return { ...about, problem: about.problem || explain(e) }; }
+    } catch (e) { return { ...about, problem: about.problem || explain(e, a) }; }
   }
 
   return {
@@ -160,16 +167,16 @@ export function createKeeper(docker, { self = '', env = {}, log = () => {} } = {
       const step = { doing: action, percent: null };
       busy.set(id, step);
       problems.delete(id);
-      step.done = work[action](id, CATALOG[id], step).catch((e) => { log(`${action} ${id}: ${e.message}`); problems.set(id, explain(e)); }).finally(() => busy.delete(id));
+      step.done = work[action](id, CATALOG[id], step).catch((e) => { log(`${action} ${id}: ${e.message}`); problems.set(id, explain(e, CATALOG[id])); }).finally(() => busy.delete(id));
       return true;
     },
     done: (id) => busy.get(id)?.done,
-    /** After Porchlight itself was made anew, its network can be a different one. Then the add-ons move along. */
+    /** After Porchlight itself was made anew, its network or how it starts an add-on can be different. Then the add-ons move along. */
     async settle() {
       for (const [id, a] of Object.entries(CATALOG)) {
         try {
           const c = await mine(a);
-          if (c && !busy.has(id) && c.Config.Labels[NETWORK] !== (await network()).id) await replace(id, a);
+          if (c && !busy.has(id) && (c.Config.Labels[NETWORK] !== (await network()).id || (c.Config.Labels[START] ?? '') !== startOf(a))) await replace(id, a);
         } catch (e) { log(`Couldn't check ${id}: ${e.message}`); }
       }
     },
