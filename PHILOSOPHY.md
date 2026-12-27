@@ -2,6 +2,8 @@
 
 **As open as Home Assistant for the person who sets it up, and as simple as Savant for everyone who uses it.**
 
+Porchlight is a premium product. Its design is simple to use, and underneath it's open enough for the wildest custom pages, designs and integrations.
+
 When those two pull against each other: the simple version is what people get, and the flexible version is one deliberate step further in, behind *Edit* or in Settings. Never make the simple version busier to add an option, and never leave an option out because it's hard to explain. Find it a better place.
 
 ## The ideas behind every decision
@@ -16,6 +18,8 @@ When those two pull against each other: the simple version is what people get, a
 8. **A door never opens by surprise.** Automations and scenes can lock and close, but unlock or open only when the owner allows it for that one automation or scene. It's off until then, and the lists of automations and scenes clearly mark each one that opens a door. The voice never unlocks or opens, also not by starting such a scene.
 9. **The phone comes first, and the screen stays calm.** A page fits without scrolling, on a phone and on a computer. An activity fills the screen. No duplicate controls, no popup where a page belongs, no decoration without a meaning.
 10. **The help is where the question is.** Steps for a brand or a provider are on the page where someone needs them, in plain words. Nobody should have to read a manual or know what a port is.
+11. **Polished, or not finished.** Every change feels premium: the look, the motion, the words, and what happens when something is empty, loading or fails. No half effort. A change is carried through everywhere it shows, on phone and computer, so nothing looks added on.
+12. **Built for what comes next.** Every change is made the way it will make most sense later: for the next brand, the next kind of page, and the phone apps to come. Prefer one general way over a special case, extend what exists over building a second version beside it, and keep people's settings working after every update.
 
 ## Before acting on a request
 
@@ -29,7 +33,9 @@ Do this before planning or changing anything, every time:
    - Who sees it, and who can change it?
    - Can it open something, or send something out of the home?
    - Does it fit on a phone, and what does it replace or make unnecessary?
-3. **If it fits, build it.** Don't ask about things these ideas already answer.
+   - Where will this go next, and will this way of building it still make sense then?
+   - What would make it feel finished rather than just working?
+3. **If it fits, build it completely.** If the finished version is too big for one change, build a smaller part that is finished, and say what's left. Don't ask about things these ideas already answer.
 4. **If it goes against one of the ideas, build the closest version that fits, then say so.** Don't wait for an answer. Name the idea in one sentence, say what's different from the request, and offer to build it as asked. If the owner of this project then wants it as asked, their choice wins. Only wait first when the step can't be undone.
 5. **If the choice changes an idea, change this file** in the same pull request, so the next request starts from it.
 6. **When reporting back,** mention an idea only if it changed what was built, but then always, and near the top. Always say what hasn't been tried on real devices.
