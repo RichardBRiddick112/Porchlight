@@ -46,6 +46,12 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Dahua, Amcrest, Reolink, Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
+## Add a device
+
+Start in a room with *Add a device*, or in Settings, Devices. Pick something that was found in your home, choose what kind of thing it is, or search for the brand. After connecting, give it a name and a room. From a room, that room is filled in already. For a TV or a speaker, it then offers to set up an activity.
+
+A room also offers devices that are connected but have no room yet. To remove a device, open it in Settings, Devices and choose *Remove*.
+
 ## Infrared, RS-232 and contact closure
 
 Older TVs, receivers and cable boxes can be controlled through a Global Caché adapter (iTach, iTach Flex or Global Connect). An Atlona PRO3 matrix can send RS-232 commands to the TVs behind it. Add the adapter, then open it in Settings, Rooms and add each device it controls. Choose the brand and test which codes it listens to: codes for over 900 brands are included, in the `ir-codes` folder, with one file per model where the model is known. Anything that's missing can be taught from the device's own remote or pasted. After that it works like any other device, in activities too. Infrared only goes one way, so the app shows what it last sent. Models with relays work screens, shades, gates and garage doors.
@@ -54,7 +60,7 @@ Older TVs, receivers and cable boxes can be controlled through a Global Caché a
 
 One button gets a room ready: “Watch Apple TV” turns on the TV and receiver, sets both to the right input and opens the Apple TV remote.
 
-1. Add your devices, then open Settings, Rooms and tick what belongs in each room.
+1. Add your devices. In a room, tap *Add a device* and it goes in that room. Or start in Settings, Devices.
 2. Open Settings, Activities, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
 3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
 

@@ -72,7 +72,6 @@ function Volume({ d }) {
   const exact = d.caps.includes('volume');
   const max = d.meta.maxVolume ?? 100;
   const now = d.state.volume ?? 0;
-  const nudge = (by) => go(exact ? { volume: Math.max(0, Math.min(max, now + by * 2)) } : { key: by > 0 ? 'volumeUp' : 'volumeDown' });
   const mute = d.caps.includes('mute') ? () => go({ muted: !d.state.muted }) : canPress(d, 'mute') && (d.meta.keys || !d.meta.box) ? () => go({ key: 'mute' }) : null;
   const Sound = d.state.muted ? VolumeX : Volume2;
   return <section class="zone-volume" aria-label={`Volume, ${d.name}`}>
@@ -80,7 +79,7 @@ function Volume({ d }) {
       <div class="volume-row">
         {mute ? <button type="button" class="key" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={mute}><Sound aria-hidden="true" /></button> : <span class="key is-static"><Volume2 aria-hidden="true" /></span>}
         {exact ? <Slider label={d.state.muted ? `${d.name}, muted` : d.name} name="Volume" max={max} value={now} show={(v) => (d.meta.maxVolume ? String(Math.round(v)) : `${Math.round(v)}%`)} onChange={(volume) => go({ volume })} /> : <span class="muted">{d.name}</span>}
-        <button type="button" class="key" aria-label="Quieter" onClick={() => nudge(-1)}><Minus aria-hidden="true" /></button><button type="button" class="key" aria-label="Louder" onClick={() => nudge(1)}><Plus aria-hidden="true" /></button></div>
+        {!exact && <><button type="button" class="key" aria-label="Quieter" onClick={() => go({ key: 'volumeDown' })}><Minus aria-hidden="true" /></button><button type="button" class="key" aria-label="Louder" onClick={() => go({ key: 'volumeUp' })}><Plus aria-hidden="true" /></button></>}</div>
     </fieldset>
   </section>;
 }

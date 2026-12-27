@@ -46,8 +46,15 @@ const user = { id: 'you', name: 'Alex', role: 'owner' };
 export { pretendCamera } from './preview-camera.js';
 const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
 
+// What a search finds here, and what each one brings along when it's added.
+const lamp = (nativeId, name) => ({ nativeId, name, kind: 'light', caps: ['on', 'brightness'], model: 'Hue bulb' });
+const FRESH = {
+  '192.168.1.18': { name: 'Upstairs Hue Bridge', devices: [lamp('a', 'Hue lamp 1'), lamp('b', 'Hue lamp 2'), lamp('c', 'Hue lamp 3'), lamp('d', 'Hue lamp 4'), lamp('e', 'Hue lamp 5')], state: { on: false, brightness: 60 } },
+  '192.168.1.40': { name: 'Den TV', devices: [{ nativeId: 'main', name: 'Den TV', kind: 'tv', caps: ['on', 'source', 'keys', 'mute'], model: 'Roku TV', meta: { sources: [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'netflix', name: 'Netflix' }] } }], state: { on: false } },
+  '192.168.1.51': { name: 'Patio speaker', devices: [{ nativeId: 'main', name: 'Patio speaker', kind: 'media', caps: ['playback', 'skip', 'volume', 'mute'], model: 'Sonos Move', meta: { music: true, sources: [] } }], state: { playback: 'idle', volume: 20, muted: false } },
+};
 let changing = false; // someone is changing a device that's already there, which works here
-const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
+const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; if (FRESH[config.host]) return { uid: config.host, name: FRESH[config.host].name, config: { ...config, fresh: true } }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
 stubs.denon.connect = receiver;
 stubs.lutron.connect = lighting;
 stubs.globalcache.connect = adapter;
@@ -95,6 +102,20 @@ stubs['2n'].connect = (ctx) => {
   return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() { clearTimeout(first); clearInterval(timer); } };
 };
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
+// A Roku only knows louder and quieter, so its activity has buttons where others have a slider.
+const roku = stubs.roku.connect;
+stubs.roku.connect = (ctx) => roku({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices(list.map((d) => ({ ...d, caps: d.caps.filter((c) => c !== 'volume') }))) });
+for (const type of ['hue', 'roku', 'sonos']) {
+  const known = stubs[type].connect;
+  stubs[type].connect = (ctx) => {
+    if (!ctx.config.fresh) return known(ctx);
+    const { devices, state } = FRESH[ctx.config.host];
+    ctx.setDevices(devices);
+    for (const d of devices) ctx.setState(d.nativeId, state);
+    ctx.ok();
+    return { command: (n, set) => ctx.setState(n, { ...set, ...(set.playback && { playback: set.playback === 'pause' ? 'paused' : 'playing' }) }), close() {} };
+  };
+}
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
 const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };
@@ -114,11 +135,12 @@ const api = createApi(hub, {
   timeZone: (lat) => CITIES.find((c) => c[1] === lat)?.[3] ?? 'UTC',
   discover: async () => {
     await new Promise((r) => { setTimeout(r, 1800); });
+    const known = (f) => hub.data.connections.some((c) => c.config.fresh && c.type === f.type);
     return { networks: ['192.168.1'], found: [
-      { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Hue Bridge', config: { host: '192.168.1.12' }, ask: [], added: false },
+      { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Upstairs Hue Bridge', config: { host: '192.168.1.18' }, ask: [], added: false },
       { type: 'roku', brand: 'Roku', category: 'tv', name: 'Den TV', config: { host: '192.168.1.40' }, ask: [], added: false },
       { type: 'sonos', brand: 'Sonos', category: 'media', name: 'Patio speaker', config: { host: '192.168.1.51' }, ask: [], added: false },
-    ] };
+    ].map((f) => ({ ...f, added: known(f) })) };
   },
 });
 hub.start();

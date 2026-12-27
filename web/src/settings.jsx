@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, ChevronRight, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, ChevronRight, CircleAlert, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DevicePage, devicePage } from './device-page.jsx';
@@ -91,21 +91,25 @@ function DevicesSection({ home }) {
   const [view, setView] = useState('room');
   const roomOf = (d) => home.rooms.find((r) => r.id === d.roomId);
   const rows = (list, line) => <ul class="list">{list.map((d) => <li key={d.id}><a class="list-main" href={devicePage(d)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[line(d), d.hidden ? 'hidden' : status(d, home.home)].filter(Boolean).join(', ')}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul>;
+  // Rooms open with a tap, so the whole home fits on the screen. With only a few devices there's nothing to save.
+  const fold = (id, I, name, n, children, open) => <details key={id} class="card conn fold" open={open || home.devices.length <= 8}><summary><I size={22} aria-hidden="true" /><strong>{name}</strong><span class="muted">{n}</span><ChevronRight size={20} aria-hidden="true" /></summary>{children}</details>;
   const inRoom = (r) => home.devices.filter((d) => !isShared(home, d) && !d.shared && roomOf(d)?.id === r?.id).sort((a, b) => a.name.localeCompare(b.name));
   const common = home.devices.filter((d) => d.shared && !isShared(home, d));
   // Devices without a room come first, because those still need something done.
   const rooms = [[{ id: 'none', name: 'Not in a room yet', icon: 'home' }, inRoom(undefined)], ...home.rooms.map((r) => [r, inRoom(r)])].filter(([, ds]) => ds.length);
   const broken = home.connections.filter((c) => c.status === 'error');
+  // Only the devices that are in trouble by themselves. One broken connection already says it for everything behind it.
+  const silent = home.devices.filter((d) => !d.online && !d.hidden && home.connections.find((c) => c.id === d.connId)?.status === 'ok');
   return <>
     <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add a device</a>
     {!home.connections.length ? <Empty icon={Lightbulb} title="Nothing connected yet" text="Everything you add shows up here." />
       : <Choice label="Sort devices" value={view} options={[{ value: 'room', name: 'By room' }, { value: 'connection', name: 'By connection' }]} onChange={setView} />}
+    {broken.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} /></section>)}
+    {silent.length > 0 && <section class="card conn"><h2 class="room-title"><CircleAlert size={22} aria-hidden="true" />Not responding</h2>{rows(silent, (d) => placeName(home, d))}<p class="help">Check that they have power and are in reach.</p></section>}
     {view === 'room' ? <>
-      {broken.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} /></section>)}
-      {rooms.map(([r, ds]) => { const I = ROOM_ICONS[r.icon] ?? House; return <section key={r.id} class="card conn"><h2 class="room-title"><I size={22} aria-hidden="true" />{r.name}</h2>{rows(ds, () => '')}</section>; })}
-      {(home.connections.some((c) => c.shared) || common.length > 0) && <section class="card conn"><h2 class="room-title"><Boxes size={22} aria-hidden="true" />Shared equipment</h2><EquipmentList home={home} />{rows(common, () => '')}</section>}
-      {home.connections.length > 0 && <p class="help">To remove a device, choose “By connection”.</p>}
-    </> : home.connections.map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{c.shared ? <EquipmentList home={{ ...home, connections: [c] }} /> : rows(home.devices.filter((d) => d.connId === c.id), (d) => `${placeName(home, d)}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
+      <div class="folds">{rooms.map(([r, ds]) => fold(r.id, ROOM_ICONS[r.icon] ?? House, r.name, ds.length, rows(ds, () => ''), r.id === 'none'))}
+      {(home.connections.some((c) => c.shared) || common.length > 0) && fold('shared', Boxes, 'Shared equipment', home.connections.filter((c) => c.shared).length + common.length, <><EquipmentList home={home} />{rows(common, () => '')}</>)}</div>
+    </> : home.connections.filter((c) => !broken.includes(c)).map((c) => <section key={c.id} class="card conn"><ConnectionHead c={c} onRemove={setRemoving} />{c.shared ? <EquipmentList home={{ ...home, connections: [c] }} /> : rows(home.devices.filter((d) => d.connId === c.id), (d) => `${placeName(home, d)}${listedAs(d) !== d.kind ? ', under Fans' : ''}`)}</section>)}
     {removing && <Confirm title={`Remove ${removing.name}?`} text="Its devices disappear from this app, along with their names and rooms. The devices themselves keep working." yes="Remove" onYes={() => attempt('connection.remove', { id: removing.id }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;
 }

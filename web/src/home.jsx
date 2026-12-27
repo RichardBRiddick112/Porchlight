@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Eye, EyeOff, Fan, House, Lightbulb, LightbulbOff, Lock, Pause, Plug, Plus, Power, Radar, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Eye, EyeOff, Fan, House, Lightbulb, LightbulbOff, Lock, Pause, Pencil, Plug, Plus, Power, Radar, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
 import { ANYWHERE } from '../../server/core/pages.js';
 import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
@@ -241,9 +241,9 @@ export function RoomPage({ id }) {
     <PageHead title={room.name} text={roomLine(home, devices)} back={['#/rooms', 'Rooms']} icons>
       {lights.length > 1 && id !== 'none' && <Button icon={on ? LightbulbOff : Lightbulb} onClick={() => group({ target: 'lights', roomId: id, on: !on })}>{on ? 'Lights off' : 'Lights on'}</Button>}
       {owner && all.length > 1 && !arranging && <Button icon={ArrowUpDown} onClick={() => setArranging(true)}>Arrange or hide</Button>}
-      {owner && <Button icon={Plus} onClick={() => setEditing(true)}>Add or remove devices</Button>}
+      {owner && <><Button icon={Pencil} onClick={() => setEditing(true)}>Edit room</Button><Button tone="primary" icon={Plus} onClick={() => goTo(`#/add/${id}`)}>Add a device</Button></>}
     </PageHead>
-    {arranging ? <ArrangeRows home={home} room={room} rows={rows} all={all} onDone={() => setArranging(false)} /> : devices.length ? <ByType rows={rows} onOpen={setOpen} /> : all.length ? <Empty icon={EyeOff} title="Everything here is hidden" text="Activities can still use these devices."><Button tone="primary" onClick={() => setArranging(true)}>Show devices</Button></Empty> : <Empty icon={Lightbulb} title="Nothing in this room yet" text="Choose which of your devices belong here.">{owner && <Button tone="primary" onClick={() => setEditing(true)}>Choose devices</Button>}</Empty>}
+    {arranging ? <ArrangeRows home={home} room={room} rows={rows} all={all} onDone={() => setArranging(false)} /> : devices.length ? <ByType rows={rows} onOpen={setOpen} /> : all.length ? <Empty icon={EyeOff} title="Everything here is hidden" text="Activities can still use these devices."><Button tone="primary" onClick={() => setArranging(true)}>Show devices</Button></Empty> : <Empty icon={Lightbulb} title="Nothing in this room yet" text={owner ? 'Add something new, or bring in a device you already have.' : 'The owner of this home can add devices here.'}>{owner && <Button tone="primary" icon={Plus} onClick={() => goTo(`#/add/${id}`)}>Add a device</Button>}</Empty>}
     {editing && <RoomSheet room={room} home={home} onClose={() => setEditing(false)} />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </>;
