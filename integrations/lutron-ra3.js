@@ -1,6 +1,6 @@
 /*
 Lutron RadioRA 3
-Version 1.0.1
+Version 1.0.2
 
 For lights, fans and shades on a RadioRA 3 processor. HomeWorks QSX and Athena processors use the same system and may work too.
 
@@ -33,16 +33,15 @@ RadioRA 3 uses a system called LEAP: lines of JSON over an encrypted connection 
 A processor only talks to apps that hold a key it made itself. Asking for a key takes a certificate that belongs to Lutron. It isn't part of this app, which is why pairing is done with a separate tool, pylutron-caseta (https://github.com/gurumitts/pylutron-caseta). That project is also where the commands in this file come from.
 
 ## Version history
+- 1.0.2 (2026-12-27): Says where to go with a Caséta hub, which has its own integration now.
 - 1.0.1 (2026-12-23): The address can be changed under Configuration without choosing the files again.
 - 1.0.0 (2026-12-23): First version.
 */
-import { X509Certificate, createPrivateKey } from 'node:crypto';
-import tls from 'node:tls';
 import { UserError } from '../server/core/errors.js';
+import { idOf, openLeap, readKeys } from '../server/lib/leap.js';
 import { keepLink } from '../server/lib/link.js';
 import { homeHost } from '../server/lib/net.js';
 
-const PORT = 8081;
 const PROJECTS = ['Lutron RadioRA 3 Project', 'Lutron HWQS Project', 'Lutron Athena Project'];
 const FAN = ['Off', 'Low', 'Medium', 'MediumHigh', 'High']; // 0, 25, 50, 75 and 100
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -61,73 +60,6 @@ const LOADS = {
   contact: { name: 'Contact output', kind: 'switch', caps: ['on'], go: (v) => ({ CommandType: 'GoToCCOLevel', CCOLevelParameters: { CCOLevel: v ? 'Closed' : 'Open' } }) },
 };
 const TYPES = { Dimmed: 'dimmer', Switched: 'switched', FanSpeed: 'fan', Shade: 'shade', OpenCloseStop: 'motor', SpectrumTune: 'color', ColorTune: 'color', WhiteTune: 'white', CCO: 'contact' };
-const idOf = (thing) => /\/(\d+)/.exec(thing?.href ?? '')?.[1];
-
-/** Sorts out which chosen file is which by looking inside, so their names and order don't matter. */
-export function readKeys(files) {
-  const all = (Array.isArray(files) ? files : [files]).join('\n');
-  const key = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]+?-----END [A-Z ]*PRIVATE KEY-----/.exec(all)?.[0];
-  const certs = all.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? [];
-  if (!key || certs.length < 2) throw new UserError('Choose all three files from pairing together: ra3-ca.crt, ra3-cert.crt and ra3.key.');
-  let own;
-  try { const secret = createPrivateKey(key); own = certs.find((c) => new X509Certificate(c).checkPrivateKey(secret)); } catch { throw new UserError('One of those files is damaged. Pair again to get new ones.'); }
-  const ca = certs.filter((c) => c !== own);
-  if (!own || !ca.length) throw new UserError('Those files don’t belong together. Choose the three files that were made at the same time.');
-  return { ca, cert: own, key };
-}
-
-/** One lasting encrypted connection. Every question carries a tag, and news about a subscription repeats its tag. */
-function open({ host, port = PORT, ca, cert, key }, onNews) {
-  return new Promise((resolve, reject) => {
-    // The processor's certificate is checked against the one from pairing. It names the processor, not its address, so the address isn't compared.
-    const socket = tls.connect({ host, port, ca, cert, key, minVersion: 'TLSv1.2', checkServerIdentity: () => undefined });
-    const timer = setTimeout(() => socket.destroy(new Error('Timed out')), 8000);
-    const waiting = new Map();
-    let tag = 0;
-    let buffer = '';
-    socket.setEncoding('utf8');
-    let why = new Error('Connection lost');
-    socket.on('error', (e) => { why = e; reject(e); });
-    const done = new Promise((r) => {
-      socket.once('close', () => {
-        clearTimeout(timer);
-        reject(new Error('Connection closed'));
-        for (const w of waiting.values()) w.fail(why);
-        r();
-      });
-    });
-    socket.on('data', (chunk) => {
-      const lines = (buffer + chunk).split('\n');
-      buffer = lines.pop();
-      if (buffer.length > 4_000_000) { socket.destroy(); return; }
-      for (const l of lines) {
-        let m;
-        try { m = JSON.parse(l); } catch { continue; }
-        const w = waiting.get(m?.Header?.ClientTag);
-        if (w) { waiting.delete(m.Header.ClientTag); w.answer(m); }
-        if (m?.Body) onNews(m.Body);
-      }
-    });
-    const ask = (type, url, body) => new Promise((yes, no) => {
-      if (socket.destroyed) { no(new Error('Connection lost')); return; }
-      const id = `porchlight-${tag += 1}`;
-      const late = setTimeout(() => { waiting.delete(id); no(new Error(`No answer to ${url}`)); }, 10_000);
-      waiting.set(id, {
-        fail: (e) => { clearTimeout(late); no(e); },
-        answer: (m) => {
-          clearTimeout(late);
-          const status = String(m.Header.StatusCode ?? '');
-          if (status.startsWith('2')) yes(m.Body ?? {}); else no(new Error(`${status || 'No status'} for ${url}`));
-        },
-      });
-      socket.write(`${JSON.stringify({ CommuniqueType: type, Header: { ClientTag: id, Url: url }, ...(body ? { Body: body } : {}) })}\r\n`);
-    });
-    socket.once('secureConnect', () => {
-      clearTimeout(timer);
-      resolve({ done, close: () => socket.destroy(), read: (url) => ask('ReadRequest', url), subscribe: (url) => ask('SubscribeRequest', url), send: (url, body) => ask('CreateRequest', url, body) });
-    });
-  });
-}
 
 /** Says what a failed connection means for the person setting it up. */
 function explain(e, opened = false) {
@@ -152,10 +84,10 @@ export default {
     const config = { host: await homeHost(input.host), port: input.port, ...(input.key && !input.files ? { ca: input.ca, cert: input.cert, key: input.key } : readKeys(input.files)) };
     let link;
     try {
-      link = await open(config, () => {});
+      link = await openLeap(config, () => {});
       // Some systems only refuse a key after the first question.
       const { Project } = await link.read('/project');
-      if (!PROJECTS.includes(Project?.ProductType)) throw new UserError('This isn’t a RadioRA 3 processor. It may be a Caséta or RA2 Select hub, which isn’t supported yet.');
+      if (!PROJECTS.includes(Project?.ProductType)) throw new UserError('This isn’t a RadioRA 3 processor. If it’s a Caséta or RA2 Select hub, add it as “Lutron Caséta” instead.');
       const { Devices } = await link.read('/device?where=IsThisDevice:true').catch(() => ({}));
       return { uid: String(Devices?.[0]?.SerialNumber ?? config.host), name: Project.ProductType.includes('RadioRA') ? 'RadioRA 3' : 'Lutron', config };
     } catch (e) { throw explain(e, Boolean(link)); } finally { link?.close(); }
@@ -190,7 +122,7 @@ export default {
     const link = keepLink(ctx, async () => {
       let l;
       try {
-        l = await open(ctx.config, onNews);
+        l = await openLeap(ctx.config, onNews);
         await l.subscribe('/zone/status'); // answers with everything as it is now, then with every change
       } catch (e) {
         l?.close();

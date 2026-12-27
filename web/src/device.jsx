@@ -125,7 +125,7 @@ function MediaControls({ d, go }) {
     </div>}
     {has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
       {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
-    {has('source') && !d.meta.browse && d.meta.sources?.length > 0 && <Field label={d.meta.music ? 'Music' : d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
+    {has('source') && !d.meta.browse && d.meta.sources?.length > 0 && <Field label={d.meta.music ? 'Music' : d.kind === 'light' ? 'Scenes and effects' : d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
       <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
         {!d.meta.sources.some((s) => s.id === d.state.source) && <option value="">Choose one</option>}
         {d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

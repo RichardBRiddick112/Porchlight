@@ -15,7 +15,7 @@ export function commandsFor(d) {
   const add = (name, list) => { const real = list.filter(Boolean); if (real.length) groups.push([name, real]); };
   const cmd = (key, name, set, edit) => ({ key, name, set, edit });
   add('Power', has('on') ? [cmd('on:true', 'Turn on', { on: true }), cmd('on:false', 'Turn off', { on: false })] : []);
-  add(d.meta.music ? 'Music' : d.kind === 'tv' || d.kind === 'receiver' ? 'Inputs and apps' : 'Apps', has('source') ? (d.meta.sources ?? []).map((s) => cmd(`source:${s.id}`, `${d.meta.music ? 'Play' : 'Switch to'} ${s.name}`, { source: s.id })) : []);
+  add(d.meta.music ? 'Music' : d.kind === 'light' ? 'Scenes and effects' : d.kind === 'tv' || d.kind === 'receiver' ? 'Inputs and apps' : 'Apps', has('source') ? (d.meta.sources ?? []).map((s) => cmd(`source:${s.id}`, `${d.meta.music ? 'Play' : 'Switch to'} ${s.name}`, { source: s.id })) : []);
   add('Sound', [has('volume') && cmd('volume', 'Set the volume to…', { volume: 20 }, { min: 0, max: d.meta.maxVolume ?? 100, unit: d.meta.maxVolume ? '' : '%' }), has('mute') && cmd('muted:true', 'Mute', { muted: true }), has('mute') && cmd('muted:false', 'Turn sound back on', { muted: false })]);
   add('Playing', [has('playback') && cmd('playback:play', 'Play', { playback: 'play' }), has('playback') && cmd('playback:pause', 'Pause', { playback: 'pause' }), has('skip') && cmd('playback:next', 'Next', { playback: 'next' }), has('skip') && cmd('playback:previous', 'Previous', { playback: 'previous' })]);
   const partners = has('group') ? d.meta.partners ?? [] : [];
