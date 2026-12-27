@@ -1,4 +1,4 @@
-// Google's Device Access, the official way to Nest cameras: signing in, devices, live video and events.
+// Google's Device Access, the official way to Nest cameras and thermostats: signing in, devices, live video and events.
 // Worked out with Google's own documentation and python-google-nest-sdm by Allen Porter (Apache License 2.0), https://github.com/allenporter/python-google-nest-sdm
 import { UserError } from '../core/errors.js';
 import { cloud } from './cloud.js';
@@ -47,10 +47,10 @@ export class NestAccount {
     return r.body;
   }
 
-  /** Every camera and doorbell someone shared with this app. */
-  async cameras() {
+  /** Everything someone shared with this app: { cameras, thermostats }. */
+  async all() {
     const { devices = [] } = await this.call(`${DEVICES}/enterprises/${encodeURIComponent(this.saved.project)}/devices`) ?? {};
-    return devices.filter((d) => d.traits?.['sdm.devices.traits.CameraLiveStream']).map((d) => ({
+    const cameras = devices.filter((d) => d.traits?.['sdm.devices.traits.CameraLiveStream']).map((d) => ({
       id: d.name.split('/').at(-1), path: d.name,
       name: d.traits['sdm.devices.traits.Info']?.customName || d.parentRelations?.[0]?.displayName || '',
       room: d.parentRelations?.[0]?.displayName ?? '',
@@ -58,6 +58,18 @@ export class NestAccount {
       online: d.traits['sdm.devices.traits.Connectivity']?.status !== 'OFFLINE',
       live: (d.traits['sdm.devices.traits.CameraLiveStream'].supportedProtocols ?? ['RTSP']).includes('WEB_RTC'),
     }));
+    const thermostats = devices.filter((d) => d.traits?.['sdm.devices.traits.ThermostatMode']).map((d) => {
+      const get = (name) => d.traits[`sdm.devices.traits.${name}`] ?? {};
+      const eco = get('ThermostatEco');
+      const mode = { HEAT: 'heat', COOL: 'cool', HEATCOOL: 'auto', OFF: 'off' };
+      const set = eco.mode === 'MANUAL_ECO' ? eco : get('ThermostatTemperatureSetpoint');
+      return {
+        id: d.name.split('/').at(-1), path: d.name, name: get('Info').customName || d.parentRelations?.[0]?.displayName || '', room: d.parentRelations?.[0]?.displayName ?? '', online: get('Connectivity').status !== 'OFFLINE',
+        mode: mode[get('ThermostatMode').mode] ?? 'off', modes: (get('ThermostatMode').availableModes ?? []).map((m) => mode[m]).filter(Boolean), eco: eco.mode === 'MANUAL_ECO', canEco: eco.availableModes?.includes('MANUAL_ECO') ?? false,
+        heat: set.heatCelsius, cool: set.coolCelsius, temperature: get('Temperature').ambientTemperatureCelsius, humidity: get('Humidity').ambientHumidityPercent, fan: get('Fan').timerMode,
+      };
+    });
+    return { cameras, thermostats };
   }
 
   /** Makes the place in someone's own Google Cloud where the events arrive, if it isn't there yet. Resolves to its name. */
@@ -83,19 +95,19 @@ export class NestAccount {
     return list.map((m) => { try { return JSON.parse(Buffer.from(m.message.data, 'base64').toString('utf8')); } catch { return null; } }).filter(Boolean);
   }
 
-  async run(path, command, params) { return (await this.call(`${DEVICES}/${path}:executeCommand`, { json: { command: `sdm.devices.commands.CameraLiveStream.${command}`, params } }))?.results ?? {}; }
+  async run(path, command, params) { return (await this.call(`${DEVICES}/${path}:executeCommand`, { json: { command: `sdm.devices.commands.${command}`, params } }))?.results ?? {}; }
 
   /** Starts live video, and keeps it going. Resolves to { answer, end }. */
   async live(path, offer) {
-    let { answerSdp, mediaSessionId, expiresAt } = await this.run(path, 'GenerateWebRtcStream', { offerSdp: offer });
+    let { answerSdp, mediaSessionId, expiresAt } = await this.run(path, 'CameraLiveStream.GenerateWebRtcStream', { offerSdp: offer });
     if (!answerSdp) throw new Error('Google didn’t start the video');
     let timer;
     const later = () => { timer = setTimeout(extend, Math.max(30_000, Date.parse(expiresAt) - Date.now() - 60_000)); };
     const extend = async () => {
-      try { ({ mediaSessionId, expiresAt } = await this.run(path, 'ExtendWebRtcStream', { mediaSessionId })); later(); } catch { /* it ends by itself */ }
+      try { ({ mediaSessionId, expiresAt } = await this.run(path, 'CameraLiveStream.ExtendWebRtcStream', { mediaSessionId })); later(); } catch { /* it ends by itself */ }
     };
     later();
-    return { answer: playable(answerSdp), end: () => { clearTimeout(timer); return this.run(path, 'StopWebRtcStream', { mediaSessionId }); } };
+    return { answer: playable(answerSdp), end: () => { clearTimeout(timer); return this.run(path, 'CameraLiveStream.StopWebRtcStream', { mediaSessionId }); } };
   }
 }
 
