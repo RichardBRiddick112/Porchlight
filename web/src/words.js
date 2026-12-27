@@ -3,6 +3,7 @@ import { isGarage } from '../../server/core/garage.js';
 import { isShared } from '../../server/core/pages.js';
 
 /** Where a device belongs. */
+export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const placeName = (home, d) => home.rooms.find((r) => r.id === d.roomId)?.name ?? (isShared(home, d) ? 'Shared by all rooms' : 'No room yet');
 /** A heading for devices that aren't in any room. */
 export const looseName = (home, devices) => (devices.length && devices.every((d) => isShared(home, d)) ? 'Shared by all rooms' : 'Not in a room yet');

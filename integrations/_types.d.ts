@@ -21,6 +21,8 @@ export interface Meta {
   sources?: Named[];
   /** A speaker whose `sources` are music, such as favorites: shown as Music, with “Play” instead of “Switch to”. */
   music?: boolean;
+  /** People can look through the music and the queue. Needs `browse`, `playItem`, `queue` and `changeQueue`. */
+  browse?: boolean;
   /** For the `group` cap: the other speakers it can play together with. The ids are your own, and the app doesn't need to have them as devices. */
   partners?: Named[];
   /** More buttons than the usual ones. The id arrives as `set.key`. */
@@ -218,6 +220,9 @@ export interface Context {
   log(...message: unknown[]): void;
 }
 
+/** One line in the music browser. `open` goes into it, `play` plays it, and `queue` means it can also wait its turn. */
+export interface MusicItem { id: string; name: string; about?: string; kind?: 'service' | 'folder' | 'artist' | 'album' | 'playlist' | 'song' | 'station'; open?: boolean; play?: boolean; queue?: boolean }
+
 export interface Connection {
   /** `device` also holds what it's doing now, as `device.state`. If this throws, the screen goes back to how it was. */
   command(nativeId: string, set: Command, device: Device & { state: State; online: boolean }): Promise<void> | void;
@@ -249,6 +254,23 @@ export interface Connection {
     remove(id: string): Promise<void>;
     retry(id: string): Promise<void>;
   };
+  /**
+   * For speakers with `meta.browse`: a page of what's under `path`, which is the id of an item that can be opened, or empty for the
+   * start. `searchBy` is what people can search for there, and `note` is a sentence below the list. Throw a UserError if it can't.
+   */
+  browse?(nativeId: string, look: { path: string; search: { text: string; by: string } | null; from: number; owner: boolean }): Promise<{
+    items: MusicItem[]; more: boolean; searchBy?: Named[]; note?: string;
+    /** This service needs someone to sign in on its own page first. The screen asks again until it's gone. `code` is what to type there, if anything. */
+    signIn?: { url: string; code: string };
+    /** The owner can sign out here, with `signOut`. */
+    signOut?: boolean;
+  }>;
+  signOut?(nativeId: string, what: { path: string }): Promise<void>;
+  playItem?(nativeId: string, what: { id: string; how: 'now' | 'next' | 'add' }): Promise<void>;
+  /** What's lined up. `now` is the id of the song that's on. */
+  queue?(nativeId: string, look: { from: number }): Promise<{ items: MusicItem[]; more: boolean; now?: string | null }>;
+  /** Plays or removes one song, or empties the queue. Check that `name` is still at that place. */
+  changeQueue?(nativeId: string, what: { id: string; name: string; what: 'play' | 'remove' | 'clear' }): Promise<void>;
   /** Must stop every timer and connection. Also runs when the file is saved again. */
   close(): void | Promise<void>;
 }

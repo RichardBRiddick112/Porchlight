@@ -4,7 +4,9 @@ import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
 import { isGarage, opensGarage, saysOpen } from './garage.js';
 import { cleanIcon, saveIcon } from './icons.js';
-import { buttonOn, saveCustom, saveItems, savePage } from './pages.js';
+import { forgetScene, sceneUsedOn } from './item-lists.js';
+import { musicApi } from './music.js';
+import { buttonOn, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 
@@ -123,6 +125,13 @@ function cleanOwnButton(hub, b) {
   return { id: /^[\w-]{1,40}$/.test(b.id ?? '') ? b.id : newId(), name, steps };
 }
 
+/** A button someone makes for themselves. Anyone can switch the devices, but reaching other things in the network is up to the owner. */
+function cleanFavorite(hub, b, user) {
+  const clean = cleanOwnButton(hub, b);
+  if (user.role !== 'owner' && clean.steps.some((s) => s.type === 'web')) throw new UserError('Only the owner of this home can make buttons that send a web request.');
+  return clean;
+}
+
 /** Where a device is plugged in: the next device and the input on that one, or null for nowhere. */
 function cleanOut(hub, out, id = null) {
   if (!out) return null;
@@ -192,19 +201,20 @@ export function createApi(hub, services) {
       if (set?.raw !== undefined && user.role !== 'owner') throw new UserError('Only the owner of this home can send custom codes.', 'forbidden');
       return hub.command(id, set, user.name);
     },
+    ...musicApi(hub),
     'activity.start': ({ id }, user) => { hub.activities.start(id, user.name); },
     /** For something that's playing already. */
     'activity.join': ({ id }) => { hub.activities.join(id); return { joined: true }; },
     'activity.stop': ({ roomId }, user) => { hub.activities.stop(roomId, user.name); },
     /** One of the owner's buttons. Anyone may press it, also when it sends a custom code, because the owner chose what it does. */
     'activity.press': ({ id, buttonId }, user) => hub.activities.press(id, buttonId, user.name),
-    /** A button on a page itself, by the page's name: "custom:<id>" or "activity:<id>". */
-    'page.press': ({ page, id }, user) => hub.activities.pressButton(buttonOn(hub.data, page, id), user.name),
+    /** A button on a page itself, by the page's name: "custom:<id>", "activity:<id>", "home" for someone's own favorites or "home:all" for everyone's. */
+    'page.press': ({ page, id }, user) => hub.activities.pressButton(buttonOn(hub.data, page, id, user), user.name),
     'icon.get': ({ id }) => ({ image: (Object.hasOwn(hub.data.icons, id) && hub.data.icons[id].image) || '' }),
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
-    /** What this person added below the main part of a page. Only their own account changes. */
-    'page.save': ({ page, items }, user) => { savePage(hub.data, user, String(page), items); hub.changed(); },
+    /** What this person added below the main part of a page, or to their home page. Only their own account changes. */
+    'page.save': ({ page, items }, user) => { savePage(hub.data, user, String(page), items, (b) => cleanFavorite(hub, b, user)); hub.changed(); },
     'history.list': () => hub.data.activity,
   };
   const owner = {
@@ -379,17 +389,20 @@ export function createApi(hub, services) {
       return page;
     },
     'custom.items': ({ id, items }) => { saveCustom(hub.data, find(hub.data.customPages, id, 'page'), items, (b) => cleanOwnButton(hub, b)); hub.changed(); },
+    /** The favorites on the home page that everyone sees. */
+    'favorites.save': ({ items }) => { saveFavorites(hub.data, items, (b) => cleanOwnButton(hub, b)); hub.changed(); },
     'custom.delete': ({ id }) => { hub.data.customPages = hub.data.customPages.filter((p) => p.id !== id); hub.changed(); },
     'icon.save': ({ image }) => { const saved = saveIcon(hub.data, image); hub.changed(); return saved; },
 
     'scene.delete': ({ id }) => {
-      const on = [...hub.data.customPages, ...hub.data.activities].find((p) => p.items?.some((i) => i.steps?.some((s) => s.sceneId === id)));
-      if (on) throw new UserError(`A button on "${on.name}" uses this scene. Change that button first.`);
+      const on = sceneUsedOn(hub.data, id);
+      if (on) throw new UserError(`A button ${on} uses this scene. Change that button first.`);
       const act = hub.data.activities.find((a) => [...a.steps, ...a.endSteps, ...(a.buttons ?? []).flatMap((b) => b.steps)].some((s) => s.sceneId === id));
       if (act) throw new UserError(`"${act.name}" uses this scene. Change that activity first.`);
       const user = hub.data.automations.find((a) => a.actions.some((s) => s.sceneId === id));
       if (user) throw new UserError(`"${user.name}" uses this scene. Change that automation first.`);
       hub.data.scenes = hub.data.scenes.filter((s) => s.id !== id);
+      forgetScene(hub.data, id);
       hub.changed();
     },
 

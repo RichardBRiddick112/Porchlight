@@ -5,6 +5,7 @@ import { isGarage } from '../../server/core/garage.js';
 import { AllButtons, ButtonGrid, ButtonRow, ButtonTools, useButtons } from './buttons.jsx';
 import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
+import { MusicBox, MusicSheet } from './music.jsx';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet, Speakers, together } from './device.jsx';
 import { amountsTo, isCamera, isShown, isSubsystem } from './endpoints.js';
@@ -133,7 +134,7 @@ function Remote({ d, activity }) {
   const transport = (play || previous || rewind || forward) && <div class="transport">{previous}{rewind}{play}{forward}{next}</div>;
   const channels = d.meta.keys && canPress(d, 'channelUp', 'channelDown');
   const pills = [
-    !arrows && sources.length > 0 && <button type="button" key="sources" class="key-pill" disabled={off} onClick={() => setPicking('sources')}><SourceIcon size={18} aria-hidden="true" />{inputs}</button>,
+    !arrows && !d.meta.browse && sources.length > 0 && <button type="button" key="sources" class="key-pill" disabled={off} onClick={() => setPicking('sources')}><SourceIcon size={18} aria-hidden="true" />{inputs}</button>,
     mates && <button type="button" key="mates" class="key-pill" disabled={off} onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>,
     channels && canPress(d, 'channelDown') && <button type="button" key="down" class="key-pill" aria-label="Channel down" disabled={off} onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel</button>,
     channels && canPress(d, 'channelUp') && <button type="button" key="up" class="key-pill" aria-label="Channel up" disabled={off} onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel</button>,
@@ -141,7 +142,7 @@ function Remote({ d, activity }) {
   ].filter(Boolean);
   return <>
     <div class={`remote-fit ${arrows ? 'has-dpad' : ''} ${pad ? 'has-pad' : ''}`}>
-      {(s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
+      {d.meta.browse && !arrows ? <MusicBox d={d} /> : (s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
       {/* Without arrows, the row is only there when the owner made one. The rest is behind More. */}
       {(arrows || activity.buttons) && <ButtonRow d={d} activity={activity} />}
       {arrows ? <>
@@ -157,7 +158,8 @@ function Remote({ d, activity }) {
         {(back || home || pills.length > 0) && <div class="remote-row">{back}{home}{pills}</div>}
       </>}
     </div>
-    {picking === 'sources' && <PickSheet title={d.kind === 'tv' ? 'Apps and inputs' : inputs} list={sources} current={s.source ?? null} onClose={() => setPicking('')} onPick={(source) => { go({ source }); setPicking(''); }} />}
+    {picking === 'sources' && d.meta.browse && <MusicSheet d={d} onClose={() => setPicking('')} />}
+    {picking === 'sources' && !d.meta.browse && <PickSheet title={d.kind === 'tv' ? 'Apps and inputs' : inputs} list={sources} current={s.source ?? null} onClose={() => setPicking('')} onPick={(source) => { go({ source }); setPicking(''); }} />}
     {picking === 'speakers' && <Sheet title="Play together" sub={`These play the same as ${d.name}.`} onClose={() => setPicking('')}><Speakers d={d} /></Sheet>}
     {picking === 'extra' && <AllButtons d={d} activity={activity} onClose={() => setPicking('')} />}
   </>;

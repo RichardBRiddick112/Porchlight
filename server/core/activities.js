@@ -10,6 +10,7 @@
 // A device step can have `retries`: how often to send it again when the device doesn't do it.
 import { ActivityTest } from './activity-test.js';
 import { confirmLimit, expects, heardIt } from './confirm.js';
+import { forgetDevice } from './item-lists.js';
 import { isSubsystem } from './subsystems.js';
 import { UserError } from './errors.js';
 
@@ -316,9 +317,7 @@ export class Activities {
   /** Takes a removed device out of every activity. */
   forget(deviceId) {
     const keep = (steps) => steps.filter((s) => s.deviceId !== deviceId);
-    for (const x of [...this.list, ...this.hub.data.customPages]) if (x.items) {
-      x.items = x.items.map((i) => (i.type === 'button' ? { ...i, steps: keep(i.steps), lit: i.lit === deviceId ? '' : i.lit } : i)).filter((i) => i.type !== 'button' || i.steps.some((s) => s.type !== 'wait'));
-    }
+    forgetDevice(this.hub.data, deviceId);
     for (const a of this.list) {
       a.deviceIds = a.deviceIds.filter((d) => d !== deviceId);
       a.steps = keep(a.steps);
