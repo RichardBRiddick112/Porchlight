@@ -1,6 +1,6 @@
 /*
 Global Caché
-Version 1.2.2
+Version 1.2.3
 
 Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-232, and screens, shades, gates and garage doors by contact closure, through a Global Caché iTach, iTach Flex or Global Connect adapter.
 
@@ -29,13 +29,24 @@ Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-
 - In a serial command, \r and \n are line ends and \x02 is a byte. To send only bytes, type: hex 02 41 0D
 
 ## Contact closure
-- A relay joins two wires, just like pressing a wall button. It suits equipment with a “dry contact” or “trigger” input.
+- A relay joins two wires, just like pressing a wall button. It suits equipment with a “dry contact” or “contact closure” input. For a 12-volt trigger, see the next part.
 - Only low voltage: the iTach’s relays are rated for 24 volts and 0.5 amps. Never connect them to wall power.
 - “Opens and closes” uses one relay for each direction, and one more for Stop if your equipment has that. Set how long each press lasts. Most equipment wants a short press.
 - “One button” is for a garage door or gate where each press opens, stops or closes it. The app can’t see which, so it asks before it presses, and automations and scenes can’t press it. Make sure nobody is in the way.
 - To see whether that door is open, connect a door sensor of any brand. Then open the door in the app, choose “Name and room”, and pick that sensor.
 - A garage door that uses “Opens and closes” is a shade until you say otherwise: open it, choose “Name and room”, and pick “A garage door or gate”.
 - “On and off” keeps the relay closed while it’s on. After a power cut, the adapter starts with every relay off.
+
+## 12-volt triggers
+Many amplifiers, screens and projector lifts switch on while they get 12 volts on a small “12V trigger” jack. A relay is only a switch, so the 12 volts come from a separate power adapter.
+1. Get a regulated 12-volt DC adapter. One can feed several triggers, each through a relay of its own. Together they may not draw more than the adapter gives, and never more than 0.5 amps through one relay.
+2. Check in your equipment’s manual that its trigger takes 12 volts DC with plus on the tip. If it has a “dry contact” input instead, connect that straight to the relay without the 12 volts.
+3. With the adapter unplugged, connect its plus wire to one side of the relay, and the other side of the relay to the tip of the trigger plug, usually a mono 3.5 mm one. Connect the adapter’s minus wire to the sleeve of the plug.
+4. Some equipment has a switch for how it turns on. Set it to “12V” or “Trigger”.
+5. In Porchlight, choose “Add a device”, then “On and off”. Don’t choose “One button”, because the 12 volts have to stay on.
+6. Add it to each activity that needs it. When an activity ends, it stays on if another room’s activity still uses it.
+- Example: the Triad TS-PAMP8-125 V2 amplifier has a 3.5 mm “12V TRIGGER IN”. Set its POWER MODE to 12V. All eight zones switch on together, and “OUT” passes the signal on to a second amplifier.
+- Does your receiver have a “Trigger Out” jack? That gives the 12 volts by itself, so you may not need a relay.
 
 ## Good to know
 - IR only goes one way. The app shows what it last sent, not what the device is really doing.
@@ -54,6 +65,7 @@ Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-
 From Global Caché’s Unified TCP API. Commands are lines on TCP port 4998: “getdevices” lists the outputs, “sendir” sends a code and is answered with “completeir”, and “get_IRL” starts learning on a connection of its own. “setstate” opens or closes a relay and “getstate” asks how it is, both answered with “state”. Presses are timed by Porchlight, and let go again if the connection was lost in between. Whatever is sent to port 4999 goes straight out of the serial port. Further serial ports are expected on 5000, 5001 and so on, which Global Caché only documents for a second port. The device’s settings have a field to change that.
 
 ## Version history
+- 1.2.3 (2026-12-26): Explains how to use a relay for a 12-volt trigger.
 - 1.2.2 (2026-12-26): Explains how to link a door sensor to a garage door.
 - 1.2.1 (2026-12-24): A “One button” door or gate is listed under Security and fits in a Garage activity. Works with app version 1.24.0 or later.
 - 1.2.0 (2026-12-24): Choose your model, when it’s listed.
