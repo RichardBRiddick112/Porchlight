@@ -18,7 +18,7 @@ import { roomName } from './steps.jsx';
 import { Button, Choice, Confirm, Field, Sheet, Slider } from './ui.jsx';
 import { summaries, SUMMARY_NAMES } from './summary.js';
 import { say } from './values.js';
-import { clock, fromUnit, isOn, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+import { clock, fromUnit, isOn, nearestStep, placeName, speedSteps, status, temp, toUnit } from './words.js';
 import { openActivity } from './zones.jsx';
 
 const capital = (t) => t.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -182,11 +182,11 @@ function AddSheet({ home, roomId, page, everyone, buttons, onButton, onText, onA
     {buttons && <Group title="Make your own"><Row name="Button" now="Any command, or several" onClick={onButton} /></Group>}
     {roomId === ANYWHERE && <Group title="Whole home">{Object.entries(summaries(home)).map(([of, s]) => <Row key={of} name={SUMMARY_NAMES[of]} now={s.title} onClick={() => add({ type: 'summary', of })} />)}</Group>}
     {here.length > 0 && <Group title={room?.name ?? 'Your devices'}>{here.map(row)}</Group>}
-    {shared.length > 0 && <Group title={room ? 'Shared by all rooms' : 'Shared or without a room'}>{shared.map(row)}</Group>}
+    {Object.entries(Object.groupBy(shared, (x) => (room ? placeName(home, x) : 'Shared or without a room'))).map(([title, list]) => <Group key={title} title={title}>{list.map(row)}</Group>)}
     {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} now={room ? '' : home.rooms.find((r) => r.id === a.roomId)?.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}
     {home.scenes.length > 0 && <Group title="Scenes">{home.scenes.map((s) => <Row key={s.id} name={s.name} onClick={() => add({ type: 'scene', sceneId: s.id })} />)}</Group>}
     <Group title="Other"><Row name="Heading" onClick={() => setStep('heading')} /><Row name="Text" now="Your words or live values" onClick={onText} /><Row name="Clock" onClick={() => add({ type: 'clock' })} /><Row name="Shortcut to another page" onClick={() => setStep('link')} /></Group>
-    {home.user.role === 'owner' && room && <p class="help">Missing something from another room? Open it under <a href="#/settings/devices">Devices</a>, choose <em>Name and room</em>, and set its room to “Shared by all rooms”.</p>}
+    {home.user.role === 'owner' && room && <p class="help">Missing something from another room? Open it under <a href="#/settings/devices">Devices</a>, choose <em>Name and room</em>, and set its room to “Shared by rooms”.</p>}
   </div></Sheet>;
 }
 

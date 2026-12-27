@@ -254,6 +254,16 @@ button.list-main:disabled { cursor: default; }
 .field input.files-input { padding: 11px 14px; }
 a.list-main { color: inherit; text-decoration: none; }
 .shared { display: grid; gap: 10px; margin-bottom: 10px; }
+.equipment-zone { display: grid; gap: 8px; }
+.equipment-zone h3 { font-size: 1.1rem; }
+.equipment-zone + .equipment-zone { margin-top: 10px; }
+
+.shared-list > li:has(> .btn) { padding-right: 10px; }
+.shared-list > li > .btn { flex: none; }
+.room-access { display: grid; gap: 10px; margin-top: 4px; }
+.room-access > * { margin: 0; }
+.ticks.zone-rooms { margin-top: 12px; }
+@media (min-width: 640px) { .ticks.zone-rooms { grid-template-columns: 1fr 1fr; column-gap: 20px; } }
 .parts-list > li { padding-right: 10px; gap: 8px; }
 .parts-list select, .ticks.parts select { width: min(190px, 40%); min-height: 44px; flex: none; padding: 0 10px; border: 1.5px solid color-mix(in oklab, var(--muted) 60%, var(--surface)); border-radius: 12px; background: var(--surface); }
 .ticks.parts li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }

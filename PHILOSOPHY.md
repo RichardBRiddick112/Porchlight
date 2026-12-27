@@ -10,7 +10,7 @@ When those two pull against each other: the simple version is what people get, a
 
 1. **Simple without setting anything up.** A page is good the moment it exists, and most people never change it. Whoever wants more can add buttons, readings and whole pages. The parts everyone relies on, such as the remote and the volume, stay where they are.
 2. **People do things; they don't operate devices.** "Watch Apple TV" is one button. The activity takes care of the TV, the receiver, the inputs and the speakers, and those stay out of sight.
-3. **Everything has a room.** A room shows and offers only what's in it, plus what the whole home shares. Adding, finding and controlling all follow the rooms.
+3. **Everything has a room.** A room shows and offers only what's in it, plus what's shared with it. Adding, finding and controlling all follow the rooms.
 4. **Nothing is locked away.** Any command a device takes can go in an activity or on a button, and anything it reports can be shown or used. The brand doesn't matter: once connected, a lock is a lock and a contact is a contact. A new brand is one file that anyone can write.
 5. **One person sets it up, and nobody else can break it.** The owner, a homeowner or an installer, decides the main part for everyone. What people add for themselves belongs to their account and follows them to every screen.
 6. **It works every time, or says why.** Whoever sets something up can test it and adjust it until it's right. The app never claims more than it knows: "sent" isn't "confirmed", and "tested with a simulated device" isn't "tested". New brands keep coming, but each one says whether it was tested on real devices, and fixing a brand someone uses goes before adding another.

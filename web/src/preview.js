@@ -27,9 +27,10 @@ Object.assign(store.data, {
   connections: [{ id: 'demo', type: 'demo', name: 'Demo home', uid: 'demo', config: {} }],
 });
 const roomId = (name) => store.data.rooms.find((r) => r.name === name).id;
+store.data.equipmentZones = [{ id: 'closet', name: 'Media closet' }, { id: 'panel', name: 'Garage panel' }];
 store.data.connections.push(
-  { id: 'avr', type: 'denon', name: 'AV receiver', uid: 'avr', config: { host: '192.168.1.30' }, shared: true, parts: [{ id: 'Z2', name: 'Kitchen ceiling speakers', kind: '', roomId: roomId('Kitchen') }] },
-  { id: 'ra2', type: 'lutron', name: 'RadioRA 2', uid: 'ra2', config: { host: '192.168.1.15', user: 'lutron', password: 'integration' }, shared: true, parts: [{ id: '4', name: 'Pendants', kind: 'dimmer', roomId: roomId('Kitchen') }, { id: '9', name: 'Wall sconces', kind: 'dimmer', roomId: roomId('Hallway') }] },
+  { id: 'avr', type: 'denon', name: 'AV receiver', uid: 'avr', config: { host: '192.168.1.30' }, shared: true, zoneId: 'closet', parts: [{ id: 'Z2', name: 'Kitchen ceiling speakers', kind: '', roomId: roomId('Kitchen') }] },
+  { id: 'ra2', type: 'lutron', name: 'RadioRA 2', uid: 'ra2', config: { host: '192.168.1.15', user: 'lutron', password: 'integration' }, shared: true, zoneId: 'panel', parts: [{ id: '4', name: 'Pendants', kind: 'dimmer', roomId: roomId('Kitchen') }, { id: '9', name: 'Wall sconces', kind: 'dimmer', roomId: roomId('Hallway') }] },
 );
 // The pretend devices come from the demo home, but look like they're connected the way real ones would be.
 const PRETEND = [
@@ -51,7 +52,7 @@ const PRETEND = [
   ['vacuum', 'switchbot', 'SwitchBot', ['vacuum'], { token: 'pretend', secret: 'pretend' }],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
-store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
+store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, zoneId: 'closet', parts: [cableBox(roomId('Bedroom'))] });
 store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm', uid: 'freezer-alarm', config: { host: '192.168.1.90', node: 'freezer-alarm', key: '' } });
 const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com' };
 export { pretendCamera } from './preview-camera.js';
@@ -228,8 +229,10 @@ activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', o
 activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
 for (const d of hub.devices().filter((x) => x.connId === 'esp')) store.data.devices[d.id].roomId = roomId('Garage');
-// Every room can use these two, so they can be added to any page.
+// These two are shared by rooms, so they can be added to more than one room's pages.
 for (const d of [id('climate'), 'eye2:main']) Object.assign(store.data.devices[d], { roomId: null, shared: true });
+// And only these rooms can use the camera.
+store.data.devices['eye2:main'].rooms = ['Living room', 'Kitchen', 'Hallway'].map(roomId);
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
 activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
 store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roomId = store.data.devices['eye1:main'].roomId;

@@ -3,6 +3,7 @@
 // `fixed` is how the home is set up, `now` is how everything is at this moment. They're apart, with `now` last, because an AI at home
 // can keep what it already read as long as the beginning stays the same.
 // Short codes such as [d3] stand for the real ids, which are long and easy to get wrong. `ids` turns them back.
+import { zoneOf } from './equipment-zones.js';
 import { isGarage } from './garage.js';
 import { isSubsystem } from './subsystems.js';
 
@@ -46,7 +47,7 @@ function howItIs(d, home) {
 
 /** @returns {{ fixed: string, now: string, ids: Map<string, string> }} */
 export function describeHome(hub) {
-  const { home, rooms, scenes, activities, current } = hub.data;
+  const { home, rooms, equipmentZones, scenes, activities, current } = hub.data;
   const devices = hub.devices().filter((d) => !d.hidden);
   const ids = new Map();
   const codes = new Map();
@@ -69,7 +70,7 @@ export function describeHome(hub) {
   };
   const device = (d) => {
     const can = [...new Set([...d.caps.flatMap((c) => (Object.hasOwn(SETS, c) ? SETS[c] : [])), ...(d.meta.extraKeys?.length ? ['key'] : [])])];
-    return `- ${called('d', d)}, ${kindOf(d)}: ${can.join(', ') || 'only says how it is'}.${d.caps.includes('source') ? names(d, 'Sources', d.meta.sources) : ''}${names(d, 'Keys', d.meta.extraKeys)}${d.caps.includes('mode') && d.meta.modes?.length ? ` Modes: ${d.meta.modes.join(', ')}.` : ''}`;
+    return `- ${called('d', d)}, ${kindOf(d)}: ${can.join(', ') || 'only says how it is'}.${d.caps.includes('source') ? names(d, 'Sources', d.meta.sources) : ''}${names(d, 'Keys', d.meta.extraKeys)}${d.caps.includes('mode') && d.meta.modes?.length ? ` Modes: ${d.meta.modes.join(', ')}.` : ''}${d.rooms?.length ? ` For ${rooms.filter((r) => d.rooms.includes(r.id)).map((r) => plain(r.name)).join(', ')}.` : ''}`;
   };
   const activity = (a) => {
     const uses = a.deviceIds.map(find).filter(Boolean).map((d) => called('d', d)).join(', ');
@@ -77,11 +78,13 @@ export function describeHome(hub) {
     return `- ${called('a', a)}, activity${uses && `. Uses ${uses}`}${sound ? `. Sound from ${called('d', sound)}` : ''}.`;
   };
   const known = new Set(rooms.map((r) => r.id));
+  const loose = devices.filter((d) => !known.has(d.roomId));
   const part = (title, lines) => (lines.length ? [`## ${title}`, ...lines, ''] : []);
   const fixed = [
     `# The home: ${plain(home.name)}`, `Temperatures are in ${home.units === 'C' ? 'Celsius' : 'Fahrenheit'}.`, '',
     ...rooms.flatMap((r) => [`## ${called('r', r)}`, ...useful.filter((a) => a.roomId === r.id).map(activity), ...devices.filter((d) => d.roomId === r.id).map(device), '']),
-    ...part('Not in a room', devices.filter((d) => !known.has(d.roomId)).map(device)),
+    ...(equipmentZones ?? []).flatMap((z) => part(`Shared equipment: ${plain(z.name)}`, loose.filter((d) => zoneOf(hub.data, d) === z).map(device))),
+    ...part('Not in a room', loose.filter((d) => !zoneOf(hub.data, d)).map(device)),
     ...part('Scenes', scenes.map((s) => `- ${called('s', s)}`)),
   ].join('\n').trim();
 

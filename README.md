@@ -199,7 +199,11 @@ It can lock doors, but never unlock them or open a garage door, because a TV or 
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
 
-A room only offers its own devices and the shared ones, both when you set up an activity and when you add items to its page. So the living room never lists the kitchen's Apple TV. To use one device in every room, such as the thermostat in the hallway, open it, choose *Name and room*, and set its room to *Shared by all rooms*. Shared equipment without a room is offered everywhere too. Activities that already use a device from another room keep it.
+Is your shared equipment in more than one place, such as a media closet upstairs and a rack in the basement? Choose *Add an equipment zone* there and make one for each place. Give it a name and tick what's in it.
+
+Every room can use a shared device, unless you choose otherwise. Choose *Rooms* next to it to pick the ones that can, whether it's in a zone or not. For the zones or loads of a bigger box, open the box and choose a room, or *Several rooms*.
+
+A room only offers its own devices and the shared ones, both when you set up an activity and when you add items to its page. So the living room never lists the kitchen's Apple TV. To use one device in every room, such as the thermostat in the hallway, open it, choose *Name and room*, and set its room to *Shared by rooms* or to one of your equipment zones. Below it, choose whether every room can use it or only some. Shared equipment without a room is offered everywhere too. Activities that already use a device from another room keep it.
 
 RadioRA 2 and 3 can list their loads by themselves, with names and rooms. If RadioRA 2 doesn't, add each load by its Integration ID.
 
