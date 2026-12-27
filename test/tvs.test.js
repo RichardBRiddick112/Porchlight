@@ -32,7 +32,7 @@ test('Android TV: the code, the buttons, apps, and coming back', async () => {
   await go({ raw: '183' });
   await go({ on: true });
   await go({ on: false });
-  await until(() => dev().state.on === false && fake.state.pongs, 'off');
+  await until(() => dev().state.on === false && fake.state.pongs && fake.state.got.length > 3, 'off');
   assert.deepEqual(fake.state.got, [[23, 3], [85, 3], [183, 3], [26, 3]], 'no power button for what is already on');
   assert.deepEqual(fake.state.opened, ['market://launch?id=com.google.android.youtube.tv']);
   fake.state.on = true;
