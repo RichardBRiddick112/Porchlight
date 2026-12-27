@@ -2,7 +2,8 @@
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
-import { isGarage, opensGarage, saysOpen } from './garage.js';
+import { askToAllow, refuseDoors } from './doors.js';
+import { isGarage, saysOpen } from './garage.js';
 import { cleanIcon, saveIcon } from './icons.js';
 import { forgetScene, sceneUsedOn } from './item-lists.js';
 import { cleanAddress, cleanEmailStep, cleanMail, publicMail } from './mail.js';
@@ -57,15 +58,19 @@ function cleanCondition(c = { type: 'always' }) {
   return { type: ['dark', 'light'].includes(c.type) ? c.type : 'always' };
 }
 
-function cleanAction(hub, a = {}) {
+/** @param opens whether this list may open doors at all. Whoever saves it checks that the owner allowed it. */
+function cleanAction(hub, a = {}, { opens = false } = {}) {
+  const checked = (step) => {
+    const doors = opens ? [] : hub.doorsOpened([step]);
+    if (doors.length) throw refuseDoors('an activity or a button', doors);
+    return step;
+  };
   if (a.type === 'device') {
     const d = hub.device(a.deviceId);
     const set = cleanCommand(d, a.set);
-    if (set.locked === false) throw new UserError("For safety, automations can lock doors but can't unlock them.");
-    if (opensGarage(d, set)) throw new UserError(`For safety, ${d.name} can only be opened by hand, not by an automation or a step.`);
-    return { type: 'device', deviceId: d.id, set };
+    return checked({ type: 'device', deviceId: d.id, set });
   }
-  if (a.type === 'scene') return { type: 'scene', sceneId: find(hub.data.scenes, a.sceneId, 'scene').id };
+  if (a.type === 'scene') return checked({ type: 'scene', sceneId: find(hub.data.scenes, a.sceneId, 'scene').id });
   if (a.type === 'group') {
     if (a.roomId) find(hub.data.rooms, a.roomId, 'room');
     return { type: 'group', target: a.target === 'lights' ? 'lights' : 'everything', roomId: a.roomId || null, on: Boolean(a.on) };
@@ -77,6 +82,14 @@ function cleanAction(hub, a = {}) {
   if (a.type === 'email') return cleanEmailStep(hub.data, a);
   if (a.type === 'wait') return { type: 'wait', minutes: number(a.minutes, 1, 720, 'Minutes') };
   throw new UserError('Please choose what to do.');
+}
+
+/** Keeps that the owner allowed it, but only while it opens something, so a door that's added later is asked about again. */
+function allowDoors(hub, item, kind, steps, allowed) {
+  const doors = hub.doorsOpened(steps);
+  if (!doors.length) return;
+  if (allowed !== true) throw askToAllow(kind, doors);
+  item.opensDoors = true;
 }
 
 /** A step of an activity. Unlike an automation it counts in seconds, can repeat a button and can send web requests. */
@@ -331,12 +344,12 @@ export function createApi(hub, services) {
       hub.changed();
     },
 
-    'scene.save': ({ id, name, icon, deviceIds, items }) => {
+    'scene.save': ({ id, name, icon, deviceIds, items, opensDoors }) => {
       const kept = (items ?? []).map((i) => ({ deviceId: hub.device(i.deviceId).id, set: cleanCommand(hub.device(i.deviceId), i.set) }));
-      const scene = { id: id ?? newId(), name: text(name, 'name', 30), icon: String(icon ?? 'sparkles').slice(0, 20), items: deviceIds ? hub.capture(deviceIds) : kept };
+      // Doors are chosen one by one, next to what the other devices are doing right now.
+      const scene = { id: id ?? newId(), name: text(name, 'name', 30), icon: String(icon ?? 'sparkles').slice(0, 20), items: [...(deviceIds ? hub.capture(deviceIds.filter((d) => !kept.some((i) => i.deviceId === d))) : []), ...kept] };
       if (!scene.items.length) throw new UserError('Choose at least one device for this scene.');
-      if (scene.items.some((i) => i.set.locked === false)) throw new UserError("For safety, scenes can't unlock doors.");
-      if (scene.items.some((i) => opensGarage(hub.device(i.deviceId), i.set))) throw new UserError("For safety, scenes can't open garage doors.");
+      allowDoors(hub, scene, 'scene', scene.items, opensDoors);
       upsert(hub.data.scenes, scene);
       hub.changed();
       return scene;
@@ -441,8 +454,9 @@ export function createApi(hub, services) {
       const a = {
         id: old?.id ?? newId(), name: text(input.name, 'name'), enabled: input.enabled !== false,
         trigger: cleanTrigger(hub, input.trigger), condition: cleanCondition(input.condition),
-        actions: input.actions.slice(0, 20).map((s) => cleanAction(hub, s)), lastRun: old?.lastRun ?? null,
+        actions: input.actions.slice(0, 20).map((s) => cleanAction(hub, s, { opens: true })), lastRun: old?.lastRun ?? null,
       };
+      allowDoors(hub, a, 'automation', a.actions, input.opensDoors);
       hub.automations.reset(a.id);
       upsert(hub.data.automations, a);
       hub.changed();

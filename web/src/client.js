@@ -51,7 +51,8 @@ export function toast(text, tone = 'ok') {
 export async function attempt(name, args, done) {
   try {
     const result = await rpc(name, args);
-    if (done) toast(done);
+    // It worked now, so what went wrong before is no longer true.
+    if (done) { update({ toasts: app.toasts.filter((t) => t.tone !== 'bad') }); toast(done); }
     return result ?? true;
   } catch (e) { toast(e.message, 'bad'); return undefined; }
 }

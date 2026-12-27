@@ -3,6 +3,7 @@
 import { UserError } from './errors.js';
 import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
+import { doorsOpened, notAllowedYet, opensDoor, refuseDoors } from './doors.js';
 import { isGarage, saysOpen, sensedState } from './garage.js';
 import { Automations } from './automations.js';
 import { Mailer } from './mail.js';
@@ -524,7 +525,7 @@ export class Hub {
 
   /** Runs one change per device. One device being unplugged never stops the others. */
   async commandMany(items, by) {
-    const results = await Promise.allSettled(items.map((i) => this.command(i.deviceId, i.set, by, { quiet: true })));
+    const results = await Promise.allSettled(items.map((i) => this.command(i.deviceId, i.set, by, { quiet: !opensDoor(this.data.devices[i.deviceId], i.set) })));
     const failed = items.filter((_, n) => results[n].status === 'rejected').map((i) => this.data.devices[i.deviceId]?.name).filter(Boolean);
     return { done: results.length - failed.length, failed };
   }
@@ -563,13 +564,24 @@ export class Hub {
   async runScene(id, by) {
     const scene = this.data.scenes.find((s) => s.id === id);
     if (!scene) throw new UserError('That scene was deleted.', 'missing');
+    const doors = this.doorsOpened(scene.items);
+    if (doors.length && !scene.opensDoors) throw notAllowedYet(scene, doors);
     this.note(`"${scene.name}" scene started`, { icon: 'scene', by });
     return this.commandMany(scene.items, by);
   }
 
-  /** Does one step of an automation or activity. Waiting is up to whoever runs the list. */
-  act(step, by) {
-    if (step.type === 'device') return this.command(step.deviceId, step.set, by, { quiet: true });
+  /** The doors that these steps, or the items of a scene, would unlock or open. */
+  doorsOpened(steps) { return doorsOpened(steps, this.data.scenes, (id) => this.data.devices[id]); }
+
+  /**
+   * Does one step of an automation or activity. Waiting is up to whoever runs the list.
+   * @param options.opensDoors whether the owner allowed this automation to open doors
+   */
+  act(step, by, { opensDoors = false } = {}) {
+    const doors = opensDoors ? [] : this.doorsOpened([step]);
+    if (doors.length) throw refuseDoors('this', doors);
+    // Opening a door is always in the history, whoever or whatever did it.
+    if (step.type === 'device') return this.command(step.deviceId, step.set, by, { quiet: !opensDoor(this.data.devices[step.deviceId], step.set) });
     if (step.type === 'scene') return this.runScene(step.sceneId, by);
     if (step.type === 'group') return this.group({ target: step.target, roomId: step.roomId, on: step.on }, by);
     if (step.type === 'activity') { if (step.activityId) this.activities.start(step.activityId, by); else this.activities.stop(step.roomId, by); return undefined; }

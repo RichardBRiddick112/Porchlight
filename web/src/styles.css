@@ -218,6 +218,12 @@ input::placeholder { color: color-mix(in oklab, var(--muted) 80%, transparent); 
 .automation { display: grid; align-content: space-between; gap: 12px; padding: 18px 20px; }
 .automation .card-actions > .fine { flex: 1; margin: 0; }
 .automation p { margin-top: 4px; }
+.card .opens-doors { display: flex; width: fit-content; align-items: center; gap: 7px; margin-top: 10px; padding: 5px 12px 5px 9px; border-radius: 10px; background: color-mix(in oklab, var(--lamp) 24%, var(--surface)); color: var(--ink); font-size: .92rem; font-weight: 500; }
+.opens-doors svg, .allow-doors svg { flex: none; }
+.card .opens-doors.is-blocked { background: var(--bad-bg); color: var(--bad); }
+.scene .opens-doors { grid-column: 2; margin: 0; }
+.ticks.allow-doors { margin: 14px 0; padding: 4px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--lamp) 14%, var(--surface)); }
+.allow-doors label { padding: 10px 0; border: 0; }
 .is-paused > div:first-child { opacity: .65; }
 .ideas-block { margin-top: 24px; display: grid; gap: 14px; }
 .ideas .btn { background: var(--surface); box-shadow: var(--shadow); }
@@ -860,6 +866,7 @@ div.list-main { cursor: default; }
   .scene > div { min-width: 0; }
   .scene p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scene .card-actions { grid-column: auto; gap: 6px; }
+  .scene .opens-doors { grid-column: 2 / -1; order: 1; white-space: normal; }
   .scene .btn { width: 46px; min-height: 46px; padding: 0; gap: 0; font-size: 0; }
   .automation { padding: 14px 16px; gap: 8px; }
   .automation .card-actions { gap: 7px; }

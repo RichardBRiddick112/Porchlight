@@ -79,11 +79,11 @@ test('a garage activity needs no steps and leaves what is on in the room alone',
 test('nothing opens a garage door by itself', async () => {
   const a = await home();
   const rule = (n, set) => a.run('automation.save', { name: 'Night', trigger: { type: 'time', at: '22:00', days: [] }, condition: { type: 'always' }, actions: [{ type: 'device', deviceId: a.id(n), set }] });
-  await assert.rejects(rule('big', { move: 'open' }), /by hand/);
-  await assert.rejects(rule('press', { key: 'press' }), /by hand/);
+  await assert.rejects(rule('big', { move: 'open' }), /Tick/);
+  await assert.rejects(rule('press', { key: 'press' }), /Tick/);
   await rule('big', { move: 'close' });
   await assert.rejects(a.run('activity.save', { ...about(a, 'big'), steps: [{ type: 'device', deviceId: a.id('big'), set: { move: 'open' } }] }), /by hand/);
-  await assert.rejects(a.run('scene.save', { name: 'Home', items: [{ deviceId: a.id('big'), set: { move: 'open' } }] }), /can't open garage/);
+  await assert.rejects(a.run('scene.save', { name: 'Home', items: [{ deviceId: a.id('big'), set: { move: 'open' } }] }), /Tick/);
   await a.hub.stop();
 });
 

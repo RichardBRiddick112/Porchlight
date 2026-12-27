@@ -205,6 +205,7 @@ const scene = (name, icon, items) => { const s = { id: newId(), name, icon, item
 scene('Good morning', 'sun', [['counter', { on: true, brightness: 100 }], ['blinds', { position: 100 }], ['ceiling', { on: true, brightness: 70 }]]);
 scene('Movie night', 'film', [['ceiling', { on: false }], ['corner', { on: true, brightness: 20, color: { h: 265, s: 70 } }], ['blinds', { position: 0 }], ['tv', { on: true }]]);
 const night = scene('Bedtime', 'moon', [['ceiling', { on: false }], ['corner', { on: false }], ['counter', { on: false }], ['tv', { on: false }], ['bedside', { on: true, brightness: 25 }], ['lock', { locked: true }]]);
+Object.assign(scene('Arriving home', 'door', [['ceiling', { on: true, brightness: 60 }], ['lock', { locked: false }]]), { opensDoors: true });
 const rule = (r) => store.data.automations.push({ id: newId(), enabled: true, condition: { type: 'always' }, lastRun: null, ...r });
 rule({ name: 'Lamp on at sunset', trigger: { type: 'sunset', offset: -15, days: [] }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, brightness: 60 } }] });
 rule({ name: 'Hallway light when someone walks by', trigger: { type: 'device', deviceId: id('motion'), prop: 'motion', op: 'is', value: true, minutes: 0 }, condition: { type: 'dark' }, actions: [{ type: 'device', deviceId: id('counter'), set: { on: true } }] });
