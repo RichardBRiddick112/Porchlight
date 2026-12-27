@@ -5,6 +5,7 @@ import { cleanCommand } from './commands.js';
 import { isGarage, opensGarage, saysOpen } from './garage.js';
 import { cleanIcon, saveIcon } from './icons.js';
 import { forgetScene, sceneUsedOn } from './item-lists.js';
+import { cleanAddress, cleanEmailStep, cleanMail, publicMail } from './mail.js';
 import { musicApi } from './music.js';
 import { buttonOn, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
@@ -72,6 +73,7 @@ function cleanAction(hub, a = {}) {
     if (a.activityId) return { type: 'activity', activityId: find(hub.data.activities, a.activityId, 'activity').id };
     return { type: 'activity', activityId: null, roomId: find(hub.data.rooms, a.roomId, 'room').id };
   }
+  if (a.type === 'email') return cleanEmailStep(hub.data, a);
   if (a.type === 'wait') return { type: 'wait', minutes: number(a.minutes, 1, 720, 'Minutes') };
   throw new UserError('Please choose what to do.');
 }
@@ -86,6 +88,7 @@ function cleanStep(hub, a = {}) {
     const method = ['GET', 'POST', 'PUT'].includes(a.method) ? a.method : 'GET';
     return { type: 'web', method, url: url.href.slice(0, 1000), body: method === 'GET' ? '' : String(a.body ?? '').slice(0, 4000) };
   }
+  if (a.type === 'email') throw new UserError('Only automations can send emails.');
   if (a.type === 'activity') throw new UserError("An activity can't start another activity.");
   const step = cleanAction(hub, a);
   if (step.type === 'device' && Number(a.retries) > 0) step.retries = Math.round(number(a.retries, 1, 5, 'The number of extra tries'));
@@ -405,6 +408,16 @@ export function createApi(hub, services) {
       forgetScene(hub.data, id);
       hub.changed();
     },
+
+    'mail.get': () => publicMail(hub.data.mail),
+    /** Only saved once a test email got out, so a wrong password shows up here and not when something happens. */
+    'mail.save': async ({ values, to }) => {
+      const mail = cleanMail(values, hub.data.mail);
+      await hub.mailer.test(mail, cleanAddress(to));
+      hub.data.mail = mail;
+      hub.changed();
+    },
+    'mail.remove': () => { hub.data.mail = null; hub.changed(); },
 
     'automation.save': (input) => {
       if (!input.actions?.length) throw new UserError('Choose at least one thing to do.');

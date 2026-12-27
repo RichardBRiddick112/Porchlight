@@ -12,8 +12,11 @@ import { pagesFor } from './core/pages.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
 import { homeHost, request } from './lib/net.js';
+import { deliver } from './lib/smtp.js';
+import { cleanAddress } from './core/mail.js';
 import { Integrations } from './integrations.js';
 import { Secure } from './secure.js';
+import { pictureFrom } from './snapshot.js';
 import { talkAt } from './talk.js';
 import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
@@ -65,7 +68,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
   accounts.applyReset(join(dataDir, 'password-reset.json'));
   const photo = join(dataDir, 'background.jpg');
   let discovery;
-  const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, relocate: (c) => discovery.relocate(c) });
+  const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
 
   const api = createApi(hub, {
@@ -97,6 +100,14 @@ export function createServer({ dataDir, integrations, checkEvery }) {
       accounts.signOutEverywhere(target.id);
       for (const c of socketsOf((u) => u === target.id)) c.close();
       return { signInAgain: target.id === user.id };
+    },
+    /** Where automations can email someone. Empty for nowhere. */
+    'user.email': ({ id, email }, user) => {
+      const target = accounts.users.find((u) => u.id === (id ?? user.id));
+      if (!target) throw new UserError('That person no longer has an account.', 'missing');
+      if (target.id !== user.id) ownerOnly(user);
+      if (String(email ?? '').trim()) target.email = cleanAddress(email); else delete target.email;
+      hub.changed();
     },
     'integration.list': async (_, user) => {
       ownerOnly(user);
