@@ -34,8 +34,8 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Atlona PRO3 matrix switches | Any source on any TV, with each output in its own room, and TVs controlled over RS-232 through the matrix. Made for the AT-UHD-PRO3-44M | Its address, and its login if you changed it |
-| Sonos | Your Sonos favorites, the TV and line-in, play, pause, skip, volume, and several rooms playing together | Nothing |
-| Denon HEOS | Your HEOS favorites, inputs, play, pause, skip, volume, and several rooms playing together, for Denon and Marantz speakers, soundbars and receivers with HEOS | The address of one speaker, and your HEOS account if you want its favorites |
+| Sonos | Browsing favorites, playlists and your own music library, the queue, the TV and line-in, play, pause, skip, volume, and several rooms playing together | Nothing |
+| Denon HEOS | Browsing and searching your music services, such as Pandora and TIDAL, the queue, favorites, inputs, play, pause, skip, volume, and several rooms playing together, for Denon and Marantz speakers, soundbars and receivers with HEOS | The address of one speaker, and your HEOS account if you want its favorites |
 | Google Cast | Play, pause, volume | Nothing |
 | Global Caché iTach, Flex, Global Connect | Anything with an infrared remote (TVs, receivers, cable boxes, HDMI switches), an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
@@ -78,6 +78,12 @@ The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add 
 ### Add your own items
 
 Every activity has a widgets bar at the bottom of its page, where each person can add what they like: choose *Edit*, then *My widgets bar* if you're the owner, then *Add*, and pick a light, a thermostat, a reading such as movement at a camera, a scene, a heading or a clock. Drag an item by its dots to move it, or use the buttons at the bottom. Your top row always shows at the bottom of the page. Pull the panel up by its handle, or tap the handle, to see the rest; the remote never scrolls away. On a very small phone only the handle shows. On a subsystem's page the owner chooses between *On the page*, for everyone, and *My widgets bar*. *Back to simple* removes everything you added. What you add belongs to your account: you see it on every phone and computer where you sign in, and nobody else does.
+
+## Browse music
+
+Sonos and HEOS speakers show a box with what's playing, on their own page, in their activity, and wherever you add *What's playing, and browse music*, such as your home page. Tap it to look through the music, search, and play something now, next, or at the end of the queue. *Queue* shows what's lined up, where you can play or remove a song.
+
+HEOS shows the services you added in the HEOS app, once you type your HEOS email and password in the speaker's settings. Sonos only lets its own app look inside services: add stations and playlists to your Favorites in the Sonos app to play them from here.
 
 ## Favorites on the home page
 

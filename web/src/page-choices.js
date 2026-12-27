@@ -48,6 +48,7 @@ export function choicesFor(d, home) {
     has('coverMove') && !garage && { show: 'cover', name: 'Open and close', now },
     has('position') && !garage && { show: 'position', name: 'How far open', now: percent(s.position), wide: true },
     has('volume') && { show: 'volume', name: 'Volume', now: s.volume == null ? '' : `${Math.round(s.volume)}${d.meta.maxVolume ? '' : '%'}`, wide: true },
+    d.meta.browse && { show: 'music', name: 'What’s playing, and browse music', now: s.title ?? '', wide: true },
     has('playback') && { show: 'playback', name: 'Play and pause', now: s.title ?? '', wide: true },
     has('source') && d.meta.sources?.length > 0 && { show: 'source', name: d.meta.music ? 'Choose music' : d.meta.box ? 'Choose an app' : 'Choose an input', now: d.meta.sources.find((x) => x.id === s.source)?.name ?? '' },
     d.kind === 'camera' && { show: 'picture', name: 'Live picture', now: 'Video', wide: true },

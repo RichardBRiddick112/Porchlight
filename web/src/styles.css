@@ -922,3 +922,36 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .stack-fields { padding-top: 14px; }
 .good-line { display: flex; align-items: center; gap: 8px; margin: 14px 0; font-weight: 500; }
 .good-line svg { color: var(--good); }
+
+/* ---- looking through music ---- */
+.music-box { width: 100%; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 14px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--sunk); color: var(--ink); text-align: left; text-shadow: none; }
+.music-box:disabled { opacity: .5; }
+.music-box svg { flex: none; color: var(--muted); }
+.remote-fit > .music-box { max-width: 460px; }
+.remote-fit:has(> .music-box) { --title: calc(64px + var(--gap)); }
+.item-in > .music-box { margin: -14px -16px; width: calc(100% + 32px); height: calc(100% + 28px); border: 0; background: none; }
+.music-words { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.music-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-words b { font-weight: 500; }
+.music-words small { color: var(--muted); font-size: .92rem; }
+.sheet:has(.music) .sheet-in { height: min(760px, calc(100dvh - 40px)); }
+.sheet:has(.music) .sheet-body { flex: 1; scrollbar-gutter: stable; }
+.music { display: grid; gap: 14px; align-content: start; }
+.music > .btn { justify-self: center; }
+.music-at { display: flex; align-items: center; gap: 6px; margin-left: -10px; }
+.music-at h3, .music-head { font-weight: 500; font-size: 1.15rem; min-width: 0; overflow-wrap: anywhere; }
+.sheet .music-search { display: grid; gap: 10px; }
+.music-search label { display: flex; align-items: center; gap: 10px; padding-left: 16px; border-radius: 26px; background: var(--sunk); }
+.music-search label:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.music-search input { flex: 1; min-width: 0; min-height: 50px; border: 0; background: none; outline: none; }
+.music-list > li { border-top: 1px solid var(--line); }
+.music-list > li:first-child { border-top: 0; }
+.music-list > li > button { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 14px; padding: 8px 4px; border: 0; background: none; text-align: left; }
+.music-list svg { flex: none; }
+.music-list > li > button > svg { color: var(--muted); }
+.music-list .is-now > button > svg, .music-on { color: var(--accent); }
+.music-do { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 14px; }
+.music-do .btn { flex: 1 1 auto; }
+.music-do.is-all { padding-bottom: 0; }
+.music-empty { display: grid; justify-items: center; gap: 14px; padding: 28px 12px; text-align: center; }
+@media (max-width: 599px) { .sheet:has(.music) .sheet-in { height: 92dvh; } .music-do .btn { padding-inline: 12px; } }

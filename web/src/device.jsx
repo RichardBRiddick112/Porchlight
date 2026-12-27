@@ -3,6 +3,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, C
 import { isGarage } from '../../server/core/garage.js';
 import { DoorSensor, GarageButtons, GaragePill } from './garage.jsx';
 import { app, attempt, command } from './client.js';
+import { MusicBox } from './music.jsx';
 import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
@@ -115,7 +116,7 @@ function MediaControls({ d, go }) {
   const mates = together(d);
   const key = (name, label, I) => <button type="button" class="key" aria-label={label} disabled={name in KEY_NAMES && !canPress(d, name)} onClick={() => go({ key: name })}><I size={22} aria-hidden="true" /></button>;
   return <>
-    {(d.state.title || d.state.artist) && <p class="now-playing"><strong>{d.state.title}</strong><span>{d.state.artist}</span></p>}
+    {d.meta.browse ? <MusicBox d={d} /> : (d.state.title || d.state.artist) && <p class="now-playing"><strong>{d.state.title}</strong><span>{d.state.artist}</span></p>}
     {d.meta.toggle && <div class="transport">{key('previous', 'Previous', SkipBack)}<button type="button" class="key key-main" aria-label="Play or pause" onClick={() => go({ key: 'playPause' })}><Play size={24} aria-hidden="true" /></button>{key('next', 'Next', SkipForward)}</div>}
     {has('playback') && <div class="transport">
       {has('skip') && <button type="button" class="key" aria-label="Previous" onClick={() => go({ playback: 'previous' })}><SkipBack size={22} /></button>}
@@ -124,7 +125,7 @@ function MediaControls({ d, go }) {
     </div>}
     {has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
       {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
-    {has('source') && d.meta.sources?.length > 0 && <Field label={d.meta.music ? 'Music' : d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
+    {has('source') && !d.meta.browse && d.meta.sources?.length > 0 && <Field label={d.meta.music ? 'Music' : d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
       <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
         {!d.meta.sources.some((s) => s.id === d.state.source) && <option value="">Choose one</option>}
         {d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

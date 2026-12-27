@@ -250,13 +250,26 @@ export async function sonos(port = 0) {
     const no = () => send('<s:Fault><errorCode>701</errorCode></s:Fault>', 500) ?? true;
     const mine = s.groups.find((g) => g.includes(me));
     if (action === 'GetZoneGroupState') return reply(`<ZoneGroupState>${esc(`<ZoneGroupState><ZoneGroups>${s.groups.map((g) => `<ZoneGroup Coordinator="${id(g[0])}" ID="${g[0]}">${g.map((k) => `<ZoneGroupMember UUID="${id(k)}" Location="http://127.0.0.1:${at[k] ?? 1}/xml/device_description.xml" ZoneName="${ABOUT[k][0]}"${k === 'O2' ? ' Invisible="1"' : ''}${k === 'B' ? ' IsZoneBridge="1"' : ''}/>`).join('')}</ZoneGroup>`).join('')}</ZoneGroups></ZoneGroupState>`)}</ZoneGroupState>`);
-    if (action === 'Browse') return reply(`<Result>${esc(FAVORITES)}</Result><NumberReturned>3</NumberReturned>`);
+    if (action === 'Browse') {
+      const [what, from, count, flag] = [arg('ObjectID').replace(/&amp;/g, '&'), Number(arg('StartingIndex')), Number(arg('RequestedCount')), arg('BrowseFlag')];
+      if (what === 'FV:2') return reply(`<Result>${esc(FAVORITES)}</Result><NumberReturned>3</NumberReturned>`);
+      const thing = (tag, oid, title, type, uri, by = '') => `<${tag} id="${esc(oid)}" parentID="x"><dc:title>${esc(title)}</dc:title><upnp:class>object.${type}</upnp:class>${by && `<dc:creator>${esc(by)}</dc:creator>`}${uri && `<res protocolInfo="x">${esc(uri)}</res>`}</${tag}>`;
+      const song = (n) => thing('item', `S://nas/${n}.mp3`, `Song & ${n}`, 'item.audioItem.musicTrack', `x-file-cifs://nas/${n}.mp3`, 'The Fakes');
+      const all = {
+        'A:TRACKS': Array.from({ length: 60 }, (_, i) => song(i + 1)), 'SQ:': [thing('container', 'SQ:4', 'Road trip', 'container.playlistContainer', 'file:///jffs/settings/savedqueues.rsq#4')], 'SQ:4': [song(1), song(2)],
+        'A:GENRE': [thing('container', 'A:GENRE/Jazz', 'Jazz', 'container.genre.musicGenre', '')], 'A:TRACKS:love%20%26%20peace': [song(7)], 'Q:0': (s.songs ?? []).map((n, i) => song(n).replace(/id="[^"]*"/, `id="Q:0/${i + 1}"`)),
+      };
+      const known = flag === 'BrowseMetadata' ? Object.values(all).flat().filter((x) => x.includes(` id="${what}"`)).slice(0, 1) : all[what];
+      if (!known) return no();
+      const part = known.slice(from, from + count);
+      return reply(`<Result>${esc(`<DIDL-Lite>${part.join('')}</DIDL-Lite>`)}</Result><NumberReturned>${part.length}</NumberReturned><TotalMatches>${known.length}</TotalMatches>`);
+    }
     if (action === 'GetVolume') return reply(`<CurrentVolume>${s.volume}</CurrentVolume>`);
     if (action === 'GetMute') return reply(`<CurrentMute>${s.mute}</CurrentMute>`);
     if (action === 'GetTransportInfo') return reply(`<CurrentTransportState>${s.state}</CurrentTransportState>`);
     if (action === 'GetMediaInfo') return reply(`<NrTracks>${s.queue[me] ?? 0}</NrTracks><CurrentURI>${s.uri[me] ?? ''}</CurrentURI><CurrentURIMetaData>${s.data[me] ?? ''}</CurrentURIMetaData>`);
     if (action === 'GetPositionInfo') {
-      return reply(`<TrackMetaData>${esc(/x-sonosapi-stream/.test(s.uri[me]) ? '<DIDL-Lite><item><r:streamContent>TYPE=SNG|TITLE So What|ARTIST Miles Davis|ALBUM Kind of Blue</r:streamContent><dc:title>stream?sid=254</dc:title></item></DIDL-Lite>' : '<DIDL-Lite><item><dc:title>Rock &amp; Roll</dc:title><dc:creator>The Fakes</dc:creator></item></DIDL-Lite>')}</TrackMetaData>`);
+      return reply(`<Track>${s.track ?? 0}</Track><TrackMetaData>${esc(/x-sonosapi-stream/.test(s.uri[me]) ? '<DIDL-Lite><item><r:streamContent>TYPE=SNG|TITLE So What|ARTIST Miles Davis|ALBUM Kind of Blue</r:streamContent><dc:title>stream?sid=254</dc:title></item></DIDL-Lite>' : '<DIDL-Lite><item><dc:title>Rock &amp; Roll</dc:title><dc:creator>The Fakes</dc:creator></item></DIDL-Lite>')}</TrackMetaData>`);
     }
     s.actions.push(`${me}:${action}`);
     if (s.refuse === action) return no();
@@ -272,7 +285,9 @@ export async function sonos(port = 0) {
       } else { s.uri[me] = uri; s.data[me] = arg('CurrentURIMetaData'); }
     }
     if (action === 'RemoveAllTracksFromQueue') s.queue[me] = 0;
-    if (action === 'AddURIToQueue') { s.queue[me] = 12; s.added = [arg('EnqueuedURI'), arg('EnqueuedURIMetaData')]; }
+    if (action === 'AddURIToQueue') { s.queue[me] = 12; s.added = [arg('EnqueuedURI'), arg('EnqueuedURIMetaData')]; s.place = arg('DesiredFirstTrackNumberEnqueued'); s.next = arg('EnqueueAsNext'); return reply('<FirstTrackNumberEnqueued>5</FirstTrackNumberEnqueued>'); }
+    if (action === 'Seek') s.track = Number(arg('Target'));
+    if (action === 'RemoveTrackFromQueue') s.removed = arg('ObjectID');
     // Only the one that leads the group takes these.
     if (['Play', 'Pause', 'Stop', 'Next', 'Previous'].includes(action) && mine[0] !== me) return no();
     if (action === 'Play') s.state = 'PLAYING';
@@ -289,7 +304,7 @@ export async function sonos(port = 0) {
 export async function heos(port = 0) {
   const player = (name, model, pid, more) => ({ name, pid, model, version: '3.34.0', ip: '127.0.0.1', network: 'wifi', lineout: 0, serial: `S${pid}`, state: 'stop', level: 20, mute: 'off', now: {}, ...more });
   const s = { got: [], account: null, players: [player('Kitchen', 'Denon Home 150', 11), player('Den %26 Bar', 'Denon Home Sound Bar 550', -22), player('Rack', 'HEOS Link', 33, { lineout: 2 })], groups: [],
-    favorites: [{ container: 'no', mid: 's1', type: 'station', playable: 'yes', name: 'Jazz %26 Soul' }, { container: 'no', mid: 'cat/2', type: 'station', playable: 'yes', name: 'Dinner' }], refuse: '' };
+    favorites: [{ container: 'no', mid: 's1', type: 'station', playable: 'yes', name: 'Jazz %26 Soul' }, { container: 'no', mid: 'cat/2', type: 'station', playable: 'yes', name: 'Dinner' }], queue: ['One', 'Two %26 a half'], refuse: '' };
   const socks = new Set();
   const tell = (command, message) => { for (const x of socks) if (x.news) x.write(`${JSON.stringify({ heos: { command: `event/${command}`, ...(message && { message }) } })}\r\n`); };
   const server = net.createServer((sock) => {
@@ -323,6 +338,16 @@ export async function heos(port = 0) {
         else if (command === 'player/get_now_playing_media') answer(`pid=${q.pid}`, p.now);
         else if (command === 'browse/browse' && q.sid === '1028') { if (s.account) { answer(`command under process&sid=1028`); answer('sid=1028&returned=2&count=2', s.favorites); } else no(8, 'User not logged in'); }
         else if (command === 'browse/browse' && q.sid === '1027') answer('sid=1027&returned=1&count=1', [{ name: 'Den %26 Bar', sid: -22, type: 'heos_service' }]);
+        else if (command === 'browse/get_music_sources') answer('', [{ name: 'Pandora', type: 'music_service', sid: 1, available: String(Boolean(s.account)) }, { name: 'Deezer', type: 'music_service', sid: 5, available: 'false' }, { name: 'TIDAL', type: 'music_service', sid: 10, available: String(Boolean(s.account)) }, { name: 'AUX Input', type: 'heos_service', sid: 1027, available: 'true' }, { name: 'Favorites', type: 'heos_service', sid: 1028, available: 'true' }]);
+        else if (command === 'browse/get_search_criteria') { if (q.sid === '10') answer('sid=10', [{ name: 'Artist', scid: 1 }, { name: 'Track', scid: 3, cid: 'SEARCHED_TRACKS-', playable: 'yes' }]); else no(4, 'unsupported'); }
+        else if (command === 'browse/search') { s.searched = q; answer(`command under process&${query}`); answer(`${query}&returned=1&count=1`, [{ container: 'no', mid: '77', type: 'song', artist: 'Audrey', album: 'Films', album_id: '70', playable: 'yes', name: 'Moon %26 River' }]); }
+        else if (command === 'browse/browse' && q.sid === '1') answer('sid=1&returned=1&count=1', [{ container: 'no', type: 'station', playable: 'yes', mid: 'p%261', name: 'Miles Radio' }]);
+        else if (command === 'browse/browse' && q.sid === '10' && !q.cid) answer('sid=10&returned=1&count=1', [{ container: 'yes', type: 'album', cid: 'LIB%3D9', playable: 'yes', name: 'Blue Hours', artist: 'Audrey' }]);
+        else if (command === 'browse/browse' && q.sid === '10') {
+          const [from, to] = q.range.split(',').map(Number);
+          const songs = Array.from({ length: 60 }, (_, i) => ({ container: 'no', type: 'song', playable: 'yes', mid: `m${i + 1}`, name: `Song ${i + 1}`, artist: 'Audrey', album: 'Blue Hours' })).slice(from, to + 1);
+          answer(`sid=10&cid=${q.cid}&returned=${songs.length}&count=60`, songs);
+        } else if (command === 'player/get_queue') { const [from, to] = q.range.split(',').map(Number); answer(`pid=${q.pid}&count=${s.queue.length}`, s.queue.map((song, i) => ({ song, artist: 'Audrey', qid: i + 1 })).slice(from, to + 1)); }
         else if (command === 'browse/browse') answer(`sid=${q.sid}&returned=2&count=2`, [['inputs/hdmi_arc_1', 'HDMI ARC'], ['inputs/aux_in_1', 'AUX In']].map(([mid, name]) => ({ container: 'no', type: 'station', playable: 'yes', mid, name: `Den %26 Bar - ${name}` })));
         else if (command === 'browse/play_preset') plays(q.preset === '1' ? { type: 'station', song: 'So What', station: 'Jazz %26 Soul', artist: 'Miles Davis', mid: 's1', sid: 3 } : { type: 'station', song: 'Moon River', station: 'Dinner', artist: 'Audrey', mid: 'song-77', sid: 13 });
         else if (command === 'browse/play_input') plays({ type: 'station', station: 'whatever', mid: q.input, sid: 1027 });

@@ -5,6 +5,7 @@ import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
 import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
+import { pretendMusic } from './preview-music.js';
 import { zigbee } from './preview-zigbee.js';
 
 const CITIES = [['Chicago, IL, United States', 41.85, -87.65, 'America/Chicago'], ['New York City, NY, United States', 40.71, -74.01, 'America/New_York'], ['Los Angeles, CA, United States', 34.05, -118.24, 'America/Los_Angeles'], ['London, United Kingdom', 51.51, -0.13, 'Europe/London'], ['Sydney, Australia', -33.87, 151.21, 'Australia/Sydney']];
@@ -29,6 +30,7 @@ const PRETEND = [
   ['bond', 'bond', 'Bond', ['fan', 'bedfan', 'bedfanlight', 'blinds'], { host: '192.168.1.14', token: 'pretend' }],
   ['coffee', 'tplink', 'Coffee maker', ['coffee'], { host: '192.168.1.45', email: 'alex@example.com', password: 'pretend' }],
   ['speaker', 'sonos', 'Kitchen speaker', ['speaker'], { host: '192.168.1.50' }],
+  ['heos', 'heos', 'HEOS speakers', [], { host: '192.168.1.52', email: 'alex@example.com', password: 'pretend' }],
   ['kitchentv', 'samsung', 'Kitchen TV', ['kitchentv'], { host: '192.168.1.33' }],
   ['bedtv', 'roku', 'Bedroom TV', ['bedtv'], { host: '192.168.1.34' }],
   ['bedappletv', 'appletv', 'Bedroom Apple TV', ['bedappletv'], { host: '192.168.1.35' }],
@@ -55,6 +57,16 @@ const connect = (ctx) => {
   return part((n) => PRETEND.find((p) => p[0] === id)[3].includes(n))(ctx);
 };
 for (const [, type] of PRETEND) stubs[type].connect = connect;
+stubs.sonos.connect = (ctx) => Object.assign(connect({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices(list.map((d) => ({ ...d, meta: { ...d.meta, browse: true } }))) }), pretendMusic((s) => ctx.setState('speaker', s), 'sonos'));
+stubs.heos.connect = (ctx) => {
+  ctx.setDevices([{ nativeId: 'main', name: 'Bedroom speaker', kind: 'media', model: 'Denon Home 150', roomHint: 'Bedroom', caps: ['playback', 'skip', 'volume', 'mute'], meta: { music: true, browse: true, sources: [] } }]);
+  ctx.setState('main', { playback: 'idle', volume: 25, muted: false, title: '', artist: '' });
+  ctx.ok();
+  return {
+    command(_, set) { if (set.playback) ctx.setState('main', { playback: set.playback === 'pause' ? 'paused' : 'playing' }); for (const k of ['volume', 'muted']) if (k in set) ctx.setState('main', { [k]: set[k] }); },
+    close() {}, ...pretendMusic((s) => ctx.setState('main', s), 'heos'),
+  };
+};
 // The garage has a sensor on the door too, which can be linked to it.
 stubs.vera.connect = (ctx) => {
   const zone = { nativeId: 'zone', name: 'Alarm zone 2', kind: 'sensor', room: 'Garage', roomHint: 'Garage', caps: [] };
@@ -105,7 +117,6 @@ const api = createApi(hub, {
     return { networks: ['192.168.1'], found: [
       { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Hue Bridge', config: { host: '192.168.1.12' }, ask: [], added: false },
       { type: 'roku', brand: 'Roku', category: 'tv', name: 'Den TV', config: { host: '192.168.1.40' }, ask: [], added: false },
-      { type: 'heos', brand: 'Denon HEOS', category: 'media', name: 'HEOS speakers', config: { host: '192.168.1.52' }, ask: [], added: false },
       { type: 'sonos', brand: 'Sonos', category: 'media', name: 'Patio speaker', config: { host: '192.168.1.51' }, ask: [], added: false },
     ] };
   },

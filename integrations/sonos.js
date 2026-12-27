@@ -1,6 +1,6 @@
 /*
 Sonos
-Version 1.1.0
+Version 1.2.0
 
 For Sonos speakers and soundbars.
 
@@ -11,7 +11,10 @@ For Sonos speakers and soundbars.
 
 ## Music
 - Everything under Favorites in the Sonos app shows up under Music here: stations, playlists and albums. Add a favorite there, and it’s here within a minute.
-- A favorite playlist or album replaces the songs that were lined up on that speaker.
+- Choose “Browse music” to look through your favorites, your Sonos playlists and the music library on your own computer or network drive. You can search the library. A song, album or playlist can play right away, play next, or go at the end of the queue.
+- “Queue” shows what’s lined up. Tap a song to play or remove it.
+- Sonos only lets its own app look inside services such as Pandora and Spotify. Add a station, playlist or album to your Favorites in the Sonos app, and you can play it from here.
+- Choosing a favorite playlist or album under Music replaces the songs that were lined up on that speaker.
 - Soundbars and the Sonos Amp also have “TV”. Speakers with a line-in, such as the Play:5, Five and Amp, have “Line in”.
 - Activities, scenes and automations can start a favorite too.
 
@@ -21,12 +24,13 @@ For Sonos speakers and soundbars.
 - Each speaker keeps its own volume.
 
 ## Good to know
-- To search for other music, use the Sonos app. Play, pause, skip and volume work with whatever is playing.
+- Play, pause, skip and volume work with whatever is playing.
 - Soundbars have buttons for night sound and clearer speech under “More buttons”.
 - A stereo pair or a soundbar with surround speakers counts as one speaker.
 - This was tested against simulated speakers, not real ones.
 
 ## Version history
+- 1.2.0 (2026-12-26): Browse playlists and the music library, and see and change the queue.
 - 1.1.0 (2026-12-24): Plays favorites, the TV and line-in. Speakers can play together. Night sound and clearer speech on soundbars. Shows the song on radio stations.
 - 1.0.0 (2026-12-23): First version.
 */
@@ -44,6 +48,10 @@ const ID = { InstanceID: 0 };
 const RADIO = /^(x-sonosapi-(stream|radio|hls)|x-rincon-mp3radio|hls-radio|pndrradio|aac):/;
 const SOUNDBAR = /\b(arc|beam|ray|playbar|playbase|amp)\b/i;
 const FAVORITES_EVERY = 60_000;
+const PAGE = 50;
+const LIBRARY = [['A:ALBUMARTIST', 'Artists', 'artist'], ['A:ALBUM', 'Albums', 'album'], ['A:TRACKS', 'Songs', 'song'], ['A:GENRE', 'Genres', 'folder'], ['A:PLAYLISTS', 'Imported playlists', 'playlist']];
+const SEARCH_BY = LIBRARY.slice(0, 3).map(([id, name]) => ({ id, name }));
+const WRONG_QUEUE = 'The queue has changed in the meantime. Look again and try once more.';
 const BAR_KEYS = [['night:1', 'Night sound on'], ['night:0', 'Night sound off'], ['speech:1', 'Clearer speech on'], ['speech:0', 'Clearer speech off']].map(([id, name]) => ({ id, name }));
 
 async function soap(where, service, action, args = {}) {
@@ -75,6 +83,15 @@ function readFavorites(xml) {
     id: `fav:${/\sid="([^"]*)"/.exec(item)?.[1]}`, name: xmlValue(item, 'dc:title') ?? '', uri: xmlValue(item, 'res') ?? '', about: xmlValue(item, 'r:resMD') ?? '',
   })).filter((f) => f.uri && f.name); // some are only links to a page in the Sonos app
 }
+
+/** Songs, albums and the like from a list. */
+const readList = (xml) => [...(xmlValue(xml, 'Result') ?? '').matchAll(/<(item|container)\s[\s\S]*?<\/\1>/g)].map(([item, tag]) => {
+  const type = xmlValue(item, 'upnp:class') ?? '';
+  const kind = /audioBroadcast/.test(type) ? 'station' : tag === 'item' ? 'song' : /musicAlbum/.test(type) ? 'album' : /musicArtist/.test(type) ? 'artist' : /playlist/i.test(type) ? 'playlist' : 'folder';
+  return { id: unescapeXml(/\sid="([^"]*)"/.exec(item)?.[1] ?? ''), name: xmlValue(item, 'dc:title') ?? '', artist: xmlValue(item, 'dc:creator') ?? '', uri: xmlValue(item, 'res') ?? '', kind, open: tag === 'container' };
+});
+const shown = (x) => ({ id: x.id, name: x.name, about: x.artist, kind: x.kind, open: x.open, play: Boolean(x.uri), queue: Boolean(x.uri) && x.kind !== 'station' });
+const isRadio = (f) => RADIO.test(f.uri) || /object\.item\.audioItem\.audioBroadcast/.test(f.about);
 
 /** What's on. Radio stations put the song in one line of text, in one of two ways. */
 function nowPlaying(track, station) {
@@ -151,7 +168,7 @@ export default {
       const station = RADIO.test(uri) ? xmlValue(xmlValue(media, 'CurrentURIMetaData') ?? '', 'dc:title') ?? '' : '';
       ctx.setDevices([{ nativeId: 'main', name: `${about.name} speaker`, kind: 'media', model: about.model, roomHint: about.name,
         caps: ['playback', 'skip', 'volume', 'mute', ...(sources.length ? ['source'] : []), ...(partners.length ? ['group'] : [])],
-        meta: { music: true, sources, partners, extraKeys: about.tv ? BAR_KEYS : [] } }]);
+        meta: { music: true, browse: true, sources, partners, extraKeys: about.tv ? BAR_KEYS : [] } }]);
       ctx.setState('main', {
         playback: playing === 'PLAYING' || playing === 'TRANSITIONING' ? 'playing' : playing === 'PAUSED_PLAYBACK' ? 'paused' : 'idle',
         volume: Number(xmlValue(volume, 'CurrentVolume')), muted: xmlValue(mute, 'CurrentMute') === '1', source,
@@ -173,7 +190,7 @@ export default {
       }
       const f = favorites.find((x) => x.id === id);
       const { uid, where } = leader;
-      if (RADIO.test(f.uri) || /object\.item\.audioItem\.audioBroadcast/.test(f.about)) await start(where, f.uri, f.about);
+      if (isRadio(f)) await start(where, f.uri, f.about);
       else {
         await soap(where, 'AVTransport', 'RemoveAllTracksFromQueue', ID);
         await soap(where, 'AVTransport', 'AddURIToQueue', { ...ID, EnqueuedURI: f.uri, EnqueuedURIMetaData: f.about, DesiredFirstTrackNumberEnqueued: 0, EnqueueAsNext: 0 });
@@ -182,6 +199,37 @@ export default {
         picked = { id, uri, tracks: xmlValue(await soap(where, 'AVTransport', 'GetMediaInfo', ID), 'NrTracks') };
       }
       return play(where);
+    };
+    // ---- looking through music, and the queue. A group has one queue, which is the leader's. ----
+    const list = (ObjectID, from = 0, count = PAGE, BrowseFlag = 'BrowseDirectChildren') => soap(leader.where, 'ContentDirectory', 'Browse', { ObjectID, BrowseFlag, Filter: '*', StartingIndex: from, RequestedCount: count, SortCriteria: '' });
+    const page = (xml, from) => { const items = readList(xml); return { items, more: items.length > 0 && from + items.length < Number(xmlValue(xml, 'TotalMatches')) }; };
+    const sorry = (text) => (e) => { throw e.status === 500 ? new UserError(text) : e; };
+    const home = async () => {
+      const songs = await list('A:TRACKS', 0, 1).catch((e) => { if (e.status === 500) return ''; throw e; });
+      const library = Number(xmlValue(songs, 'TotalMatches')) > 0;
+      return {
+        items: [['FV:2', 'Favorites', 'folder'], ['SQ:', 'Sonos playlists', 'playlist'], ...(library ? LIBRARY : [])].map(([id, name, kind]) => ({ id, name, kind, open: true })), more: false, searchBy: library ? SEARCH_BY : [],
+        note: 'To play Pandora, Spotify and other services from here, add their stations and playlists to your Favorites in the Sonos app.',
+      };
+    };
+    const onQueue = async () => (xmlValue(await soap(leader.where, 'AVTransport', 'GetMediaInfo', ID), 'CurrentURI') ?? '').startsWith('x-rincon-queue:');
+    const trackNow = async () => Number(xmlValue(await soap(leader.where, 'AVTransport', 'GetPositionInfo', ID), 'Track')) || 0;
+    const jump = async (track) => {
+      picked = null;
+      if (!await onQueue()) await start(leader.where, `x-rincon-queue:${leader.uid}#0`);
+      await soap(leader.where, 'AVTransport', 'Seek', { ...ID, Unit: 'TRACK_NR', Target: track });
+      await play(leader.where);
+    };
+    const enqueue = async ({ uri, about: data }, how) => {
+      const place = how === 'next' ? (await onQueue() ? await trackNow() : 0) + 1 : 0;
+      const added = await soap(leader.where, 'AVTransport', 'AddURIToQueue', { ...ID, EnqueuedURI: uri, EnqueuedURIMetaData: data, DesiredFirstTrackNumberEnqueued: place, EnqueueAsNext: how === 'next' ? 1 : 0 });
+      if (how === 'now') await jump(Number(xmlValue(added, 'FirstTrackNumberEnqueued')) || 1);
+    };
+    const placeOf = async ({ id, name }) => {
+      const track = Number(/^Q:0\/(\d+)$/.exec(id)?.[1]);
+      const [song] = track ? readList(await list('Q:0', track - 1, 1)) : [];
+      if (song?.id !== id || song.name !== name) throw new UserError(WRONG_QUEUE);
+      return track;
     };
     const together = async (wanted) => {
       await readTopology();
@@ -218,6 +266,51 @@ export default {
           await soap(self, 'RenderingControl', 'SetEQ', { ...ID, EQType: what === 'night' ? 'NightMode' : 'DialogLevel', DesiredValue: value });
         }
         if (set.playback) await control(set.playback);
+        poll.soon();
+      },
+      async browse(_, { path, search, from }) {
+        if (search) {
+          const by = SEARCH_BY.find((s) => s.id === search.by) ?? SEARCH_BY[0];
+          const found = page(await list(`${by.id}:${encodeURIComponent(search.text)}`, from).catch(sorry('Sonos couldn’t search the music library right now. Try again in a moment.')), from);
+          return { ...found, items: found.items.map(shown), searchBy: SEARCH_BY };
+        }
+        if (!path) return home();
+        if (path === 'FV:2') {
+          looked = 0;
+          await readAllFavorites();
+          return { items: favorites.map((f) => ({ id: f.id, name: f.name, kind: isRadio(f) ? 'station' : 'playlist', play: true, queue: !isRadio(f) })), more: false };
+        }
+        if (!/^(SQ:|A:|S:)/.test(path)) throw new UserError('That isn’t there any more. Go back and try again.');
+        const found = page(await list(path, from).catch(sorry('Sonos couldn’t open that. Go back and try again.')), from);
+        return { ...found, items: found.items.map(shown) };
+      },
+      async playItem(_, { id, how }) {
+        const sorryPlay = sorry('Sonos couldn’t play that. Try it in the Sonos app, to see what’s wrong.');
+        const favorite = favorites.find((f) => f.id === id);
+        if (favorite && isRadio(favorite)) await choose(id).catch(sorryPlay);
+        else if (favorite) await enqueue(favorite, how).catch(sorryPlay);
+        else {
+          if (!/^(SQ:|A:|S:)/.test(id)) throw new UserError('That isn’t there any more. Go back and try again.');
+          const xml = await list(id, 0, 1, 'BrowseMetadata').catch(sorryPlay);
+          const [item] = readList(xml);
+          if (!item?.uri) throw new UserError('Sonos can’t play that all at once. Open it and choose something inside.');
+          await enqueue({ uri: item.uri, about: xmlValue(xml, 'Result') }, how).catch(sorryPlay);
+        }
+        poll.soon();
+      },
+      async queue(_, { from }) {
+        const [xml, on, track] = await Promise.all([list('Q:0', from), onQueue(), trackNow()]);
+        const { items, more } = page(xml, from);
+        return { items: items.map((x) => ({ id: x.id, name: x.name, about: x.artist, kind: 'song' })), more, now: on && track ? `Q:0/${track}` : null };
+      },
+      async changeQueue(_, song) {
+        const wrong = sorry('Sonos couldn’t change the queue. Try it in the Sonos app.');
+        if (song.what === 'clear') await soap(leader.where, 'AVTransport', 'RemoveAllTracksFromQueue', ID).catch(wrong);
+        else {
+          const track = await placeOf(song).catch(wrong);
+          if (song.what === 'play') await jump(track).catch(wrong);
+          else await soap(leader.where, 'AVTransport', 'RemoveTrackFromQueue', { ...ID, ObjectID: song.id, UpdateID: 0 }).catch(wrong);
+        }
         poll.soon();
       },
       close: poll.close,

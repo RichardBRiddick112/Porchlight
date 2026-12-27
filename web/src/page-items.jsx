@@ -10,6 +10,7 @@ import { DeviceSheet, TileControl } from './device.jsx';
 import { Icon } from './icons.jsx';
 import { isLit } from './lit.js';
 import { TextForm } from './live-text.jsx';
+import { MusicBox } from './music.jsx';
 import { choicesFor, reading } from './page-choices.js';
 import { Panel } from './panel.jsx';
 import { goTo } from './route.js';
@@ -97,6 +98,7 @@ function DeviceItem({ d, show, home, onOpen }) {
   if (show === 'picture') return d.online ? <div class="item-picture"><CameraView d={d} plain /><button type="button" aria-label={`${d.name}. Open`} onClick={() => onOpen(d.id)}><span>{d.name}</span></button></div> : <p class="item-text">{lostCamera(home, d)}</p>;
   if (show.startsWith('read:')) { const r = reading(d, show.slice(5), home.home); return <button type="button" class={`item-press ${r.alarm ? 'is-alarm' : ''}`} onClick={() => onOpen(d.id)}><strong class="item-value">{r.value}</strong><span class="item-name">{r.name}</span></button>; }
   if (show.startsWith('key:')) { const k = d.meta.extraKeys?.find((x) => x.id === show.slice(4)); return <button type="button" class="item-press" disabled={!d.online || !k} onClick={() => go({ key: k.id })}><strong class="item-value">{k?.name ?? 'Button removed'}</strong><span class="item-name">{d.name}</span></button>; }
+  if (show === 'music') return d.meta.browse ? <MusicBox d={d} name /> : <Name d={d} onOpen={onOpen}>controls</Name>;
   if (show === 'source') return <Sources d={d} />;
   if (!d.online) return <button type="button" class="item-press" onClick={() => onOpen(d.id)}><strong class="item-value">Not responding</strong><span class="item-name">{d.name}</span></button>;
   if (show === 'brightness') return <Slider name={`Brightness, ${d.name}`} label={<Name d={d} onOpen={onOpen}>brightness</Name>} min={0} value={isOn(d) ? s.brightness ?? 100 : 0} show={(v) => (v < 1 ? 'Off' : `${Math.round(v)}%`)} onChange={(v) => go(v < 1 && d.caps.includes('on') ? { on: false } : { brightness: Math.max(1, v) })} />;

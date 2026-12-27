@@ -5,6 +5,7 @@ import { cleanCommand } from './commands.js';
 import { isGarage, opensGarage, saysOpen } from './garage.js';
 import { cleanIcon, saveIcon } from './icons.js';
 import { forgetScene, sceneUsedOn } from './item-lists.js';
+import { musicApi } from './music.js';
 import { buttonOn, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
@@ -186,6 +187,7 @@ export function createApi(hub, services) {
       if (set?.raw !== undefined && user.role !== 'owner') throw new UserError('Only the owner of this home can send custom codes.', 'forbidden');
       return hub.command(id, set, user.name);
     },
+    ...musicApi(hub),
     'activity.start': ({ id }, user) => { hub.activities.start(id, user.name); },
     /** For something that's playing already. */
     'activity.join': ({ id }) => { hub.activities.join(id); return { joined: true }; },
