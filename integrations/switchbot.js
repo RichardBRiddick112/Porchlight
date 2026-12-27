@@ -52,7 +52,7 @@ const light = (color, warm = [2700, 6500]) => ({
   kind: 'light', caps: ['on', 'brightness', ...(color ? ['color'] : []), ...(warm ? ['ct'] : [])], meta: warm ? { ctRange: warm } : {},
   read: (s) => {
     const [r, g, b] = String(s.color ?? '').split(':').map(Number);
-    return { on: onOff(s), brightness: s.brightness, ...(color && Number.isFinite(b) ? { color: rgbToHs(r, g, b), colorMode: s.colorTemperature ? 'ct' : 'color' } : {}), ...(warm && s.colorTemperature ? { ct: s.colorTemperature } : {}) };
+    return { on: onOff(s), brightness: s.brightness, ...(color && Number.isFinite(b) ? { color: rgbToHs(r, g, b), colorMode: s.colorTemperature ? 'white' : 'color' } : {}), ...(warm && s.colorTemperature ? { ct: s.colorTemperature } : {}) };
   },
   write: (set) => [
     ...('on' in set && !('brightness' in set || set.color || set.ct) ? power(set) : []),
