@@ -37,3 +37,14 @@ export async function refuses(type, fake, words, extra = {}) {
   const hub = emptyHome(fake);
   await assert.rejects(hub.addConnection(type, { host, port: fake.port, ...extra }), (e) => { assert.ok(e instanceof UserError, e.stack); assert.match(e.message, words); return true; });
 }
+/** Stands in for a maker's own computers. `answer` gets every request and gives the body, or [status, body]. Addresses in the home still work. */
+export function internet(answer) {
+  globalThis.fetch = async (url, options = {}) => {
+    const text = String(options.body ?? '');
+    let json;
+    try { json = JSON.parse(text); } catch { /* a form, or nothing */ }
+    const a = await answer(String(url), { method: options.method ?? 'GET', json, form: Object.fromEntries(new URLSearchParams(json ? '' : text)), headers: Object.fromEntries(new Headers(options.headers)) });
+    const [status, body, headers] = Array.isArray(a) && typeof a[0] === 'number' ? a : [a === undefined ? 404 : 200, a];
+    return new Response(status === 204 ? null : typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body ?? {}), { status, headers });
+  };
+}

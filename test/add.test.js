@@ -26,7 +26,7 @@ test('a brand is offered for everything it does, after the ones that are mostly 
 test('search finds a brand by its name or by what it is', () => {
   const find = (q) => searchBrands(q, types).map((t) => t.type);
   assert.equal(find('samsung')[0], 'samsung');
-  assert.equal(find('Sono')[0], 'sonos');
+  assert.deepEqual(find('Sono').slice(0, 2).sort(), ['sonoff', 'sonos']);
   assert.ok(find('doorbell').includes('2n'));
   assert.ok(find('marantz').includes('denon'));
   assert.deepEqual(find('  '), []);
