@@ -39,7 +39,7 @@ function cleanTrigger(hub, t = {}) {
   }
   if (t.type === 'device') {
     const d = hub.device(t.deviceId);
-    if (!['on', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'locked', 'temperature', 'humidity', 'value', 'playback'].includes(t.prop)) throw new UserError('Please choose what should happen.');
+    if (!['on', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'locked', 'cleaning', 'temperature', 'humidity', 'value', 'playback'].includes(t.prop)) throw new UserError('Please choose what should happen.');
     if (!['is', 'above', 'below'].includes(t.op)) throw new UserError('Please choose what should happen.');
     const value = t.op === 'is' ? t.value : number(t.value, ...(t.prop === 'value' ? [-1e9, 1e9] : [-50, 150]), 'The number');
     return { type: 'device', deviceId: d.id, prop: t.prop, op: t.op, value, minutes: number(t.minutes ?? 0, 0, 1440, 'Minutes') };

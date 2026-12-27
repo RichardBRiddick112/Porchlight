@@ -46,6 +46,7 @@ export function choicesFor(d, home) {
     has('target') && { show: 'target', name: 'Set the temperature', now: aim(d, home.units), wide: true },
     has('mode') && { show: 'mode', name: 'Mode', now: s.mode ?? '', wide: true },
     has('locked') && { show: 'lock', name: 'Lock and unlock', now },
+    has('clean') && { show: 'clean', name: 'Clean and dock', now },
     garage && { show: 'garage', name: 'Open and close', now },
     has('coverMove') && !garage && { show: 'cover', name: 'Open and close', now },
     has('position') && !garage && { show: 'position', name: 'How far open', now: percent(s.position), wide: true },

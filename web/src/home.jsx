@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Eye, EyeOff, Fan, House, Lightbulb, LightbulbOff, Lock, Pause, Pencil, Plug, Plus, Power, Radar, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpDown, Blinds, ChevronRight, Eye, EyeOff, Fan, RobotVacuum, House, Lightbulb, LightbulbOff, Lock, Pause, Pencil, Plug, Plus, Power, Radar, Thermometer, Tv, Cctv, Warehouse } from 'lucide-preact';
 import { ANYWHERE } from '../../server/core/pages.js';
 import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
@@ -134,7 +134,7 @@ function ByRoom({ home, devices, onOpen }) {
 /** The rows on a room's page. Every kind of device belongs to exactly one. */
 const TYPES = {
   lights: ['Lights', Lightbulb, ['light']], fans: ['Fans', Fan, ['fan']], media: ['Media players', Tv, ['tv', 'receiver', 'media']], climate: ['Climate', Thermometer, ['climate']],
-  shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], garage: ['Garage doors', Warehouse, ['garage']], cameras: ['Cameras', Cctv, ['camera']], sensors: ['Sensors', Radar, ['sensor']],
+  shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], vacuums: ['Robot vacuums', RobotVacuum, ['vacuum']], garage: ['Garage doors', Warehouse, ['garage']], cameras: ['Cameras', Cctv, ['camera']], sensors: ['Sensors', Radar, ['sensor']],
 };
 /** The order this room uses. Kinds that aren't in a saved order go last. */
 const rowOrder = (home, room) => [...new Set([...(room.rows ?? home.home.rows ?? []).filter((k) => TYPES[k]), ...Object.keys(TYPES)])];

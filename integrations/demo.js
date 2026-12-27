@@ -1,6 +1,6 @@
 /*
 Demo home
-Version 1.5.0
+Version 1.6.0
 
 A pretend home, for trying the app out before connecting anything real.
 
@@ -12,6 +12,7 @@ A pretend home, for trying the app out before connecting anything real.
 - Remove it in Settings, Devices, under “By connection”.
 
 ## Version history
+- 1.6.0 (2026-12-27): Added a robot vacuum.
 - 1.5.0 (2026-12-26): The receiver tells which sound mode is on.
 - 1.4.0 (2026-12-26): The TVs have rewind, fast forward and more buttons.
 - 1.3.0 (2026-12-24): The kitchen speaker has favorites, and plays together with other rooms.
@@ -47,6 +48,7 @@ const DEVICES = [
   { id: 'garage', name: 'Garage door', kind: 'cover', room: 'Garage', caps: ['coverMove'], meta: { garage: true }, state: { position: 0 } },
   { id: 'door', name: 'Front door', kind: 'sensor', room: 'Hallway', caps: [], state: { contact: true, battery: 91 } },
   { id: 'lock', name: 'Front door lock', kind: 'lock', room: 'Hallway', caps: ['locked'], state: { locked: true, battery: 74 } },
+  { id: 'vacuum', name: 'Robot vacuum', kind: 'vacuum', room: 'Hallway', caps: ['clean'], meta: { extraKeys: [['room:kitchen', 'Kitchen', 'Clean one room'], ['room:living', 'Living room', 'Clean one room'], ['suction:quiet', 'Quiet', 'Suction'], ['suction:standard', 'Standard', 'Suction'], ['suction:max', 'Max', 'Suction'], ['find', 'Find it']].map(([id, name, group]) => ({ id, name, group })) }, state: { cleaning: 'docked', battery: 96, active: ['suction:standard'] } },
   { id: 'motion', name: 'Hallway motion', kind: 'sensor', room: 'Hallway', caps: [], state: { motion: false, temperature: 20.1, battery: 63 } },
 ];
 
@@ -78,7 +80,9 @@ export default {
     stroll();
 
     return {
-      async command(id, { key, raw, playback, source, move, ...rest }) {
+      async command(id, { key, raw, playback, source, move, clean, ...rest }) {
+        if (clean) set(id, { cleaning: { start: 'cleaning', pause: 'paused', dock: 'docked' }[clean], active: state[id].active.filter((k) => !k.startsWith('room')) });
+        if (id === 'vacuum' && key?.includes(':')) set(id, { active: [...state[id].active.filter((k) => !k.startsWith(key.split(':')[0])), key], ...(key.startsWith('room') && { cleaning: 'cleaning' }) });
         if (playback === 'next' || playback === 'previous') set(id, { title: state[id].title === 'Morning Coffee' ? 'Sunday Slow' : 'Morning Coffee', playback: 'playing' });
         else if (playback) set(id, { playback: playback === 'play' ? 'playing' : 'paused' });
         if (source && id === 'speaker') set(id, { source, playback: 'playing', title: FAVORITES.find((f) => f.id === source).name, artist: 'The Demo Band' }); else if (source) set(id, { source, on: true });

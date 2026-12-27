@@ -77,6 +77,9 @@ test('commands are checked against what a device can do', async () => {
   assert.equal(state('counter').brightness, 100);
   await assert.rejects(call('device.command', { id: id('counter'), set: { color: { h: 1, s: 1 } } }), /can't do that/);
   await assert.rejects(call('device.command', { id: id('counter'), set: { brightness: 'x' } }), /valid/);
+  await call('device.command', { id: id('vacuum'), set: { clean: 'start' } });
+  assert.equal(state('vacuum').cleaning, 'cleaning');
+  await assert.rejects(call('device.command', { id: id('vacuum'), set: { clean: 'dance' } }), /valid|isn't something|choose/i);
   await assert.rejects(call('device.command', { id: id('counter'), set: { constructor: 1 } }), /isn't something/);
   await call('device.command', { id: id('fan'), set: { speed: 0 } });
   assert.equal(state('fan').on, false);

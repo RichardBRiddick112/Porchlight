@@ -9,7 +9,7 @@ export const placeName = (home, d) => home.rooms.find((r) => r.id === d.roomId)?
 export const looseName = (home, devices) => (devices.length && devices.every((d) => isShared(home, d)) ? 'Shared by all rooms' : 'Not in a room yet');
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const KIND_NAMES = { light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera' };
+export const KIND_NAMES = { vacuum: 'Robot vacuum', light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera' };
 
 export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
 export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
@@ -45,13 +45,16 @@ export function ago(at, home) {
 
 /** Where a device is listed. The light on a ceiling fan can sit with the fans instead of the lights. */
 export const listedAs = (d) => (isGarage(d) ? 'garage' : d.kind === 'light' && d.section === 'fans' ? 'fan' : d.kind);
-export const isOn = (d) => (d.kind === 'media' && !d.caps.includes('on') ? d.state.playback === 'playing' : Boolean(d.state.on));
+export const isOn = (d) => (d.kind === 'vacuum' ? d.state.cleaning === 'cleaning' : d.kind === 'media' && !d.caps.includes('on') ? d.state.playback === 'playing' : Boolean(d.state.on));
 
 /** What a camera can notice, most telling first. */
 const SEEN = [['tamper', 'Covered or moved'], ['visitor', 'Someone rang'], ['person', 'Sees a person'], ['vehicle', 'Sees a vehicle'], ['animal', 'Sees an animal'], ['area', 'Something in the area'], ['line', 'Line crossed'], ['motion', 'Movement now']];
 
 /** A number the way its maker writes it, such as "612 ppm". */
 export const withUnit = (v, unit = '') => `${v}${unit && !/^[%°]/.test(unit) ? ' ' : ''}${unit}`;
+
+/** What a robot vacuum is doing. */
+export const CLEANING = { cleaning: 'Cleaning', paused: 'Paused', returning: 'Going back to its dock', docked: 'On its dock', stopped: 'Stopped', stuck: 'Needs help' };
 
 /** One short line about how a device is doing. */
 export function status(d, home) {
@@ -73,6 +76,7 @@ export function status(d, home) {
   if (d.kind === 'camera') return SEEN.find(([k]) => s[k])?.[1] ?? 'Live';
   if (d.kind === 'lock') return s.locked === undefined ? 'Waiting for a reading' : s.locked ? 'Locked' : 'Unlocked';
   if (d.kind === 'cover' || (isGarage(d) && s.position != null)) return s.position == null ? 'Ready' : s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : `${s.position}% open`;
+  if (d.kind === 'vacuum') return [CLEANING[s.cleaning] ?? 'Ready', s.cleaning === 'cleaning' || s.cleaning === 'stuck' ? s.text : ''].filter(Boolean).join(', ');
   if (d.kind === 'climate') return s.temperature === undefined ? (s.mode ?? 'Ready') : `${temp(s.temperature, home.units)} now${s.note ? `, ${s.note}` : ''}`;
   if (['tv', 'media', 'receiver'].includes(d.kind)) {
     if (d.caps.includes('on') && !s.on) return 'Off';
@@ -172,6 +176,7 @@ export function buttonPages(names, { width, lines }) {
 export function setWords(d, set, home) {
   const name = d?.name ?? 'a removed device';
   if ('locked' in set) return `${set.locked ? 'lock' : 'unlock'} ${name}`;
+  if (set.clean) return { start: `start cleaning with ${name}`, pause: `pause ${name}`, dock: `send ${name} back to its dock` }[set.clean];
   if (set.move) return `${set.move} ${name}`;
   if ('position' in set) return set.position === 0 ? `close ${name}` : set.position === 100 ? `open ${name}` : `open ${name} to ${set.position}%`;
   if ('target' in set) return `set ${name} to ${temp(set.target, home.units)}`;
@@ -217,6 +222,7 @@ export const EVENTS = {
   person: [['Sees a person', true], ['Stops seeing a person', false]], vehicle: [['Sees a vehicle', true], ['Stops seeing a vehicle', false]], animal: [['Sees an animal', true]],
   line: [['Sees something cross the line', true]], area: [['Sees something in the area', true]], visitor: [['Rings: someone is at the door', true]], tamper: [['Is covered or moved', true]],
   contact: [['Opens', false], ['Closes', true]], locked: [['Is unlocked', false], ['Is locked', true]],
+  cleaning: [['Starts cleaning', 'cleaning'], ['Is back on its dock', 'docked'], ['Needs help', 'stuck']],
   leak: [['Finds water', true]], smoke: [['Finds smoke', true]], playback: [['Starts playing', 'playing'], ['Is paused', 'paused']],
 };
 

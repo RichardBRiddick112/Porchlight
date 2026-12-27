@@ -41,6 +41,7 @@ const PRETEND = [
   ['eye2', 'onvif', 'Backyard', [], { host: '192.168.1.65', user: 'viewer', password: 'pretend', port: '80' }],
   ['vera', 'vera', 'Vera', ['garage'], { host: '192.168.1.17' }],
   ['zigbee', 'smlight', 'Zigbee', ['leak', 'door', 'lock', 'motion'], {}],
+  ['vacuum', 'switchbot', 'SwitchBot', ['vacuum'], { token: 'pretend', secret: 'pretend' }],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });

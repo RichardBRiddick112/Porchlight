@@ -25,6 +25,7 @@ export function commandsFor(d) {
   const garage = isGarage(d); // opens by hand only
   add(garage ? 'Garage door' : 'Blinds', [has('coverMove') && !garage && cmd('move:open', 'Open', { move: 'open' }), has('coverMove') && cmd('move:close', 'Close', { move: 'close' }), has('coverMove') && cmd('move:stop', 'Stop', { move: 'stop' }), has('position') && !garage && cmd('position', 'Open to…', { position: 50 }, { min: 0, max: 100, unit: '%' })]);
   add('Lock', [has('locked') && cmd('locked:true', 'Lock', { locked: true })]);
+  add('Vacuum', has('clean') ? [cmd('clean:start', 'Start cleaning', { clean: 'start' }), cmd('clean:pause', 'Pause', { clean: 'pause' }), cmd('clean:dock', 'Go back to the dock', { clean: 'dock' })] : []);
   add('Climate', [has('target') && cmd('target', 'Set the temperature to…', { target: 21 }, { temp: true }), ...(has('mode') ? (d.meta.modes ?? []).map((m) => cmd(`mode:${m}`, `Mode: ${m}`, { mode: m })) : [])]);
   add('Remote buttons', has('keys') ? Object.entries(KEY_NAMES).filter(([k]) => canPress(d, k)).map(([k, name]) => cmd(`key:${k}`, `Press ${name}`, { key: k })) : []);
   add('More buttons', garage ? [] : (d.meta.extraKeys ?? []).map((k) => cmd(`key:${k.id}`, k.group ? `${k.group}: ${k.name}` : k.name, { key: k.id })));
@@ -35,7 +36,7 @@ export const canDo = (d) => commandsFor(d).length > 0;
 
 const VALUE_KEYS = ['volume', 'brightness', 'position', 'target', 'raw'];
 function keyOf(set = {}) {
-  const k = ['raw', 'key', 'source', 'with', 'brightness', 'color', 'ct', 'speed', 'volume', 'muted', 'playback', 'move', 'position', 'locked', 'target', 'mode', 'on'].find((x) => x in set);
+  const k = ['raw', 'key', 'source', 'with', 'brightness', 'color', 'ct', 'speed', 'volume', 'muted', 'playback', 'move', 'position', 'locked', 'clean', 'target', 'mode', 'on'].find((x) => x in set);
   return VALUE_KEYS.includes(k) ? k : k === 'color' ? `color:${set.color.h}` : `${k}:${set[k]}`;
 }
 

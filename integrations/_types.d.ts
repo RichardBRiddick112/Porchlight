@@ -1,13 +1,13 @@
 // Describes what an integration looks like, so VS Code can suggest names and underline mistakes. The app itself doesn't read this file.
 
 export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'receiver' | 'media' | 'climate' | 'hubs' | 'cameras' | 'other';
-export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'sensor' | 'camera';
+export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'vacuum' | 'sensor' | 'camera';
 
 /** What a device can do. Each one allows certain values in `command` (see `Command`). Sensors have none. */
 export type Cap =
   | 'on' | 'brightness' | 'color' | 'ct' | 'speed'
   | 'volume' | 'mute' | 'playback' | 'skip' | 'source' | 'group' | 'keys' | 'raw'
-  | 'position' | 'coverMove' | 'locked' | 'target' | 'range' | 'mode';
+  | 'position' | 'coverMove' | 'locked' | 'target' | 'range' | 'mode' | 'clean';
 
 /** The usual remote buttons, sent as `set.key` to devices with the `keys` cap. */
 export type Key = 'up' | 'down' | 'left' | 'right' | 'select' | 'back' | 'home' | 'volumeUp' | 'volumeDown' | 'mute' | 'channelUp' | 'channelDown';
@@ -115,6 +115,10 @@ export interface State {
   /** 0 is closed, 100 is open. */
   position?: number;
   locked?: boolean;
+  /** What a robot vacuum is doing. `text` can add where it is or what's wrong. */
+  cleaning?: 'cleaning' | 'paused' | 'returning' | 'docked' | 'stopped' | 'stuck';
+  /** Percent */
+  battery?: number;
   /** Celsius. A thermostat with the `range` cap has `heatTo` and `coolTo` instead while its mode is `auto`: send null for what doesn't apply. */
   target?: number | null;
   heatTo?: number | null;
@@ -171,6 +175,7 @@ export interface Command {
   raw?: string;
   position?: number;
   move?: 'open' | 'close' | 'stop';
+  clean?: 'start' | 'pause' | 'dock';
   locked?: boolean;
   target?: number;
   /** Only with the `range` cap. */

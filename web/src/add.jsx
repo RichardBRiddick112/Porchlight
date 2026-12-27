@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, Plug, Plus, Radio, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse, Zap } from 'lucide-preact';
+import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, Plug, Plus, Radio, RadioReceiver, RefreshCw, RobotVacuum, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { KINDS, brandsFor, searchBrands } from './add-kinds.js';
@@ -15,7 +15,7 @@ import { RoomSheet } from './settings.jsx';
 import { Button, Field, KindIcon, PageHead } from './ui.jsx';
 
 const ICONS = { lights: Lightbulb, switches: Plug, fans: Fan, tv: Tv, receiver: RadioReceiver, media: Speaker, climate: Thermometer, cameras: Cctv, hubs: Router, demo: Wand };
-const KIND_ICON = { ...ICONS, shades: Blinds, sensors: Lock };
+const KIND_ICON = { ...ICONS, shades: Blinds, vacuums: RobotVacuum, sensors: Lock };
 const CategoryIcon = ({ category }) => { const I = ICONS[category] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */

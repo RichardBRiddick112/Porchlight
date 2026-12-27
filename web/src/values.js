@@ -1,7 +1,7 @@
 // Everything a device can say in words, whatever its brand, and lines of text that mix those with someone's own words.
 // A line is saved as a list: 'Now: ' is text, and { deviceId, key } is a value that keeps itself up to date.
 import { READINGS } from './page-choices.js';
-import { colorName, isOn, nearestStep, status, temp } from './words.js';
+import { CLEANING, colorName, isOn, nearestStep, status, temp } from './words.js';
 
 const percent = (v) => `${Math.round(v)}%`;
 const named = (list, id) => list?.find((x) => x.id === id)?.name;
@@ -25,6 +25,7 @@ const VALUES = {
   mode: ['Mode', (d) => 'mode' in d.state, (d) => capital(d.state.mode ?? '')],
   note: ['Note', (d) => 'note' in d.state, (d) => d.state.note ?? ''],
   active: ['What’s chosen', (d) => Array.isArray(d.state.active), (d) => d.state.active.map((id) => named(d.meta.extraKeys, id)).filter(Boolean).join(', ')],
+  cleaning: ['Cleaning or not', (d) => 'cleaning' in d.state, (d) => CLEANING[d.state.cleaning] ?? ''],
   position: ['How far open', (d) => 'position' in d.state && !d.meta.garage, (d) => (d.state.position == null ? '' : percent(d.state.position))],
 };
 /** Shown another way, or not something to read. */
