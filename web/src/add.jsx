@@ -143,8 +143,8 @@ function WithRemote({ types, room, onPick, onBack, onFinish, finishText }) {
   const [added, setAdded] = useState(null);
   if (added) return <><div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>It’s added</h2><EquipmentParts c={home.connections.find((x) => x.id === added.c.id) ?? added.c} home={home} /><div class="form-end"><Button onClick={onBack}>Add another</Button>{finishText && <Button tone="primary" onClick={onFinish}>{finishText}</Button>}</div></div>{added.teach && <RemoteButtons c={added.c} home={home} partId={added.id} onClose={() => setAdded({ ...added, teach: false })} />}</>;
   if (!adapters.length) return <div class="card section"><h2>You need an infrared adapter first</h2>
-    <p>A TV or receiver without its own network connection is controlled by infrared, like its remote does. An adapter such as Global Caché’s IP2IR sends those signals. Add the adapter, then add your TV to it.</p>
-    <div class="form-end"><Button onClick={onBack}>Back</Button>{types.filter((t) => t.type === 'globalcache').map((t) => <Button key={t.type} tone="primary" onClick={() => onPick(t)}>Add the adapter</Button>)}</div></div>;
+    <p>A TV or receiver without its own network connection is controlled by infrared, like its remote does. An adapter such as a Broadlink RM4 or Global Caché’s IP2IR sends those signals. Add the adapter, then add your TV to it.</p>
+    <div class="form-end"><Button onClick={onBack}>Back</Button>{types.filter((t) => ['broadlink', 'globalcache'].includes(t.type)).map((t) => <Button key={t.type} tone="primary" onClick={() => onPick(t)}>{t.name}</Button>)}</div></div>;
   return <RemoteSettings c={adapters[0]} adapters={adapters} home={home} roomId={room?.id} onClose={onBack} onSaved={(id, link, ready, c) => setAdded({ id, c, teach: link !== 'relay' && !ready })} />;
 }
 
