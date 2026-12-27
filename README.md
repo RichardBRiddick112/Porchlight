@@ -148,7 +148,9 @@ There, or in the door's *Name and room*, you can also choose a sensor that tells
 
 Doors from a Vera work, and so do openers with a simple wall button, through a relay of a Global Caché adapter. Newer LiftMaster and Chamberlain openers (yellow Learn button) don't react to a plain contact like that. Something else that opens and closes can be made a garage door with *Name and room*.
 
-Opening always asks first, and automations, scenes and activity steps can only close a garage door.
+Opening by hand always asks first. Activities, buttons and the voice can only close a garage door and lock a lock.
+
+An automation or a scene can unlock or open a door too, once the owner allows it for that one: choose the door, then tick *Allow this automation to open doors*. An automation that starts such a scene needs its own permission. The lists of automations and scenes show which ones open a door, and which door. Every time it happens is in Settings, History.
 
 ## Make your own devices with ESPHome
 

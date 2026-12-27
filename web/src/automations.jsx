@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
 import { Bot, Clock, Moon, PersonStanding, Play, Plus, Sunset, Trash2 } from 'lucide-preact';
+import { doorNames } from '../../server/core/doors.js';
 import { isGarage } from '../../server/core/garage.js';
 import { app, attempt } from './client.js';
+import { AllowDoors, doorsIn, OpensDoors } from './doors.jsx';
 import { emailReady, EmailStep, newEmail } from './email.jsx';
 import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet, Switch } from './ui.jsx';
 import { ago, DAYS, EVENTS, fromUnit, ruleWords, speedSteps, toUnit } from './words.js';
@@ -68,10 +70,11 @@ function choicesFor(d, units) {
   if (has('brightness')) for (const b of [10, 25, 50, 75, 100]) out.push([`On at ${b}%`, { on: true, brightness: b }]);
   if (has('speed')) for (const s of speedSteps(d.meta.speeds)) out.push([`On, ${s.name.toLowerCase()}`, { on: true, speed: s.value }]);
   if (has('color')) for (const [n, h] of [['red', 0], ['green', 120], ['blue', 232], ['purple', 275]]) out.push([`On, ${n}`, { on: true, color: { h, s: 90 } }]);
-  if (has('coverMove') && !isGarage(d)) out.push(['Open', { move: 'open' }]);
+  if (has('coverMove')) out.push(['Open', { move: 'open' }]);
   if (has('coverMove')) out.push(['Close', { move: 'close' }]);
   if (has('position') && !isGarage(d)) out.push(['Half open', { position: 50 }]);
-  if (has('locked')) out.push(['Lock', { locked: true }]);
+  if (has('locked')) out.push(['Lock', { locked: true }], ['Unlock', { locked: false }]);
+  if (isGarage(d) && !has('coverMove')) for (const k of d.meta.extraKeys ?? []) out.push([k.name, { key: k.id }]);
   if (has('clean')) out.push(['Clean', { clean: 'start' }], ['Pause', { clean: 'pause' }], ['Go back to the dock', { clean: 'dock' }]);
   if (has('playback')) out.push(['Play', { playback: 'play' }], ['Pause', { playback: 'pause' }]);
   if (has('volume')) for (const v of [10, 25, 40]) out.push([`Volume ${v}%`, { volume: v }]);
@@ -152,6 +155,7 @@ function Editor({ rule, onClose }) {
           {c.type === 'between' && <div class="two"><Field label="From" type="time" value={c.from} onInput={(e) => patch({ condition: { ...c, from: e.currentTarget.value } })} required /><Field label="Until" type="time" value={c.to} onInput={(e) => patch({ condition: { ...c, to: e.currentTarget.value } })} required /></div>}</section>
         <section><h3>Do this</h3><ol class="actions">{r.actions.map((a, i) => <Action key={i} a={a} home={home} trigger={r.trigger} only={r.actions.length === 1} set={(x) => patch({ actions: r.actions.map((y, j) => (j === i ? x : y)) })} remove={() => patch({ actions: r.actions.filter((_, j) => j !== i) })} />)}</ol>
           <Button tone="quiet" icon={Plus} onClick={() => patch({ actions: [...r.actions, {}] })}>Add another step</Button></section>
+        <AllowDoors kind="automation" steps={r.actions} home={home} on={Boolean(r.opensDoors)} onChange={(opensDoors) => patch({ opensDoors })} />
         <Field label="Name" value={r.name ?? ''} maxLength={60} onInput={(e) => patch({ name: e.currentTarget.value })} placeholder="Lamp on at sunset" required />
         {ready(r, home) && <p class="readback"><strong>In plain words</strong>{ruleWords(r, home)}</p>}
         <div class="form-end">{rule.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready(r, home)}>Save automation</Button></div>
@@ -175,6 +179,8 @@ function ideas(home) {
 export function AutomationsPage() {
   const { home } = app;
   const [editing, setEditing] = useState(null);
+  const [asking, setAsking] = useState(null);
+  const tryIt = (a) => attempt('automation.run', { id: a.id }, `Trying “${a.name}”`);
   const owner = home.user.role === 'owner';
   const blank = { trigger: { type: 'time', at: '18:00', days: [] } };
   return <>
@@ -183,10 +189,11 @@ export function AutomationsPage() {
       : !home.automations.length && <Empty icon={Bot} title="No automations yet" text="Start with one of these, then change anything you like." />}
     <ul class="cards cards-one">{home.automations.map((a) => (
       <li key={a.id} class={`card automation ${a.enabled ? '' : 'is-paused'}`}>
-        <div><h2>{a.name}</h2><p>{ruleWords(a, home)}</p></div>
-        <div class="card-actions"><p class="fine">{a.enabled ? (a.lastRun ? `Last ran: ${ago(a.lastRun, home.home)}` : 'Hasn’t run yet') : 'Switched off'}</p>{owner && <><Switch on={a.enabled} label={`${a.name} on or off`} onChange={(enabled) => attempt('automation.toggle', { id: a.id, enabled })} /><Button icon={Play} onClick={() => attempt('automation.run', { id: a.id }, `Trying “${a.name}”`)}>Try it</Button><Button aria-label={`Change ${a.name}`} onClick={() => setEditing(a)}>Change</Button></>}</div>
+        <div><h2>{a.name}</h2><p>{ruleWords(a, home)}</p><OpensDoors item={a} steps={a.actions} home={home} /></div>
+        <div class="card-actions"><p class="fine">{a.enabled ? (a.lastRun ? `Last ran: ${ago(a.lastRun, home.home)}` : 'Hasn’t run yet') : 'Switched off'}</p>{owner && <><Switch on={a.enabled} label={`${a.name} on or off`} onChange={(enabled) => attempt('automation.toggle', { id: a.id, enabled })} /><Button icon={Play} onClick={() => (a.opensDoors ? setAsking(a) : tryIt(a))}>Try it</Button><Button aria-label={`Change ${a.name}`} onClick={() => setEditing(a)}>Change</Button></>}</div>
       </li>))}</ul>
     {owner && home.devices.length > 0 && home.automations.length < 3 && <section class="ideas-block"><h2>Ideas to start from</h2><div class="ideas">{ideas(home).map((i) => <Button key={i.title} icon={i.icon} onClick={() => setEditing(i.rule)}>{i.title}</Button>)}</div></section>}
+    {asking && <Confirm title={`Try ${asking.name}?`} text={`This really opens ${doorNames(doorsIn(home, asking.actions))}.`} yes="Try it" danger={false} onYes={() => tryIt(asking)} onClose={() => setAsking(null)} />}
     {editing && <Editor rule={editing} onClose={() => setEditing(null)} />}
   </>;
 }

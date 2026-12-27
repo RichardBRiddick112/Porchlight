@@ -1,4 +1,11 @@
 # Porchlight
+
+**Before planning or changing anything, go through `PHILOSOPHY.md`** (included here): what the app is for, the ideas behind every decision, and what to check first. If a request goes against one of them, build the closest version that fits and say what's different.
+
+@PHILOSOPHY.md
+
+## Rules
+
 Self-hosted home control app. Node 24 server without a framework, Preact screens, one JSON file for storage.
 - People who aren't technical use this. Every message is a plain sentence that says what to do next. Throw `UserError` for those.
 - Pages should fit on one screen without scrolling as much as possible, on phones and computers. Check at 390×844 and 1280×800. Only let a page scroll when its content really doesn't fit, such as a long list. An activity's page fills the screen: no menu at the top and no bar at the bottom, only a slim bar with back and the room. It never scrolls: added items go in the slide-up panel (`web/src/panel.jsx`).
@@ -18,7 +25,7 @@ Self-hosted home control app. Node 24 server without a framework, Preact screens
 - Doorbells whose maker only offers WebRTC (`meta.live`, Ring and Nest) go screen to maker: `server/live-call.js` only passes the offer and the answer on, `web/src/live-call.js` shows it. A camera with a battery (`meta.live` or `meta.wakes`) may only wake up when someone opens it, never for a small picture. Eufy goes through an add-on that starts with our own `server/lib/eufy-starter.mjs`; the app brings it the account, never the helper.
 - Emails (`core/mail.js`, sent by `server/lib/smtp.js`) are a step only automations have. Who to choose from, and what to do at each provider, is in `PROVIDERS`. The password never goes to the screens.
 - Talking to the home (`core/voice.js`, `web/src/voice.jsx`) is all sound: never show what someone said or the answer. The one exception is the owner's list of requests that didn't work (`data.voiceGuide`), off by default. Every AI first reads `server/voice-guide.md`, the same for every home; `core/home-guide.js` writes the rest from the home itself. Keep both short, and what changes last. `core/assistant.js` decides what an AI can see and do, whichever AI it is; `server/lib/voice-ai.js` reaches OpenAI or AI software at home. The key never goes to the screens.
-- Automations, scenes and the voice may lock doors, never unlock them or open a garage door.
+- Automations, scenes and the voice may lock and close doors, never unlock them or open a garage door. The one exception: the owner allows it for one automation or scene (`opensDoors`, `core/doors.js`), and both lists mark it (`web/src/doors.jsx`). It's checked when saving and again when running. Never for the voice, an activity or a button, also not through a scene.
 - Test: `npm test`. A brand is one file in `integrations`, loaded by `server/integrations.js`; it must clean up everything in `close()`, because it's reloaded while running. Each file starts with a comment holding its version, instructions and version history, shown in the app (`core/notes.js`); raise the version and add a history line with every change. New device brands need a simulated device in `test/fakes.js` or the `test/fake-*.js` of their group, and tests import `test/helpers.js` first. A brand that only works through its maker's computers answers through `internet()` there.
 - Robot vacuums have the kind `vacuum` and take `{ clean: 'start' | 'pause' | 'dock' }`. Rooms and suction are `meta.extraKeys`.
 - Signing in at makers: `server/lib/signed-in.js` (Google-style tokens) and `server/lib/cognito.js` (Amazon). Keep a token rather than a password where the maker allows it.

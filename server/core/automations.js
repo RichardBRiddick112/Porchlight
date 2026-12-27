@@ -1,4 +1,5 @@
 // "When this happens, do that." Kept deliberately small so every rule can be read as one plain sentence.
+import { doorNames } from './doors.js';
 import { happened } from './mail.js';
 import { inWindow, isDark, localTime, parseClock, sunTimes } from './time.js';
 
@@ -126,7 +127,9 @@ export class Automations {
     for (const step of a.actions) {
       if (this.stopped) return;
       try {
-        const result = await this.step(step, event);
+        const doors = a.opensDoors ? [] : this.hub.doorsOpened([step]);
+        if (doors.length) { this.hub.note(`"${a.name}" didn't open ${doorNames(doors)}, because the owner hasn't allowed that`, { icon: 'alert' }); continue; }
+        const result = await this.step(step, event, a);
         failed.push(...(result?.failed ?? []));
       } catch (e) {
         failed.push(this.hub.data.devices[step.deviceId]?.name ?? 'a step');
@@ -137,10 +140,10 @@ export class Automations {
   }
 
   /** @param event the automation's name, when it ran and what set it off, for emails. */
-  step(step, event) {
+  step(step, event, a) {
     // Not waited for, because a mail server can take a while.
     if (step.type === 'email') { this.hub.mailer?.send(step, event).catch((e) => this.hub.log('email failed:', e.message)); return undefined; }
-    if (step.type !== 'wait') return this.hub.act(step, event.name);
+    if (step.type !== 'wait') return this.hub.act(step, event.name, { opensDoors: a.opensDoors });
     return new Promise((resolve) => {
       const done = () => { clearTimeout(timer); this.waits.delete(done); resolve(); };
       const timer = setTimeout(done, step.minutes * 60_000);
