@@ -32,7 +32,8 @@ function shared(begin) {
 
 /**
  * A viewer is { start(codec, first), data(bytes, key), end(error) }.
- * @param {{ host: string, port?: number, path: string, user: string, password: string }} from
+ * @param {{ host: string, port?: number, path: string, user?: string, password?: string, secure?: boolean } | ((onPicture: (picture: any) => void) => Promise<{ close: () => void, done: Promise<void>, sets: Buffer[] }>)} from
+ * an RTSP address, or a function that opens the video some other way
  */
 export const videoFeed = (from) => shared((send, over) => {
   let link = null;
@@ -64,7 +65,8 @@ export const videoFeed = (from) => shared((send, over) => {
     held = { time, key, parts: video };
   };
   function stop() { stopped = true; link?.close(); }
-  openRtsp({ ...from, onPicture: (x) => { if (!stopped) onPicture(x); } }).then((l) => {
+  const take = (x) => { if (!stopped) onPicture(x); };
+  (typeof from === 'function' ? from(take) : openRtsp({ ...from, onPicture: take })).then((l) => {
     link = l;
     if (stopped) { l.close(); return; }
     for (const x of l.sets) { if ((x[0] & 31) === 7) sps ??= x; if ((x[0] & 31) === 8) pps ??= x; }
