@@ -1,18 +1,22 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Check, ChevronRight, Fan, Lightbulb, Plug, RadioReceiver, RefreshCw, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse } from 'lucide-preact';
+import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, Plug, Plus, Radio, RadioReceiver, RefreshCw, RobotVacuum, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
+import { ActivityEditor } from './activity-editor.jsx';
+import { KINDS, brandsFor, searchBrands } from './add-kinds.js';
 import { app, attempt, rpc } from './client.js';
-import { DeviceFields } from './fields.jsx';
-import { EquipmentParts } from './equipment.jsx';
-import { cameraActivity, garageActivity, isDoorbell } from './endpoints.js';
+import { DeviceFields, StepNote } from './fields.jsx';
+import { EquipmentParts, isShared } from './equipment.jsx';
+import { cameraActivity, garageActivity, isDoorbell, looksFor, mediaEndpoints } from './endpoints.js';
 import { NetworkDevices } from './network.jsx';
 import { NotesButton } from './notes.jsx';
 import { behind, RemoteButtons, RemoteSettings } from './remote.jsx';
-import { goTo } from './route.js';
-import { Button, Field, PageHead } from './ui.jsx';
+import { goingBack, goTo } from './route.js';
+import { RoomSheet } from './settings.jsx';
+import { Button, Field, KindIcon, PageHead } from './ui.jsx';
 
-const CATEGORY = { lights: ['Lights', Lightbulb], switches: ['Plugs and switches', Plug], fans: ['Fans', Fan], tv: ['TVs', Tv], receiver: ['Receivers and HDMI switches', RadioReceiver], media: ['Speakers and streaming', Speaker], climate: ['Thermostats', Thermometer], cameras: ['Cameras and door intercoms', Cctv], hubs: ['Smart home hubs', Router], other: ['Other', Plug], demo: ['Just looking?', Wand] };
-const CategoryIcon = ({ category }) => { const I = CATEGORY[category]?.[1] ?? Plug; return <I size={22} aria-hidden="true" />; };
+const ICONS = { lights: Lightbulb, switches: Plug, fans: Fan, tv: Tv, receiver: RadioReceiver, media: Speaker, climate: Thermometer, cameras: Cctv, hubs: Router, demo: Wand };
+const KIND_ICON = { ...ICONS, shades: Blinds, vacuums: RobotVacuum, sensors: Lock };
+const CategoryIcon = ({ category }) => { const I = KIND_ICON[category] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */
 function Connect({ type, start, onDone, onBack }) {
@@ -40,7 +44,7 @@ function Connect({ type, start, onDone, onBack }) {
   return (
     <form class="card connect" onSubmit={connect}>
       <h2>{start ? start.name : type.name}</h2>
-      {(ask ?? type.pairing) && <div class="pairing"><strong>{(ask ?? type.pairing).title}</strong><p>{(ask ?? type.pairing).text}</p></div>}
+      {(ask ?? type.pairing) && <StepNote step={ask ?? type.pairing} />}
       {!ask && type.note && <p class="muted">{type.note}</p>}
       {type.notes && <div><NotesButton type={type.type}>Step-by-step instructions</NotesButton></div>}
       {type.remembered?.length > 0 && <p class="muted">Your {type.name} sign-in is remembered from last time, so you can leave it empty.</p>}
@@ -68,48 +72,104 @@ function MakeCameraActivity({ d, home }) {
     <p class="help">{d.roomId ? `This puts ${bell ? 'an Entry button' : 'a button'} in the bar at the bottom that ${bell ? 'shows who’s at the door' : 'opens the live picture'}.` : 'Choose a room first. Then a button in the bar at the bottom can open the live picture.'}</p></>;
 }
 
-/** After connecting: give everything a room straight away, while people still remember what's what. */
-function Place({ conn, onMore, onFinish, finishText }) {
+/** Something to play gets a remote and the volume from an activity, so that's the next thing most people want. */
+function MakeMediaActivity({ d, home }) {
+  const [open, setOpen] = useState(false);
+  const room = home.rooms.find((r) => r.id === d.roomId);
+  if (!room || home.activities.some((a) => a.deviceIds.includes(d.id))) return null;
+  return <><Button tone="primary" icon={Zap} onClick={() => setOpen(true)}>{d.kind === 'tv' ? `Set up “Watch TV” in ${room.name}` : `Set up an activity for ${d.name}`}</Button>
+    <p class="help">One button at the bottom then gets the room ready, with a remote and the volume.</p>
+    {open && <ActivityEditor activity={{ roomId: room.id, endpoint: { deviceId: d.id }, ...looksFor(d, d.name, room) }} home={home} onClose={() => setOpen(false)} />}</>;
+}
+
+const FEW = 3; // up to this many devices all go in the room someone started from
+
+/** After connecting: names and rooms in one go, while people still remember what's what. */
+function Place({ conn, room, onMore, onFinish, finishText }) {
   const { home } = app;
   const [waited, setWaited] = useState(false);
+  const [changes, setChanges] = useState({}); // device id -> what someone filled in
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
   useEffect(() => { const t = setTimeout(() => setWaited(true), 6000); return () => clearTimeout(t); }, []);
   const devices = home.devices.filter((d) => d.connId === conn.id);
   const c = home.connections.find((x) => x.id === conn.id);
   const end = <div class="form-end"><Button onClick={onMore}>Add another</Button>{finishText && <Button tone="primary" onClick={onFinish}>{finishText}</Button>}</div>;
-  if (c?.shared) return <div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is connected</h2><EquipmentParts c={c} home={home} />{end}</div>;
-  if (c?.network) return <div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is ready</h2><NetworkDevices c={c} home={home} />{end}</div>;
-  return (
-    <div class="card">
-      <h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{conn.name} is connected</h2>
-      {devices.length ? <p>Which room is each one in? You can change this later.</p> : waited ? <p>It connected, but hasn’t reported any devices yet. They’ll appear on your home screen as soon as it does.</p> : <p><span class="spinner" /> Getting its devices…</p>}
-      <ul class="place">{devices.map((d) => <li key={d.id}><label for={`p-${d.id}`}>{d.name}</label>
-        <select id={`p-${d.id}`} value={d.roomId ?? ''} onChange={(e) => attempt('device.update', { id: d.id, roomId: e.currentTarget.value || null })}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></li>)}</ul>
-      {devices.filter((d) => d.kind === 'camera').map((d) => <MakeCameraActivity key={d.id} d={d} home={home} />)}
-      {devices.some(isGarage) && <MakeGarageActivity doors={devices.filter(isGarage)} home={home} />}
-      {c?.parts && <p class="help">{`Does it serve more than one room? `}<button type="button" class="link" onClick={() => attempt('connection.share', { id: conn.id, shared: true })}>{`Set up its ${c.parts.word}s`}</button></p>}
-      {end}
-    </div>
-  );
+  const head = (text) => <h2><span class="tick"><Check size={20} aria-hidden="true" /></span>{text}</h2>;
+  if (c?.shared) return <div class="card section">{head(`${conn.name} is connected`)}<EquipmentParts c={c} home={home} />{end}</div>;
+  if (c?.network) return <div class="card section">{head(`${conn.name} is ready`)}<NetworkDevices c={c} home={home} />{end}</div>;
+  if (!devices.length) return <div class="card section">{head(`${conn.name} is connected`)}{waited ? <p>It hasn’t reported any devices yet. They’ll appear in Settings, Devices as soon as it does.</p> : <p><span class="spinner" /> Getting its devices…</p>}{end}</div>;
+  if (saved) {
+    const doors = devices.filter(isGarage);
+    const players = devices.filter((d) => ['tv', 'media'].includes(d.kind) && mediaEndpoints(home, d.roomId).includes(d));
+    const place = devices.length === 1 && home.rooms.find((r) => r.id === devices[0].roomId)?.name;
+    return <div class="card section">{head(place ? `${devices[0].name} is in ${place}` : 'All set')}
+      {players.length <= FEW && players.map((d) => <div key={d.id}><MakeMediaActivity d={d} home={home} /></div>)}
+      {devices.filter((d) => d.kind === 'camera').map((d) => <div key={d.id}><MakeCameraActivity d={d} home={home} /></div>)}
+      {doors.length > 0 && <div><MakeGarageActivity doors={doors} home={home} /></div>}{end}</div>;
+  }
+  const start = devices.length <= FEW ? room?.id : null;
+  const roomOf = (d) => changes[d.id]?.roomId ?? d.roomId ?? start ?? '';
+  const nameOf = (d) => changes[d.id]?.name ?? d.name;
+  const set = (d, patch) => setChanges((all) => ({ ...all, [d.id]: { ...all[d.id], ...patch } }));
+  const homeless = devices.filter((d) => !roomOf(d));
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    let ok = true;
+    for (const d of devices) {
+      const patch = { ...(nameOf(d).trim() !== d.name && { name: nameOf(d).trim() }), ...(roomOf(d) !== (d.roomId ?? '') && { roomId: roomOf(d) || null }) };
+      if (ok && Object.keys(patch).length) ok = await attempt('device.update', { id: d.id, ...patch }) !== undefined;
+    }
+    setBusy(false);
+    if (ok) setSaved(true);
+  };
+  return <form class="card section" onSubmit={save}>
+    {head(`${conn.name} is connected`)}
+    <div class="row-line place-head"><p>{devices.length === 1 ? 'What do you call it, and where is it?' : 'What do you call them, and where are they?'}</p>
+      {devices.length > FEW && room && homeless.length > 0 && <Button icon={House} onClick={() => setChanges((all) => ({ ...all, ...Object.fromEntries(homeless.map((d) => [d.id, { ...all[d.id], roomId: room.id }])) }))}>{homeless.length === devices.length ? `Put all in ${room.name}` : `Put the rest in ${room.name}`}</Button>}</div>
+    <ul class="place">{devices.map((d) => <li key={d.id}><KindIcon device={d} />
+      <input aria-label={`Name of ${d.name}`} value={nameOf(d)} maxLength={60} required onInput={(e) => set(d, { name: e.currentTarget.value })} />
+      <select aria-label={`Room for ${d.name}`} value={roomOf(d)} onChange={(e) => set(d, { roomId: e.currentTarget.value })}><option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></li>)}</ul>
+    {c?.parts && <p class="help">{`Does it serve more than one room? `}<button type="button" class="link" onClick={() => attempt('connection.share', { id: conn.id, shared: true })}>{`Set up its ${c.parts.word}s`}</button></p>}
+    <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Save</Button></div>
+  </form>;
 }
 
-/** Something with a remote control, behind an infrared adapter. Goes straight to it when there's one adapter. */
-function WithRemote({ types, onPick, onBack }) {
+/** Something with a remote control, behind an infrared adapter. */
+function WithRemote({ types, room, onPick, onBack, onFinish, finishText }) {
   const { home } = app;
   const adapters = home.connections.filter(behind);
-  const [c, setC] = useState(adapters.length === 1 ? adapters[0] : null);
   const [added, setAdded] = useState(null);
-  const back = <div class="form-end"><Button onClick={onBack}>Back</Button></div>;
-  if (added) return <><div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>It’s added</h2><EquipmentParts c={home.connections.find((x) => x.id === c.id) ?? c} home={home} />{back}</div>{added.teach && <RemoteButtons c={c} home={home} partId={added.id} onClose={() => setAdded({ id: added.id })} />}</>;
+  if (added) return <><div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>It’s added</h2><EquipmentParts c={home.connections.find((x) => x.id === added.c.id) ?? added.c} home={home} /><div class="form-end"><Button onClick={onBack}>Add another</Button>{finishText && <Button tone="primary" onClick={onFinish}>{finishText}</Button>}</div></div>{added.teach && <RemoteButtons c={added.c} home={home} partId={added.id} onClose={() => setAdded({ ...added, teach: false })} />}</>;
   if (!adapters.length) return <div class="card section"><h2>You need an infrared adapter first</h2>
-    <p>A TV or receiver without its own network connection is controlled by infrared, like its remote does. An adapter such as Global Caché’s IP2IR sends those signals. Add the adapter, then add your TV to it.</p>
-    <div class="form-end"><Button onClick={onBack}>Back</Button>{types.filter((t) => t.type === 'globalcache').map((t) => <Button key={t.type} tone="primary" onClick={() => onPick(t)}>Add the adapter</Button>)}</div></div>;
-  return <div class="card section"><h2>Which adapter is it connected to?</h2><ul class="found">{adapters.map((a) => <li key={a.id}><span class="disc"><CategoryIcon category="hubs" /></span><span><strong>{a.name}</strong></span><Button tone="primary" onClick={() => setC(a)}>Choose</Button></li>)}</ul>{back}
-    {c && <RemoteSettings c={c} home={home} onClose={() => (adapters.length === 1 ? onBack() : setC(null))} onSaved={(id, link, ready) => setAdded({ id, teach: link !== 'relay' && !ready })} />}</div>;
+    <p>A TV or receiver without its own network connection is controlled by infrared, like its remote does. An adapter such as a Broadlink RM4 or Global Caché’s IP2IR sends those signals. Add the adapter, then add your TV to it.</p>
+    <div class="form-end"><Button onClick={onBack}>Back</Button>{types.filter((t) => ['broadlink', 'globalcache'].includes(t.type)).map((t) => <Button key={t.type} tone="primary" onClick={() => onPick(t)}>{t.name}</Button>)}</div></div>;
+  return <RemoteSettings c={adapters[0]} adapters={adapters} home={home} roomId={room?.id} onClose={onBack} onSaved={(id, link, ready, c) => setAdded({ id, c, teach: link !== 'relay' && !ready })} />;
 }
 
-export function AddDevices({ onFinish, finishText = 'Done' }) {
+const Row = ({ category, name, text, onClick }) => <li><button type="button" onClick={onClick}><span class="disc"><CategoryIcon category={category} /></span><span><strong>{name}</strong><span class="muted">{text}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>;
+
+/** Devices that are connected already but have no room, so they're one tap away from this one. */
+function Waiting({ room }) {
+  const { home } = app;
+  const [moving, setMoving] = useState(false);
+  const loose = home.devices.filter((d) => !d.roomId && !d.shared && !d.hidden && !isShared(home, d));
+  return <div class="waiting">
+    {loose.length > 0 && <><h2>Already connected, without a room</h2>
+      <div class="chips">{loose.map((d) => <button type="button" key={d.id} onClick={() => attempt('device.update', { id: d.id, roomId: room.id }, `${d.name} is in ${room.name}`)}><Plus size={17} aria-hidden="true" />{d.name}</button>)}</div></>}
+    {home.devices.some((d) => d.roomId && d.roomId !== room.id) && <button type="button" class="link" onClick={() => setMoving(true)}>Move a device here from another room</button>}
+    {moving && <RoomSheet room={room} home={home} onClose={() => setMoving(false)} />}
+  </div>;
+}
+
+/** @param props.room where someone started from, which is filled in for what they add */
+export function AddDevices({ room, onFinish, finishText = 'Done' }) {
+  const { home } = app;
   const [types, setTypes] = useState([]);
   const [step, setStep] = useState({ name: 'find' });
+  const [kind, setKind] = useState(null);
+  const [query, setQuery] = useState('');
   const [search, setSearch] = useState({ state: 'idle' });
   const [network, setNetwork] = useState('');
 
@@ -122,34 +182,50 @@ export function AddDevices({ onFinish, finishText = 'Done' }) {
   };
   useEffect(() => { look(); }, []);
 
+  const start = () => { setKind(null); setQuery(''); setStep({ name: 'find' }); };
+  const back = () => setStep({ name: 'find' }); // to the brands someone was looking at
   const done = (conn) => { setSearch((s) => ({ ...s, found: s.found?.map((f) => (f === step.start ? { ...f, added: true } : f)) })); loadTypes(); setStep({ name: 'place', conn }); };
-  if (step.name === 'connect') return <Connect key={step.type.type} type={step.type} start={step.start} onDone={done} onBack={() => setStep({ name: 'find' })} />;
-  if (step.name === 'place') return <Place conn={step.conn} finishText={finishText} onFinish={onFinish} onMore={() => setStep({ name: 'find' })} />;
+  if (step.name === 'connect') return <Connect key={step.type.type} type={step.type} start={step.start} onDone={done} onBack={back} />;
+  if (step.name === 'place') return <Place key={step.conn.id} conn={step.conn} room={room} finishText={finishText} onFinish={onFinish} onMore={start} />;
+  if (step.name === 'network') return <div class="card section"><h2>{`Add ${step.c.network.word} devices`}</h2><NetworkDevices c={home.connections.find((x) => x.id === step.c.id) ?? step.c} home={home} /><div class="form-end"><Button onClick={back}>Back</Button></div></div>;
+  if (step.name === 'remote') return <WithRemote types={types} room={room} onFinish={onFinish} finishText={finishText} onPick={(t) => setStep({ name: 'connect', type: t })} onBack={back} />;
 
-  if (step.name === 'network') return <div class="card section"><h2>{`Add ${step.c.network.word} devices`}</h2><NetworkDevices c={app.home.connections.find((x) => x.id === step.c.id) ?? step.c} home={app.home} /><div class="form-end"><Button onClick={() => setStep({ name: 'find' })}>Back</Button></div></div>;
-  if (step.name === 'remote') return <WithRemote types={types} onPick={(t) => setStep({ name: 'connect', type: t })} onBack={() => setStep({ name: 'find' })} />;
-  const pick = (type, start) => setStep({ name: 'connect', type, start });
-  const groups = Object.keys(CATEGORY).map((c) => [c, types.filter((t) => (CATEGORY[t.category] ? t.category : 'other') === c)]).filter(([, t]) => t.length);
-  return <>
-    <section class="card finder">
+  const pick = (type, found) => setStep({ name: 'connect', type, start: found });
+  const row = (t) => <Row key={t.type} category={t.category === 'other' ? kind?.id : t.category} name={t.name} text={t.blurb} onClick={() => pick(t)} />;
+  const own = home.connections.filter((c) => c.network).map((c) => <Row key={c.id} category="hubs" name={`${c.network.word} device`} text={`Any brand that connects to ${c.name}.`} onClick={() => setStep({ name: 'network', c })} />);
+  const infrared = <Row key="remote" category="tv" name="Any brand with a remote control" text="By infrared, through an adapter such as Global Caché." onClick={() => setStep({ name: 'remote' })} />;
+  if (kind) return <section class="brands"><div class="kind-head"><button type="button" class="round" aria-label="Back to all kinds" onClick={() => setKind(null)}><ChevronLeft size={22} aria-hidden="true" /></button><div><h2>{kind.name}</h2><p class="muted">Which brand is it?</p></div></div><ul>{kind.network && own}{brandsFor(kind, types).map(row)}{kind.remote && infrared}</ul></section>;
+  const typed = query.trim();
+  const hits = searchBrands(typed, types);
+  const demo = types.find((t) => t.category === 'demo' && !home.connections.some((c) => c.type === t.type));
+  return <div class="add-start">
+    <section class="finder">
       <div class="row-line"><h2>Found in your home</h2>{search.state !== 'busy' && <Button tone="quiet" icon={RefreshCw} onClick={look}>Look again</Button>}</div>
       {search.state === 'busy' && <p class="looking" role="status"><Search size={20} aria-hidden="true" />Looking around your network. This can take a minute or two.</p>}
       {search.state === 'failed' && <p class="notice" role="alert">{search.message}</p>}
       {search.state === 'done' && <>
-        {search.found.length > 0 ? <ul class="found">{search.found.map((f) => <li key={f.type + f.config.host}><span class="disc"><CategoryIcon category={f.category} /></span>
-          <span><strong>{f.name}</strong><span class="muted">{f.brand}</span></span>
-          {f.added ? <span class="tag"><Check size={16} aria-hidden="true" />Added</span> : <Button tone="primary" onClick={() => pick(types.find((t) => t.type === f.type), f)} disabled={!types.length}>Add</Button>}</li>)}</ul>
+        {search.found.length > 0 ? <ul class="squares">{search.found.map((f) => <li key={f.type + f.config.host}><button type="button" disabled={f.added || !types.length} onClick={() => pick(types.find((t) => t.type === f.type), f)}>{f.added ? <Check size={22} aria-hidden="true" /> : <CategoryIcon category={f.category} />}<span>{f.name}<span class="muted">{f.added ? 'Added' : f.brand}</span></span></button></li>)}</ul>
           : <p>{search.networks.length ? 'Nothing new turned up. Make sure your devices are switched on and on the same Wi-Fi.' : 'I couldn’t tell which network your home uses.'}</p>}
         <details open={!search.networks.length}><summary>Something missing?</summary>
           <form class="inline-form" onSubmit={look}><Field label="Your phone’s Wi-Fi address" help="On your phone, open Wi-Fi settings and tap your network. The IP address looks like 192.168.1.20." placeholder="192.168.1.20" value={network} onInput={(e) => setNetwork(e.currentTarget.value)} required /><Button type="submit">Search there</Button></form></details>
       </>}
     </section>
-    <section class="brands"><h2>Or choose what you have</h2>
-      {app.home.connections.some((c) => c.network) && <div><h3>On your own network</h3><ul>{app.home.connections.filter((c) => c.network).map((c) => <li key={c.id}><button type="button" onClick={() => setStep({ name: 'network', c })}><span class="disc"><CategoryIcon category="hubs" /></span><span><strong>{`${c.network.word} device`}</strong><span class="muted">{`A bulb, plug, sensor or other device that connects to ${c.name}.`}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></div>}
-      <div><h3>With a remote control</h3><ul><li><button type="button" onClick={() => setStep({ name: 'remote' })}><span class="disc"><CategoryIcon category="tv" /></span><span><strong>TV, receiver, cable box or HDMI switch</strong><span class="muted">Any brand with an infrared remote, through an adapter such as Global Caché.</span></span><ChevronRight size={20} aria-hidden="true" /></button></li></ul></div>
-      {groups.map(([c, ts]) => <div key={c}><h3>{CATEGORY[c][0]}</h3><ul>{ts.map((t) => <li key={t.type}><button type="button" onClick={() => pick(t)}><span class="disc"><CategoryIcon category={c} /></span><span><strong>{t.name}</strong><span class="muted">{t.blurb}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></div>)}
+    <section class="brands kinds"><h2>Or choose what it is</h2>
+      <div class="music-search"><label><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search for a brand" placeholder="Or search for a brand" value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label></div>
+      {typed ? <>{hits.length ? <ul>{hits.map(row)}</ul> : <><p>No brand matches that. If it has an infrared remote, it can still work.</p><ul>{infrared}</ul></>}</>
+        : <><ul class="squares">{KINDS.map((k) => { const I = KIND_ICON[k.id]; return <li key={k.id}><button type="button" disabled={!types.length} onClick={() => setKind(k)}><I size={24} strokeWidth={1.5} aria-hidden="true" />{k.name}</button></li>; })}
+          <li><button type="button" onClick={() => setStep({ name: 'remote' })}><Radio size={24} strokeWidth={1.5} aria-hidden="true" />Has a remote control</button></li></ul>
+          {demo && <p class="help">Just looking? <button type="button" class="link" onClick={() => pick(demo)}>Add pretend devices</button></p>}</>}
     </section>
-  </>;
+    {room && <Waiting room={room} />}
+  </div>;
 }
 
-export const AddPage = () => <><PageHead title="Add a device" text="Pick something that was found, or choose the brand yourself." back={['#/', 'Home']} /><AddDevices onFinish={() => { goTo('#/'); }} /></>;
+/** Started from a room, it goes back there, and what's added goes in that room. */
+export function AddPage({ roomId }) {
+  const { home } = app;
+  const room = home.rooms.find((r) => r.id === roomId);
+  const [from] = useState(() => (room ? `#/rooms/${room.id}` : goingBack()));
+  const name = room?.name ?? { '#/settings/devices': 'Devices', '#/rooms': 'Rooms', '#/settings/rooms': 'Rooms' }[from] ?? 'the last page';
+  return <><PageHead title={room ? `Add to ${room.name}` : 'Add a device'} back={[from, name]} /><AddDevices room={room} onFinish={() => goTo(from)} /></>;
+}

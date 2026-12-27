@@ -82,11 +82,21 @@ function FindCodes({ c, target, brand, model, onUse, onTeach, onClose }) {
 /** What this box can send codes to: all of an adapter's parts, or the devices next to a box's own zones. */
 export const behind = (c) => (c.parts?.outputs ? c.parts : c.parts?.behind);
 
-/** Adds a device, or changes one when there's a `part`. */
-export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
+/** Two adapters of one brand start with the same name, so those also show their address. */
+const adapterName = (c, all) => (c.host && all.some((x) => x !== c && x.name === c.name) ? `${c.name} (${c.host})` : c.name);
+
+/**
+ * Adds a device, or changes one when there's a `part`.
+ * @param props.adapters what it could be connected to, when there's a choice
+ * @param props.roomId the room to start with
+ */
+export function RemoteSettings({ c: first, adapters = [first], home, part, device, roomId, onClose, onSaved }) {
+  const [adapterId, setAdapter] = useState(first.id);
+  const c = adapters.find((x) => x.id === adapterId) ?? first;
   const { kinds } = behind(c);
+  const [problem, setProblem] = useState('');
   const [outputs, setOutputs] = useState(null);
-  const [form, setForm] = useState({ name: device?.name ?? '', kind: part?.kind ?? kinds[0].value, output: part?.output ?? '', roomId: device?.roomId ?? '', repeat: part?.repeat ?? 1 });
+  const [form, setForm] = useState({ name: device?.name ?? '', kind: part?.kind ?? kinds[0].value, output: part?.output ?? '', roomId: device?.roomId ?? roomId ?? '', repeat: part?.repeat ?? 1 });
   const [relay, setRelay] = useState({ close: '', stop: '', seconds: 0.5, ...part?.relay });
   const [serial, setSerial] = useState({ baud: 9600, parity: 'NO', end: 'cr', query: '', whenOn: '', whenOff: '', port: '', ...part?.serial });
   const [busy, setBusy] = useState(false);
@@ -100,17 +110,27 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
   const choose = (list, kind) => {
     const fits = outputsFor(list, kind);
     const free = fits.filter((o) => !c.added.some((a) => a.uses?.includes(o.id) && a.id !== part?.id));
-    setBrand('');
+    if (kind !== form.kind) setBrand('');
     setForm((f) => ({ ...f, kind, output: fits.some((o) => o.id === f.output) ? f.output : (free[0] ?? fits[0])?.id ?? '' }));
     if (kind === 'cover') setRelay((r) => ({ ...r, close: r.close || (free[1] ?? fits[1])?.id || '' }));
   };
   useEffect(() => {
+    let here = true;
+    setOutputs(null);
+    setProblem('');
     rpc('part.outputs', { id: c.id }).then((list) => {
+      if (!here) return;
       setOutputs(list);
-      if (!part) choose(list, kindsFor(list)[0].value);
-    }, (e) => { toast(e.message, 'bad'); onClose(); });
-  }, []);
-  if (!outputs) return null;
+      const fits = kindsFor(list);
+      if (!part && fits.length) choose(list, (fits.find((k) => k.value === form.kind) ?? fits[0]).value);
+    }, (e) => { if (here) setProblem(e.message); });
+    return () => { here = false; };
+  }, [c.id]);
+  const connected = <Select label="Connected to" help={adapters.length > 1 ? 'The adapter that sends its commands.' : undefined} value={c.id} onChange={setAdapter} options={adapters.map((x) => [x.id, adapterName(x, adapters)])} />;
+  if (!outputs) return <Sheet title={part ? 'Device settings' : 'Add a device'} sub={part && device?.name} onClose={onClose}><div class="stack-fields">{connected}
+    {problem ? <p class="notice" role="alert">{problem}</p> : <p class="looking" role="status"><span class="spinner" />{`Asking ${c.name} what it has…`}</p>}</div></Sheet>;
+  const users = (id) => c.added.filter((a) => a.uses?.includes(id) && a.id !== part?.id).map((a) => home.devices.find((d) => d.connId === c.id && d.nativeId === a.id)?.name).filter(Boolean);
+  const outputName = (o) => (users(o.id).length ? `${o.name}, used by ${users(o.id).join(' and ')}` : o.name);
   const put = (key) => (v) => setForm((f) => ({ ...f, [key]: v }));
   const putSerial = (key) => (v) => setSerial((s) => ({ ...s, [key]: v }));
   const typed = (key) => ({ value: serial[key] ?? '', maxLength: 200, autoComplete: 'off', onInput: (e) => putSerial(key)(e.currentTarget.value) });
@@ -121,21 +141,22 @@ export function RemoteSettings({ c, home, part, device, onClose, onSaved }) {
     setBusy(true);
     const saved = await attempt('part.save', { id: c.id, parts: [{ ...form, id: part?.id, roomId: form.roomId || null, link, ...(link === 'serial' ? { serial } : {}), ...(link === 'relay' ? { relay } : {}), ...(codes ? { codes } : {}) }] }, part ? 'Saved' : codes ? `${form.name || 'Your device'} is ready` : undefined);
     setBusy(false);
-    if (saved) onSaved(saved.id, link, Boolean(codes));
+    if (saved) onSaved(saved.id, link, Boolean(codes), c);
   };
   if (finding) return <FindCodes c={c} target={form} brand={brand} model={model} onUse={save} onTeach={() => save()} onClose={() => setFinding(false)} />;
-  return <Sheet title={part ? 'Device settings' : 'Add a device'} sub={part ? device?.name : c.name} onClose={onClose}>
+  return <Sheet title={part ? 'Device settings' : 'Add a device'} sub={part && device?.name} onClose={onClose}>
     <form onSubmit={(e) => { e.preventDefault(); if (listed && brand !== NONE) setFinding(true); else save(); }}>
       <Field label="Name" value={form.name} maxLength={60} placeholder="Cable box" onInput={(e) => put('name')(e.currentTarget.value)} required />
+      {connected}
       <Select label="What is it?" value={form.kind} onChange={(v) => choose(outputs, v)} options={kindsFor(outputs).map((k) => [k.value, k.name])} />
       {listed && <BrandSelect kind={form.kind} value={brand} onChange={(b) => { setBrand(b); setModel(ANY); }} none />}
       {listed && <ModelSelect kind={form.kind} brand={brand} value={model} onChange={setModel} />}
-      <Select label="Room" value={form.roomId} onChange={put('roomId')} options={[['', 'No room yet'], ...home.rooms.map((r) => [r.id, r.name])]} />
-      <Select label={form.kind === 'cover' ? 'Opens with' : 'Connected to'} help={link === 'relay' ? (form.kind === 'press' ? 'Each press closes this contact for a moment.' : form.kind === 'switch' ? 'The contact stays closed while it’s on.' : undefined) : oneWay ? 'The output with the receiver box that its serial cable is plugged into.' : 'The socket on the adapter that its emitter or serial cable is plugged into.'} value={form.output} onChange={put('output')} options={[...outputsFor(outputs, form.kind).map((o) => [o.id, o.name]), ...(form.output && !outputs.some((o) => o.id === form.output) ? [[form.output, `${form.output} (not there now)`]] : [])]} />
+      <Select label={form.kind === 'cover' ? 'Opens with' : link === 'relay' ? 'Relay' : 'Output on the adapter'} help={link === 'relay' ? (form.kind === 'press' ? 'Each press closes this contact for a moment.' : form.kind === 'switch' ? 'The contact stays closed while it’s on.' : undefined) : oneWay ? 'The output with the receiver box that its serial cable is plugged into.' : 'The socket on the adapter that its emitter or serial cable is plugged into.'} value={form.output} onChange={put('output')} options={[...outputsFor(outputs, form.kind).map((o) => [o.id, outputName(o)]), ...(form.output && !outputs.some((o) => o.id === form.output) ? [[form.output, `${form.output} (not there now)`]] : [])]} />
       {form.kind === 'cover' && <>
-        <Select label="Closes with" value={relay.close ?? ''} onChange={(close) => setRelay((r) => ({ ...r, close }))} options={[['', 'Choose one'], ...outputsFor(outputs, 'cover').map((o) => [o.id, o.name])]} />
-        <Select label="Stops with" value={relay.stop ?? ''} onChange={(stop) => setRelay((r) => ({ ...r, stop }))} options={[['', 'It has no stop contact'], ...outputsFor(outputs, 'cover').map((o) => [o.id, o.name])]} />
+        <Select label="Closes with" value={relay.close ?? ''} onChange={(close) => setRelay((r) => ({ ...r, close }))} options={[['', 'Choose one'], ...outputsFor(outputs, 'cover').map((o) => [o.id, outputName(o)])]} />
+        <Select label="Stops with" value={relay.stop ?? ''} onChange={(stop) => setRelay((r) => ({ ...r, stop }))} options={[['', 'It has no stop contact'], ...outputsFor(outputs, 'cover').map((o) => [o.id, outputName(o)])]} />
       </>}
+      <Select label="Room" value={form.roomId} onChange={put('roomId')} options={[['', 'No room yet'], ...home.rooms.map((r) => [r.id, r.name])]} />
       {['cover', 'press'].includes(form.kind) && <Select label="How long is a press?" help="Most equipment wants a short press. If yours only moves while a button is held, choose the time it needs to finish." value={String(relay.seconds)} onChange={(v) => setRelay((r) => ({ ...r, seconds: Number(v) }))} options={[...new Set([0.5, 1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, relay.seconds])].sort((a, b) => a - b).map((n) => [String(n), n === 0.5 ? 'Half a second' : n === 1 ? '1 second' : `${n} seconds`])} />}
       {link === 'ir' && <Select label="Send each press" help="Choose more if the device misses presses. Sony equipment usually needs 3." value={String(form.repeat)} onChange={(v) => put('repeat')(Number(v))} options={[1, 2, 3, 4, 5].map((n) => [String(n), n === 1 ? 'Once' : `${n} times`])} />}
       {link === 'serial' && <>

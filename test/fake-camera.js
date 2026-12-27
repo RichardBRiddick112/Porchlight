@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
+import tls from 'node:tls';
 
 const md5 = (s) => createHash('md5').update(s).digest('hex');
 /** Four seconds of a test pattern of 640 by 360, 20 pictures a second, as the separate pieces of H.264. */
@@ -12,13 +13,13 @@ const pieces = (() => {
   for (let i = 0; i + 3 < raw.length; i += 1) if (raw[i] === 0 && raw[i + 1] === 0 && raw[i + 2] === 1) { starts.push(i + 3); i += 2; }
   return starts.map((s, i) => { let end = i + 1 < starts.length ? starts[i + 1] - 3 : raw.length; while (raw[end - 1] === 0) end -= 1; return raw.subarray(s, end); }).filter((p) => [1, 5, 7, 8].includes(p[0] & 31));
 })();
-const pictures = [];
+export const pictures = [];
 for (const p of pieces) { const last = pictures.at(-1); if (last && ![1, 5].includes(last.at(-1)[0] & 31)) last.push(p); else pictures.push([p]); }
 export const PICTURES = pictures.length;
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z', 'base64');
 
-export async function hikvision({ small = 'H.264', large = 'H.264', password = 'secret1', serial = 'DS-2CD1347G2-LUF20230101AAWRL12345678', video = true, motion = true, tells = true, events = 200 } = {}) {
-  const cam = { formats: { 101: large, 102: small }, password, wrong: 0, playing: 0, sessions: 0, changes: [], stills: 0, paths: [], motion, tells, listeners: new Set() };
+export async function hikvision({ small = 'H.264', large = 'H.264', password = 'secret1', serial = 'DS-2CD1347G2-LUF20230101AAWRL12345678', video = true, motion = true, tells = true, events = 200, secure = null } = {}) {
+  const cam = { law: 0, soundPath: /\/onvif\/media/, videoPath: /h264_stream/, formats: { 101: large, 102: small }, password, wrong: 0, playing: 0, sessions: 0, changes: [], stills: 0, paths: [], motion, tells, listeners: new Set() };
   /** The camera tells everyone who listens that something happens. */
   cam.alert = (type, state = 'active', more = '') => { for (const res of cam.listeners) res.write(`--boundary\r\nContent-Type: application/xml; charset="UTF-8"\r\nContent-Length: 1\r\n\r\n<EventNotificationAlert version="2.0" xmlns="http://www.hikvision.com/ver20/XMLSchema">\n<ipAddress>192.168.1.64</ipAddress>\n<channelID>1</channelID>\n<activePostCount>1</activePostCount>\n<eventType>${type}</eventType>\n<eventState>${state}</eventState>\n${more}</EventNotificationAlert>\r\n`); };
   const center = () => `<EventTriggerNotificationList>${cam.tells ? '<EventTriggerNotification><id>center</id><notificationMethod>center</notificationMethod></EventTriggerNotification>' : ''}</EventTriggerNotificationList>`;
@@ -61,7 +62,7 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
 
   const sockets = new Set();
   cam.drop = () => { for (const s of sockets) s.destroy(); sockets.clear(); };
-  const stream = net.createServer((s) => {
+  const stream = (secure ? tls.createServer.bind(null, secure) : net.createServer)((s) => {
     let timer;
     let left = '';
     let number = 65_500; // so the counters start over during the test
@@ -96,21 +97,23 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
         const cseq = /^CSeq: (\d+)/im.exec(head)[1];
         const reply = (status, headers = {}, body = '') => s.write(`RTSP/1.0 ${status} X\r\nCSeq: ${cseq}\r\n${Object.entries({ ...headers, ...(body && { 'Content-Length': body.length }) }).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n${body}`);
         if (!allowed(/^Authorization: (.*)$/im.exec(head)?.[1], method)) { reply(401, { 'WWW-Authenticate': challenge() }); continue; }
-        if (cam.speaker && url.includes('/onvif/media')) { // a 2N intercom wants to be told that it's about the speaker every time
-          const asked = /^Require: www\.onvif\.org\/ver20\/backchannel$/im.test(head);
+        const back = /^Require: www\.onvif\.org\/ver20\/backchannel$/im.test(head);
+        if (cam.speaker && (cam.soundPath.test(url) || url.includes('/onvif/media/')) && (back || !cam.videoPath.test(url))) { // a 2N intercom wants to be told that it's about the speaker every time
           const at = 'rtsp://10.9.9.9:554/onvif/media';
-          if (!asked) reply(400);
-          else if (method === 'DESCRIBE') reply(200, { 'Content-Base': `${at}/` }, `v=0\r\ns=HIP\r\nm=video 0 RTP/AVP 96\r\na=control:${at}/video\r\na=rtpmap:96 H264/90000\r\nm=audio 0 RTP/AVP 0\r\na=control:${at}/audio\r\na=rtpmap:0 PCMU/8000\r\nm=audio 0 RTP/AVP 0\r\na=control:${at}/audioback\r\na=rtpmap:0 PCMU/8000\r\na=sendonly\r\n`);
+          const kind = cam.law ? 'PCMA' : 'PCMU';
+          if (!back) reply(400);
+          else if (method === 'DESCRIBE') reply(200, { 'Content-Base': `${at}/` }, `v=0\r\ns=HIP\r\nm=video 0 RTP/AVP 96\r\na=control:${at}/video\r\na=rtpmap:96 H264/90000\r\nm=audio 0 RTP/AVP ${cam.law}\r\na=control:${at}/audio\r\na=rtpmap:${cam.law} ${kind}/8000\r\nm=audio 0 RTP/AVP ${cam.law}\r\na=control:${at}/audioback\r\na=rtpmap:${cam.law} ${kind}/8000\r\na=sendonly\r\n`);
           else if (method === 'SETUP') { if (url.endsWith('/audioback')) speaker = true; reply(200, { Transport: `RTP/AVP/TCP;unicast;interleaved=${url.endsWith('/audioback') ? '4-5' : '0-1'}`, Session: '77;timeout=60' }); }
           else if (method === 'PLAY') {
             reply(200, { Session: '77' });
             cam.talking += 1;
-            voice = setInterval(() => { const h = Buffer.alloc(16); h[0] = 0x24; h.writeUInt16BE(172, 2); h[4] = 0x80; s.write(Buffer.concat([h, Buffer.alloc(160, 0x55)])); }, 20);
+            voice = setInterval(() => { const h = Buffer.alloc(16); h[0] = 0x24; h.writeUInt16BE(172, 2); h[4] = 0x80; h[5] = cam.law; s.write(Buffer.concat([h, Buffer.alloc(160, 0x55)])); }, 20);
           } else reply(200);
           continue;
         }
-        if (url.includes('/onvif/media')) { reply(551); continue; }
-        const id = /Channels\/(10[12])/.exec(url)?.[1] ?? (/h264_stream/.test(url) && '102'); // the second is how a 2N intercom calls it
+        if (/\/onvif\/media/.test(url)) { reply(551); continue; }
+        const id = /Channels\/(10[12])/.exec(url)?.[1] ?? (cam.videoPath.test(url) && '102'); // the second is how a 2N intercom calls it
+        if (!id && method === 'DESCRIBE') { reply(404); continue; }
         // The camera calls itself by an address that can't be reached from the app, the way it does behind Docker or a router.
         const self = `rtsp://10.9.9.9:554/Streaming/Channels/${id}`;
         if (method === 'DESCRIBE') {

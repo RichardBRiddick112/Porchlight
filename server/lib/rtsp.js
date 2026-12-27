@@ -2,7 +2,9 @@
 // Everything goes over the one connection, so it also works from inside Docker.
 import { randomBytes } from 'node:crypto';
 import net from 'node:net';
+import tls from 'node:tls';
 import { digestAnswer } from './digest.js';
+import { aToMu, muToA } from './g711.js';
 
 const BACKCHANNEL = 'www.onvif.org/ver20/backchannel'; // how ONVIF calls the way to a camera's speaker
 const MAX_LEFT = 4 * 1024 * 1024;
@@ -12,13 +14,15 @@ const problem = (code, message) => Object.assign(new Error(message), { code });
 
 /**
  * Opens a stream. `onPicture` gets every picture: { time, key, parts }, where `time` counts in 1/90000 s and `parts` are its H.264 pieces.
- * @param {{ host: string, port?: number, path: string, user: string, password: string, onPicture?: (picture: any) => void, onSound?: (sound: Buffer) => void }} options
+ * @param {{ host: string, port?: number, path: string, user?: string, password?: string, secure?: boolean, onPicture?: (picture: any) => void, onSound?: (sound: Buffer) => void }} options
+ * `secure` uses a protected connection. A home device signs its own certificate, so that isn't checked.
  * With `onSound` it's about sound instead of video, which arrives as G.711 µ-law, and the result has `say(sound)` for the way back.
  * @returns {Promise<{ close: () => void, done: Promise<void>, sets: Buffer[], say?: (sound: Buffer) => void }>} `sets` describe the video, if the camera said so up front
  */
-export async function openRtsp({ host, port = 554, path, user, password, onPicture, onSound }) {
-  const url = `rtsp://${host}:${port}${path}`;
-  const socket = net.connect({ host, port });
+export async function openRtsp({ host, port = 554, path, user = '', password = '', secure = false, onPicture, onSound }) {
+  const scheme = secure ? 'rtsps' : 'rtsp';
+  const url = `${scheme}://${host}:${port}${path}`;
+  const socket = secure ? tls.connect({ host, port, rejectUnauthorized: false }) : net.connect({ host, port });
   socket.setNoDelay(true);
   let finish;
   const done = new Promise((r) => { finish = r; });
@@ -81,11 +85,11 @@ export async function openRtsp({ host, port = 554, path, user, password, onPictu
   }
 
   try {
-    await new Promise((resolve, reject) => { waiting = { resolve, reject }; socket.once('connect', () => { waiting = null; resolve(); }); });
+    await new Promise((resolve, reject) => { waiting = { resolve, reject }; socket.once(secure ? 'secureConnect' : 'connect', () => { waiting = null; resolve(); }); });
     const about = await say('DESCRIBE', url, { Accept: 'application/sdp' });
     const tracks = about.body.split(/^(?=m=)/m);
     const video = tracks.find((m) => m.startsWith('m=video'));
-    const sounds = tracks.filter((m) => /^m=audio \d+ \S+ (?:\d+ )*0\b/.test(m)); // 0 is G.711 µ-law
+    const sounds = tracks.filter(telephone);
     const speaker = sounds.find((m) => /^a=sendonly/m.test(m)); // the camera describes what we do: only send
     const microphone = sounds.find((m) => m !== speaker);
     if (onSound && !speaker) throw problem('codec', 'The camera has no way to its speaker');
@@ -97,22 +101,34 @@ export async function openRtsp({ host, port = 554, path, user, password, onPictu
     const setUp = async (about, wanted) => {
       const control = /^a=control:(.*)$/m.exec(about)?.[1].trim() ?? '';
       // The camera may name itself by an address that can't be reached from here, so only its path is used.
-      const at = control.startsWith('/') ? `rtsp://${host}:${port}${control}` : control.startsWith('rtsp://') ? control : `${base.replace(/\/?$/, '/')}${control}`;
-      const r = await say('SETUP', at.replace(/^rtsp:\/\/[^/]+/, `rtsp://${host}:${port}`), { Transport: `RTP/AVP/TCP;unicast;interleaved=${wanted}-${wanted + 1}` });
+      const at = control.startsWith('/') ? `${scheme}://${host}:${port}${control}` : /^rtsps?:\/\//.test(control) ? control : `${base.replace(/\/?$/, '/')}${control}`;
+      const r = await say('SETUP', at.replace(/^rtsps?:\/\/[^/]+/, `${scheme}://${host}:${port}`), { Transport: `RTP/AVP/TCP;unicast;interleaved=${wanted}-${wanted + 1}` });
       [session, ...more] = (r.all('session')[0] ?? session).split(';');
       return Number(/interleaved=(\d+)/.exec(r.all('transport')[0] ?? '')?.[1] ?? wanted);
     };
     let out = null;
     if (onSound) {
-      if (microphone) takers.set(await setUp(microphone, 0), (packet) => { const s = payload(packet); if (s?.length && (packet[1] & 127) === 0) onSound(Buffer.from(s)); });
+      const [ours, theirs] = [telephone(speaker), microphone && telephone(microphone)];
+      if (microphone) takers.set(await setUp(microphone, 0), (packet) => { const s = payload(packet); if (s?.length && (packet[1] & 127) === theirs.type) onSound(theirs.a ? aToMu(s) : Buffer.from(s)); });
       else socket.setTimeout(0); // nothing will come in
-      out = speech(socket, await setUp(speaker, 2));
+      const send = speech(socket, await setUp(speaker, 2), ours.type);
+      out = ours.a ? (sound) => send(muToA(sound)) : send;
     } else takers.set(await setUp(video, 0), pictures(onPicture));
     await say('PLAY', url, { Range: 'npt=0.000-' });
     const limit = Number(/timeout=(\d+)/.exec(more.join(';'))?.[1] ?? 60);
     beat = setInterval(() => write('GET_PARAMETER', url, {}), Math.max(5, limit / 2) * 1000);
     return { sets, done, ...(out && { say: out }), close() { if (!socket.destroyed) { write('TEARDOWN', url, {}); socket.end(); } end(); } };
   } catch (e) { end(e); throw e; }
+}
+
+/** Which kind of telephone sound a track carries, if any: its number, and whether it's A-law, the European one, instead of µ-law. */
+function telephone(track) {
+  const types = /^m=audio \d+ \S+ ([\d ]+)/.exec(track)?.[1].trim().split(/\s+/).map(Number) ?? [];
+  const known = types.map((type) => {
+    const name = new RegExp(`^a=rtpmap:${type} (PCM[AU])/8000`, 'im').exec(track)?.[1].toUpperCase() ?? { 0: 'PCMU', 8: 'PCMA' }[type];
+    return name && { type, a: name === 'PCMA' };
+  }).filter(Boolean);
+  return known.find((k) => !k.a) ?? known[0] ?? null;
 }
 
 /** What's inside a packet, without the numbers around it. */
@@ -124,7 +140,7 @@ function payload(packet) {
 }
 
 /** Sends sound in pieces of a fiftieth of a second. Its clock goes on during a silence, or the camera would play it at the wrong time. */
-function speech(socket, channel) {
+function speech(socket, channel, type) {
   const PIECE = 160;
   const source = randomBytes(4);
   let number = randomBytes(2).readUInt16BE();
@@ -140,7 +156,7 @@ function speech(socket, channel) {
     for (let first = pause; rest.length >= PIECE; first = false) {
       const head = Buffer.alloc(16);
       head[0] = 0x24; head[1] = channel; head.writeUInt16BE(12 + PIECE, 2);
-      head[4] = 0x80; head[5] = first ? 0x80 : 0; head.writeUInt16BE(number, 6); head.writeUInt32BE(clock >>> 0, 8); source.copy(head, 12);
+      head[4] = 0x80; head[5] = (first ? 0x80 : 0) | type; head.writeUInt16BE(number, 6); head.writeUInt32BE(clock >>> 0, 8); source.copy(head, 12);
       socket.write(Buffer.concat([head, rest.subarray(0, PIECE)]));
       rest = rest.subarray(PIECE);
       number = (number + 1) & 0xffff;

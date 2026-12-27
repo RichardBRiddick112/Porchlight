@@ -30,7 +30,7 @@ function Page({ page, sub, part, owner }) {
   if (page === 'scenes') return <ScenesPage />;
   if (page === 'automations') return <AutomationsPage />;
   if (page === 'settings') return <SettingsPage section={sub} />;
-  if (page === 'add' && owner) return <AddPage />;
+  if (page === 'add' && owner) return <AddPage key={sub} roomId={sub} />;
   return <HomePage />;
 }
 

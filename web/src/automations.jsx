@@ -22,10 +22,12 @@ function eventsOf(d) {
   if (d.caps.includes('on')) props.push('on');
   if (d.caps.includes('playback')) props.push('playback');
   if (d.caps.includes('locked')) props.push('locked');
+  if (d.caps.includes('clean')) props.push('cleaning');
   for (const p of ['motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke']) if (d.state[p] !== undefined) props.push(p);
   const out = props.flatMap((p) => EVENTS[p].map(([name, value]) => ({ key: `${p}:${value}`, name, t: { prop: p, op: 'is', value } })));
   if (d.state.temperature !== undefined) out.push({ key: 'temperature:above', name: 'Gets warmer than', t: { prop: 'temperature', op: 'above', value: 25 } }, { key: 'temperature:below', name: 'Gets colder than', t: { prop: 'temperature', op: 'below', value: 17 } });
   if (d.state.humidity !== undefined) out.push({ key: 'humidity:above', name: 'Humidity goes above', t: { prop: 'humidity', op: 'above', value: 65 } });
+  if (typeof d.state.value === 'number') for (const op of ['above', 'below']) out.push({ key: `value:${op}`, name: `Goes ${op}`, t: { prop: 'value', op, value: d.state.value } });
   return out;
 }
 const eventKey = (t) => (t.op === 'is' ? `${t.prop}:${t.value}` : `${t.prop}:${t.op}`);
@@ -52,7 +54,7 @@ function When({ t, set, home }) {
     {t.type === 'device' && <div class="sentence">
       <Select label="Choose a device" value={t.deviceId} options={byRoom(home, sources)} onChange={(deviceId) => set({ type: 'device', deviceId, minutes: 0, ...eventsOf(home.devices.find((d) => d.id === deviceId))[0].t })} />
       {device && <Select label="What happens" value={eventKey(t)} options={eventsOf(device).map((e) => [e.key, e.name])} onChange={(k) => set({ type: 'device', deviceId: t.deviceId, minutes: 0, ...eventsOf(device).find((e) => e.key === k).t })} />}
-      {device && t.op !== 'is' && <span class="number"><input type="number" aria-label="Number" step="any" value={t.prop === 'temperature' ? Math.round(toUnit(t.value, units) * 10) / 10 : t.value} onChange={(e) => set({ ...t, value: t.prop === 'temperature' ? fromUnit(Number(e.currentTarget.value), units) : Number(e.currentTarget.value) })} />{t.prop === 'temperature' ? `°${units}` : '%'}</span>}
+      {device && t.op !== 'is' && <span class="number"><input type="number" aria-label="Number" step="any" value={t.prop === 'temperature' ? Math.round(toUnit(t.value, units) * 10) / 10 : t.value} onChange={(e) => set({ ...t, value: t.prop === 'temperature' ? fromUnit(Number(e.currentTarget.value), units) : Number(e.currentTarget.value) })} />{t.prop === 'temperature' ? `°${units}` : t.prop === 'value' ? device.meta.unit : '%'}</span>}
       {device && t.op === 'is' && !['leak', 'smoke'].includes(t.prop) && <Select label="How long for" value={String(t.minutes)} onChange={(v) => set({ ...t, minutes: Number(v) })} options={[0, 1, 2, 5, 10, 15, 30, 60].map((n) => [String(n), n ? `and stays that way for ${n} min` : 'right away'])} />}
     </div>}
   </>;
@@ -70,6 +72,7 @@ function choicesFor(d, units) {
   if (has('coverMove')) out.push(['Close', { move: 'close' }]);
   if (has('position') && !isGarage(d)) out.push(['Half open', { position: 50 }]);
   if (has('locked')) out.push(['Lock', { locked: true }]);
+  if (has('clean')) out.push(['Clean', { clean: 'start' }], ['Pause', { clean: 'pause' }], ['Go back to the dock', { clean: 'dock' }]);
   if (has('playback')) out.push(['Play', { playback: 'play' }], ['Pause', { playback: 'pause' }]);
   if (has('volume')) for (const v of [10, 25, 40]) out.push([`Volume ${v}%`, { volume: v }]);
   if (has('source')) for (const s of (d.meta.sources ?? []).slice(0, 30)) out.push([`${d.meta.music ? 'Play' : 'Switch to'} ${s.name}`, { source: s.id }]);
@@ -80,7 +83,7 @@ function choicesFor(d, units) {
   }
   if (has('target')) for (let c = units === 'F' ? 60 : 15; c <= (units === 'F' ? 80 : 27); c += units === 'F' ? 2 : 1) out.push([`Set to ${c}°`, { target: Math.round(fromUnit(c, units) * 10) / 10 }]);
   if (d.kind === 'camera') for (const k of d.meta.extraKeys ?? []) if (k.id.startsWith('preset:')) out.push([k.name, { key: k.id }]);
-  if (d.kind === 'climate') for (const k of d.meta.extraKeys ?? []) out.push([k.group ? `${k.group}: ${k.name}` : k.name, { key: k.id }]);
+  if (['climate', 'vacuum'].includes(d.kind)) for (const k of d.meta.extraKeys ?? []) out.push([k.group ? `${k.group}: ${k.name}` : k.name, { key: k.id }]);
   if (has('mode')) for (const m of d.meta.modes ?? []) out.push([`Mode: ${m}`, { mode: m }]);
   return out;
 }

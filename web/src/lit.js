@@ -8,6 +8,7 @@ export function busy(d) {
   const s = d.state;
   if (isGarage(d) || d.caps.includes('position')) return [s.position > 0, 'is open'];
   if (d.kind === 'lock') return [s.locked === false, 'is unlocked'];
+  if (d.kind === 'vacuum') return [isOn(d), 'is cleaning'];
   if (d.caps.includes('on') || d.caps.includes('playback')) return [isOn(d), d.caps.includes('on') ? 'is on' : 'is playing'];
   for (const [key, on, words] of [['contact', false, 'is open'], ['leak', true, 'detects water'], ['smoke', true, 'detects smoke'], ['visitor', true, 'rings'], ['motion', true, 'sees movement']]) if (s[key] !== undefined) return [s[key] === on, words];
   return null;

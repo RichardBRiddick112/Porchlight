@@ -17,7 +17,7 @@ if (__PREVIEW__) {
   });
 } else addEventListener('hashchange', () => { for (const fn of listeners) fn(); });
 
-/** Where an activity's page goes back to: the last page that wasn't one of those itself. */
+/** Where an activity's page, or adding a device, goes back to: the last page that wasn't one of those itself. */
 let before = '#/';
 export const goingBack = () => before;
 
@@ -28,6 +28,6 @@ export function useRoute() {
     listeners.add(go);
     return () => listeners.delete(go);
   }, []);
-  if (!['zone', 'watch', 'page', 'play'].includes(route[0])) before = `#/${route.join('/')}`;
+  if (!['zone', 'watch', 'page', 'play', 'add'].includes(route[0])) before = `#/${route.join('/')}`;
   return route;
 }

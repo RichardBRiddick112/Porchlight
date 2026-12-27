@@ -1,14 +1,15 @@
 // Settings of one device: what it's called, where it belongs and how it's reached. Also lists everything it can be told and everything it tells.
 import { useState } from 'preact/hooks';
-import { Lightbulb, ListChecks, Play, RefreshCw, SlidersHorizontal } from 'lucide-preact';
+import { Lightbulb, ListChecks, Play, RefreshCw, SlidersHorizontal, Trash2 } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { isShared } from '../../server/core/pages.js';
-import { attempt, command, toast } from './client.js';
+import { attempt, command, rpc, toast } from './client.js';
 import { ConfigurationButton } from './configuration.jsx';
 import { DeviceSettings, DeviceSheet } from './device.jsx';
 import { NotesButton } from './notes.jsx';
+import { goTo } from './route.js';
 import { commandsFor } from './steps.jsx';
-import { Button, Choice, Empty, Field, PageHead, Sheet } from './ui.jsx';
+import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet } from './ui.jsx';
 import { everyValue } from './values.js';
 import { fromUnit, placeName, status, toUnit } from './words.js';
 
@@ -68,6 +69,24 @@ function EverythingSheet({ d, home, onClose }) {
   </div></Sheet>;
 }
 
+/** Removes only this device where that's possible. Behind a hub it isn't, so it says what else goes. */
+function RemoveDevice({ d, c, home, back, onClose }) {
+  const mates = home.devices.filter((x) => x.connId === c.id && x.id !== d.id);
+  const part = c.added.some((p) => p.id === d.nativeId);
+  const gone = 'It disappears from rooms, activities, scenes and automations.';
+  const done = (ok) => { if (ok !== undefined) goTo(back); };
+  if (c.network) return <Confirm title={`Remove ${d.name}?`} text={`It leaves the ${c.network.word} network. ${gone} To use it again, add it like a new device.`} yes="Remove" onClose={onClose} onYes={async () => {
+    const about = await rpc('network.about', { id: c.id }).catch(() => null);
+    const it = about?.devices.find((x) => x.parts.includes(d.nativeId));
+    if (it) done(await attempt('network.remove', { id: c.id, deviceId: it.id }, `${d.name} removed`)); else toast(`The ${c.network.word} network isn’t answering. Check that its stick is plugged in, then try again.`);
+  }} />;
+  if (part) return <Confirm title={`Remove ${d.name}?`} text={`${gone} You can add it again later.`} yes="Remove" onClose={onClose} onYes={async () => done(await attempt('part.remove', { id: c.id, partId: d.nativeId }, `${d.name} removed`))} />;
+  const names = mates.slice(0, 4).map((x) => x.name).join(', ') + (mates.length > 4 ? ` and ${mates.length - 4} more` : '');
+  return <Confirm title={`Remove ${mates.length ? c.name : d.name}?`} yes={mates.length ? 'Remove all' : 'Remove'} onClose={onClose}
+    text={mates.length ? `${d.name} came with ${c.name}, so this also removes ${names}. To lose only this one, cancel and turn on “Hide this device everywhere”.` : `${gone} The device itself keeps working.`}
+    onYes={async () => done(await attempt('connection.remove', { id: c.id }, `${mates.length ? c.name : d.name} removed`))} />;
+}
+
 export function DevicePage({ id, home }) {
   const [open, setOpen] = useState(null);
   const d = home.devices.find((x) => x.id === id);
@@ -75,11 +94,12 @@ export function DevicePage({ id, home }) {
   const c = home.connections.find((x) => x.id === d.connId);
   const back = isShared(home, d) ? [`#/settings/equipment-${c.id}`, c.name] : ['#/settings/devices', 'Devices'];
   const close = () => setOpen(null);
-  return <><PageHead title={d.name} text={[placeName(home, d), status(d, home.home)].join(', ')} back={back} /><div class="section device-page">
+  return <><PageHead title={d.name} text={[placeName(home, d), status(d, home.home)].join(', ')} back={back} icons>{c && <Button tone="danger-quiet" icon={Trash2} onClick={() => setOpen('remove')}>Remove</Button>}</PageHead><div class="section device-page">
     {(!d.online || c?.status === 'error') && <div class="notice"><p>{c?.message || `${d.name} isn’t responding. Check that it has power.`}</p>{c?.status === 'error' && <Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button>}</div>}
     <div class="device-tools"><Button icon={ListChecks} onClick={() => setOpen('everything')}>Commands and variables</Button><Button icon={SlidersHorizontal} onClick={() => setOpen('controls')}>Controls</Button>{c && <><ConfigurationButton c={c} label="Connection" /><NotesButton type={c.type} /></>}</div>
     <div class="card"><DeviceSettings key={d.id} d={d} home={home} onDone={() => {}} /></div>
   </div>
+  {open === 'remove' && c && <RemoveDevice d={d} c={c} home={home} back={back[0]} onClose={close} />}
   {open === 'everything' && <EverythingSheet d={d} home={home} onClose={close} />}
   {open === 'controls' && <DeviceSheet id={d.id} home={home} plain onClose={close} />}</>;
 }

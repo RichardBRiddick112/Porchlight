@@ -24,27 +24,58 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Govee Local | Lights with "LAN Control", directly and without an account | "LAN Control" switched on in the Govee Home app, and the light's address |
 | Shelly | Relays, plugs, dimmers, blinds, temperature | Nothing, or its password |
 | WLED, Tasmota | Light strips, plugs, bulbs, fan controllers | Nothing |
+| WiZ, Yeelight, Magic Home, LIFX, Twinkly, Elgato, Nanoleaf | Lights, strips and their scenes, directly and without an account | WiZ and Yeelight: local control switched on in their app. Nanoleaf: hold its power button |
+| Sonoff, WeMo, myStrom, Meross | Plugs, relays, dimmers, and Meross garage doors | Sonoff: DIY mode. Meross: your account once, for the key |
 | Bond | Ceiling fans and their lights, fireplaces and shades that use a remote | Restart the Bond first |
+| Dyson, VeSync (Levoit), Dreo | Fans, air purifiers and heaters | Dyson: the sticker with its Wi-Fi name. The others: your account and the internet |
+| Motionblinds, Hunter Douglas PowerView, Somfy TaHoma | Blinds, shades, curtains and shutters | Motionblinds: the key from its app. Somfy: a token from its app |
+| OpenGarage, Tailwind, iSmartGate and Gogogate2 | Garage doors and gates | The opener's key or login |
 | Roku | Power, apps, remote buttons | "Control by mobile apps" set to Enabled |
 | Lutron RadioRA 2 | Dimmers, switches, fans, shades | The address of the main repeater, and its login if you changed it |
 | Lutron RadioRA 3 | Dimmers, switches, fans, shades | Three key files, made once by pairing. The app has the steps |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
+| Android TV and Google TV | Sony, TCL, Hisense, Philips, Nvidia Shield and Chromecast with Google TV: power, apps, volume, remote buttons | Type the code the TV shows |
+| Sony, Vizio and Philips TVs | Power, inputs or apps, volume, remote buttons | Sony: a Pre-Shared Key you choose on the TV. The others: the code they show |
+| Lutron Caséta | Dimmers, switches, fans and shades, also on an RA2 Select hub | Three key files, made once by pairing. The app has the steps |
 | ecobee Local | Temperature, mode, Home, Sleep and Away, fan, humidity, and room and door sensors, over your Wi-Fi without an account | Type the code it shows under Settings, HomeKit. It can't be in Apple's Home app at the same time |
 | ecobee Cloud | The same without door sensors, plus comfort settings you made yourself, through your ecobee account and the internet | Your ecobee email address and password, or a developer key you already have |
+| tado°, Netatmo, Honeywell Home, Sensibo | Thermostats, radiator valves, and air conditioners with a remote, through your account and the internet | tado°: sign in on its own page. Netatmo and Sensibo: a key you make there. Honeywell: your login |
+| Daikin, Gree | Air conditioners, directly and without an account | Nothing. Not every Daikin works, the app says which |
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Atlona PRO3 matrix switches | Any source on any TV, with each output in its own room, and TVs controlled over RS-232 through the matrix. Made for the AT-UHD-PRO3-44M | Its address, and its login if you changed it |
 | Sonos | Browsing music services, favorites, playlists and your own music library, the queue, the TV and line-in, play, pause, skip, volume, and several rooms playing together | Nothing |
 | Denon HEOS | Browsing and searching your music services, such as Pandora and TIDAL, the queue, favorites, inputs, play, pause, skip, volume, and several rooms playing together, for Denon and Marantz speakers, soundbars and receivers with HEOS | The address of one speaker, and your HEOS account if you want its favorites |
 | Google Cast | Play, pause, volume | Nothing |
+| WiiM and LinkPlay, Bose SoundTouch, Bluesound, Kodi, internet radios (UNDOK) | Play, pause, skip, volume, inputs and presets, as far as each has them | Kodi: remote control over HTTP switched on. Radios: their PIN |
 | Global Caché iTach, Flex, Global Connect | Anything with an infrared remote (TVs, receivers, cable boxes, HDMI switches), an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
+| Broadlink RM, Logitech Harmony Hub | Anything with an infrared remote, and Harmony activities | Broadlink: its lock switched off, and the remotes to teach it. Harmony: XMPP switched on |
+| Roborock, iRobot Roomba, Ecovacs Deebot, and robots with Valetudo | Start, pause, back to the dock, suction, and cleaning one room with Roborock and Valetudo | Roborock: a code by email. Roomba: hold its Home button. Ecovacs: your login |
+| Nuki, Schlage, SwitchBot | Locks, and SwitchBot's blinds, plugs, lights, sensors, vacuums and remotes | Nuki: the button on its bridge. The others: your account and the internet |
+| ESPHome | Devices you make yourself with an ESP32, ESP8266 or similar board, and ready-made ones that run ESPHome: lights, switches, fans, blinds, garage doors, locks, thermostats, speakers, sensors, buttons and settings. Directly over your Wi-Fi | Its encryption key, if it was made somewhere else |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
+| Z-Wave JS | Z-Wave switches, dimmers, locks, blinds, thermostats and sensors of any brand | A running Z-Wave JS UI, with "WS Server" switched on |
+| Apple HomeKit accessories | Lights, plugs, blinds, locks and sensors on Wi-Fi with the Apple Home label | Its HomeKit code. It can't be in Apple's Home app at the same time |
+| FRITZ!Box, IKEA DIRIGERA | Plugs, lamps, blinds, sensors and radiator thermostats on these hubs | A FRITZ!Box user, or the button on the IKEA hub |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
 | Hikvision cameras | Live picture, and automations when the camera sees something. Made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
 | 2N door intercoms | An Entry activity that shows who's at the door, lets you talk to them and opens it, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video and talking need 2N's Gold license |
-| Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Dahua, Amcrest, Reolink, Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
+| Reolink | Doorbells and cameras: live picture, talking at the door, and automations when someone rings or walks by. Stays inside your home | HTTP or HTTPS, RTSP and ONVIF switched on in the Reolink app |
+| UniFi Protect | All your UniFi cameras and doorbells, and automations when someone rings or walks by. No talking | A key from your UniFi console |
+| DoorBird | Live picture, talking, opening the door, and automations when someone rings. Stays inside your home | A user name and password from the DoorBird app, with the right to watch |
+| Amcrest and Dahua | Doorbells, door stations and cameras: live picture, talking, opening the door, and automations. Stays inside your home | Its address and the admin password |
+| Ring | Doorbells and cameras: live picture, talking, and automations when someone rings. Through the internet | Your Ring email address and password, and the code Ring sends |
+| Google Nest | Thermostats, and doorbells and cameras: live picture with sound, and automations when someone rings. Through the internet. No talking | A Google Device Access project, which costs $5 once. The app goes through it step by step |
+| Eufy Security | Doorbells and cameras: live picture, and automations when someone rings. No talking | The Eufy add-on, and a second Eufy account that the doorbell is shared with |
+| Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
+
+## Add a device
+
+Start in a room with *Add a device*, or in Settings, Devices. Pick something that was found in your home, choose what kind of thing it is, or search for the brand. After connecting, give it a name and a room. From a room, that room is filled in already. For a TV or a speaker, it then offers to set up an activity.
+
+A room also offers devices that are connected but have no room yet. To remove a device, open it in Settings, Devices and choose *Remove*.
 
 ## Infrared, RS-232 and contact closure
 
@@ -54,7 +85,7 @@ Older TVs, receivers and cable boxes can be controlled through a Global Caché a
 
 One button gets a room ready: “Watch Apple TV” turns on the TV and receiver, sets both to the right input and opens the Apple TV remote.
 
-1. Add your devices, then open Settings, Rooms and tick what belongs in each room.
+1. Add your devices. In a room, tap *Add a device* and it goes in that room. Or start in Settings, Devices.
 2. Open Settings, Activities, choose *Add an activity*, and pick the thing you want to use (the endpoint), such as an Apple TV or a speaker. Then say what it's plugged into. The app works out the rest: what to switch on, which inputs, whose volume and whose remote. A TV can be an endpoint too, even when an Apple TV is plugged into it: then you also choose which app or channel it opens. Connections are remembered for the next activity.
 3. *Change or add steps* lets you add any command at any point: a remote button (several times if needed), an app, an exact volume, a custom code, lights, scenes, a pause, or a web request. The play button tries a step right away.
 4. *Test and adjust* runs the whole activity on your real devices and shows what each step did: confirmed by the device, sent but impossible to check, or failed and why. Give a step a pause or let it try again, move it, and test once more. Then run it 5 or 20 times in a row to be sure. Everything switches off and on again in between.
@@ -119,6 +150,22 @@ Doors from a Vera work, and so do openers with a simple wall button, through a r
 
 Opening always asks first, and automations, scenes and activity steps can only close a garage door.
 
+## Make your own devices with ESPHome
+
+*Settings, ESPHome* makes devices from small Wi-Fi boards: a relay for the garage door, a contact on the freezer, an LED strip. [ESPHome](https://esphome.io) builds the software. It's an add-on: choose *Install* there, and Porchlight downloads it, starts it in a container of its own and connects to it.
+
+- **A new device:** choose the board or product, give it a name and a room, and say what's connected to which pin. The first time it goes onto the board with a USB cable: the app makes a file, and [web.esphome.io](https://web.esphome.io) in Chrome or Edge puts it on the board from any computer. After that the device shows up in its room by itself.
+- **Changes and updates:** add a part, or open *Configuration* to change anything ESPHome can do. It's checked before it's saved. Then install it over Wi-Fi. The list shows which devices have an update, and *Update all* does them one by one.
+- **You have ESPHome already:** choose *Your own ESPHome* and fill in its address. A device that was made elsewhere can also be added under *Add a device*, like any other brand.
+
+Building takes minutes the first time, and longer on a small computer. Only the owner can use this section. Its configurations are in a Docker volume of their own (`porchlight-esphome`) and aren't part of the app's backup.
+
+## Add-ons
+
+*Settings, Add-ons* installs, updates, stops and removes programs that run next to Porchlight. *ESPHome* makes your own devices, and removing it keeps what you made with it. *Eufy Security* reaches Eufy doorbells ([eufy-security-ws](https://github.com/bropat/eufy-security-ws), made by volunteers), and keeps your Eufy account in a Docker volume of its own (`porchlight-eufy`).
+
+A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
+
 ## Emails from automations
 
 An automation can send an email, such as when a door opens or someone rings. Open Settings, Email and choose who your email is with. Google, Apple and Yahoo don't accept your normal password, so the page shows how to create an app password for Porchlight, step by step. *Another mail server* works with any other SMTP server. Porchlight saves the account once a test email got out.
@@ -154,21 +201,24 @@ Only add files you trust: they run as part of the app.
 ### Known limits
 
 - Each connection was tested against a simulated device, not the real hardware. Expect to find quirks in particular models.
-- Govee Cloud and ecobee Cloud are the only connections here that need the internet. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
+- Govee Cloud, ecobee Cloud, Ring, Google Nest, Eufy Security, tado°, Netatmo, Honeywell Home, Sensibo, VeSync, Dreo, Schlage, SwitchBot, Roborock and Ecovacs need the internet. Everything else stays inside your home. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
+- Makers such as VeSync, Dreo, Honeywell, Schlage, Roborock and Ecovacs don't offer their connection officially, so it can stop working when they change something.
 - Some recent LG TVs may refuse to pair.
 - Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac. A Samsung TV with IP Remote doesn't need it.
 - ecobee Local uses HomeKit, which doesn't pass on comfort settings you made yourself, the schedule or vacations. ecobee Cloud signs in the way ecobee's website does. ecobee doesn't describe that for other apps, so it could stop working. It looks every 3 minutes.
 - An Apple TV can be woken from Docker Desktop, and can switch the TV and receiver on with it if HDMI-CEC is enabled on all of them.
 - Samsung TVs from 2024 on, such as the QN900F, need “IP Remote” turned on in the TV's Expert Settings, under Network. Older ones without it don't always switch inputs.
-- Lutron doesn't publish how RadioRA 3 is controlled, so one of its updates could break it. Caséta isn't supported.
+- Lutron doesn't publish how RadioRA 3 is controlled, so one of its updates could break it. The same goes for Caséta.
 - Pioneer receivers from before about 2016 use a different language and aren't supported.
 - Infrared-only devices need a hub that accepts web requests.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
 - When someone rings, the door comes up from the bottom over whatever is on the screen, with its picture and buttons to talk and open. *End*, the cross, or pulling it down brings back the page you were on. If nobody touches it, it goes away by itself. This works on every screen where Porchlight is open. A phone that's locked, or that has another app in front, doesn't get a message.
-- Talking at the door works with 2N intercoms so far. Other cameras show their live picture without sound. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
+- Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
+- ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
 - Email was tested with a simulated mail server, not with real Google, Apple or Yahoo accounts. An automation that runs often, such as on every movement, sends an email each time, and most providers limit how many you can send in a day.
-- Voice assistants, Matter and Z-Wave aren't supported yet.
+- Voice assistants and Matter aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.
+- August and Yale only let apps they approve sign in, so their locks can't be connected through their account. Those with a Z-Wave or Zigbee module can come in that way.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
 - Traffic between your browser and the app is plain HTTP, unless you use the secure address. Use it at home, and don't forward its ports to the internet. To reach it from outside, use a VPN.
 

@@ -40,9 +40,9 @@ function cleanTrigger(hub, t = {}) {
   }
   if (t.type === 'device') {
     const d = hub.device(t.deviceId);
-    if (!['on', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'locked', 'temperature', 'humidity', 'playback'].includes(t.prop)) throw new UserError('Please choose what should happen.');
+    if (!['on', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'locked', 'cleaning', 'temperature', 'humidity', 'value', 'playback'].includes(t.prop)) throw new UserError('Please choose what should happen.');
     if (!['is', 'above', 'below'].includes(t.op)) throw new UserError('Please choose what should happen.');
-    const value = t.op === 'is' ? t.value : number(t.value, -50, 150, 'The number');
+    const value = t.op === 'is' ? t.value : number(t.value, ...(t.prop === 'value' ? [-1e9, 1e9] : [-50, 150]), 'The number');
     return { type: 'device', deviceId: d.id, prop: t.prop, op: t.op, value, minutes: number(t.minutes ?? 0, 0, 1440, 'Minutes') };
   }
   throw new UserError('Please choose when this should happen.');
@@ -538,6 +538,11 @@ export function createApi(hub, services) {
     'network.remove': ({ id, deviceId }) => radio(hub, id).remove(String(deviceId)),
     'network.retry': ({ id, deviceId }) => radio(hub, id).retry(String(deviceId)),
     'connection.remove': ({ id }) => hub.removeConnection(id),
+    // Programs that run in a container of their own, next to the app.
+    'addon.list': () => services.addons.list(),
+    'addon.act': (args) => services.addons.act(args),
+    // Making and changing ESPHome devices, in core/esphome.js.
+    ...Object.fromEntries(['list', 'where', 'boards', 'board', 'create', 'device', 'addPart', 'check', 'save', 'rename', 'wifi', 'build', 'updateAll', 'job', 'stop', 'join', 'remove'].map((k) => [`esphome.${k}`, (args) => services.esphome[k](args)])),
     'discover': (args, user, request) => services.discover(args ?? {}, request),
   };
 

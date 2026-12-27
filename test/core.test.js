@@ -77,6 +77,9 @@ test('commands are checked against what a device can do', async () => {
   assert.equal(state('counter').brightness, 100);
   await assert.rejects(call('device.command', { id: id('counter'), set: { color: { h: 1, s: 1 } } }), /can't do that/);
   await assert.rejects(call('device.command', { id: id('counter'), set: { brightness: 'x' } }), /valid/);
+  await call('device.command', { id: id('vacuum'), set: { clean: 'start' } });
+  assert.equal(state('vacuum').cleaning, 'cleaning');
+  await assert.rejects(call('device.command', { id: id('vacuum'), set: { clean: 'dance' } }), /start, pause or go back/);
   await assert.rejects(call('device.command', { id: id('counter'), set: { constructor: 1 } }), /isn't something/);
   await call('device.command', { id: id('fan'), set: { speed: 0 } });
   assert.equal(state('fan').on, false);
@@ -257,7 +260,7 @@ test('the web server: accounts, permissions, live updates, backup and restore', 
   assert.equal((await call('backup.restore', { backup }, alex)).status, 200);
   assert.equal((await call('snapshot', {}, alex)).status, 401);
   const again = await call('sign-in', { name: me.body.name, password: 'long enough' });
-  assert.equal((await call('snapshot', {}, again.cookie)).body.devices.length, 23);
+  assert.equal((await call('snapshot', {}, again.cookie)).body.devices.length, 24);
   for (let i = 0; i < 5; i++) await call('sign-in', { name: me.body.name, password: 'wrong' });
   assert.match((await call('sign-in', { name: me.body.name, password: 'long enough' })).body.error, /Too many/);
   for (const path of ['/../package.json', '/%2e%2e/%2e%2e/package.json', '/..%2f..%2fpackage.json']) assert.ok(!(await (await fetch(base + path)).text()).includes('"dependencies"'));

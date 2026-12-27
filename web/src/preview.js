@@ -6,6 +6,8 @@ import { cleanAddress } from '../../server/core/mail.js';
 import { createApi } from '../../server/core/api.js';
 import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
+import { createEsphome } from '../../server/core/esphome.js';
+import { pretendBuilder, thingsIn } from './preview-esphome.js';
 import { pretendMusic } from './preview-music.js';
 import { zigbee } from './preview-zigbee.js';
 
@@ -40,16 +42,25 @@ const PRETEND = [
   ['eye2', 'onvif', 'Backyard', [], { host: '192.168.1.65', user: 'viewer', password: 'pretend', port: '80' }],
   ['vera', 'vera', 'Vera', ['garage'], { host: '192.168.1.17' }],
   ['zigbee', 'smlight', 'Zigbee', ['leak', 'door', 'lock', 'motion'], {}],
+  ['vacuum', 'switchbot', 'SwitchBot', ['vacuum'], { token: 'pretend', secret: 'pretend' }],
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
+store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm', uid: 'freezer-alarm', config: { host: '192.168.1.90', node: 'freezer-alarm', key: '' } });
 const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com' };
 export { pretendCamera } from './preview-camera.js';
 const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com' }];
 store.data.users = people;
 
+// What a search finds here, and what each one brings along when it's added.
+const lamp = (nativeId, name) => ({ nativeId, name, kind: 'light', caps: ['on', 'brightness'], model: 'Hue bulb' });
+const FRESH = {
+  '192.168.1.18': { name: 'Upstairs Hue Bridge', devices: [lamp('a', 'Hue lamp 1'), lamp('b', 'Hue lamp 2'), lamp('c', 'Hue lamp 3'), lamp('d', 'Hue lamp 4'), lamp('e', 'Hue lamp 5')], state: { on: false, brightness: 60 } },
+  '192.168.1.40': { name: 'Den TV', devices: [{ nativeId: 'main', name: 'Den TV', kind: 'tv', caps: ['on', 'source', 'keys', 'mute'], model: 'Roku TV', meta: { sources: [{ id: 'hdmi1', name: 'HDMI 1' }, { id: 'netflix', name: 'Netflix' }] } }], state: { on: false } },
+  '192.168.1.51': { name: 'Patio speaker', devices: [{ nativeId: 'main', name: 'Patio speaker', kind: 'media', caps: ['playback', 'skip', 'volume', 'mute'], model: 'Sonos Move', meta: { music: true, sources: [] } }], state: { playback: 'idle', volume: 20, muted: false } },
+};
 let changing = false; // someone is changing a device that's already there, which works here
-const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
+const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; if (FRESH[config.host]) return { uid: config.host, name: FRESH[config.host].name, config: { ...config, fresh: true } }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
 stubs.denon.connect = receiver;
 stubs.lutron.connect = lighting;
 stubs.globalcache.connect = adapter;
@@ -97,6 +108,44 @@ stubs['2n'].connect = (ctx) => {
   return { command(id, { locked }) { ctx.setState(id, { locked }); if (!locked) setTimeout(() => ctx.setState(id, { locked: true }), 5000); }, close() { clearTimeout(first); clearInterval(timer); } };
 };
 stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
+// A Roku only knows louder and quieter, so its activity has buttons where others have a slider.
+const roku = stubs.roku.connect;
+stubs.roku.connect = (ctx) => roku({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices(list.map((d) => ({ ...d, caps: d.caps.filter((c) => c !== 'volume') }))) });
+for (const type of ['hue', 'roku', 'sonos']) {
+  const known = stubs[type].connect;
+  stubs[type].connect = (ctx) => {
+    if (!ctx.config.fresh) return known(ctx);
+    const { devices, state } = FRESH[ctx.config.host];
+    ctx.setDevices(devices);
+    for (const d of devices) ctx.setState(d.nativeId, state);
+    ctx.ok();
+    return { command: (n, set) => ctx.setState(n, { ...set, ...(set.playback && { playback: set.playback === 'pause' ? 'paused' : 'playing' }) }), close() {} };
+  };
+}
+// Devices this household made with ESPHome. Whatever gets installed on a pretend board shows up as a device.
+const wake = new Map();
+const builder = pretendBuilder({
+  devices: [
+    { name: 'freezer-alarm', title: 'Freezer alarm', boardId: 'd1_mini', runtime: '2026.10.1', parts: [['sensor.dht', { pin: 14, model: 'DHT22', temperature: { name: 'Freezer' }, humidity: { name: 'Freezer humidity' } }], ['binary_sensor.gpio', { name: 'Freezer door', device_class: 'door', pin: { number: 4, mode: { input: true, pullup: true } } }]] },
+    { name: 'garden-lights', title: 'Garden lights', boardId: 'generic-esp32', parts: [['switch.gpio', { name: 'Garden lights', pin: 26 }]] },
+  ],
+  installed: (d) => wake.get(d.name)?.(),
+});
+const MADE = { switch: ['switch', ['on'], { on: false }], light: ['light', ['on', 'brightness'], { on: false, brightness: 70 }], fan: ['fan', ['on', 'speed'], { on: false, speed: 50 }], button: ['switch', ['press'], {}] };
+stubs.esphome.setup = async (config) => ({ uid: config.node, name: builder.kept.get(`${config.node}.yaml`)?.title ?? 'ESPHome', config });
+stubs.esphome.connect = (ctx) => {
+  const { node } = ctx.config;
+  const look = () => {
+    const things = thingsIn(builder.kept.get(`${node}.yaml`)?.on ?? '').filter(([, name]) => !/ humidity$/.test(name));
+    const rows = things.map(([kind, name, about]) => [name, ...(kind === 'sensor' ? ['sensor', [], { temperature: -18, humidity: 41 }] : kind !== 'binary_sensor' ? MADE[kind] : ['sensor', [], about === 'motion' ? { motion: false } : about === 'moisture' ? { leak: false } : { contact: false }])]);
+    ctx.setDevices(rows.map(([name, kind, caps]) => ({ nativeId: name, name, kind, caps: caps.includes('press') ? [] : caps, model: 'ESPHome', ...(caps.includes('press') && { meta: { extraKeys: [{ id: 'press', name: 'Press' }] } }) })));
+    for (const [name, , , state] of rows) ctx.setState(name, state);
+    ctx.ok();
+  };
+  wake.set(node, look);
+  look();
+  return { command: (name, set) => ctx.setState(name, set), close() { wake.delete(node); } };
+};
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
 const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };
@@ -108,19 +157,38 @@ const codes = {
   brands: async (kind) => [...new Set(Object.keys(FILES).filter((f) => f.includes(`/${kind}/`)).map(brandOf))].sort(),
   sets: async (kind, brand) => Object.entries(FILES).filter(([f]) => f.includes(`/${kind}/`) && brandOf(f) === brand).map(([f, set]) => ({ ...set, file: f.slice(16, -5) })),
 };
+// The add-on is installed here. Removing and installing it again shows how that goes.
+const addon = { id: 'esphome', state: 'running', doing: '', percent: null, problem: '', version: '2026.12.2', update: false, url: '' };
+const installed = [addon, { ...addon, id: 'eufy', state: 'absent', version: '' }];
+const addons = {
+  list: async () => ({ helper: true, addons: installed.map((a) => ({ ...a })) }),
+  async act({ id, action }) {
+    const it = installed.find((a) => a.id === id);
+    it.doing = action;
+    const end = () => Object.assign(it, { doing: '', percent: null, state: { stop: 'stopped', remove: 'absent' }[action] ?? 'running', version: action === 'remove' || id !== 'esphome' ? '' : '2026.12.2' });
+    if (action !== 'install') { setTimeout(end, 1200); return; }
+    it.percent = 0;
+    const timer = setInterval(() => { it.percent += 7; if (it.percent > 99) { clearInterval(timer); end(); } }, 400);
+  },
+};
+const builderAbout = builder.about;
+builder.about = async () => (addon.state === 'running' ? builderAbout() : { url: '', state: 'missing' });
 const api = createApi(hub, {
+  addons,
   codes,
+  esphome: createEsphome(hub, { builder, find: async () => [...builder.kept.values()].filter((d) => d.version || d.built).map((d) => { if (d.built) Object.assign(d, { on: d.built, built: null, version: '2026.12.2' }); return d; }).map((d) => ({ config: { host: '192.168.1.91', node: d.name } })) }),
   cleanNetwork: (v) => v,
   homeHost: async (v) => v,
   searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),
   timeZone: (lat) => CITIES.find((c) => c[1] === lat)?.[3] ?? 'UTC',
   discover: async () => {
     await new Promise((r) => { setTimeout(r, 1800); });
+    const known = (f) => hub.data.connections.some((c) => c.config.fresh && c.type === f.type);
     return { networks: ['192.168.1'], found: [
-      { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Hue Bridge', config: { host: '192.168.1.12' }, ask: [], added: false },
+      { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Upstairs Hue Bridge', config: { host: '192.168.1.18' }, ask: [], added: false },
       { type: 'roku', brand: 'Roku', category: 'tv', name: 'Den TV', config: { host: '192.168.1.40' }, ask: [], added: false },
       { type: 'sonos', brand: 'Sonos', category: 'media', name: 'Patio speaker', config: { host: '192.168.1.51' }, ask: [], added: false },
-    ] };
+    ].map((f) => ({ ...f, added: known(f) })) };
   },
 });
 hub.start();
@@ -150,6 +218,7 @@ activity({ name: 'Watch Apple TV', icon: 'apple', roomId: bedroom, endpoint: { d
 activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', out: { to: id('receiver'), source: 'game' } }, deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi1'), input('receiver', 'game')] });
 activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
+for (const d of hub.devices().filter((x) => x.connId === 'esp')) store.data.devices[d.id].roomId = roomId('Garage');
 // Every room can use these two, so they can be added to any page.
 for (const d of [id('climate'), 'eye2:main']) Object.assign(store.data.devices[d], { roomId: null, shared: true });
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
