@@ -36,7 +36,7 @@ test('Eufy signs in through the add-on, tells who rings, and wakes the doorbell 
   await add({ letters: 'abcd', code: '123 456' });
   const list = await until(() => a.hub.devices().length === 2 && a.hub.devices(), 'the cameras');
   const [door, garden] = ['Front door', 'Garden'].map((n) => list.find((d) => d.name === n));
-  assert.deepEqual([door.meta, garden.meta.doorbell, door.state], [{ video: true, sharp: false, wakes: true, doorbell: true }, undefined, { visitor: false, motion: false, person: false }]);
+  assert.deepEqual([door.meta, garden.meta.doorbell, door.state], [{ video: true, sharp: false, wakes: true, talk: false, doorbell: true }, undefined, { visitor: false, motion: false, person: false }]);
   const [conn] = a.hub.data.connections;
   assert.deepEqual(conn.config, { email: 'Me@example.com', country: 'US', photos: [] });
   assert.equal(statSync(join(folder, 'account.json')).mode & 0o777, 0o600);

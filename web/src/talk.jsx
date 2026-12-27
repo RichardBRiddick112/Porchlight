@@ -85,7 +85,7 @@ export function Talk({ d, onEnd }) {
     line.current = mine;
     return mine;
   };
-  const listen = () => { if (d.meta.talk) open(); else setHelp('off'); };
+  const listen = () => { if (d.meta.talk || d.meta.hear) open(); else setHelp('off'); };
   const talk = async () => {
     if (!d.meta.talk) { setHelp('off'); return; }
     if (!pretendCamera && !(window.isSecureContext && navigator.mediaDevices)) { setHelp('address'); return; }
@@ -101,9 +101,9 @@ export function Talk({ d, onEnd }) {
   };
   const mute = () => { line.current?.mute(); tell((s) => ({ ...s, mic: false })); };
   return <>
-    {state.mic ? <Button icon={MicOff} onClick={mute}>Mute</Button> : <Button tone={state.on ? 'primary' : 'plain'} icon={Mic} aria-label={`Talk at ${d.name}`} onClick={talk}>Talk</Button>}
+    {d.meta.talk !== false && (state.mic ? <Button icon={MicOff} onClick={mute}>Mute</Button> : <Button tone={state.on ? 'primary' : 'plain'} icon={Mic} aria-label={`Talk at ${d.name}`} onClick={talk}>Talk</Button>)}
     {state.on ? <Button tone="danger" icon={PhoneOff} onClick={() => { stop(); onEnd?.(); }}>End</Button> : <Button icon={Ear} aria-label={`Listen at ${d.name}`} onClick={listen}>Listen</Button>}
-    {(state.on || state.problem) && <p class="talk-note" role="status">{state.problem || (state.on === 'soon' ? 'Connecting…' : state.mic ? <><Mic size={16} aria-hidden="true" />They can hear you</> : <><Ear size={16} aria-hidden="true" />Listening. They can’t hear you</>)}</p>}
+    {(state.on || state.problem) && <p class="talk-note" role="status">{state.problem || (state.on === 'soon' ? 'Connecting…' : state.mic ? <><Mic size={16} aria-hidden="true" />They can hear you</> : <><Ear size={16} aria-hidden="true" />{`Listening${d.meta.talk === false ? '' : '. They can’t hear you'}`}</>)}</p>}
     {help === 'off' && <Sheet title="No sound yet" sub={d.name} onClose={() => setHelp('')}><p>This door isn’t set up for sound, or can’t carry it. Its instructions say what it needs.</p><NotesButton type={app.home.connections.find((c) => c.id === d.connId)?.type} /></Sheet>}
     {help === 'address' && <SecureAddress onClose={() => setHelp('')} />}
   </>;

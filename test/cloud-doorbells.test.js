@@ -37,9 +37,10 @@ test('Ring signs in with a code, shows live video and hangs up again', async () 
   assert.equal(conn.config.password, undefined);
   assert.doesNotMatch(JSON.stringify(await a.call('snapshot')), /"r1"|"a1"/);
 
-  const line = call(a, door.id);
+  const offer = 'x'.repeat(8000); // about as long as a browser makes it
+  const line = call(a, door.id, offer);
   await until1(line.said, 'the answer');
-  assert.deepEqual(line.said, [{ type: 'answer', sdp: 'answer to offer for 9876543' }]);
+  assert.deepEqual(line.said, [{ type: 'answer', sdp: `answer to ${offer} for 9876543` }]);
   line.ws.send(JSON.stringify({ type: 'speak' }));
   await until(() => ring.spoke === 1, 'the speaker');
   line.ws.close();
@@ -100,7 +101,7 @@ test('Google Nest goes through its steps, and rings', async () => {
   await add({ answer, topic: last.ask.fields[0].value });
   const list = await until(() => a.hub.devices().length === 2 && a.hub.devices(), 'the cameras');
   const [door, attic] = ['Entryway', 'Attic'].map((n) => list.find((d) => d.name === n));
-  assert.deepEqual(door.meta, { video: false, sharp: false, live: true, doorbell: true });
+  assert.deepEqual(door.meta, { video: false, sharp: false, live: true, talk: false, hear: true, doorbell: true });
   const state = () => a.hub.device(door.id).state;
   await until(() => google.waiting, 'waiting for events');
   google.tell('DoorbellChime.Chime', { ago: 300_000 }); // from before

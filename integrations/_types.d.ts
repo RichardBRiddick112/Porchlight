@@ -58,10 +58,12 @@ export interface Meta {
   sharp?: boolean;
   /** For a camera with a bell button: its activity is called Entry. */
   doorbell?: boolean;
-  /** The door can carry sound both ways. Needs `talk`. */
+  /** The door can carry sound both ways. Needs `talk`. `false` means that it never will, so there are no buttons for it. */
   talk?: boolean;
   /** A camera whose maker only offers its picture as a call (WebRTC). Needs `live`, and `watch` for the last photo. */
   live?: boolean;
+  /** With `live`: the sound comes along, so people can listen even without `talk`. */
+  hear?: boolean;
   /** A camera that sleeps, because it runs on a battery: small pictures only show its last photo, and the video ends after ten minutes. */
   wakes?: boolean;
   /** For a camera: why it can't report what it sees, as a sentence. */

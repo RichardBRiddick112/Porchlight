@@ -7,7 +7,7 @@ For Nest Doorbells and Nest Cams, through Google’s own Device Access program. 
 ## Before you start
 Google asks a one-time fee of 5 US dollars for this, and setting it up takes about half an hour. You need a computer, and the Google account your doorbell belongs to. It has to be a personal account, not one from work or school.
 
-## 1. Google Cloud
+## First, in Google Cloud
 1. Open console.cloud.google.com and make a new project, for example named Porchlight. Write down its Project ID, which looks like porchlight-123456.
 2. Search at the top for “Smart Device Management API” and choose Enable. Do the same for “Cloud Pub/Sub API”.
 3. Open “Google Auth Platform”. Fill in an app name and your email address, and choose External.
@@ -15,12 +15,12 @@ Google asks a one-time fee of 5 US dollars for this, and setting it up takes abo
 5. Under Clients, make a client of the type “Web application”. Under “Authorized redirect URIs”, add https://www.google.com, without anything after it.
 6. Copy the client ID and the client secret. Google shows the secret only once.
 
-## 2. Device Access
+## Then, in Device Access
 1. Open console.nest.google.com/device-access, sign in with the account of your doorbell, accept the terms and pay the fee.
 2. Make a project there. Paste the client ID when it asks for the OAuth client ID. Leave events off for now.
 3. Copy the Project ID, a long line of letters and numbers.
 
-## 3. Here
+## How to connect
 1. Fill in the four things you copied, and choose Connect.
 2. Open Google’s page with the button, choose your home and your cameras, and allow everything. Google warns that it doesn’t know this app. That’s because it’s your own: choose Advanced, and go on.
 3. You end up on Google’s search page. Copy the whole address from the address bar, and paste it here.
@@ -28,7 +28,7 @@ Google asks a one-time fee of 5 US dollars for this, and setting it up takes abo
 
 ## Good to know
 - Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
-- Talking isn’t possible from here. Google only allows that in its own app.
+- Talking isn’t possible from here, only listening. Google only allows talking in its own app.
 - The live picture starts when you open the doorbell, and stops after ten minutes. That saves the battery. Google has no photos for other apps, so small pictures stay empty.
 - An older camera or doorbell that’s still in the Nest app can’t show its picture here until you move it to the Google Home app.
 - Events usually cost nothing: Google Cloud gives far more for free than a home uses.
@@ -126,7 +126,7 @@ export default {
       const list = await account.cameras();
       if (closed) return;
       known = list;
-      ctx.setDevices(known.map((c) => ({ nativeId: c.id, name: c.name || (c.bell ? 'Doorbell' : 'Camera'), kind: 'camera', caps: [], model: c.bell ? 'Nest Doorbell' : 'Nest Cam', roomHint: c.room, meta: { video: false, sharp: false, live: true, ...(c.bell && { doorbell: true }) } })));
+      ctx.setDevices(known.map((c) => ({ nativeId: c.id, name: c.name || (c.bell ? 'Doorbell' : 'Camera'), kind: 'camera', caps: [], model: c.bell ? 'Nest Doorbell' : 'Nest Cam', roomHint: c.room, meta: { video: false, sharp: false, live: true, talk: false, hear: true, ...(c.bell && { doorbell: true }) } })));
       for (const c of known) { ctx.setOnline(c.id, c.online); seen.offers(c.id, [...(c.bell ? ['visitor'] : []), 'motion', 'person']); }
       line ??= listen();
     }, { every: 10 * 60_000 });

@@ -83,7 +83,7 @@ export default {
     let looking = Promise.resolve();
 
     const show = () => {
-      ctx.setDevices([...cameras].map(([id, c]) => ({ nativeId: id, name: c.name, kind: 'camera', caps: [], model: `Eufy ${c.model}`, meta: { video: !ctx.config.photos?.includes(id), sharp: false, wakes: true, ...(c.doorbell && { doorbell: true }) } })));
+      ctx.setDevices([...cameras].map(([id, c]) => ({ nativeId: id, name: c.name, kind: 'camera', caps: [], model: `Eufy ${c.model}`, meta: { video: !ctx.config.photos?.includes(id), sharp: false, wakes: true, talk: false, ...(c.doorbell && { doorbell: true }) } })));
       for (const [id, c] of cameras) { ctx.setOnline(id, true); seen.offers(id, c.sees); }
     };
     async function look(it) {

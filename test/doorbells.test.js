@@ -167,7 +167,7 @@ test('UniFi Protect brings all cameras, and the doorbell rings', async () => {
   await connect(' key-1 ');
   await until(() => a.hub.devices().length === 2 && bell.sockets.size, 'the cameras');
   const [door, drive] = ['Front door', 'Driveway'].map((n) => a.hub.devices().find((d) => d.name === n));
-  assert.deepEqual([door.meta, drive.meta], [{ video: true, sharp: true, doorbell: true }, { video: true, sharp: true }]);
+  assert.deepEqual([door.meta, drive.meta], [{ video: true, sharp: true, talk: false, doorbell: true }, { video: true, sharp: true, talk: false }]);
   const state = (d) => a.hub.device(d.id).state;
   assert.deepEqual(state(drive), { motion: false, person: false, vehicle: false });
   bell.tell('add', { id: 'e1', type: 'ring', start: Date.now(), device: 'c1' });

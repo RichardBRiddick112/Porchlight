@@ -44,7 +44,14 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
 | Hikvision cameras | Live picture, and automations when the camera sees something. Made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
 | 2N door intercoms | An Entry activity that shows who's at the door, lets you talk to them and opens it, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video and talking need 2N's Gold license |
-| Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Dahua, Amcrest, Reolink, Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
+| Reolink | Doorbells and cameras: live picture, talking at the door, and automations when someone rings or walks by. Stays inside your home | HTTP or HTTPS, RTSP and ONVIF switched on in the Reolink app |
+| UniFi Protect | All your UniFi cameras and doorbells, and automations when someone rings or walks by. No talking | A key from your UniFi console |
+| DoorBird | Live picture, talking, opening the door, and automations when someone rings. Stays inside your home | A user name and password from the DoorBird app, with the right to watch |
+| Amcrest and Dahua | Doorbells, door stations and cameras: live picture, talking, opening the door, and automations. Stays inside your home | Its address and the admin password |
+| Ring | Doorbells and cameras: live picture, talking, and automations when someone rings. Through the internet | Your Ring email address and password, and the code Ring sends |
+| Google Nest | Doorbells and cameras: live picture with sound, and automations when someone rings. Through the internet. No talking | A Google Device Access project, which costs $5 once. The app goes through it step by step |
+| Eufy Security | Doorbells and cameras: live picture, and automations when someone rings. No talking | The Eufy add-on, and a second Eufy account that the doorbell is shared with |
+| Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
 
 ## Add a device
@@ -137,7 +144,7 @@ Building takes minutes the first time, and longer on a small computer. Only the 
 
 ## Add-ons
 
-*Settings, Add-ons* installs, updates, stops and removes programs that run next to Porchlight. ESPHome is the first one. Removing it keeps what you made with it.
+*Settings, Add-ons* installs, updates, stops and removes programs that run next to Porchlight. *ESPHome* makes your own devices, and removing it keeps what you made with it. *Eufy Security* reaches Eufy doorbells ([eufy-security-ws](https://github.com/bropat/eufy-security-ws), made by volunteers), and keeps your Eufy account in a Docker volume of its own (`porchlight-eufy`).
 
 A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
 
@@ -166,7 +173,7 @@ Only add files you trust: they run as part of the app.
 ### Known limits
 
 - Each connection was tested against a simulated device, not the real hardware. Expect to find quirks in particular models.
-- Govee Cloud and ecobee Cloud are the only connections here that need the internet. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
+- Govee Cloud, ecobee Cloud, Ring, Google Nest and Eufy Security need the internet. Everything else stays inside your home. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Some recent LG TVs may refuse to pair.
 - Wake-on-LAN, which is also how sleeping LG and Samsung TVs are switched on, needs the app to be directly on the home network. That works on Linux with `network_mode: host` (see `docker-compose.yml`), but usually not with Docker Desktop on Windows or Mac. A Samsung TV with IP Remote doesn't need it.
@@ -178,7 +185,7 @@ Only add files you trust: they run as part of the app.
 - Infrared-only devices need a hub that accepts web requests.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
 - When someone rings, the door comes up from the bottom over whatever is on the screen, with its picture and buttons to talk and open. *End*, the cross, or pulling it down brings back the page you were on. If nobody touches it, it goes away by itself. This works on every screen where Porchlight is open. A phone that's locked, or that has another app in front, doesn't get a message.
-- Talking at the door works with 2N intercoms so far. Other cameras show their live picture without sound. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
+- Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
 - Voice assistants, Matter and Z-Wave aren't supported yet.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.

@@ -159,7 +159,7 @@ export function CameraMove({ d }) {
 export function CameraDoors({ d, home, onEnd }) {
   const [asking, setAsking] = useState(null);
   const locks = home.devices.filter((x) => x.kind === 'lock' && x.connId === d.connId && !x.hidden);
-  const talks = Boolean(d.meta.doorbell || d.meta.talk);
+  const talks = Boolean(d.meta.hear || (d.meta.talk ?? d.meta.doorbell));
   if (!locks.length && !talks) return null;
   const what = (x) => x.name.replace(/ lock$/i, '');
   return <div class="camera-move">

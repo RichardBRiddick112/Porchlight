@@ -228,7 +228,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
 
   // One live connection per open screen, so a light switched on the wall shows up everywhere at once.
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
-  const cameras = new WebSocketServer({ noServer: true, maxPayload: 1024 }); // each screen that shows a camera or talks at the door has one more
+  const cameras = new WebSocketServer({ noServer: true, maxPayload: 80_000 }); // each screen that shows a camera or talks at the door has one more. A call starts with a long message
   const onUpgrade = (req, socket, head) => {
     const user = accounts.bySession(cookie(req));
     const url = URL.parse(req.url, 'http://home');

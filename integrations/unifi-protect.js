@@ -86,7 +86,7 @@ export default {
     const feeds = new Map(); // "id quality" -> its picture
 
     const show = () => ctx.setDevices([...cameras.values()].map((c) => ({ nativeId: c.id, name: c.name || c.type || 'Camera', kind: 'camera', caps: [], model: c.type ?? 'UniFi camera',
-      meta: { video: true, sharp: true, ...((bells.has(c.id) || isDoorbell(c)) && { doorbell: true }) } })));
+      meta: { video: true, sharp: true, talk: false, ...((bells.has(c.id) || isDoorbell(c)) && { doorbell: true }) } })));
 
     /** Where a camera's video is. Someone has to switch that on first, so the app does. */
     async function streamOf(id, wanted) {
