@@ -1,11 +1,13 @@
-// Invitations by email, and one account for several homes, with two whole apps next to each other.
+// Invitations by email, new passwords, local accounts, and one account for several homes, with two whole apps next to each other.
 process.env.PORCHLIGHT_ALLOW_LOOPBACK = '1';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import WebSocket from 'ws';
 import { fakeSmtp } from './fake-smtp.js';
 
 const { createServer } = await import('../server/index.js');
@@ -185,6 +187,96 @@ test('an invitation can be used with an account from another home', async () => 
   await there('sign-in', { name: 'Jo', password: 'my own here' });
   await there('user.remove', { id: lake.data.users[0].id });
   assert.equal(lake.data.users.length, 1);
+});
+
+/** The same as a browser that reaches the home another way: at another address, or through a proxy. fetch can't pretend that. */
+const from = (h, action, args, headers) => new Promise((resolve, reject) => {
+  const req = request(`${h.url}/api/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers } }, (res) => {
+    let text = '';
+    res.on('data', (d) => { text += d; }).on('end', () => resolve({ status: res.statusCode, body: JSON.parse(text), cookie: res.headers['set-cookie']?.[0].split(';')[0] }));
+  });
+  req.on('error', reject).end(JSON.stringify(args));
+});
+
+test('a local account only works on the home network, and only the owner changes it', async () => {
+  const h = await home('Maple Street');
+  const ipad = { name: 'Kitchen iPad', password: 'on the wall' };
+  const made = await h.owner('user.add', { ...ipad, local: true, role: 'owner', email: 'a@example.com' });
+  assert.deepEqual([made.local, made.role, made.email], [true, 'member', '']);
+  const { cookie, status } = await from(h, 'sign-in', ipad, { host: '192.168.1.20:8300' });
+  assert.equal(status, 200);
+  const works = async (headers) => (await from(h, 'snapshot', {}, { cookie, ...headers })).status === 200;
+  for (const host of ['192.168.1.20:8300', 'porchlight.local:8300', 'nas:8300', '[fd00::5]:8300']) assert.ok(await works({ host }), host);
+  const away = [{ host: 'home.example.com' }, { host: '203.0.113.9:8300' }, { host: '100.101.1.2:8300' }, { host: '192.168.1.20:8300', 'x-forwarded-for': '203.0.113.9' }, { host: '192.168.1.20:8300', 'x-forwarded-for': '192.168.1.7, 203.0.113.9' }, { host: '192.168.1.20:8300', forwarded: 'for="[2001:db8::1]:4711";proto=https' }, { host: '192.168.1.20:8300', 'x-forwarded-host': 'home.example.com' }];
+  for (const headers of away) {
+    assert.ok(!await works(headers), JSON.stringify(headers));
+    assert.match((await from(h, 'sign-in', ipad, headers)).body.error, /only works at home/);
+    assert.equal((await from(h, 'hello', {}, { cookie, ...headers })).body.user, null);
+  }
+  assert.ok(await works({ host: '192.168.1.20:8300', 'x-forwarded-for': '192.168.1.7' }), 'a proxy at home is fine');
+  assert.match((await from(h, 'sign-in', { ...ipad, password: 'a wrong one' }, { host: 'home.example.com' })).body.error, /don’t match/, 'a stranger doesn’t learn that it exists');
+  const live = (host) => new Promise((resolve) => { const ws = new WebSocket(`${h.url.replace('http', 'ws')}/live`, { headers: { cookie, host } }); ws.on('open', () => { ws.close(); resolve(true); }); ws.on('error', () => resolve(false)); });
+  assert.deepEqual([await live('192.168.1.20:8300'), await live('home.example.com')], [true, false]);
+  assert.equal((await from(h, 'sign-in', { name: 'Nick', password: 'Maple Street password' }, { host: 'home.example.com' })).status, 200, 'other accounts work anywhere');
+
+  const wall = h.browser();
+  const { id } = await wall('sign-in', ipad);
+  for (const [name, args] of [['user.password', { current: ipad.password, password: 'something else' }], ['user.email', { email: 'a@example.com' }], ['home.add', { url: '192.168.7.7' }]]) await assert.rejects(wall(name, args), /Only the owner|no email address|only works in this home/, name);
+  await assert.rejects(h.owner('user.email', { id, email: 'a@example.com' }), /no email address/);
+  await assert.rejects(h.browser()('home.link', { ...ipad, from: 'http://192.168.7.7:8300', id: 'x'.repeat(32), state: 'x' }), /local account/);
+  await h.owner('user.password', { id, password: 'another one' });
+  await assert.rejects(wall('snapshot'), /sign in again/);
+  await wall('sign-in', { ...ipad, password: 'another one' });
+});
+
+test('someone who forgot their password gets a link by email', async () => {
+  const h = await home('Maple Street');
+  await h.owner('user.add', { name: 'Sam', password: 'the old one' });
+  const sam = h.data.users[1];
+  sam.email = 'sam@example.com';
+  await h.owner('user.add', { name: 'iPad', password: 'on the wall', local: true });
+  const phone = h.browser();
+  await phone('sign-in', { name: 'Sam', password: 'the old one' });
+  const stranger = h.browser();
+  assert.equal((await stranger('hello')).resets, false);
+  await assert.rejects(stranger('password.forgot', { email: 'sam@example.com' }), /Ask the owner/);
+  const server = await withMail(h);
+  assert.equal((await stranger('hello')).resets, true);
+  const mails = async (n) => { for (let i = 0; i < 200 && server.mails.length < n; i += 1) await new Promise((r) => { setTimeout(r, 10); }); assert.equal(server.mails.length, n); };
+  assert.equal(await stranger('password.forgot', { email: 'someone.else@example.com' }), null);
+  // Someone who pretends to be at another address can't send Sam there.
+  assert.equal((await from(h, 'password.forgot', { email: 'SAM@example.com' }, { host: 'evil.example', origin: 'http://evil.example' })).body, null);
+  await mails(1);
+  assert.equal(server.mails[0].to, 'sam@example.com');
+  assert.ok(plain(server.mails[0]).includes(`${h.url}/#/reset/`) && !plain(server.mails[0]).includes('evil'));
+  const token = /#\/reset\/([\w-]{43})/.exec(plain(server.mails[0]))[1];
+  assert.ok(!JSON.stringify([h.data, await h.owner('backup.save')]).includes(token));
+  assert.deepEqual(await stranger('password.look', { token }), { name: 'Sam' });
+  await assert.rejects(stranger('password.reset', { token, password: 'short' }), /at least 8/);
+  const both = await Promise.allSettled(['the new one', 'the new one'].map((password) => stranger('password.reset', { token, password })));
+  assert.equal(both.filter((r) => r.status === 'fulfilled').length, 1, 'a link works once');
+  await assert.rejects(phone('snapshot'), /sign in again/, 'whoever had the old password is out');
+  await assert.rejects(phone('sign-in', { name: 'Sam', password: 'the old one' }), /don’t match/);
+  await phone('sign-in', { name: 'sam@example.com', password: 'the new one' });
+  // Three emails an hour at most, and an older link stops when the password changes.
+  for (let i = 0; i < 4; i += 1) await stranger('password.forgot', { email: 'sam@example.com' });
+  await mails(3);
+  await phone('user.password', { current: 'the new one', password: 'yet another' });
+  await assert.rejects(stranger('password.look', { token: /#\/reset\/([\w-]{43})/.exec(plain(server.mails[2]))[1] }), /for an hour/);
+  // A failure is in the history, not on the screen of whoever asked.
+  h.data.mail.password = 'changed';
+  h.data.users[0].email = 'nick@example.com';
+  await stranger('password.forgot', { email: 'nick@example.com' });
+  for (let i = 0; i < 200 && !h.data.activity.some((a) => a.text.includes('Couldn’t email Nick')); i += 1) await new Promise((r) => { setTimeout(r, 10); });
+  assert.ok(h.data.activity.some((a) => a.text.includes('Couldn’t email Nick')));
+});
+
+test('the first owner can add an email address right away', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'home-'));
+  const it = createServer({ dataDir, integrations: await Integrations.open() });
+  open.push(async () => { await it.close(); rmSync(dataDir, { recursive: true, force: true }); });
+  await assert.rejects(it.accounts.create({ name: 'Nick', password: 'long enough', role: 'owner', email: 'nick' }), /complete email address/);
+  assert.equal((await it.accounts.create({ name: 'Nick', password: 'long enough', role: 'owner', email: 'nick@example.com' }, { first: true })).email, 'nick@example.com');
 });
 
 test('addresses people type', () => {

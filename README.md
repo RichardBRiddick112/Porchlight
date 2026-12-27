@@ -170,7 +170,11 @@ A small helper container (`porchlight-addons`) does the work, because whoever ca
 
 ## People, and more than one home
 
-The owner invites people in Settings, People: choose *Invite someone* and type an email address. They get a link and make their own account with it. It works once, for 7 days, and *Send again* makes a new one. Porchlight needs an email account to send from first, see below. For someone without email, choose *Make the account for them instead*. Everyone signs in with their name or email address.
+The owner invites people in Settings, People: choose *Invite someone* and type an email address. They get a link and make their own account with it. It works once, for 7 days, and *Send again* makes a new one. Porchlight needs an email account to send from first, see below. Everyone signs in with their name or email address.
+
+*Add a local account* is for an iPad on the wall, or anything else the household shares. You choose its name and password, and only an owner can change them. It can control the home, but not change settings, and it only works on the home's own network: open Porchlight there at a home address, such as `http://192.168.1.20:8300`. For someone without email who also needs it elsewhere, switch off *Only on the home network*.
+
+*Forgot your password?* on the sign-in page sends a link to choose a new one. It works once, for an hour, and needs an email account in Settings, Email and your own address in Settings, People. The link opens an address where an owner has used Porchlight before. An owner can also give anyone a new password in Settings, People.
 
 The link opens the address you're using yourself, unless you type another one. An address like `http://192.168.1.20:8300` only works on the Wi-Fi of that home, and the email says so.
 

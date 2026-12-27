@@ -20,6 +20,8 @@ import { cleanAddress } from './core/mail.js';
 import { Homes } from './homes.js';
 import { Integrations } from './integrations.js';
 import { Invites } from './invites.js';
+import { isNear } from './near.js';
+import { Resets } from './resets.js';
 import { Secure } from './secure.js';
 import { pictureFrom } from './snapshot.js';
 import { talkAt } from './talk.js';
@@ -85,6 +87,9 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
   const invites = new Invites({ store, accounts, hub });
+  const resets = new Resets({ store, accounts, hub });
+  /** Who is signed in on the screen that sent this. A local account counts as signed out anywhere else than at home. */
+  const who = (req) => { const user = accounts.bySession(cookie(req)); return user?.local && !isNear(req) ? null : user; };
   const homes = new Homes({ store, accounts, invites, hub });
 
   const builder = createBuilder({ saved: () => store.data.esphome, given: async () => esphomeAt ?? { url: await addons.url('esphome') } });
@@ -120,9 +125,10 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     'user.password': async ({ id, current, password }, user) => {
       const target = accounts.users.find((u) => u.id === (id ?? user.id));
       if (!target) throw new UserError('That person no longer has an account.', 'missing');
-      if (target.id !== user.id) ownerOnly(user);
+      if (target.id !== user.id || user.local) ownerOnly(user);
       else if (user.password && !(await accounts.check(user, current))) throw new UserError('Your current password isn’t right.');
       target.password = await accounts.hash(password);
+      resets.forget(target.id);
       accounts.signOutEverywhere(target.id);
       for (const c of socketsOf((u) => u === target.id)) c.close();
       return { signInAgain: target.id === user.id };
@@ -132,6 +138,8 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       const target = accounts.users.find((u) => u.id === (id ?? user.id));
       if (!target) throw new UserError('That person no longer has an account.', 'missing');
       if (target.id !== user.id) ownerOnly(user);
+      if (target.local) throw new UserError('A local account has no email address. Invite this person by email instead.');
+      resets.forget(target.id);
       if (String(email ?? '').trim()) target.email = cleanAddress(email); else delete target.email;
       hub.changed();
     },
@@ -187,10 +195,21 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const outside = {
     'invite.look': ({ token }) => invites.look(token),
     'home.knows': (args) => homes.knows(args),
+    'password.forgot': (args, req) => resets.ask(args, originOf(req)),
+    'password.look': ({ token }) => resets.look(token),
   };
   const signs = {
     claim: async (args) => ({ user: await accounts.create({ ...args, role: 'owner' }, { first: true }) }),
-    'sign-in': async (args, req) => ({ user: await accounts.signIn(args, address(req)) }),
+    'sign-in': async (args, req) => {
+      const user = await accounts.signIn(args, address(req));
+      if (user.local && !isNear(req)) throw new UserError('This account only works at home. Connect to the home’s Wi-Fi, and open Porchlight at its address there, such as http://192.168.1.20:8300.', 'sign-in');
+      return { user };
+    },
+    'password.reset': async (args) => {
+      const user = await resets.finish(args);
+      for (const c of socketsOf((u) => u === user.id)) c.close();
+      return { user };
+    },
     'invite.accept': async (args) => ({ user: await invites.accept(args) }),
     'home.link': (args, req) => homes.link(args, address(req)),
     'home.arrive': (args) => homes.arrive(args),
@@ -202,10 +221,10 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     if (req.method !== 'POST' || !sameSite(req) || !/^application\/json/.test(req.headers['content-type'] ?? '')) throw new UserError('Request refused.', 'forbidden');
     const args = await readBody(req);
     if (name === 'hello') {
-      const user = accounts.bySession(cookie(req));
-      return { needsOwner: !store.data.users.length, user: user && publicUser(user), homeName: store.data.users.length ? store.data.home.name : '', homeId: homes.id };
+      const user = who(req);
+      return { needsOwner: !store.data.users.length, user: user && publicUser(user), homeName: store.data.users.length ? store.data.home.name : '', homeId: homes.id, resets: resets.works };
     }
-    if (Object.hasOwn(outside, name)) return outside[name](args);
+    if (Object.hasOwn(outside, name)) return outside[name](args, req);
     if (Object.hasOwn(signs, name)) {
       const { user, ...rest } = await signs[name](args, req);
       if (cookie(req)) accounts.endSession(cookie(req)); // whoever was signed in here before
@@ -213,8 +232,9 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       return { ...publicUser(user), ...rest };
     }
     if (name === 'sign-out') { accounts.endSession(cookie(req)); setCookie(res, ''); return null; }
-    const user = accounts.bySession(cookie(req));
+    const user = who(req);
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
+    if (user.role === 'owner') resets.remember(originOf(req));
     if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
     if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
@@ -243,13 +263,13 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     const isApi = path.startsWith('/api/');
     try {
       if (path === '/photo.jpg') {
-        const picture = accounts.bySession(cookie(req)) && await readFile(photo).catch(() => null);
+        const picture = who(req) && await readFile(photo).catch(() => null);
         if (!picture) { res.writeHead(404).end(); return; }
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000' }).end(picture);
         return;
       }
       if (path.startsWith('/esphome/')) {
-        const user = accounts.bySession(cookie(req));
+        const user = who(req);
         if (!user) throw new UserError('Please sign in again.', 'sign-in');
         ownerOnly(user);
         const { name, bytes } = await esphome.firmware(path.slice(9));
@@ -273,7 +293,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const cameras = new WebSocketServer({ noServer: true, maxPayload: 80_000 }); // each screen that shows a camera or talks at the door has one more. A call starts with a long message
   const onUpgrade = (req, socket, head) => {
-    const user = accounts.bySession(cookie(req));
+    const user = who(req);
     const url = URL.parse(req.url, 'http://home');
     if (!user || !sameSite(req) || !['/live', '/camera', '/talk', '/call'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
     if (url.pathname !== '/live') {

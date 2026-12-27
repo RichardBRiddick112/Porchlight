@@ -125,7 +125,7 @@ export function accountHome() {
 }
 const remember = (home) => { try { localStorage.setItem(ACCOUNT, JSON.stringify(home)); } catch { /* private window */ } };
 
-const entrance = () => (backend ? [] : /^#\/(join|link|arrive|via)\/([^/]+)/.exec(location.hash)?.slice(1) ?? []);
+const entrance = () => (backend ? [] : /^#\/(join|link|reset|arrive|via)\/([^/]+)/.exec(location.hash)?.slice(1) ?? []);
 if (!backend) addEventListener('hashchange', () => { if (entrance().length) start(); });
 
 export async function start() {
@@ -139,7 +139,7 @@ export async function start() {
     }
     const hello = { ...await send('hello'), problem };
     if (hello.needsOwner) return update({ phase: 'welcome', hello });
-    if (way === 'join' || way === 'link') return update({ phase: way, value, hello });
+    if (['join', 'link', 'reset'].includes(way)) return update({ phase: way, value, hello });
     if (way === 'via' && !hello.user) {
       const from = await send('home.knows', { url: decodeURIComponent(value) }).catch(() => null);
       if (from) { remember(from); return leaveFor(`${from.url}/#/homes/open/${hello.homeId}`); }

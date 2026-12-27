@@ -19,7 +19,7 @@ import { PlayPage, WatchPage, ZonePage } from './zones.jsx';
 import { Mark } from './ui.jsx';
 import { applyTheme } from './theme.js';
 import { VoiceButton, VoiceStage } from './voice.jsx';
-import { SignIn, Welcome, Wizard } from './welcome.jsx';
+import { ResetPage, SignIn, Welcome, Wizard } from './welcome.jsx';
 
 const NAV = [['settings', 'Settings'], ['rooms', 'Rooms'], ['scenes', 'Scenes'], ['automations', 'Automations']];
 
@@ -70,6 +70,7 @@ function App() {
     {phase === 'unreachable' && <main class="entry"><div class="card"><Mark /><h1>Can’t reach Porchlight</h1><p class="muted">Check that the computer it runs on is switched on. This page keeps trying by itself.</p></div></main>}
     {phase === 'welcome' && <Welcome />}
     {phase === 'join' && <JoinPage key={value} token={value} />}
+    {phase === 'reset' && <ResetPage key={value} token={value} />}
     {phase === 'link' && <LinkPage key={value} value={value} />}
     {phase === 'sign-in' && <SignIn />}
     {phase === 'wizard' && home && <Wizard />}

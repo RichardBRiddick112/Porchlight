@@ -57,7 +57,7 @@ store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm',
 const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com', hasPassword: true };
 export { pretendCamera } from './preview-camera.js';
 export { pretendVoice } from './preview-voice.js';
-const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com', hasPassword: true }];
+const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com', hasPassword: true }, { id: 'ipad', name: 'Kitchen iPad', role: 'member', email: '', hasPassword: true, local: true }];
 store.data.users = people;
 
 // What a search finds here, and what each one brings along when it's added.

@@ -3,14 +3,15 @@ import { readFileSync, rmSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { UserError } from './core/errors.js';
 import { newId } from './core/hub.js';
+import { cleanAddress } from './core/mail.js';
 
 const scrypt = promisify(scryptCb);
 const MONTHS_3 = 90 * 86_400_000;
 const digest = (token) => createHash('sha256').update(token).digest('hex');
 const tidy = (name) => String(name ?? '').trim().slice(0, 40);
 
-/** `hasPassword` says whether they have one here. Someone who comes in from another home doesn't need it. */
-export const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, email: u.email ?? '', hasPassword: Boolean(u.password) });
+/** `local` accounts are for shared screens and only work on the home's own network, see near.js. `hasPassword` says whether they have one here. Someone who comes in from another home doesn't need it. */
+export const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, email: u.email ?? '', hasPassword: Boolean(u.password), local: Boolean(u.local) });
 
 export class Accounts {
   constructor(store) {
@@ -46,15 +47,16 @@ export class Accounts {
    * @param options.linked for someone who comes in from another home and has no password here, see homes.js
    * @param options.allowed gives the invitation, or throws when it was used in the meantime
    */
-  async create({ name, password, role }, { first = false, linked = false, allowed = null } = {}) {
+  async create({ name, password, role, local, email }, { first = false, linked = false, allowed = null } = {}) {
     const clean = tidy(name);
     if (!clean) throw new UserError('Please enter a name.');
+    const address = !local && String(email ?? '').trim() ? cleanAddress(email) : '';
     const hash = linked ? null : await this.hash(password);
     // Checked after the slow part, so two people pressing the button together can't both become the first owner.
     if (first && this.users.length) throw new UserError('This home is already set up. Please sign in.', 'forbidden');
     if (this.users.some((u) => u.name.toLowerCase() === clean.toLowerCase())) throw new UserError('Someone with that name already has an account here. Add a last name or an initial.');
     const invite = allowed?.();
-    const user = { id: newId(), name: clean, role: (invite?.role ?? role) === 'owner' ? 'owner' : 'member', password: hash, ...(invite && { email: invite.email }) };
+    const user = { id: newId(), name: clean, role: !local && (invite?.role ?? role) === 'owner' ? 'owner' : 'member', password: hash, ...(local && { local: true }), ...(invite ? { email: invite.email } : address && { email: address }) };
     if (invite) this.store.data.invites = this.store.data.invites.filter((i) => i !== invite);
     this.users.push(user);
     this.store.save();
