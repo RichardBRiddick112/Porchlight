@@ -1,6 +1,6 @@
 // What can be added to a page about a device: its controls, its readings and its own buttons.
 import { isGarage } from '../../server/core/garage.js';
-import { aim, isOn, speedSteps, status, temp } from './words.js';
+import { aim, isOn, speedSteps, status, temp, withUnit } from './words.js';
 
 const yes = (on, off) => (v) => (v ? on : off);
 /** Everything a device can tell, with what to call it and how to say it. */
@@ -20,14 +20,16 @@ export const READINGS = {
   smoke: ['Smoke', yes('Smoke detected', 'All clear')],
   power: ['Power use', (v) => `${Math.round(v)} W`],
   battery: ['Battery', (v) => `${Math.round(v)}%`],
+  value: ['Reading', (v, home, d) => withUnit(v, d.meta.unit)],
+  text: ['What it says', String],
 };
 /** These say what they are by themselves. The others need it next to the name of the device. */
-const PLAIN = ['temperature', 'motion', 'contact', 'person', 'leak', 'smoke'];
+const PLAIN = ['temperature', 'motion', 'contact', 'person', 'leak', 'smoke', 'value', 'text'];
 
 export function reading(d, key, home) {
   const [name, say] = READINGS[key] ?? ['Reading', String];
   const value = d.state[key];
-  return { value: !d.online ? 'Not responding' : value == null ? 'No reading yet' : say(value, home), name: PLAIN.includes(key) ? d.name : `${d.name}, ${name.toLowerCase()}`, alarm: d.online && ['leak', 'smoke', 'visitor'].includes(key) && Boolean(value) };
+  return { value: !d.online ? 'Not responding' : value == null ? 'No reading yet' : say(value, home, d), name: PLAIN.includes(key) ? d.name : `${d.name}, ${name.toLowerCase()}`, alarm: d.online && ['leak', 'smoke', 'visitor'].includes(key) && Boolean(value) };
 }
 
 /** @returns [{ show, name, now, wide }], where `now` is what it would say at this moment */

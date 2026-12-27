@@ -173,7 +173,8 @@ function Controls({ d, home }) {
     {has('speed') && <Choice label="Fan speed" value={s.on ? nearestStep(s.speed ?? 0, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />}
     {(['tv', 'media', 'receiver'].includes(d.kind) || has('playback')) && <MediaControls d={d} go={go} />}
     {isGarage(d) && <GarageButtons d={d} />}
-    {d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
+    {d.kind === 'switch' && !d.caps.length && s.value !== undefined && <p class="reading">{status(d, home.home)}</p>}
+    {d.kind === 'switch' && s.active ? <Choice label={d.name} value={s.active[0]} options={d.meta.extraKeys.map((k) => ({ value: k.id, name: k.name }))} onChange={(key) => go({ key })} /> : d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
     {has('coverMove') && !isGarage(d) && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
     {has('position') && !isGarage(d) && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
     {both ? <div class="dials"><Dial label="Heat to" value={s.heatTo} units={units} onChange={(heatTo) => go({ heatTo })} /><Dial label="Cool to" value={s.coolTo} units={units} onChange={(coolTo) => go({ coolTo })} /></div>

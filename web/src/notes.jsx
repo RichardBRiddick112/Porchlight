@@ -15,7 +15,7 @@ const copy = async (button, text) => {
   if (ok) toast('Copied'); else toast('Select the text and copy it yourself. This browser doesn’t allow it here.', 'bad');
 };
 const Command = ({ text }) => <div class="command"><code>{text}</code><button type="button" class="round" aria-label="Copy this command" onClick={(e) => copy(e.currentTarget, text)}><Copy size={18} aria-hidden="true" /></button></div>;
-const Links = ({ text }) => text.split(/(https?:\/\/[^\s)]+[^\s).,])/).map((t, i) => (i % 2 ? <a key={i} href={t} target="_blank" rel="noreferrer">{t}</a> : t));
+export const Links = ({ text }) => text.split(/(https?:\/\/[^\s)]+[^\s).,])/).map((t, i) => (i % 2 ? <a key={i} href={t} target="_blank" rel="noreferrer">{t}</a> : t));
 
 export function Notes({ notes }) {
   return <div class="notes">{parseNotes(notes).map((s) => <section key={s.title}>{s.title && <h3>{s.title}</h3>}

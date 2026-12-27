@@ -64,6 +64,8 @@ export interface Meta {
   deaf?: string;
   /** Can be switched on but not off, so activities leave it alone when they end. */
   wakeOnly?: boolean;
+  /** For a sensor with a `value`: its unit, such as "ppm". */
+  unit?: string;
   [more: string]: unknown;
 }
 
@@ -137,6 +139,10 @@ export interface State {
   smoke?: boolean;
   /** Watts */
   power?: number;
+  /** Any other number, in `meta.unit`. */
+  value?: number;
+  /** Something it says in words. */
+  text?: string;
 }
 
 /** What someone asked for. Already checked against the device's caps, and may hold several things at once. */

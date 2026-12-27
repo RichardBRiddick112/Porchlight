@@ -17,15 +17,36 @@ services:
       - ./integrations:/app/integrations:ro
       # Infrared codes, one file per model.
       - ./ir-codes:/app/ir-codes:ro
-    # If the device search can't work out your network, put any address from your Wi-Fi here:
-    # environment:
-    #   HOME_NETWORK: 192.168.1.20
+    environment:
+      # Where ESPHome is, if you start it (see below). Settings, ESPHome uses it.
+      ESPHOME_URL: http://esphome:6052
+      # If the device search can't work out your network, put any address from your Wi-Fi here:
+      # HOME_NETWORK: 192.168.1.20
 
     # On a Linux computer (such as a Raspberry Pi), using the home network directly lets the app
     # wake sleeping TVs. To do that, remove the "ports" lines above and uncomment this:
     # network_mode: host
+    # With ESPHome, also uncomment its "ports" below and change ESPHOME_URL to http://127.0.0.1:6052.
 
     # For a Zigbee USB stick, see docker-compose.zigbee.yml.
 
+  # Makes the software for devices you build yourself. It only starts when you ask for it:
+  #   docker compose --profile esphome up -d
+  # Only the app can reach it, so it needs no password. Count on 2 GB of memory and several GB of disk space.
+  esphome:
+    profiles: [esphome]
+    image: ghcr.io/esphome/esphome:latest
+    container_name: porchlight-esphome
+    restart: unless-stopped
+    volumes:
+      - esphome-config:/config
+    # ports:
+    #   - "127.0.0.1:6052:6052"
+    # To install with a USB cable on this computer (Linux only), plug the board in first and uncomment this.
+    # Is it somewhere else, such as /dev/ttyACM0? Then change both parts.
+    # devices:
+    #   - "/dev/ttyUSB0:/dev/ttyUSB0"
+
 volumes:
+  esphome-config:
   porchlight-data:

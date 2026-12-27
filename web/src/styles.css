@@ -979,3 +979,31 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .music-code { font-size: 1.3rem; letter-spacing: .08em; color: var(--accent); }
 .music-empty { display: grid; justify-items: center; gap: 14px; padding: 28px 12px; text-align: center; }
 @media (max-width: 599px) { .sheet:has(.music) .sheet-in { height: 92dvh; } .music-do .btn { padding-inline: 12px; } }
+
+/* Settings, ESPHome */
+.new-esp { display: grid; gap: 14px; }
+.two-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 16px; align-items: start; }
+.esp-parts { display: grid; margin: 6px 0 12px; }
+.esp-parts li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; border-top: 1px solid var(--line); }
+.esp-parts li > span { display: grid; min-width: 0; }
+.part-kinds.part-kinds button { min-height: 58px; padding: 7px 14px; background: var(--sunk); }
+.part-kinds.part-kinds button > span:first-child { flex: 1; display: grid; }
+.part-kinds.part-kinds { grid-template-columns: 1fr; gap: 6px; }
+.esp-install { display: grid; gap: 14px; }
+.esp-job { display: grid; gap: 10px; }
+.esp-job progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.esp-steps { display: grid; counter-reset: step; }
+.esp-steps li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 6px 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); counter-increment: step; }
+.esp-steps li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sunk); font-weight: 500; }
+.esp-steps li.is-done::before { content: "✓"; background: color-mix(in oklab, var(--good) 22%, var(--surface)); color: var(--good); }
+.esp-steps a:not(.btn) { color: var(--accent); }
+.esp-log summary { min-height: 40px; display: flex; align-items: center; color: var(--muted); font-weight: 500; cursor: pointer; }
+.esp-log pre { max-height: 220px; overflow: auto; padding: 12px; border-radius: 13px; background: var(--sunk); font-size: .8rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.esp-config { display: grid; gap: 10px; }
+
+.esp-config textarea { width: 100%; height: min(54vh, 560px); padding: 14px; border: 1.5px solid var(--line); border-radius: 13px; background: var(--sunk); color: inherit; font: .86rem/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; tab-size: 2; }
+.esp-config .esp-problems + textarea { height: min(40vh, 460px); }
+.esp-problems { display: grid; gap: 6px; padding: 12px 14px; border-radius: 13px; background: var(--bad-bg); color: var(--bad); }
+.esp-problems li { display: flex; gap: 10px; }
+.esp-problems .link { flex: none; color: inherit; }
+@media (max-width: 560px) { .esp-steps li { grid-template-columns: 34px 1fr; padding: 6px 0; min-height: 52px; } .esp-steps li > .btn { grid-column: 2; justify-self: start; } }

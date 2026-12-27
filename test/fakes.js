@@ -11,9 +11,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tls from 'node:tls';
 import { WebSocketServer } from 'ws';
+import { pretendBuilder } from '../web/src/preview-esphome.js';
 import { derive, FRAME, Frames, publicKey, rawPublic, readTags, seal, srp, unseal, writeTags } from '../server/lib/companion.js';
 import { unwrapper, wrap } from '../integrations/onkyo.js';
 import { decode, encode } from '../server/lib/cast-channel.js';
+import { decode as readEsp, encode as writeEsp, readVarint, varint } from '../server/lib/esphome-messages.js';
+import { Handshake } from '../server/lib/noise.js';
 import { scramble, unscramble } from '../server/lib/tplink.js';
 
 const listen = (server, port) => new Promise((r) => { server.listen(port, () => r(server.address().port)); });
@@ -571,6 +574,117 @@ export async function globalcache(port = 0, serialPort = 0) {
     });
   });
   return { port: await listen(server, port), serialPort: await listen(wire, serialPort), state: s, press: (code) => { for (const l of learners) { l.write(code.slice(0, 25)); setTimeout(() => l.write(`${code.slice(25)}\r`), 5); } return learners.size; }, drop: () => { for (const x of sockets) x.destroy(); }, close: () => { for (const x of sockets) x.destroy(); server.close(); wire.close(); } };
+}
+
+/**
+ * A board that runs ESPHome, with one of everything. With a `key` it only talks encrypted, the way real ones do.
+ * @param options.has [message, what it says about itself, its state], or nothing for the whole lot
+ */
+export async function esphome(port = 0, { key = '', name = 'test-board', friendlyName = 'Workshop', mac = 'A1:B2:C3:D4:E5:F6', project = '', has = null } = {}) {
+  const things = (has ?? [
+    ['light', { name: 'Strip', modes: [35, 11], minMireds: 153, maxMireds: 500, effects: ['Rainbow'] }, { on: true, brightness: 0.5, mode: 35, colorBrightness: 1, red: 0, green: 0, blue: 1 }],
+    ['switch', { name: 'Relay' }, { state: false }],
+    ['fan', { name: 'Vent', speed: true, speeds: 4 }, { on: true, level: 2 }],
+    ['cover', { name: 'Big door', position: true, stop: true, deviceClass: 'garage' }, { position: 0 }],
+    ['lock', { name: 'Side door' }, { state: 1 }],
+    ['climate', { name: 'Heater', hasNow: true, modes: [0, 3, 2, 1], twoPoint: true, min: 7, max: 30 }, { mode: 3, now: 19.5, low: 20, high: 24, action: 3 }],
+    ['media_player', { name: 'Speaker', pause: true }, { state: 1, volume: 0.3 }],
+    ['button', { name: 'Chime' }, null],
+    ['select', { name: 'Program', options: ['Eco', 'Fast'] }, { state: 'Eco' }],
+    ['number', { name: 'Delay', min: 0, max: 60, step: 1, unit: 's' }, { state: 10 }],
+    ['binary_sensor', { name: 'Window', deviceClass: 'window' }, { state: true }],
+    ['binary_sensor', { name: 'Zone 2' }, { state: false }],
+    ['binary_sensor', { name: 'Movement', deviceClass: 'motion' }, { state: true }],
+    ['sensor', { name: 'Temperature', deviceClass: 'temperature', unit: '°F' }, { state: 68 }],
+    ['sensor', { name: 'Humidity', deviceClass: 'humidity', unit: '%' }, { state: 45.4 }],
+    ['sensor', { name: 'Air', deviceClass: 'carbon_dioxide', unit: 'ppm' }, { state: 612 }],
+    ['sensor', { name: 'Power', deviceClass: 'power', unit: 'W' }, { state: 12.3 }],
+    ['sensor', { name: 'Wi-Fi signal', unit: 'dBm', category: 2 }, { state: -60 }],
+    ['text_sensor', { name: 'Washer' }, { state: 'Rinsing' }],
+  ]).map(([type, about, state], i) => ({ type, about: { key: 100 + i, ...about }, state }));
+  const s = { got: [], hellos: [] };
+  const lines = new Set();
+  const state = (t) => [`${t.type}:state`, { key: t.about.key, ...t.state }];
+  const server = net.createServer((sock) => {
+    let left = Buffer.alloc(0);
+    let shake = null;
+    let secret = null;
+    const framed = (b) => sock.write(Buffer.concat([Buffer.from([1, b.length >> 8, b.length & 255]), b]));
+    const say = (what, values) => {
+      const [n, body] = writeEsp(what, values);
+      if (!key) { sock.write(Buffer.concat([Buffer.from([0]), varint(body.length), varint(n), body])); return; }
+      const head = Buffer.alloc(4);
+      head.writeUInt16BE(n, 0);
+      head.writeUInt16BE(body.length, 2);
+      framed(secret.out.encrypt(Buffer.concat([head, body])));
+    };
+    const line = { say, sock, listening: false };
+    lines.add(line);
+    sock.on('error', () => {});
+    sock.on('close', () => lines.delete(line));
+    const hear = (n, body) => {
+      const m = readEsp(n, body);
+      if (m.message === 'Hello') { s.hellos.push(m.client); say('HelloAnswer', { major: 1, minor: 14, server: 'fake', name }); } else if (m.message === 'AboutRequest') say('About', { name, mac, friendlyName, project, version: '2026.12.2', model: 'esp32dev' });
+      else if (m.message === 'ListEntities') { for (const t of things) say(t.type, t.about); say('ListDone'); } else if (m.message === 'Subscribe') { line.listening = true; for (const t of things) if (t.state) say(...state(t)); } else if (m.message === 'Ping') say('PingAnswer');
+      else if (m.message === 'Goodbye') { say('GoodbyeAnswer'); sock.end(); } else if (m.message.endsWith(':set')) s.got.push(m);
+    };
+    sock.on('data', (d) => {
+      left = Buffer.concat([left, d]);
+      while (left.length > 2) {
+        if (left[0] !== (key ? 1 : 0)) { if (key) framed(Buffer.concat([Buffer.from([1]), Buffer.from('Bad indicator byte')])); sock.end(); return; }
+        if (!key) {
+          const [size, a] = readVarint(left, 1) ?? [];
+          const [n, b] = (a && readVarint(left, a)) || [];
+          if (!b || left.length < b + size) return;
+          const body = left.subarray(b, b + size);
+          left = left.subarray(b + size);
+          hear(n, body);
+          continue;
+        }
+        const end = 3 + left.readUInt16BE(1);
+        if (left.length < end) return;
+        const f = left.subarray(3, end);
+        left = left.subarray(end);
+        if (!shake) { shake = new Handshake(Buffer.from(key, 'base64'), Buffer.from('NoiseAPIInit\0\0'), { first: false }); framed(Buffer.from(`\x01${name}\0${mac.replace(/:/g, '').toLowerCase()}\0`)); } else if (!secret) {
+          try { shake.read(f.subarray(1)); } catch { framed(Buffer.from('\x01Handshake MAC failure')); sock.end(); return; }
+          framed(Buffer.concat([Buffer.from([0]), shake.write()]));
+          secret = shake.split();
+        } else { const text = secret.in.decrypt(f); hear(text.readUInt16BE(0), text.subarray(4)); }
+      }
+    });
+  });
+  return {
+    port: await listen(server, port), state: s,
+    change(what, next) { const t = things.find((x) => x.about.name === what); t.state = { ...t.state, ...next }; for (const l of lines) if (l.listening) l.say(...state(t)); },
+    drop: () => { for (const l of lines) l.sock.destroy(); },
+    close: () => { for (const l of lines) l.sock.destroy(); server.close(); },
+  };
+}
+
+/** ESPHome's Device Builder: one WebSocket with numbered questions, and downloads next to it. */
+export async function esphomeBuilder(port = 0, { password = '', ...options } = {}) {
+  const pretend = pretendBuilder({ speed: 400, ...options });
+  const s = { asked: [], signedIn: 0 };
+  const server = http.createServer(async (req, res) => {
+    const known = req.url === '/api/firmware/download?token=pretend';
+    res.writeHead(known ? 200 : 403).end(known ? await pretend.download() : '');
+  });
+  const wss = new WebSocketServer({ server, path: '/ws' });
+  wss.on('connection', (ws) => {
+    let inside = !password;
+    ws.send(JSON.stringify({ server_version: '1.0', esphome_version: '2026.12.2', requires_auth: Boolean(password) }));
+    ws.on('message', async (raw) => {
+      const { command, message_id, args } = JSON.parse(raw);
+      const say = (m) => ws.send(JSON.stringify({ message_id, ...m }));
+      if (command === 'auth/login') { inside = args.username === 'porchlight' && args.password === password; s.signedIn += inside; say(inside ? { result: {} } : { error_code: 'unauthorized', details: 'Invalid credentials' }); return; }
+      if (!inside) { say({ error_code: 'not_authenticated', details: 'Authentication required' }); return; }
+      s.asked.push([command, args]);
+      if (command === 'firmware/follow_job') { for (const data of await pretend.log(args.job_id)) say({ event: 'output', data: `\\033[32m${data}\\033[0m\n` }); say({ event: 'result', data: {} }); say({ result: null }); return; }
+      try { say({ result: await pretend.call(command, args) }); } catch (e) { say({ error_code: 'invalid_args', details: e.message }); }
+    });
+  });
+  await new Promise((r) => { server.listen(port, '127.0.0.1', r); });
+  return { state: s, kept: pretend.kept, port: server.address().port, close: () => { for (const c of wss.clients) c.terminate(); server.closeAllConnections(); server.close(); } };
 }
 
 export async function cast(port = 0, infoPort = 0) {

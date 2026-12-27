@@ -50,6 +50,9 @@ export const isOn = (d) => (d.kind === 'media' && !d.caps.includes('on') ? d.sta
 /** What a camera can notice, most telling first. */
 const SEEN = [['tamper', 'Covered or moved'], ['visitor', 'Someone rang'], ['person', 'Sees a person'], ['vehicle', 'Sees a vehicle'], ['animal', 'Sees an animal'], ['area', 'Something in the area'], ['line', 'Line crossed'], ['motion', 'Movement now']];
 
+/** A number the way its maker writes it, such as "612 ppm". */
+export const withUnit = (v, unit = '') => `${v}${unit && !/^[%°]/.test(unit) ? ' ' : ''}${unit}`;
+
 /** One short line about how a device is doing. */
 export function status(d, home) {
   const s = d.state;
@@ -62,6 +65,9 @@ export function status(d, home) {
     if (s.smoke !== undefined) bits.push(s.smoke ? 'Smoke detected' : 'All clear');
     if (s.temperature !== undefined) bits.push(temp(s.temperature, home.units));
     if (s.humidity !== undefined) bits.push(`${Math.round(s.humidity)}% humidity`);
+    if (s.power !== undefined) bits.push(`${Math.round(s.power)} W`);
+    if (s.value !== undefined) bits.push(withUnit(s.value, d.meta.unit));
+    if (s.text) bits.push(s.text);
     return bits.join(', ') || 'Waiting for a reading';
   }
   if (d.kind === 'camera') return SEEN.find(([k]) => s[k])?.[1] ?? 'Live';
@@ -74,7 +80,7 @@ export function status(d, home) {
     const source = d.meta.sources?.find((x) => x.id === s.source)?.name ?? s.app;
     return source || { playing: 'Playing', paused: 'Paused' }[s.playback] || (d.caps.includes('on') ? 'On' : d.meta.assumed ? 'Ready' : 'Not playing');
   }
-  if (d.kind === 'switch' && !d.caps.includes('on') && d.meta.extraKeys) return 'Ready';
+  if (d.kind === 'switch' && !d.caps.includes('on') && d.meta.extraKeys) return s.value !== undefined ? withUnit(s.value, d.meta.unit) : d.meta.extraKeys.find((k) => s.active?.includes(k.id))?.name ?? 'Ready';
   if (!s.on) return 'Off';
   if (d.kind === 'light' && s.brightness && d.caps.includes('brightness')) return `On, ${s.brightness}%`;
   if (d.kind === 'fan' && s.speed && d.caps.includes('speed')) return speedName(s.speed, d.meta.speeds);
@@ -222,6 +228,7 @@ export function triggerWords(t, home) {
   }
   const d = home.devices.find((x) => x.id === t.deviceId);
   const name = d?.name ?? 'a removed device';
+  if (t.prop === 'value') return `When ${name} goes ${t.op} ${withUnit(t.value, d?.meta.unit)}`;
   if (t.op !== 'is') return `When ${name} ${t.prop} goes ${t.op} ${t.prop === 'temperature' ? temp(t.value, home.home.units) : `${t.value}%`}`;
   const event = EVENTS[t.prop]?.find((e) => e[1] === t.value)?.[0].toLowerCase() ?? 'changes';
   return `When ${name} ${event}${t.minutes ? ` for ${t.minutes} minutes` : ''}`;

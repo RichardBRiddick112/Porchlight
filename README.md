@@ -38,6 +38,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Denon HEOS | Browsing and searching your music services, such as Pandora and TIDAL, the queue, favorites, inputs, play, pause, skip, volume, and several rooms playing together, for Denon and Marantz speakers, soundbars and receivers with HEOS | The address of one speaker, and your HEOS account if you want its favorites |
 | Google Cast | Play, pause, volume | Nothing |
 | Global Caché iTach, Flex, Global Connect | Anything with an infrared remote (TVs, receivers, cable boxes, HDMI switches), an RS-232 port or a dry contact input | Nothing for most brands. Otherwise the remote, to teach the app its buttons |
+| ESPHome | Devices you make yourself with an ESP32, ESP8266 or similar board, and ready-made ones that run ESPHome: lights, switches, fans, blinds, garage doors, locks, thermostats, speakers, sensors, buttons and settings. Directly over your Wi-Fi | Its encryption key, if it was made somewhere else |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
@@ -124,6 +125,18 @@ Doors from a Vera work, and so do openers with a simple wall button, through a r
 
 Opening always asks first, and automations, scenes and activity steps can only close a garage door.
 
+## Make your own devices with ESPHome
+
+*Settings, ESPHome* makes devices from small Wi-Fi boards: a relay for the garage door, a contact on the freezer, an LED strip. [ESPHome](https://esphome.io) builds the software and runs in a container of its own. Start it once, in this folder:
+
+`docker compose --profile esphome up -d`
+
+- **A new device:** choose the board or product, give it a name and a room, and say what's connected to which pin. The first time it goes onto the board with a USB cable: the app makes a file, and [web.esphome.io](https://web.esphome.io) in Chrome or Edge puts it on the board from any computer. After that the device shows up in its room by itself.
+- **Changes and updates:** add a part, or open *Configuration* to change anything ESPHome can do. It's checked before it's saved. Then install it over Wi-Fi. The list shows which devices have an update, and *Update all* does them one by one.
+- **You have ESPHome already:** choose *Your own ESPHome* and fill in its address. A device that was made elsewhere can also be added under *Add a device*, like any other brand.
+
+Building takes minutes the first time, and longer on a small computer. Only the owner can use this section. Updating ESPHome itself: `docker compose --profile esphome pull esphome`, then the command above. Its configurations are in a Docker volume of their own (`esphome-config`) and aren't part of the app's backup.
+
 ## Shared equipment
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
@@ -162,6 +175,7 @@ Only add files you trust: they run as part of the app.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
 - When someone rings, the door comes up from the bottom over whatever is on the screen, with its picture and buttons to talk and open. *End*, the cross, or pulling it down brings back the page you were on. If nobody touches it, it goes away by itself. This works on every screen where Porchlight is open. A phone that's locked, or that has another app in front, doesn't get a message.
 - Talking at the door works with 2N intercoms so far. Other cameras show their live picture without sound. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
+- ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
 - Voice assistants, Matter and Z-Wave aren't supported yet.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
 - Traffic between your browser and the app is plain HTTP, unless you use the secure address. Use it at home, and don't forward its ports to the internet. To reach it from outside, use a VPN.

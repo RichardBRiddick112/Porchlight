@@ -20,6 +20,7 @@ export const emptyData = () => ({
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
   customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
+  esphome: {}, // where ESPHome's builder is, and the rooms for devices that aren't connected yet, see esphome.js
   favorites: [], // on the home page, for everyone. Someone's own are in user.pages.home
   activities: [], current: {}, // current: room id -> the activity that's on there
 });

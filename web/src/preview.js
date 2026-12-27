@@ -5,6 +5,8 @@ import { Hub, emptyData, newId } from '../../server/core/hub.js';
 import { createApi } from '../../server/core/api.js';
 import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
+import { createEsphome } from '../../server/core/esphome.js';
+import { pretendBuilder, thingsIn } from './preview-esphome.js';
 import { pretendMusic } from './preview-music.js';
 import { zigbee } from './preview-zigbee.js';
 
@@ -42,6 +44,7 @@ const PRETEND = [
 ];
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
+store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm', uid: 'freezer-alarm', config: { host: '192.168.1.90', node: 'freezer-alarm', key: '' } });
 const user = { id: 'you', name: 'Alex', role: 'owner' };
 export { pretendCamera } from './preview-camera.js';
 const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
@@ -116,6 +119,30 @@ for (const type of ['hue', 'roku', 'sonos']) {
     return { command: (n, set) => ctx.setState(n, { ...set, ...(set.playback && { playback: set.playback === 'pause' ? 'paused' : 'playing' }) }), close() {} };
   };
 }
+// Devices this household made with ESPHome. Whatever gets installed on a pretend board shows up as a device.
+const wake = new Map();
+const builder = pretendBuilder({
+  devices: [
+    { name: 'freezer-alarm', title: 'Freezer alarm', boardId: 'd1_mini', runtime: '2026.10.1', parts: [['sensor.dht', { pin: 14, model: 'DHT22', temperature: { name: 'Freezer' }, humidity: { name: 'Freezer humidity' } }], ['binary_sensor.gpio', { name: 'Freezer door', device_class: 'door', pin: { number: 4, mode: { input: true, pullup: true } } }]] },
+    { name: 'garden-lights', title: 'Garden lights', boardId: 'generic-esp32', parts: [['switch.gpio', { name: 'Garden lights', pin: 26 }]] },
+  ],
+  installed: (d) => wake.get(d.name)?.(),
+});
+const MADE = { switch: ['switch', ['on'], { on: false }], light: ['light', ['on', 'brightness'], { on: false, brightness: 70 }], fan: ['fan', ['on', 'speed'], { on: false, speed: 50 }], button: ['switch', ['press'], {}] };
+stubs.esphome.setup = async (config) => ({ uid: config.node, name: builder.kept.get(`${config.node}.yaml`)?.title ?? 'ESPHome', config });
+stubs.esphome.connect = (ctx) => {
+  const { node } = ctx.config;
+  const look = () => {
+    const things = thingsIn(builder.kept.get(`${node}.yaml`)?.on ?? '').filter(([, name]) => !/ humidity$/.test(name));
+    const rows = things.map(([kind, name, about]) => [name, ...(kind === 'sensor' ? ['sensor', [], { temperature: -18, humidity: 41 }] : kind !== 'binary_sensor' ? MADE[kind] : ['sensor', [], about === 'motion' ? { motion: false } : about === 'moisture' ? { leak: false } : { contact: false }])]);
+    ctx.setDevices(rows.map(([name, kind, caps]) => ({ nativeId: name, name, kind, caps: caps.includes('press') ? [] : caps, model: 'ESPHome', ...(caps.includes('press') && { meta: { extraKeys: [{ id: 'press', name: 'Press' }] } }) })));
+    for (const [name, , , state] of rows) ctx.setState(name, state);
+    ctx.ok();
+  };
+  wake.set(node, look);
+  look();
+  return { command: (name, set) => ctx.setState(name, set), close() { wake.delete(node); } };
+};
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
 const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };
@@ -129,6 +156,7 @@ const codes = {
 };
 const api = createApi(hub, {
   codes,
+  esphome: createEsphome(hub, { builder, find: async () => [...builder.kept.values()].filter((d) => d.version || d.built).map((d) => { if (d.built) Object.assign(d, { on: d.built, built: null, version: '2026.12.2' }); return d; }).map((d) => ({ config: { host: '192.168.1.91', node: d.name } })) }),
   cleanNetwork: (v) => v,
   homeHost: async (v) => v,
   searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),
@@ -170,6 +198,7 @@ activity({ name: 'Watch Apple TV', icon: 'apple', roomId: bedroom, endpoint: { d
 activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', out: { to: id('receiver'), source: 'game' } }, deviceIds: [id('tv'), id('receiver')], controlId: null, steps: [on('tv'), on('receiver'), input('tv', 'hdmi1'), input('receiver', 'game')] });
 activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
+for (const d of hub.devices().filter((x) => x.connId === 'esp')) store.data.devices[d.id].roomId = roomId('Garage');
 // Every room can use these two, so they can be added to any page.
 for (const d of [id('climate'), 'eye2:main']) Object.assign(store.data.devices[d], { roomId: null, shared: true });
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;

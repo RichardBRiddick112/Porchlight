@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, ChevronRight, CircleAlert, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, ChevronRight, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DevicePage, devicePage } from './device-page.jsx';
+import { EsphomePage, EsphomeSection } from './esphome.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NetworkButton } from './network.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
@@ -242,6 +243,7 @@ const SECTIONS = {
   devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
   rooms: ['Rooms', 'Names, order, and equipment that rooms share', LayoutGrid, RoomsSection, true],
   zones: ['Activities', 'One tap for “Watch Apple TV”, cameras or the garage', MonitorPlay, ZonesSection, true],
+  esphome: ['ESPHome', 'Make your own devices, and change or update them', Cpu, EsphomeSection, true],
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this app', Users, PeopleSection, false],
@@ -255,6 +257,7 @@ export function SettingsPage({ section }) {
   const { home } = app;
   if (section?.startsWith('equipment-') && home.user.role === 'owner') return <EquipmentPage id={section.slice(10)} home={home} />;
   if (section?.startsWith('device-') && home.user.role === 'owner') return <DevicePage id={decodeURIComponent(section.slice(7))} home={home} />;
+  if (section?.startsWith('esphome-') && home.user.role === 'owner') return <EsphomePage what={decodeURIComponent(section.slice(8))} />;
   const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner');
   const picked = mine.find(([k]) => k === section);
   if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} /></div></>; }

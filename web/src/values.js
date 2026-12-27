@@ -39,7 +39,7 @@ export function valueOf(d, key, home) {
   if (!d.online) return key === 'status' ? 'Not responding' : '';
   if (VALUES[key]) return VALUES[key][2](d, home);
   const v = d.state[key];
-  return v == null ? '' : READINGS[key] ? READINGS[key][1](v, home) : String(v);
+  return v == null ? '' : READINGS[key] ? READINGS[key][1](v, home, d) : String(v);
 }
 
 /** @returns [{ key, name, now }], what a device can say */

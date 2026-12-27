@@ -25,6 +25,7 @@ function eventsOf(d) {
   const out = props.flatMap((p) => EVENTS[p].map(([name, value]) => ({ key: `${p}:${value}`, name, t: { prop: p, op: 'is', value } })));
   if (d.state.temperature !== undefined) out.push({ key: 'temperature:above', name: 'Gets warmer than', t: { prop: 'temperature', op: 'above', value: 25 } }, { key: 'temperature:below', name: 'Gets colder than', t: { prop: 'temperature', op: 'below', value: 17 } });
   if (d.state.humidity !== undefined) out.push({ key: 'humidity:above', name: 'Humidity goes above', t: { prop: 'humidity', op: 'above', value: 65 } });
+  if (typeof d.state.value === 'number') for (const op of ['above', 'below']) out.push({ key: `value:${op}`, name: `Goes ${op}`, t: { prop: 'value', op, value: d.state.value } });
   return out;
 }
 const eventKey = (t) => (t.op === 'is' ? `${t.prop}:${t.value}` : `${t.prop}:${t.op}`);
@@ -51,7 +52,7 @@ function When({ t, set, home }) {
     {t.type === 'device' && <div class="sentence">
       <Select label="Choose a device" value={t.deviceId} options={byRoom(home, sources)} onChange={(deviceId) => set({ type: 'device', deviceId, minutes: 0, ...eventsOf(home.devices.find((d) => d.id === deviceId))[0].t })} />
       {device && <Select label="What happens" value={eventKey(t)} options={eventsOf(device).map((e) => [e.key, e.name])} onChange={(k) => set({ type: 'device', deviceId: t.deviceId, minutes: 0, ...eventsOf(device).find((e) => e.key === k).t })} />}
-      {device && t.op !== 'is' && <span class="number"><input type="number" aria-label="Number" step="any" value={t.prop === 'temperature' ? Math.round(toUnit(t.value, units) * 10) / 10 : t.value} onChange={(e) => set({ ...t, value: t.prop === 'temperature' ? fromUnit(Number(e.currentTarget.value), units) : Number(e.currentTarget.value) })} />{t.prop === 'temperature' ? `°${units}` : '%'}</span>}
+      {device && t.op !== 'is' && <span class="number"><input type="number" aria-label="Number" step="any" value={t.prop === 'temperature' ? Math.round(toUnit(t.value, units) * 10) / 10 : t.value} onChange={(e) => set({ ...t, value: t.prop === 'temperature' ? fromUnit(Number(e.currentTarget.value), units) : Number(e.currentTarget.value) })} />{t.prop === 'temperature' ? `°${units}` : t.prop === 'value' ? device.meta.unit : '%'}</span>}
       {device && t.op === 'is' && !['leak', 'smoke'].includes(t.prop) && <Select label="How long for" value={String(t.minutes)} onChange={(v) => set({ ...t, minutes: Number(v) })} options={[0, 1, 2, 5, 10, 15, 30, 60].map((n) => [String(n), n ? `and stays that way for ${n} min` : 'right away'])} />}
     </div>}
   </>;

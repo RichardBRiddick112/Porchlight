@@ -8,9 +8,11 @@ import { Accounts, publicUser } from './accounts.js';
 import { createApi } from './core/api.js';
 import { showCamera } from './camera.js';
 import { UserError } from './core/errors.js';
+import { createEsphome } from './core/esphome.js';
 import { pagesFor } from './core/pages.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
+import { createBuilder } from './lib/esphome-builder.js';
 import { homeHost, request } from './lib/net.js';
 import { Integrations } from './integrations.js';
 import { Secure } from './secure.js';
@@ -57,8 +59,11 @@ async function web({ method, url, body }) {
   } catch (e) { throw new UserError(e.status ? `${hostname} answered with an error (${e.status}).` : `${hostname} didn't answer.`); }
 }
 
-/** @param options.integrations the brand files, already loaded with Integrations.open(). */
-export function createServer({ dataDir, integrations, checkEvery }) {
+/**
+ * @param options.integrations the brand files, already loaded with Integrations.open().
+ * @param options.esphomeAt { url, user, password } of ESPHome's Device Builder, if it runs next to this app
+ */
+export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   const secure = new Secure(dataDir);
@@ -68,8 +73,10 @@ export function createServer({ dataDir, integrations, checkEvery }) {
   const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
 
+  const builder = createBuilder({ saved: () => store.data.esphome, given: esphomeAt });
+  const esphome = createEsphome(hub, { builder, find: () => discovery.only('esphome') });
   const api = createApi(hub, {
-    codes,
+    codes, esphome,
     cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });
@@ -195,6 +202,14 @@ export function createServer({ dataDir, integrations, checkEvery }) {
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000' }).end(picture);
         return;
       }
+      if (path.startsWith('/esphome/')) {
+        const user = accounts.bySession(cookie(req));
+        if (!user) throw new UserError('Please sign in again.', 'sign-in');
+        ownerOnly(user);
+        const { name, bytes } = await esphome.firmware(path.slice(9));
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' }).end(bytes);
+        return;
+      }
       if (!isApi) return await handleFile(req, res, path);
       const result = await handleApi(req, res, path.slice(5));
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(result ?? null));
@@ -246,6 +261,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
     listenSecurely: (port) => secure.listen(port, onRequest, onUpgrade),
     async close() {
       stopWatching();
+      builder.close();
       secure.close();
       clearInterval(beat);
       clearTimeout(pending);
@@ -260,7 +276,8 @@ export function createServer({ dataDir, integrations, checkEvery }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const integrations = await Integrations.open(process.env.INTEGRATIONS_DIR);
   for (const f of integrations.list()) if (f.problem) log(`Integration ${f.file}: ${f.problem}`);
-  const app = createServer({ dataDir: process.env.DATA_DIR ?? './data', integrations });
+  const esphomeAt = process.env.ESPHOME_URL ? { url: process.env.ESPHOME_URL, user: process.env.ESPHOME_USERNAME ?? '', password: process.env.ESPHOME_PASSWORD ?? '' } : null;
+  const app = createServer({ dataDir: process.env.DATA_DIR ?? './data', integrations, esphomeAt });
   const port = Number(process.env.PORT) || 8300;
   app.server.listen(port, () => log(`Porchlight is running. Open http://localhost:${port}`));
   // Everything but the microphone works without it.
