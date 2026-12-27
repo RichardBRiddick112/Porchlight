@@ -9,7 +9,7 @@ const MONTHS_3 = 90 * 86_400_000;
 const digest = (token) => createHash('sha256').update(token).digest('hex');
 const tidy = (name) => String(name ?? '').trim().slice(0, 40);
 
-export const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role });
+export const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, email: u.email ?? '' });
 
 export class Accounts {
   constructor(store) {

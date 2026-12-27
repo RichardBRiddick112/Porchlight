@@ -5,6 +5,7 @@ import { captureState, cleanCommand, predict } from './commands.js';
 import { Activities } from './activities.js';
 import { isGarage, saysOpen, sensedState } from './garage.js';
 import { Automations } from './automations.js';
+import { Mailer } from './mail.js';
 import { activitiesFor, customPagesFor, favoritesFor } from './pages.js';
 import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
@@ -22,6 +23,7 @@ export const emptyData = () => ({
   customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   esphome: {}, // where ESPHome's builder is, and the rooms for devices that aren't connected yet, see esphome.js
   favorites: [], // on the home page, for everyone. Someone's own are in user.pages.home
+  mail: null, // the mail server automations send through, with its password, see mail.js
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -30,8 +32,8 @@ const isSecret = (f) => f.type === 'password' || f.type === 'files' || Boolean(f
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Hub {
-  /** @param options.web sends a web request to something in the home, supplied by whichever host runs the hub. */
-  constructor({ store, drivers, relocate = null, web = null, speed = 1, log = () => {} }) {
+  /** @param options.web sends a web request to something in the home. @param options.mail sends emails, see Mailer. Whichever host runs the hub supplies both. */
+  constructor({ store, drivers, relocate = null, web = null, mail = null, speed = 1, log = () => {} }) {
     this.store = store;
     this.drivers = drivers;
     this.relocate = relocate;
@@ -43,6 +45,7 @@ export class Hub {
     this.runtime = new Map(); // connection id -> { status, message, api }
     this.listeners = new Set();
     this.automations = new Automations(this);
+    this.mailer = mail && new Mailer(this, mail);
     this.activities = new Activities(this, { speed });
   }
 
@@ -55,6 +58,7 @@ export class Hub {
 
   async stop() {
     this.automations.stop();
+    this.mailer?.stop();
     this.activities.stopAll();
     await Promise.all([...this.runtime.keys()].map((id) => this.close(id)));
   }
@@ -592,6 +596,8 @@ export class Hub {
       home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
       customPages: customPagesFor(this.data), favorites: favoritesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
+      people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email) })),
+      mail: this.data.mail && { problem: Boolean(this.data.mail.problem) },
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);
         return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '',
