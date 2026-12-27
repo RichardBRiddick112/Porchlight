@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronUp, House, Lock, LockOpen, Minus, Pause, Play, Plus, Settings2, SkipBack, SkipForward, Square, Undo2, Volume1, Volume2, VolumeX } from 'lucide-preact';
+import { zoneOf } from '../../server/core/equipment-zones.js';
 import { isGarage } from '../../server/core/garage.js';
 import { DoorSensor, GarageButtons, GaragePill } from './garage.jsx';
 import { app, attempt, command } from './client.js';
@@ -8,7 +9,7 @@ import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton } from './notes.jsx';
-import { aim, ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
+import { aim, ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, servesWords, speedSteps, status, temp, toUnit } from './words.js';
 import { ColorWheel, lightLook, WhiteWheel } from './wheel.jsx';
 
 const glow = (d) => {
@@ -191,11 +192,13 @@ function Controls({ d, home }) {
   </div>;
 }
 
-const SHARED = 'shared'; // in the list of rooms
+const SHARED = 'shared:'; // in the list of rooms, followed by the equipment zone if there is one
 export function DeviceSettings({ d, home, onDone }) {
   const [name, setName] = useState(d.name);
-  const [roomId, setRoom] = useState(d.roomId ?? (d.shared ? SHARED : ''));
-  const place = { roomId: roomId === SHARED ? null : roomId || null, shared: roomId === SHARED };
+  const [roomId, setRoom] = useState(d.roomId ?? (d.shared ? SHARED + (zoneOf(home, d)?.id ?? '') : ''));
+  const shared = roomId.startsWith(SHARED);
+  const zone = shared ? home.equipmentZones.find((z) => SHARED + z.id === roomId) : null;
+  const place = { roomId: shared ? null : roomId || null, shared, zoneId: zone?.id ?? null };
   const [kind, setKind] = useState(d.kind);
   const [keepOn, setKeep] = useState(d.keepOn);
   const [hidden, setHidden] = useState(d.hidden);
@@ -217,7 +220,7 @@ export function DeviceSettings({ d, home, onDone }) {
   };
   return <form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={60} required />
-    <Field label="Room" help={roomId === SHARED ? 'Every room can use it, in activities and on its pages.' : undefined}>{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option><option value={SHARED}>Shared by all rooms</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}</Field>
+    <Field label="Room" help={zone ? `Shared equipment. ${servesWords(home, zone)}.` : shared ? 'Every room can use it, in activities and on its pages.' : undefined}>{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option><option value={SHARED}>Shared by all rooms</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}{home.equipmentZones.length > 0 && <optgroup label="Equipment zones">{home.equipmentZones.map((z) => <option key={z.id} value={SHARED + z.id}>{z.name}</option>)}</optgroup>}</select>}</Field>
     {added && <Field label="What is it?">{(id) => <select id={id} value={load} onChange={(e) => setLoad(e.currentTarget.value)}>{conn.parts.kinds.map((k) => <option key={k.value} value={k.value}>{k.name}</option>)}</select>}</Field>}
     {d.kind === 'cover' && !d.meta.garage && <Field label="What does it open?" help="A garage door is listed under Security, asks before it opens, and stays out of “all shades”.">{(id) => (
       <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="shades">Blinds, shades or a screen</option><option value="garage">A garage door or gate</option></select>)}</Field>}

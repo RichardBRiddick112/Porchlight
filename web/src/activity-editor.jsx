@@ -20,7 +20,7 @@ const uses = (home, a, is) => home.devices.some((d) => is(d) && a.deviceIds.incl
 const tells = (d) => d.kind === 'sensor' && d.state.contact !== undefined;
 
 /** Why something isn't in the list, for whoever is looking for it. */
-export const Elsewhere = () => <p class="help">Only what’s in this room, or shared by all rooms, is listed. To change where a device belongs, open it under <a href="#/settings/devices">Devices</a> and choose <em>Name and room</em>.</p>;
+export const Elsewhere = () => <p class="help">Only what’s in this room, or shared with it, is listed. To change where a device belongs, open it under <a href="#/settings/devices">Devices</a> and choose <em>Name and room</em>.</p>;
 
 /** Which thing it's about. A TV that other devices are plugged into comes last, since those are usually what you watch. */
 function PickEndpoint({ home, room, onPick, onShow, onBlank, onEmpty }) {

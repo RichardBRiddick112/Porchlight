@@ -1,12 +1,23 @@
 // Turns states and rules into the plain sentences people read.
 import { isGarage } from '../../server/core/garage.js';
+import { zoneOf } from '../../server/core/equipment-zones.js';
 import { isShared } from '../../server/core/pages.js';
 
 /** Where a device belongs. */
 export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-export const placeName = (home, d) => home.rooms.find((r) => r.id === d.roomId)?.name ?? (isShared(home, d) ? 'Shared by all rooms' : 'No room yet');
+export const placeName = (home, d) => home.rooms.find((r) => r.id === d.roomId)?.name ?? (isShared(home, d) ? zoneOf(home, d)?.name ?? 'Shared by all rooms' : 'No room yet');
 /** A heading for devices that aren't in any room. */
-export const looseName = (home, devices) => (devices.length && devices.every((d) => isShared(home, d)) ? 'Shared by all rooms' : 'Not in a room yet');
+export function looseName(home, devices) {
+  if (!devices.length || !devices.every((d) => isShared(home, d))) return 'Not in a room yet';
+  const places = new Set(devices.map((d) => placeName(home, d)));
+  return places.size === 1 ? [...places][0] : 'Shared equipment';
+}
+/** Which rooms can use an equipment zone. */
+export function servesWords(home, zone) {
+  if (!zone?.rooms) return 'For every room';
+  const names = home.rooms.filter((r) => zone.rooms.includes(r.id)).map((r) => r.name);
+  return names.length ? `For ${new Intl.ListFormat('en').format(names)}` : 'No room can use it yet';
+}
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const KIND_NAMES = { vacuum: 'Robot vacuum', light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera' };

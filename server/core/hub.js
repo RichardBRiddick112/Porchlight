@@ -8,6 +8,7 @@ import { isGarage, saysOpen, sensedState } from './garage.js';
 import { Automations } from './automations.js';
 import { Mailer } from './mail.js';
 import { activitiesFor, customPagesFor, favoritesFor } from './pages.js';
+import { unshare } from './equipment-zones.js';
 import { newId } from './id.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -21,6 +22,7 @@ export const emptyData = () => ({
   setupDone: false,
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
+  equipmentZones: [], // where equipment sits that several rooms use, see equipment-zones.js
   customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   esphome: {}, // where ESPHome's builder is, and the rooms for devices that aren't connected yet, see esphome.js
   favorites: [], // on the home page, for everyone. Someone's own are in user.pages.home
@@ -346,7 +348,7 @@ export class Hub {
     conn.parts = [...list.map((p) => ({ ...p, ...parts.find((x) => x.id === p.id) })), ...parts.filter((x) => !list.some((p) => p.id === x.id))];
     for (const p of parts) {
       const d = this.data.devices[`${id}:${p.id}`];
-      if (d) { Object.assign(d, { name: p.name, roomId: p.roomId, renamed: false }); if (p.roomId) delete d.shared; }
+      if (d) { Object.assign(d, { name: p.name, roomId: p.roomId, renamed: false }); if (p.roomId) unshare(d); }
     }
     this.refreshParts(conn, api);
   }
@@ -607,7 +609,7 @@ export class Hub {
     const { home } = this.data;
     const sun = sunTimes(now, home);
     return {
-      home, rooms: this.data.rooms, scenes: this.data.scenes, automations: this.data.automations,
+      home, rooms: this.data.rooms, equipmentZones: this.data.equipmentZones, scenes: this.data.scenes, automations: this.data.automations,
       customPages: customPagesFor(this.data), favorites: favoritesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
       people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email) })),
@@ -616,7 +618,7 @@ export class Hub {
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);
         return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '',
-          shared: Boolean(c.shared), parts: this.drivers[c.type]?.parts ?? null, network: this.drivers[c.type]?.network ?? null, added: (c.parts ?? []).map(({ id, kind, link, output, relay, buttons }) => ({ id, kind, ...(link ? { link, uses: [output, relay?.close, relay?.stop].filter(Boolean), buttons: buttons?.length } : {}) })) };
+          shared: Boolean(c.shared), zoneId: c.zoneId ?? null, parts: this.drivers[c.type]?.parts ?? null, network: this.drivers[c.type]?.network ?? null, added: (c.parts ?? []).map(({ id, kind, link, output, relay, buttons }) => ({ id, kind, ...(link ? { link, uses: [output, relay?.close, relay?.stop].filter(Boolean), buttons: buttons?.length } : {}) })) };
       }),
       sun: sun && { sunrise: +sun.sunrise, sunset: +sun.sunset },
       dark: isDark(now, home),
