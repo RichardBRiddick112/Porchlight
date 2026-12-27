@@ -25,6 +25,7 @@ import { liveCall } from './live-call.js';
 import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
+import { voiceAi } from './lib/voice-ai.js';
 
 const WEB = fileURLToPath(new URL('../web/dist', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
@@ -82,7 +83,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const builder = createBuilder({ saved: () => store.data.esphome, given: async () => esphomeAt ?? { url: await addons.url('esphome') } });
   const esphome = createEsphome(hub, { builder, find: () => discovery.only('esphome') });
   const api = createApi(hub, {
-    codes, esphome, addons,
+    codes, esphome, addons, voice: voiceAi,
     cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });
@@ -143,7 +144,8 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     'backup.save': (_, user) => {
       ownerOnly(user);
       const { sessions, ...rest } = store.data;
-      return { app: 'porchlight', savedAt: new Date().toISOString(), data: rest };
+      // What people said to the voice stays here, and goes after 30 days. A backup would keep it.
+      return { app: 'porchlight', savedAt: new Date().toISOString(), data: { ...rest, voiceGuide: { ...rest.voiceGuide, missed: [] } } };
     },
     /** Browsers only let a page use the microphone on a secure address. Says where that is for whoever asks. */
     'secure.prepare': (args, user, req) => secure.prepare(req.headers.host ?? ''),

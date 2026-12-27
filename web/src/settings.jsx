@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, ChevronRight, Blocks, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, Mail, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, ChevronRight, Blocks, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DevicePage, devicePage } from './device-page.jsx';
@@ -12,6 +12,7 @@ import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentList, EquipmentPage, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, listedAs, looseName, placeName, status } from './words.js';
+import { VoiceSection } from './voice-settings.jsx';
 import { ZonesSection } from './zones.jsx';
 import { theme, setTheme, motion, setMotion } from './theme.js';
 
@@ -238,7 +239,7 @@ function BackupSection() {
     try { setPending(JSON.parse(await f.text())); } catch { toast("That file isn't a Porchlight backup.", 'bad'); }
   };
   return <div class="card stack">
-    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, activities, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices and the password of your email account.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
+    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, activities, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices and your AI, and the password of your email account.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
     <div><h2>Bring back a backup</h2><p>Use this after moving to a new computer, or if something went wrong.</p><Button onClick={() => file.current.click()}>Choose a backup file</Button><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div>
     {pending && <Confirm title="Replace everything with this backup?" text="Your current rooms, devices, scenes, automations and people are replaced. You’ll sign in again with the name and password from the backup." yes="Replace everything" onYes={async () => { if (await attempt('backup.restore', { backup: pending }, 'Backup restored. Please sign in.')) start(); }} onClose={() => setPending(null)} />}
   </div>;
@@ -253,6 +254,7 @@ const SECTIONS = {
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this app', Users, PeopleSection, false],
+  voice: ['Voice', 'Talk to your home, and which AI listens', Mic, VoiceSection, true],
   email: ['Email', 'So automations can send you an email', Mail, EmailSection, true],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
   history: ['History', 'What happened and when', History, HistorySection, false],
@@ -271,5 +273,6 @@ export function SettingsPage({ section }) {
   const broken = home.connections.filter((c) => c.status === 'error').length;
   return <><PageHead title="Settings" /><ul class="menu">{mine.map(([k, [title, text, I]]) => <li key={k}><a href={`#/settings/${k}`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{title}</strong><span class="muted">{text}</span></span>
     {k === 'email' && home.mail?.problem && <span class="tag tag-bad">Not working</span>}
+    {k === 'voice' && home.voice?.problem && <span class="tag tag-bad">Not working</span>}
     {k === 'devices' && broken > 0 && <span class="tag tag-bad">{broken} not working</span>}<ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul></>;
 }

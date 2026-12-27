@@ -24,6 +24,8 @@ export const emptyData = () => ({
   esphome: {}, // where ESPHome's builder is, and the rooms for devices that aren't connected yet, see esphome.js
   favorites: [], // on the home page, for everyone. Someone's own are in user.pages.home
   mail: null, // the mail server automations send through, with its password, see mail.js
+  voice: null, // the AI that people talk to, with its key, see voice.js
+  voiceGuide: { notes: '', keep: false, missed: [] }, // what the owner told that AI, and what it couldn't do
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -597,6 +599,7 @@ export class Hub {
       customPages: customPagesFor(this.data), favorites: favoritesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
       people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email) })),
+      voice: this.data.voice && { ai: this.data.voice.ai, problem: Boolean(this.data.voice.problem), keep: Boolean(this.data.voiceGuide?.keep) },
       mail: this.data.mail && { problem: Boolean(this.data.mail.problem) },
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

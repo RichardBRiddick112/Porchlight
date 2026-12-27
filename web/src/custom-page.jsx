@@ -7,6 +7,7 @@ import { IconChoice } from './icons.jsx';
 import { EditButton, EditHead, EditTools, ItemGrid, useCustom } from './page-items.jsx';
 import { goTo } from './route.js';
 import { Button, Confirm, Empty, Field, Sheet } from './ui.jsx';
+import { VoiceButton } from './voice.jsx';
 import { Back } from './zones.jsx';
 
 /** Its name and icon. Without a page it makes a new one and goes there. */
@@ -47,7 +48,7 @@ function CustomLive({ home, page }) {
   // A blank page is there to be filled.
   useEffect(() => { if (owner && empty) edit.start(); }, []);
   return <div class={`zone-live zone-watch is-plain is-custom ${edit.editing ? 'is-editing' : ''}`}>
-    <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><div class="zone-name"><h1>{page.name}</h1></div>{owner && <EditButton onClick={edit.start} />}</>}</header>
+    <header class="zone-head">{edit.editing ? <EditHead edit={edit} /> : <><Back /><div class="zone-name"><h1>{page.name}</h1></div><VoiceButton head />{owner && <EditButton onClick={edit.start} />}</>}</header>
     {edit.editing && <div class="zone-tabs"><Button icon={Pencil} onClick={() => setNaming(true)}>Name and icon</Button><p class="muted">Everyone in your home sees this page.</p></div>}
     <section key={edit.editing} class="page-buttons" aria-label="Buttons on this page">{empty && !edit.editing ? <p class="items-empty">{owner ? 'This page is empty. Choose Edit, then Add, to put your first button on it.' : 'This page is empty. The owner of this home can put buttons on it.'}</p> : <ItemGrid edit={edit} home={home} />}</section>
     {edit.editing && <EditTools edit={edit} home={home} roomId={ANYWHERE} />}

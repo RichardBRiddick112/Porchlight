@@ -6,7 +6,7 @@ import { Button, Sheet } from './ui.jsx';
 import { parseNotes } from '../../server/core/notes.js';
 
 /** Browsers only allow the modern way on https, and most homes open this app over http. The old way copies what's selected. */
-const copy = async (button, text) => {
+export const copy = async (button, text) => {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch {
     getSelection().selectAllChildren(button.previousElementSibling);

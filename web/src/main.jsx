@@ -16,6 +16,7 @@ import { CustomPage } from './custom-page.jsx';
 import { SettingsPage } from './settings.jsx';
 import { PlayPage, WatchPage, ZonePage } from './zones.jsx';
 import { applyTheme } from './theme.js';
+import { VoiceButton, VoiceStage } from './voice.jsx';
 import { Mark, SignIn, Welcome, Wizard } from './welcome.jsx';
 
 const NAV = [['settings', 'Settings'], ['rooms', 'Rooms'], ['scenes', 'Scenes'], ['automations', 'Automations']];
@@ -37,7 +38,8 @@ function Page({ page, sub, part, owner }) {
 function Main({ home, connected }) {
   const [page, sub, part] = useRoute();
   const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone', 'watch', 'page', 'play'].includes(page);
-  return <div class={`shell ${known ? '' : 'on-front'}`}>
+  const room = ['rooms', 'zone'].includes(page) ? sub : page === 'watch' ? home.activities.find((a) => a.id === sub)?.roomId : page === 'see' && sub === 'lights' ? part : '';
+  return <div class={`shell ${known ? '' : 'on-front'} ${home.voice ? 'has-voice' : ''}`}>
     {known && !['zone', 'watch', 'page', 'play'].includes(page) && <PagePicture home={home} room={page === 'rooms' && sub} />}
     <header class="top">
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>
@@ -49,6 +51,8 @@ function Main({ home, connected }) {
       <Page page={page} sub={sub} part={part} owner={home.user.role === 'owner'} />
     </main>
     <BottomBar home={home} service={page === 'see' ? sub : ''} zone={page === 'zone' ? sub : ''} watching={page === 'watch' ? sub : ''} />
+    <VoiceButton />
+    <VoiceStage roomId={room} />
     <DoorCalls home={home} watching={page === 'watch' ? sub : ''} />
   </div>;
 }

@@ -10,6 +10,7 @@ import { musicApi } from './music.js';
 import { buttonOn, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
+import { Voice } from './voice.js';
 
 const text = (value, what, max = 60) => {
   const t = String(value ?? '').trim();
@@ -199,6 +200,7 @@ export const publicDriver = (d) => ({
 
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
 export function createApi(hub, services) {
+  const voice = new Voice(hub, services.voice);
   const member = {
     'device.command': ({ id, set }, user) => {
       if (set?.raw !== undefined && user.role !== 'owner') throw new UserError('Only the owner of this home can send custom codes.', 'forbidden');
@@ -218,6 +220,8 @@ export function createApi(hub, services) {
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
     /** What this person added below the main part of a page, or to their home page. Only their own account changes. */
     'page.save': ({ page, items }, user) => { savePage(hub.data, user, String(page), items, (b) => cleanFavorite(hub, b, user)); hub.changed(); },
+    /** Someone said something. The answer is meant to be heard. */
+    'voice.say': (args, user) => voice.say(args, user),
     'history.list': () => hub.data.activity,
   };
   const owner = {
@@ -408,6 +412,18 @@ export function createApi(hub, services) {
       forgetScene(hub.data, id);
       hub.changed();
     },
+
+    'voice.get': () => voice.get(),
+    /** The models that AI software in the home has. */
+    'voice.models': ({ url }) => voice.models(url),
+    /** Only saved once the AI answered. */
+    'voice.save': ({ values }) => voice.save(values),
+    'voice.remove': () => { hub.data.voice = null; voice.keep(false); },
+    /** What the AI reads about this home, what the owner added to it, and what didn't work. */
+    'voice.guide': () => voice.guide(),
+    'voice.notes': ({ notes }) => voice.saveNotes(notes),
+    'voice.keep': ({ on }) => voice.keep(on),
+    'voice.forget': () => voice.forget(),
 
     'mail.get': () => publicMail(hub.data.mail),
     /** Only saved once a test email got out, so a wrong password shows up here and not when something happens. */
