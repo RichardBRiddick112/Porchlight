@@ -46,12 +46,12 @@ export function EmailSection({ home }) {
   const Tester = <Field label="Send a test email to" type="email" value={to} placeholder={(editing || !saved ? values.from : saved.from) || 'name@example.com'} onInput={(e) => setTo(e.currentTarget.value)} />;
 
   if (saved && !editing) return <div class="card stack">
-    <div><h2>{PROVIDERS.find((p) => p.id === saved.provider)?.name}</h2><p>Automations send from <strong>{saved.from}</strong>.</p></div>
+    <div><h2>{PROVIDERS.find((p) => p.id === saved.provider)?.name}</h2><p>Porchlight sends from <strong>{saved.from}</strong>.</p></div>
     {saved.problem && <p class="notice">{`The last email didn’t get out. ${saved.problem}`}</p>}
-    <p class="help">To use it, add the step “Send an email” to an automation. Email addresses of people in your home are in <a href="#/settings/people">Settings, People</a>.</p>
+    <p class="help">It’s for inviting people in <a href="#/settings/people">Settings, People</a>, and for automations with the step “Send an email”.</p>
     {Tester}
     <div class="form-end"><Button tone="danger-quiet" onClick={() => setRemoving(true)}>Remove</Button><Button onClick={() => { choose(saved.provider); setEditing(true); }}>Change</Button><Button tone="primary" icon={Send} busy={busy} onClick={again}>Send test</Button></div>
-    {removing && <Confirm title="Stop sending emails?" text="Porchlight forgets this account and its password. Automations keep running, but their emails aren’t sent." yes="Remove" onYes={() => attempt('mail.remove', {}, 'Email account removed')} onClose={() => setRemoving(false)} />}
+    {removing && <Confirm title="Stop sending emails?" text="Porchlight forgets this account and its password. Automations keep running, but their emails aren’t sent, and you can’t invite people." yes="Remove" onYes={() => attempt('mail.remove', {}, 'Email account removed')} onClose={() => setRemoving(false)} />}
   </div>;
 
   return <form class={`card stack mail-form ${provider?.steps.length ? 'has-steps' : ''}`} onSubmit={save}>
@@ -77,7 +77,7 @@ export function EmailAddress({ person, onSaved }) {
   const [email, setEmail] = useState(person.email ?? '');
   const save = async (e) => { e.preventDefault(); if (await attempt('user.email', { id: person.id, email }, email.trim() ? 'Email address saved' : 'Email address removed')) onSaved(); };
   return <form onSubmit={save}>
-    <Field label="Email address" type="email" autoComplete="off" value={email} onInput={(e) => setEmail(e.currentTarget.value)} placeholder="name@example.com" help="Automations can send emails here. Leave it empty for none." />
+    <Field label="Email address" type="email" autoComplete="off" value={email} onInput={(e) => setEmail(e.currentTarget.value)} placeholder="name@example.com" help="You can sign in with it, and automations can send emails here. Leave it empty for none." />
     <div class="form-end"><Button type="submit" tone="primary">Save</Button></div></form>;
 }
 

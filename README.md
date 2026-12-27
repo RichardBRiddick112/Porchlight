@@ -168,6 +168,18 @@ Building takes minutes the first time, and longer on a small computer. Only the 
 
 A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
 
+## People, and more than one home
+
+The owner invites people in Settings, People: choose *Invite someone* and type an email address. They get a link and make their own account with it. It works once, for 7 days, and *Send again* makes a new one. Porchlight needs an email account to send from first, see below. For someone without email, choose *Make the account for them instead*. Everyone signs in with their name or email address.
+
+The link opens the address you're using yourself, unless you type another one. An address like `http://192.168.1.20:8300` only works on the Wi-Fi of that home, and the email says so.
+
+Do you have Porchlight in more than one home? Open Settings, Homes in one of them, choose *Add a home* and type the address of the other. You sign in there one last time. After that, tap the name of the home on the home page to switch. Someone who's invited can also choose *I have an account in another home*.
+
+- Every home keeps running by itself, and no company is in between. Your password stays in the home where your account is, and that home vouches for you in the others. Whoever runs it could open the others as you, so keep your account in your own home.
+- A home only opens when your phone can reach it: on its Wi-Fi, or through a VPN to it.
+- The clocks of the two computers can't be more than 5 minutes apart.
+
 ## Emails from automations
 
 An automation can send an email, such as when a door opens or someone rings. Open Settings, Email and choose who your email is with. Google, Apple and Yahoo don't accept your normal password, so the page shows how to create an app password for Porchlight, step by step. *Another mail server* works with any other SMTP server. Porchlight saves the account once a test email got out.

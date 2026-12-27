@@ -9,7 +9,8 @@ const MONTHS_3 = 90 * 86_400_000;
 const digest = (token) => createHash('sha256').update(token).digest('hex');
 const tidy = (name) => String(name ?? '').trim().slice(0, 40);
 
-export const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, email: u.email ?? '' });
+/** `hasPassword` says whether they have one here. Someone who comes in from another home doesn't need it. */
+export const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, email: u.email ?? '', hasPassword: Boolean(u.password) });
 
 export class Accounts {
   constructor(store) {
@@ -41,14 +42,20 @@ export class Accounts {
     return timingSafeEqual(given, Buffer.from(hash, 'hex')) && Boolean(user);
   }
 
-  async create({ name, password, role }, { first = false } = {}) {
+  /**
+   * @param options.linked for someone who comes in from another home and has no password here, see homes.js
+   * @param options.allowed gives the invitation, or throws when it was used in the meantime
+   */
+  async create({ name, password, role }, { first = false, linked = false, allowed = null } = {}) {
     const clean = tidy(name);
     if (!clean) throw new UserError('Please enter a name.');
-    const hash = await this.hash(password);
+    const hash = linked ? null : await this.hash(password);
     // Checked after the slow part, so two people pressing the button together can't both become the first owner.
     if (first && this.users.length) throw new UserError('This home is already set up. Please sign in.', 'forbidden');
-    if (this.users.some((u) => u.name.toLowerCase() === clean.toLowerCase())) throw new UserError('Someone with that name already has an account.');
-    const user = { id: newId(), name: clean, role: role === 'owner' ? 'owner' : 'member', password: hash };
+    if (this.users.some((u) => u.name.toLowerCase() === clean.toLowerCase())) throw new UserError('Someone with that name already has an account here. Add a last name or an initial.');
+    const invite = allowed?.();
+    const user = { id: newId(), name: clean, role: (invite?.role ?? role) === 'owner' ? 'owner' : 'member', password: hash, ...(invite && { email: invite.email }) };
+    if (invite) this.store.data.invites = this.store.data.invites.filter((i) => i !== invite);
     this.users.push(user);
     this.store.save();
     return user;
@@ -57,7 +64,10 @@ export class Accounts {
   async signIn({ name, password }, from) {
     const f = this.failures.get(from);
     if (f && f.count >= 5 && Date.now() < f.until) throw new UserError('Too many tries. Wait a minute, then try again.', 'slow-down');
-    const user = this.users.find((u) => u.name.toLowerCase() === tidy(name).toLowerCase());
+    const typed = String(name ?? '').trim().toLowerCase();
+    // An email address works too, unless people share it.
+    const byEmail = this.users.filter((u) => typed && u.email?.toLowerCase() === typed);
+    const user = this.users.find((u) => u.name.toLowerCase() === tidy(typed)) ?? (byEmail.length === 1 ? byEmail[0] : undefined);
     if (!(await this.check(user, password))) {
       if (this.failures.size > 1000) this.failures.clear();
       this.failures.set(from, { count: (f?.count ?? 0) + 1, until: Date.now() + 60_000 });
@@ -98,7 +108,8 @@ export class Accounts {
   remove(id) {
     const user = this.users.find((u) => u.id === id);
     if (!user) return;
-    if (user.role === 'owner' && this.users.filter((u) => u.role === 'owner').length === 1) throw new UserError('A home needs at least one owner.');
+    // Someone from another home can only get in while that home works, so that isn't enough.
+    if (user.role === 'owner' && !this.users.some((u) => u !== user && u.role === 'owner' && u.password)) throw new UserError('A home needs an owner with a password. Choose one for yourself first, with Password.');
     this.store.data.users = this.users.filter((u) => u.id !== id);
     this.signOutEverywhere(id);
   }

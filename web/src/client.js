@@ -110,10 +110,40 @@ function listen() {
   };
 }
 
+// ---- coming in from an email or another home ------------------------------
+
+/** Goes to another home. `instead` keeps this step out of the way of the back button. */
+export function leaveFor(url, instead = false) {
+  if (backend) { toast('This is switched off in the preview.', 'bad'); return; }
+  if (instead) location.replace(url); else location.href = url;
+}
+
+const ACCOUNT = 'porchlight-account';
+/** The home where this browser came in from, if it did: { name, url }. */
+export function accountHome() {
+  try { const h = JSON.parse(localStorage.getItem(ACCOUNT)); return /^https?:\/\//.test(h?.url) ? h : null; } catch { return null; }
+}
+const remember = (home) => { try { localStorage.setItem(ACCOUNT, JSON.stringify(home)); } catch { /* private window */ } };
+
+const entrance = () => (backend ? [] : /^#\/(join|link|arrive|via)\/([^/]+)/.exec(location.hash)?.slice(1) ?? []);
+if (!backend) addEventListener('hashchange', () => { if (entrance().length) start(); });
+
 export async function start() {
   try {
-    const hello = await send('hello');
+    const [way, value] = entrance();
+    let problem = '';
+    // Taken out of the address first, so going back or reloading doesn't use it again.
+    if (way === 'arrive' || way === 'via') history.replaceState(null, '', '#/');
+    if (way === 'arrive') {
+      try { remember((await send('home.arrive', { ticket: value })).account); } catch (e) { if (e.code === 'network') throw e; problem = e.message; }
+    }
+    const hello = { ...await send('hello'), problem };
     if (hello.needsOwner) return update({ phase: 'welcome', hello });
+    if (way === 'join' || way === 'link') return update({ phase: way, value, hello });
+    if (way === 'via' && !hello.user) {
+      const from = await send('home.knows', { url: decodeURIComponent(value) }).catch(() => null);
+      if (from) { remember(from); return leaveFor(`${from.url}/#/homes/open/${hello.homeId}`); }
+    }
     if (!hello.user) return update({ phase: 'sign-in', hello, home: null });
     const home = await send('snapshot');
     update({ hello, home, connected: true, phase: home.setupDone || home.user.role !== 'owner' ? 'main' : 'wizard' });

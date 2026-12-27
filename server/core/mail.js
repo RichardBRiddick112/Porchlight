@@ -163,6 +163,18 @@ export function compose(data, step, event, { picture, late = false } = {}) {
   };
 }
 
+/** Someone is asked to join a home. `inside` when its address only works in that home. */
+export function inviteMail({ home, by, link, inside }) {
+  const what = `${by} invited you to ${home}. Make your own account to control the home from your phone or computer.`;
+  const small = [inside && `Open the link on a phone or computer that’s on the Wi-Fi of ${home}. It doesn’t work anywhere else.`, 'The link works once, for 7 days. If you didn’t expect this email, you can ignore it.'].filter(Boolean);
+  return {
+    subject: `${by} invited you to ${home}`,
+    text: [what, `Make your account: ${link}`, small.join('\n')].join('\n\n'),
+    html: `<div style="font:16px/1.5 sans-serif"><p>${html(what)}</p><p><a href="${html(link)}" style="display:inline-block;padding:12px 24px;border-radius:24px;background:#855312;color:#fff;text-decoration:none">Make my account</a></p><p style="color:#666;font-size:14px">${small.map(html).join('<br>')}<br><br>If the button doesn’t work, copy this address into your browser:<br>${html(link)}</p></div>`,
+    picture: null,
+  };
+}
+
 // ---- sending --------------------------------------------------------------
 
 /**
@@ -198,14 +210,18 @@ export class Mailer {
   }
 
   /** Sends one right away and says what's wrong if that doesn't work. */
-  async test(mail, to) {
-    const { home } = this.hub.data;
+  async sendNow(mail, to, message) {
     try {
-      await this.deliver({ ...mail, name: home.name }, to, { subject: 'Porchlight can send you email', text: `This is a test from ${home.name}. Your automations can now send emails.`, html: `<p>This is a test from ${html(home.name)}. Your automations can now send emails.</p>`, picture: null });
+      await this.deliver({ ...mail, name: this.hub.data.home.name }, to, message);
     } catch (e) {
-      this.hub.log('test email failed:', e.message);
+      this.hub.log('email failed:', e.message);
       throw new UserError(this.explain(e, mail));
     }
+  }
+
+  test(mail, to) {
+    const { home } = this.hub.data;
+    return this.sendNow(mail, to, { subject: 'Porchlight can send you email', text: `This is a test from ${home.name}. Your automations can now send emails.`, html: `<p>This is a test from ${html(home.name)}. Your automations can now send emails.</p>`, picture: null });
   }
 
   /** Sends the email of an automation without holding up its other steps. */

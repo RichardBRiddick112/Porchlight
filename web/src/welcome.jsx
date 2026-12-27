@@ -1,16 +1,14 @@
 import { useState } from 'preact/hooks';
 import { Check, Plus } from 'lucide-preact';
 import { AddDevices } from './add.jsx';
-import { app, attempt, refresh, rpc, start, update } from './client.js';
+import { accountHome, app, attempt, leaveFor, refresh, rpc, start, update } from './client.js';
 import { TownPicker } from './settings.jsx';
 import { goTo } from './route.js';
-import { Button, Choice, Field, ROOM_ICONS } from './ui.jsx';
+import { Button, Choice, Field, Mark, ROOM_ICONS } from './ui.jsx';
 
-export const Mark = () => <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="38" r="18" class="mark-glow" /><path d="M10 32 32 12l22 20" /><circle cx="32" cy="38" r="8" class="mark-lamp" /></svg>;
-
-function Entry({ title, text, button, onSubmit, isNew }) {
+function Entry({ title, text, button, onSubmit, isNew, problem = '', children }) {
   const [form, setForm] = useState({ name: '', password: '', again: '' });
-  const [error, setError] = useState('');
+  const [error, setError] = useState(problem);
   const [busy, setBusy] = useState(false);
   const bind = (k) => ({ value: form[k], onInput: (e) => setForm({ ...form, [k]: e.currentTarget.value }) });
   const go = async (e) => {
@@ -21,15 +19,19 @@ function Entry({ title, text, button, onSubmit, isNew }) {
     try { await onSubmit({ name: form.name, password: form.password }); } catch (x) { setError(x.message); setBusy(false); }
   };
   return <main class="entry"><form class="card" onSubmit={go}><Mark /><h1>{title}</h1><p class="muted">{text}</p>
-    <Field label="Your name" autoComplete="username" maxLength={40} required {...bind('name')} />
+    <Field label={isNew ? 'Your name' : 'Your name or email address'} autoComplete="username" autoCapitalize={isNew ? undefined : 'none'} maxLength={isNew ? 40 : 200} required {...bind('name')} />
     <Field label="Password" type="password" autoComplete={isNew ? 'new-password' : 'current-password'} minLength={isNew ? 8 : undefined} help={isNew ? 'At least 8 characters. Write it down somewhere safe.' : undefined} required {...bind('password')} />
     {isNew && <Field label="Password again" type="password" autoComplete="new-password" required {...bind('again')} />}
     {error && <p class="notice" role="alert">{error}</p>}
-    <Button type="submit" tone="primary" busy={busy} class="btn-wide">{button}</Button></form></main>;
+    <Button type="submit" tone="primary" busy={busy} class="btn-wide">{button}</Button>{children}</form></main>;
 }
 
 export const Welcome = () => <Entry isNew title="Welcome to Porchlight" text="Let’s set up your home. It takes about five minutes. First, make an account so only your household can control it." button="Create account" onSubmit={async (f) => { await rpc('claim', f); await start(); }} />;
-export const SignIn = () => <Entry title={app.hello?.homeName || 'Welcome back'} text="Sign in to control this home." button="Sign in" onSubmit={async (f) => { await rpc('sign-in', f); await start(); }} />;
+export function SignIn() {
+  const from = accountHome(); // this browser came in from another home before
+  return <Entry title={app.hello?.homeName || 'Welcome back'} text="Sign in to control this home." button="Sign in" problem={app.hello?.problem} onSubmit={async (f) => { await rpc('sign-in', f); await start(); }}>
+    {from && <Button class="btn-wide" onClick={() => leaveFor(`${from.url}/#/homes/open/${app.hello.homeId}`)}>{`Continue with ${from.name}`}</Button>}</Entry>;
+}
 
 const ROOMS = [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Bathroom', 'bath'], ['Hallway', 'door'], ['Dining room', 'armchair'], ['Kids’ room', 'baby'], ['Office', 'briefcase'], ['Laundry', 'washer'], ['Garage', 'car'], ['Garden', 'trees']];
 

@@ -5,6 +5,7 @@ import { CameraWall } from './camera.jsx';
 import { app, attempt, command, group } from './client.js';
 import { DeviceSheet, QuickRow, Tile } from './device.jsx';
 import { EditButton, EditHead, EditTools, ItemGrid, useFavorites, usePage } from './page-items.jsx';
+import { HomeName } from './homes.jsx';
 import { goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isScreen, visible } from './bar.jsx';
@@ -100,7 +101,7 @@ export function HomePage() {
   return <div class="front">
     <Backdrop home={home} />
     <div class="front-main">
-      <h1>{home.home.name}</h1>
+      <HomeName home={home} />
       <div class="front-top">{busy ? <button type="button" class="front-line" aria-haspopup="dialog" onClick={() => setShowing(true)}>{text}<ChevronRight size={22} aria-hidden="true" /></button> : <p class="front-line">{devices.length ? text : 'Nothing connected yet'}</p>}
         {items.length > 0 && <EditButton onClick={() => change(mine)} />}</div>
       {urgent.map((u) => <p key={u} class="front-alarm" role="alert">{u}</p>)}

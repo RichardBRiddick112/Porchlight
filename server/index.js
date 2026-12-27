@@ -17,7 +17,9 @@ import { createBuilder } from './lib/esphome-builder.js';
 import { homeHost, request } from './lib/net.js';
 import { deliver } from './lib/smtp.js';
 import { cleanAddress } from './core/mail.js';
+import { Homes } from './homes.js';
 import { Integrations } from './integrations.js';
+import { Invites } from './invites.js';
 import { Secure } from './secure.js';
 import { pictureFrom } from './snapshot.js';
 import { talkAt } from './talk.js';
@@ -39,6 +41,9 @@ const log = (...a) => console.log(new Date().toISOString(), ...a);
 const debug = process.env.PORCHLIGHT_DEBUG === '1' ? log : () => {};
 const cookie = (req) => new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(req.headers.cookie ?? '')?.[1];
 const address = (req) => (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+
+/** The address in the browser that sent this. `sameSite` has checked it. */
+const originOf = (req) => req.headers.origin ?? `${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host}`;
 
 /** Requests that come from another website's page are refused, so a bad link can't switch things in your home. */
 function sameSite(req) {
@@ -79,6 +84,8 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   let discovery;
   const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
+  const invites = new Invites({ store, accounts, hub });
+  const homes = new Homes({ store, accounts, invites, hub });
 
   const builder = createBuilder({ saved: () => store.data.esphome, given: async () => esphomeAt ?? { url: await addons.url('esphome') } });
   const esphome = createEsphome(hub, { builder, find: () => discovery.only('esphome') });
@@ -96,6 +103,14 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const local = {
     'user.list': (_, user) => { ownerOnly(user); return accounts.users.map(publicUser); },
     'user.add': async (args, user) => { ownerOnly(user); return publicUser(await accounts.create(args)); },
+    'invite.list': (_, user) => { ownerOnly(user); return invites.list(); },
+    'invite.send': (args, user, req) => { ownerOnly(user); return args.id ? invites.again(args.id, user.name, originOf(req)) : invites.send(args, user.name, originOf(req)); },
+    'invite.remove': ({ id }, user) => { ownerOnly(user); invites.remove(id); },
+    'home.add': (args, user, req) => homes.begin(args, user, originOf(req)),
+    'home.added': (args, user) => homes.finish(args, user),
+    'home.open': (args, user, req) => homes.open(args, user, originOf(req)),
+    'home.move': (args, user) => homes.move(args, user),
+    'home.forget': (args, user) => homes.forget(args, user),
     'user.remove': ({ id }, user) => {
       ownerOnly(user);
       if (id === user.id) throw new UserError("You can't remove yourself.");
@@ -106,7 +121,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       const target = accounts.users.find((u) => u.id === (id ?? user.id));
       if (!target) throw new UserError('That person no longer has an account.', 'missing');
       if (target.id !== user.id) ownerOnly(user);
-      else if (!(await accounts.check(user, current))) throw new UserError('Your current password isn’t right.');
+      else if (user.password && !(await accounts.check(user, current))) throw new UserError('Your current password isn’t right.');
       target.password = await accounts.hash(password);
       accounts.signOutEverywhere(target.id);
       for (const c of socketsOf((u) => u === target.id)) c.close();
@@ -145,7 +160,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       ownerOnly(user);
       const { sessions, ...rest } = store.data;
       // What people said to the voice stays here, and goes after 30 days. A backup would keep it.
-      return { app: 'porchlight', savedAt: new Date().toISOString(), data: { ...rest, voiceGuide: { ...rest.voiceGuide, missed: [] } } };
+      return { app: 'porchlight', savedAt: new Date().toISOString(), data: { ...rest, voiceGuide: { ...rest.voiceGuide, missed: [] }, invites: [] } };
     },
     /** Browsers only let a page use the microphone on a secure address. Says where that is for whoever asks. */
     'secure.prepare': (args, user, req) => secure.prepare(req.headers.host ?? ''),
@@ -158,7 +173,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       }
       await hub.stop();
       const base = emptyData();
-      store.data = { ...base, ...Object.fromEntries(Object.keys(base).filter((k) => k in d).map((k) => [k, d[k]])), home: { ...base.home, ...d.home, photo: 0 }, sessions: [] };
+      store.data = { ...base, ...Object.fromEntries(Object.keys(base).filter((k) => k in d).map((k) => [k, d[k]])), home: { ...base.home, ...d.home, photo: 0 }, homeId: d.homeId || homes.id, sessions: [] };
       hub.states.clear();
       hub.online.clear();
       store.flush();
@@ -168,6 +183,19 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     },
   };
 
+  // What someone can do before they're signed in. Those with `signs` sign them in.
+  const outside = {
+    'invite.look': ({ token }) => invites.look(token),
+    'home.knows': (args) => homes.knows(args),
+  };
+  const signs = {
+    claim: async (args) => ({ user: await accounts.create({ ...args, role: 'owner' }, { first: true }) }),
+    'sign-in': async (args, req) => ({ user: await accounts.signIn(args, address(req)) }),
+    'invite.accept': async (args) => ({ user: await invites.accept(args) }),
+    'home.link': (args, req) => homes.link(args, address(req)),
+    'home.arrive': (args) => homes.arrive(args),
+  };
+
   const setCookie = (res, token) => res.setHeader('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${token ? 90 * 86400 : 0}`);
 
   async function handleApi(req, res, name) {
@@ -175,17 +203,19 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     const args = await readBody(req);
     if (name === 'hello') {
       const user = accounts.bySession(cookie(req));
-      return { needsOwner: !store.data.users.length, user: user && publicUser(user), homeName: store.data.users.length ? store.data.home.name : '' };
+      return { needsOwner: !store.data.users.length, user: user && publicUser(user), homeName: store.data.users.length ? store.data.home.name : '', homeId: homes.id };
     }
-    if (name === 'claim' || name === 'sign-in') {
-      const user = name === 'claim' ? await accounts.create({ ...args, role: 'owner' }, { first: true }) : await accounts.signIn(args, address(req));
+    if (Object.hasOwn(outside, name)) return outside[name](args);
+    if (Object.hasOwn(signs, name)) {
+      const { user, ...rest } = await signs[name](args, req);
+      if (cookie(req)) accounts.endSession(cookie(req)); // whoever was signed in here before
       setCookie(res, accounts.startSession(user));
-      return publicUser(user);
+      return { ...publicUser(user), ...rest };
     }
     if (name === 'sign-out') { accounts.endSession(cookie(req)); setCookie(res, ''); return null; }
     const user = accounts.bySession(cookie(req));
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
-    if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), pages: pagesFor(store.data, user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
+    if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
     if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
   }

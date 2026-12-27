@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, ChevronRight, Blocks, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, Building2, ChevronRight, Blocks, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { offeredIn } from '../../server/core/pages.js';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DevicePage, devicePage } from './device-page.jsx';
 import { AddonsSection } from './addons.jsx';
 import { EsphomePage, EsphomeSection } from './esphome.jsx';
-import { EmailAddress, EmailSection } from './email.jsx';
+import { EmailSection } from './email.jsx';
+import { HomesSection } from './homes.jsx';
+import { PeopleSection } from './people.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NetworkButton } from './network.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
@@ -120,47 +122,6 @@ function DevicesSection({ home }) {
   </>;
 }
 
-function PasswordSheet({ person, self, onClose }) {
-  const [current, setCurrent] = useState('');
-  const [password, setPassword] = useState('');
-  const save = async (e) => {
-    e.preventDefault();
-    const r = await attempt('user.password', { id: person.id, current, password }, self ? 'Password changed. Please sign in again.' : `${person.name} can now sign in with the new password`);
-    if (r) { onClose(); if (r.signInAgain) start(); }
-  };
-  return <Sheet title={self ? 'Change your password' : `New password for ${person.name}`} onClose={onClose}><form onSubmit={save}>
-    {self && <Field label="Current password" type="password" autoComplete="current-password" value={current} onInput={(e) => setCurrent(e.currentTarget.value)} required />}
-    <Field label="New password" type="password" autoComplete="new-password" minLength={8} help="At least 8 characters." value={password} onInput={(e) => setPassword(e.currentTarget.value)} required />
-    <div class="form-end"><Button type="submit" tone="primary">Save password</Button></div></form></Sheet>;
-}
-
-function PeopleSection({ home }) {
-  const owner = home.user.role === 'owner';
-  const [everyone, setPeople] = useState([]);
-  const people = owner ? everyone : [home.user];
-  const [adding, setAdding] = useState(false);
-  const [changing, setChanging] = useState(null);
-  const [emailing, setEmailing] = useState(null);
-  const [removing, setRemoving] = useState(null);
-  const [form, setForm] = useState({ name: '', password: '', role: 'member' });
-  const load = () => owner && rpc('user.list').then(setPeople, (e) => toast(e.message, 'bad'));
-  useEffect(() => { load(); }, []);
-  const add = async (e) => { e.preventDefault(); if (await attempt('user.add', form, `${form.name} can now sign in`)) { setAdding(false); setForm({ name: '', password: '', role: 'member' }); load(); } };
-  return <>
-    <ul class="list people">{people.map((p) => <li key={p.id}><span class="list-main"><span class="disc disc-letter">{p.name[0]?.toUpperCase()}</span><span><strong>{p.name}{p.id === home.user.id && ' (you)'}</strong><span class="muted">{p.role === 'owner' ? 'Owner, can change settings' : 'Can control the home'}{p.email && <><br />{p.email}</>}</span></span></span>
-      <Button onClick={() => setEmailing(p)}>Email</Button><Button onClick={() => setChanging(p)}>Password</Button>{owner && p.id !== home.user.id && <button type="button" class="round" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p)}><Trash2 size={18} /></button>}</li>)}</ul>
-    <div class="button-row">{owner && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>Add a person</Button>}<Button icon={LogOut} onClick={async () => { if (await attempt('sign-out')) start(); }}>Sign out</Button></div>
-    {adding && <Sheet title="Add a person" onClose={() => setAdding(false)}><form onSubmit={add}>
-      <Field label="Name" value={form.name} onInput={(e) => setForm({ ...form, name: e.currentTarget.value })} maxLength={40} autoComplete="off" required />
-      <Field label="Password" help="At least 8 characters. They can change it after signing in." type="password" autoComplete="new-password" minLength={8} value={form.password} onInput={(e) => setForm({ ...form, password: e.currentTarget.value })} required />
-      <p class="label">What can they do?</p><Choice label="What can they do?" value={form.role} options={[{ value: 'member', name: 'Control the home' }, { value: 'owner', name: 'Change settings too' }]} onChange={(role) => setForm({ ...form, role })} />
-      <div class="form-end"><Button type="submit" tone="primary">Add person</Button></div></form></Sheet>}
-    {emailing && <Sheet title={emailing.id === home.user.id ? 'Your email address' : `Email address of ${emailing.name}`} onClose={() => setEmailing(null)}><EmailAddress person={emailing} onSaved={() => { setEmailing(null); load(); }} /></Sheet>}
-    {changing && <PasswordSheet person={changing} self={changing.id === home.user.id} onClose={() => setChanging(null)} />}
-    {removing && <Confirm title={`Remove ${removing.name}?`} text="They’ll be signed out everywhere and can’t get back in." yes="Remove" onYes={async () => { await attempt('user.remove', { id: removing.id }, `${removing.name} removed`); load(); }} onClose={() => setRemoving(null)} />}
-  </>;
-}
-
 /** Shrinks a photo in the browser, so a 12-megapixel phone picture doesn't slow the home screen down. */
 async function shrink(file) {
   const bitmap = await createImageBitmap(file);
@@ -241,7 +202,7 @@ function BackupSection() {
     try { setPending(JSON.parse(await f.text())); } catch { toast("That file isn't a Porchlight backup.", 'bad'); }
   };
   return <div class="card stack">
-    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, activities, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices and your AI, and the password of your email account.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
+    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, activities, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices, your AI and your other homes, and the password of your email account.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
     <div><h2>Bring back a backup</h2><p>Use this after moving to a new computer, or if something went wrong.</p><Button onClick={() => file.current.click()}>Choose a backup file</Button><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div>
     {pending && <Confirm title="Replace everything with this backup?" text="Your current rooms, devices, scenes, automations and people are replaced. You’ll sign in again with the name and password from the backup." yes="Replace everything" onYes={async () => { if (await attempt('backup.restore', { backup: pending }, 'Backup restored. Please sign in.')) start(); }} onClose={() => setPending(null)} />}
   </div>;
@@ -255,9 +216,10 @@ const SECTIONS = {
   addons: ['Add-ons', 'Programs that run next to Porchlight', Blocks, AddonsSection, true],
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
-  people: ['People', 'Who can use this app', Users, PeopleSection, false],
+  people: ['People', 'Who can use this home', Users, PeopleSection, false],
+  homes: ['Homes', 'Your other homes, with one account', Building2, HomesSection, false],
   voice: ['Voice', 'Talk to your home, and which AI listens', Mic, VoiceSection, true],
-  email: ['Email', 'So automations can send you an email', Mail, EmailSection, true],
+  email: ['Email', 'For invitations, and emails from automations', Mail, EmailSection, true],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
   history: ['History', 'What happened and when', History, HistorySection, false],
   integrations: ['Integrations', 'The brands this app knows, and your own', Puzzle, IntegrationsSection, true],

@@ -54,10 +54,10 @@ const PRETEND = [
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, zoneId: 'closet', parts: [cableBox(roomId('Bedroom'))] });
 store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm', uid: 'freezer-alarm', config: { host: '192.168.1.90', node: 'freezer-alarm', key: '' } });
-const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com' };
+const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com', hasPassword: true };
 export { pretendCamera } from './preview-camera.js';
 export { pretendVoice } from './preview-voice.js';
-const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com' }];
+const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com', hasPassword: true }];
 store.data.users = people;
 
 // What a search finds here, and what each one brings along when it's added.
@@ -254,12 +254,13 @@ store.data.customPages.push({ id: 'party', name: 'Party', icon: 'party', items: 
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
-  snapshot: () => ({ ...hub.snapshot(), user, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
+  snapshot: () => ({ ...hub.snapshot(), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
+  'invite.list': () => [{ id: 'inv', email: 'jordan@example.com', role: 'member', expires: Date.now() + 6 * 86_400_000, late: false }],
   'user.email': ({ id: who, email }) => { people.find((p) => p.id === who).email = email && cleanAddress(email); hub.changed(); },
   'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };
-const blocked = ['user.add', 'user.remove', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
+const blocked = ['user.add', 'invite.send', 'invite.remove', 'home.add', 'home.open', 'home.move', 'home.forget', 'user.remove', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
 export async function rpc(name, args = {}) {
   await new Promise((r) => { setTimeout(r, 40); });
   if (blocked.includes(name)) throw new UserError('This is switched off in the preview.');
