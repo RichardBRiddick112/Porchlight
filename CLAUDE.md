@@ -1,4 +1,11 @@
 # Porchlight
+
+**Before planning or changing anything, go through `PHILOSOPHY.md`** (included here): what the app is for, the ideas behind every decision, and what to check first. If a request goes against one of them, say so before building.
+
+@PHILOSOPHY.md
+
+## Rules
+
 Self-hosted home control app. Node 24 server without a framework, Preact screens, one JSON file for storage.
 - People who aren't technical use this. Every message is a plain sentence that says what to do next. Throw `UserError` for those.
 - Pages should fit on one screen without scrolling as much as possible, on phones and computers. Check at 390×844 and 1280×800. Only let a page scroll when its content really doesn't fit, such as a long list. An activity's page fills the screen: no menu at the top and no bar at the bottom, only a slim bar with back and the room. It never scrolls: added items go in the slide-up panel (`web/src/panel.jsx`).
