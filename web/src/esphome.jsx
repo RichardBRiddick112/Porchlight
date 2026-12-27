@@ -1,18 +1,16 @@
 // Settings, ESPHome: devices people made themselves. Making one, changing what's on it, and putting that on the device.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Check, ChevronLeft, ChevronRight, Cpu, Download, FileCode, Pencil, Plus, RefreshCw, Search, Settings2, Square, Trash2, Usb, Wifi } from 'lucide-preact';
+import { Blocks, Check, ChevronLeft, ChevronRight, Cpu, Download, FileCode, Pencil, Plus, RefreshCw, Search, Settings2, Square, Trash2, Usb, Wifi } from 'lucide-preact';
 import { fits, PARTS } from '../../server/core/esphome-parts.js';
 import { app, attempt, rpc, toast } from './client.js';
-import { Links, Notes } from './notes.jsx';
+import { Addon, NoHelper, useAddons } from './addons.jsx';
+import { Links } from './notes.jsx';
 import { devicePage } from './device-page.jsx';
 import { goTo } from './route.js';
 import { Button, Choice, Confirm, Empty, Field, KindIcon, PageHead, Sheet, Switch } from './ui.jsx';
 import { status } from './words.js';
 
 const LIST = '#/settings/esphome';
-const SETUP = `1. Open a terminal in the folder with Porchlight’s docker-compose.yml, and start ESPHome:
-    docker compose --profile esphome up -d
-2. Come back here and choose “Look again”. The first start takes a while, because Docker downloads ESPHome.`;
 /** The ones people have most. All the others are in the search. */
 const COMMON = [['generic-esp32', 'ESP32 board'], ['d1_mini', 'D1 mini'], ['nodemcuv2', 'NodeMCU'], ['generic-esp32c3', 'ESP32-C3 board'], ['generic-esp32s3', 'ESP32-S3 board'], ['m5stack-atom-lite', 'M5Stack Atom Lite'], ['sonoff-basic', 'Sonoff Basic'], ['shelly_1', 'Shelly 1']];
 
@@ -41,7 +39,7 @@ function WhereSheet({ all, onSaved, onClose }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.currentTarget.value });
   const save = async (e) => { e?.preventDefault(); setBusy(true); const ok = await attempt('esphome.where', form, 'Connected to ESPHome'); setBusy(false); if (ok) { onSaved(); onClose(); } };
   return <Sheet title="Your own ESPHome" sub="If it runs somewhere else in your home already" onClose={onClose}><form class="stack-fields" onSubmit={save}>
-    <Field label="Address" help={all.given ? 'Leave it empty to use the one next to Porchlight.' : 'Where you open ESPHome in your browser.'} placeholder="192.168.1.20:6052" value={form.url} onInput={set('url')} autoComplete="off" autoCapitalize="off" spellcheck={false} />
+    <Field label="Address" help="Where you open ESPHome in your browser. Leave it empty to use the add-on." placeholder="192.168.1.20:6052" value={form.url} onInput={set('url')} autoComplete="off" autoCapitalize="off" spellcheck={false} />
     <Field label="Name to sign in with" help="Only if ESPHome asks for one." value={form.user} onInput={set('user')} autoComplete="off" autoCapitalize="off" />
     <Field label="Password" type="password" value={form.password} onInput={set('password')} autoComplete="new-password" />
     <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Connect</Button></div></form></Sheet>;
@@ -63,17 +61,23 @@ const WifiFields = ({ value, onChange }) => <>
 export function EsphomeSection({ home }) {
   const [all, look] = useList(home);
   const [open, setOpen] = useState('');
+  const [addons, lookAgain] = useAddons();
+  const addon = addons?.addons.find((a) => a.id === 'esphome');
+  const starting = all && all.state !== 'ready' && !all.url && addon?.state === 'running' && !addon.doing;
+  useEffect(() => { if (!starting) return undefined; const t = setInterval(look, 2000); look(); return () => clearInterval(t); }, [starting]);
   if (!all) return <p class="looking" role="status"><span class="spinner" />Looking for ESPHome…</p>;
   const sheets = <>{open === 'where' && <WhereSheet all={all} onSaved={look} onClose={() => setOpen('')} />}{open === 'wifi' && <WifiSheet onSaved={look} onClose={() => setOpen('')} />}</>;
-  if (all.state !== 'ready') {
-    // Its own container needs starting. One that someone filled in only needs an address or password that works.
+  const own = <Button key="own" onClick={() => setOpen('where')}>I have ESPHome already</Button>;
+  if (all.state !== 'ready' && (all.state === 'password' || all.url)) {
     const [title, text, change] = all.state === 'password' ? ['ESPHome wants a password', 'Fill in the name and password you chose for it.', 'Fill it in']
-      : all.url ? ['Your ESPHome isn’t answering', `Check that it’s running at ${all.url}, or change the address.`, 'Change the address']
-        : ['ESPHome isn’t running yet', 'ESPHome makes the software for small Wi-Fi boards, so you can build your own sensors, relays and lights. It runs next to Porchlight, in a container of its own.', 'I have ESPHome already'];
-    const fill = all.state === 'password';
+      : ['Your ESPHome isn’t answering', `Check that it’s running at ${all.url}, or change the address.`, 'Change the address'];
     return <><div class="card stack"><div><h2>{title}</h2><p>{text}</p></div>
-      {!fill && !all.url && <Notes notes={SETUP} />}
-      <div class="form-end"><Button tone={fill ? 'primary' : 'plain'} onClick={() => setOpen('where')}>{change}</Button><Button tone={fill ? 'plain' : 'primary'} icon={RefreshCw} onClick={() => { toast('Looking again'); look(); }}>Look again</Button></div></div>{sheets}</>;
+      <div class="form-end"><Button icon={RefreshCw} onClick={() => { toast('Looking again'); look(); }}>Look again</Button><Button tone="primary" onClick={() => setOpen('where')}>{change}</Button></div></div>{sheets}</>;
+  }
+  if (all.state !== 'ready') {
+    if (!addons) return null;
+    return <>{starting && <p class="looking" role="status"><span class="spinner" />Starting ESPHome. This takes up to a minute…</p>}
+      {addon ? <Addon a={addon} look={lookAgain} here>{addon.state === 'absent' && own}</Addon> : <NoHelper>{own}</NoHelper>}{sheets}</>;
   }
   const due = all.devices.filter((d) => d.update && d.online && d.job?.state !== 'busy');
   return <>
@@ -84,7 +88,7 @@ export function EsphomeSection({ home }) {
       : <Empty icon={Cpu} title="Nothing made yet" text="Take a small board such as an ESP32, connect a relay or a sensor to it, and it becomes a device in your home." />}
     {all.others.length > 0 && <section class="card conn"><h2>Made somewhere else</h2><p class="help">These work in Porchlight, but how they were made isn’t in this ESPHome, so they can’t be changed here.</p>
       <ul class="list">{all.others.map((o) => { const d = home.devices.find((x) => x.id === o.deviceIds[0]); return <li key={o.id}><a class="list-main" href={d ? devicePage(d) : '#/settings/devices'}><span class="disc">{d ? <KindIcon device={d} /> : <Cpu size={22} aria-hidden="true" />}</span><span><strong>{o.name}</strong><span class="muted">{o.online ? 'Connected' : 'Not responding'}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>; })}</ul></section>}
-    <div class="button-row"><Button tone="quiet" icon={Wifi} onClick={() => setOpen('wifi')}>Wi-Fi</Button><Button tone="quiet" icon={Settings2} onClick={() => setOpen('where')}>Your own ESPHome</Button></div>
+    <div class="button-row"><Button tone="quiet" icon={Wifi} onClick={() => setOpen('wifi')}>Wi-Fi</Button><Button tone="quiet" icon={Settings2} onClick={() => setOpen('where')}>Your own ESPHome</Button>{addon && addon.state !== 'absent' && <a class="btn btn-quiet" href="#/settings/addons"><Blocks size={20} aria-hidden="true" />{addon.update ? 'Add-on: update available' : 'Add-on'}</a>}</div>
     <p class="fine">{`ESPHome ${all.version}. A board that has ESPHome already is added under Settings, Devices.`}</p>
     {sheets}</>;
 }

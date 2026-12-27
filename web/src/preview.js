@@ -154,7 +154,22 @@ const codes = {
   brands: async (kind) => [...new Set(Object.keys(FILES).filter((f) => f.includes(`/${kind}/`)).map(brandOf))].sort(),
   sets: async (kind, brand) => Object.entries(FILES).filter(([f]) => f.includes(`/${kind}/`) && brandOf(f) === brand).map(([f, set]) => ({ ...set, file: f.slice(16, -5) })),
 };
+// The add-on is installed here. Removing and installing it again shows how that goes.
+const addon = { id: 'esphome', state: 'running', doing: '', percent: null, problem: '', version: '2026.12.2', update: false, url: '' };
+const addons = {
+  list: async () => ({ helper: true, addons: [{ ...addon }] }),
+  async act({ action }) {
+    addon.doing = action;
+    const end = () => Object.assign(addon, { doing: '', percent: null, state: { stop: 'stopped', remove: 'absent' }[action] ?? 'running', version: action === 'remove' ? '' : '2026.12.2' });
+    if (action !== 'install') { setTimeout(end, 1200); return; }
+    addon.percent = 0;
+    const timer = setInterval(() => { addon.percent += 7; if (addon.percent > 99) { clearInterval(timer); end(); } }, 400);
+  },
+};
+const builderAbout = builder.about;
+builder.about = async () => (addon.state === 'running' ? builderAbout() : { url: '', state: 'missing' });
 const api = createApi(hub, {
+  addons,
   codes,
   esphome: createEsphome(hub, { builder, find: async () => [...builder.kept.values()].filter((d) => d.version || d.built).map((d) => { if (d.built) Object.assign(d, { on: d.built, built: null, version: '2026.12.2' }); return d; }).map((d) => ({ config: { host: '192.168.1.91', node: d.name } })) }),
   cleanNetwork: (v) => v,

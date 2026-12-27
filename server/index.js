@@ -12,6 +12,7 @@ import { createEsphome } from './core/esphome.js';
 import { pagesFor } from './core/pages.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
+import { createAddons } from './lib/addons.js';
 import { createBuilder } from './lib/esphome-builder.js';
 import { homeHost, request } from './lib/net.js';
 import { Integrations } from './integrations.js';
@@ -61,9 +62,10 @@ async function web({ method, url, body }) {
 
 /**
  * @param options.integrations the brand files, already loaded with Integrations.open().
- * @param options.esphomeAt { url, user, password } of ESPHome's Device Builder, if it runs next to this app
+ * @param options.esphomeAt { url, user, password } of ESPHome's Device Builder, for whoever starts it by themselves
+ * @param options.addons installs add-ons, from lib/addons.js
  */
-export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null }) {
+export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons() }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   const secure = new Secure(dataDir);
@@ -73,10 +75,10 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
 
-  const builder = createBuilder({ saved: () => store.data.esphome, given: esphomeAt });
+  const builder = createBuilder({ saved: () => store.data.esphome, given: async () => esphomeAt ?? { url: await addons.url('esphome') } });
   const esphome = createEsphome(hub, { builder, find: () => discovery.only('esphome') });
   const api = createApi(hub, {
-    codes, esphome,
+    codes, esphome, addons,
     cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });

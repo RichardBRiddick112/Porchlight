@@ -127,15 +127,19 @@ Opening always asks first, and automations, scenes and activity steps can only c
 
 ## Make your own devices with ESPHome
 
-*Settings, ESPHome* makes devices from small Wi-Fi boards: a relay for the garage door, a contact on the freezer, an LED strip. [ESPHome](https://esphome.io) builds the software and runs in a container of its own. Start it once, in this folder:
-
-`docker compose --profile esphome up -d`
+*Settings, ESPHome* makes devices from small Wi-Fi boards: a relay for the garage door, a contact on the freezer, an LED strip. [ESPHome](https://esphome.io) builds the software. It's an add-on: choose *Install* there, and Porchlight downloads it, starts it in a container of its own and connects to it.
 
 - **A new device:** choose the board or product, give it a name and a room, and say what's connected to which pin. The first time it goes onto the board with a USB cable: the app makes a file, and [web.esphome.io](https://web.esphome.io) in Chrome or Edge puts it on the board from any computer. After that the device shows up in its room by itself.
 - **Changes and updates:** add a part, or open *Configuration* to change anything ESPHome can do. It's checked before it's saved. Then install it over Wi-Fi. The list shows which devices have an update, and *Update all* does them one by one.
 - **You have ESPHome already:** choose *Your own ESPHome* and fill in its address. A device that was made elsewhere can also be added under *Add a device*, like any other brand.
 
-Building takes minutes the first time, and longer on a small computer. Only the owner can use this section. Updating ESPHome itself: `docker compose --profile esphome pull esphome`, then the command above. Its configurations are in a Docker volume of their own (`esphome-config`) and aren't part of the app's backup.
+Building takes minutes the first time, and longer on a small computer. Only the owner can use this section. Its configurations are in a Docker volume of their own (`porchlight-esphome`) and aren't part of the app's backup.
+
+## Add-ons
+
+*Settings, Add-ons* installs, updates, stops and removes programs that run next to Porchlight. ESPHome is the first one. Removing it keeps what you made with it.
+
+A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
 
 ## Shared equipment
 

@@ -131,7 +131,7 @@ export function pretendBuilder({ devices = [], wifi = true, speed = 1, ports = [
     kept,
     call: async (command, args = {}) => { if (!answers[command]) throw new Error(`The pretend builder doesn't know ${command}`); return structuredClone(answers[command](args)); },
     log: async (id) => jobs.find((j) => j.job_id === id)?.output ?? [],
-    about: async () => ({ given: true, url: '', state: 'ready', version }),
+    about: async () => ({ url: '', state: 'ready', version }),
     download: async () => new Uint8Array([0xe9, 1, 2, 3]),
     reset() {},
   };

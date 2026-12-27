@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, ChevronRight, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, ChevronRight, Blocks, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DevicePage, devicePage } from './device-page.jsx';
+import { AddonsSection } from './addons.jsx';
 import { EsphomePage, EsphomeSection } from './esphome.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NetworkButton } from './network.jsx';
@@ -244,6 +245,7 @@ const SECTIONS = {
   rooms: ['Rooms', 'Names, order, and equipment that rooms share', LayoutGrid, RoomsSection, true],
   zones: ['Activities', 'One tap for “Watch Apple TV”, cameras or the garage', MonitorPlay, ZonesSection, true],
   esphome: ['ESPHome', 'Make your own devices, and change or update them', Cpu, EsphomeSection, true],
+  addons: ['Add-ons', 'Programs that run next to Porchlight', Blocks, AddonsSection, true],
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this app', Users, PeopleSection, false],

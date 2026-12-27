@@ -980,7 +980,8 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .music-empty { display: grid; justify-items: center; gap: 14px; padding: 28px 12px; text-align: center; }
 @media (max-width: 599px) { .sheet:has(.music) .sheet-in { height: 92dvh; } .music-do .btn { padding-inline: 12px; } }
 
-/* Settings, ESPHome */
+/* Settings, ESPHome and add-ons */
+.addon { display: grid; gap: 12px; }
 .new-esp { display: grid; gap: 14px; }
 .two-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 16px; align-items: start; }
 .esp-parts { display: grid; margin: 6px 0 12px; }

@@ -142,7 +142,7 @@ export function createEsphome(hub, { builder, find, pause = 400 }) {
     async list() {
       const s = settings();
       const about = await builder.about();
-      const place = { url: s.url ?? '', user: s.user ?? '', given: about.given };
+      const place = { url: s.url ?? '', user: s.user ?? '' };
       if (about.state !== 'ready') return { ...place, state: about.state, devices: [], others: [] };
       const [devices, jobs, secrets] = await Promise.all([all(), call('firmware/get_jobs'), call('config/get_secrets')]);
       const names = new Set(devices.map((d) => d.name));

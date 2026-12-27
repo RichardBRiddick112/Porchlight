@@ -131,7 +131,7 @@ async function workshop({ found = [], password = '', given = true, ...options } 
   const data = { ...emptyData(), rooms: [{ id: 'garage', name: 'Garage', icon: 'car' }] };
   const hub = new Hub({ store: { data, save() {} }, drivers });
   const at = `http://${host}:${fake.port}`;
-  const builder = createBuilder({ saved: () => hub.data.esphome, given: given ? { url: at, user: 'porchlight', password } : null });
+  const builder = createBuilder({ saved: () => hub.data.esphome, given: async () => (given ? { url: at, user: 'porchlight', password } : null) });
   open.push(async () => { builder.close(); await hub.stop(); fake.close(); });
   return { fake, hub, at, esphome: createEsphome(hub, { builder, find: async () => found, pause: 20 }) };
 }
@@ -208,7 +208,7 @@ test('ESPHome: a changed configuration is checked, and never overwrites someone 
 test('ESPHome: which builder is used, and what’s said when it isn’t there', async () => {
   const { hub, at, esphome } = await workshop({ given: false, password: 'secret' });
   assert.equal((await esphome.list()).state, 'missing');
-  await assert.rejects(esphome.boards({ query: 'esp' }), /isn’t set up yet/);
+  await assert.rejects(esphome.boards({ query: 'esp' }), /isn’t installed yet/);
   await assert.rejects(esphome.where({ url: '127.0.0.1:1' }), /didn’t answer there/);
   await assert.rejects(esphome.where({ url: at, user: 'porchlight', password: 'wrong' }), /name and password don’t work/);
   assert.equal(hub.data.esphome.url ?? '', '', 'only one that works is kept');

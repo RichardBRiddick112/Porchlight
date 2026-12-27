@@ -18,12 +18,12 @@ function explain(code, details) {
   return `ESPHome says: ${String(details || 'that didn’t work').replace(/\s+/g, ' ').slice(0, 300)}`;
 }
 
-/** @param saved gives { url, user, password } someone filled in, @param given the same from the settings of the container */
+/** @param saved gives { url, user, password } someone filled in, @param given asks for the same about the one next to this app, or null */
 export function createBuilder({ saved, given }) {
   let link = null; // a promise of { ws, info, waiting }
   let idle;
 
-  const placeOf = (s) => (s?.url ? s : given);
+  const placeOf = async (s) => (s?.url ? s : given());
   async function connect(place, own) {
     const url = new URL(place.url);
     // An address someone types has to be in the home. The one next to this app has a name only Docker knows.
@@ -68,9 +68,10 @@ export function createBuilder({ saved, given }) {
     clearTimeout(idle);
     if (!link) {
       const own = saved();
-      const place = placeOf(own);
-      if (!place?.url) throw new UserError('ESPHome isn’t set up yet. See Settings, ESPHome.', 'missing');
-      const mine = connect(place, Boolean(own?.url));
+      const mine = placeOf(own).then((place) => {
+        if (!place?.url) throw new UserError('ESPHome isn’t installed yet. See Settings, ESPHome.', 'missing');
+        return connect(place, Boolean(own?.url));
+      });
       link = mine;
       mine.then(({ ws }) => ws.on('close', () => { if (link === mine) link = null; }), () => { if (link === mine) link = null; });
     }
@@ -89,8 +90,8 @@ export function createBuilder({ saved, given }) {
     },
     /** Whether it's there. With `place`, tries that one instead, and leaves the one in use alone. */
     async about(place) {
-      const at = placeOf(place ?? saved());
-      const about = { given: Boolean(given?.url), url: at?.url ?? '' };
+      const at = await placeOf(place ?? saved());
+      const about = { url: at?.url ?? '' };
       if (!at?.url) return { ...about, state: 'missing' };
       try {
         const l = await (place ? connect(at, Boolean(place.url)) : open());

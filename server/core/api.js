@@ -510,6 +510,9 @@ export function createApi(hub, services) {
     'network.remove': ({ id, deviceId }) => radio(hub, id).remove(String(deviceId)),
     'network.retry': ({ id, deviceId }) => radio(hub, id).retry(String(deviceId)),
     'connection.remove': ({ id }) => hub.removeConnection(id),
+    // Programs that run in a container of their own, next to the app.
+    'addon.list': () => services.addons.list(),
+    'addon.act': (args) => services.addons.act(args),
     // Making and changing ESPHome devices, in core/esphome.js.
     ...Object.fromEntries(['list', 'where', 'boards', 'board', 'create', 'device', 'addPart', 'check', 'save', 'rename', 'wifi', 'build', 'updateAll', 'job', 'stop', 'join', 'remove'].map((k) => [`esphome.${k}`, (args) => services.esphome[k](args)])),
     'discover': (args, user, request) => services.discover(args ?? {}, request),
