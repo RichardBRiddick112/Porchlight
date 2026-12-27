@@ -16,7 +16,7 @@ import { Button, Field, KindIcon, PageHead } from './ui.jsx';
 
 const ICONS = { lights: Lightbulb, switches: Plug, fans: Fan, tv: Tv, receiver: RadioReceiver, media: Speaker, climate: Thermometer, cameras: Cctv, hubs: Router, demo: Wand };
 const KIND_ICON = { ...ICONS, shades: Blinds, vacuums: RobotVacuum, sensors: Lock };
-const CategoryIcon = ({ category }) => { const I = ICONS[category] ?? Plug; return <I size={22} aria-hidden="true" />; };
+const CategoryIcon = ({ category }) => { const I = KIND_ICON[category] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */
 function Connect({ type, start, onDone, onBack }) {
@@ -191,7 +191,7 @@ export function AddDevices({ room, onFinish, finishText = 'Done' }) {
   if (step.name === 'remote') return <WithRemote types={types} room={room} onFinish={onFinish} finishText={finishText} onPick={(t) => setStep({ name: 'connect', type: t })} onBack={back} />;
 
   const pick = (type, found) => setStep({ name: 'connect', type, start: found });
-  const row = (t) => <Row key={t.type} category={t.category} name={t.name} text={t.blurb} onClick={() => pick(t)} />;
+  const row = (t) => <Row key={t.type} category={t.category === 'other' ? kind?.id : t.category} name={t.name} text={t.blurb} onClick={() => pick(t)} />;
   const own = home.connections.filter((c) => c.network).map((c) => <Row key={c.id} category="hubs" name={`${c.network.word} device`} text={`Any brand that connects to ${c.name}.`} onClick={() => setStep({ name: 'network', c })} />);
   const infrared = <Row key="remote" category="tv" name="Any brand with a remote control" text="By infrared, through an adapter such as Global Caché." onClick={() => setStep({ name: 'remote' })} />;
   if (kind) return <section class="brands"><div class="kind-head"><button type="button" class="round" aria-label="Back to all kinds" onClick={() => setKind(null)}><ChevronLeft size={22} aria-hidden="true" /></button><div><h2>{kind.name}</h2><p class="muted">Which brand is it?</p></div></div><ul>{kind.network && own}{brandsFor(kind, types).map(row)}{kind.remote && infrared}</ul></section>;
@@ -204,7 +204,7 @@ export function AddDevices({ room, onFinish, finishText = 'Done' }) {
       {search.state === 'busy' && <p class="looking" role="status"><Search size={20} aria-hidden="true" />Looking around your network. This can take a minute or two.</p>}
       {search.state === 'failed' && <p class="notice" role="alert">{search.message}</p>}
       {search.state === 'done' && <>
-        {search.found.length > 0 ? <ul class="tiles">{search.found.map((f) => <li key={f.type + f.config.host}><button type="button" disabled={f.added || !types.length} onClick={() => pick(types.find((t) => t.type === f.type), f)}>{f.added ? <Check size={22} aria-hidden="true" /> : <CategoryIcon category={f.category} />}<span>{f.name}<span class="muted">{f.added ? 'Added' : f.brand}</span></span></button></li>)}</ul>
+        {search.found.length > 0 ? <ul class="squares">{search.found.map((f) => <li key={f.type + f.config.host}><button type="button" disabled={f.added || !types.length} onClick={() => pick(types.find((t) => t.type === f.type), f)}>{f.added ? <Check size={22} aria-hidden="true" /> : <CategoryIcon category={f.category} />}<span>{f.name}<span class="muted">{f.added ? 'Added' : f.brand}</span></span></button></li>)}</ul>
           : <p>{search.networks.length ? 'Nothing new turned up. Make sure your devices are switched on and on the same Wi-Fi.' : 'I couldn’t tell which network your home uses.'}</p>}
         <details open={!search.networks.length}><summary>Something missing?</summary>
           <form class="inline-form" onSubmit={look}><Field label="Your phone’s Wi-Fi address" help="On your phone, open Wi-Fi settings and tap your network. The IP address looks like 192.168.1.20." placeholder="192.168.1.20" value={network} onInput={(e) => setNetwork(e.currentTarget.value)} required /><Button type="submit">Search there</Button></form></details>
@@ -213,7 +213,7 @@ export function AddDevices({ room, onFinish, finishText = 'Done' }) {
     <section class="brands kinds"><h2>Or choose what it is</h2>
       <div class="music-search"><label><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search for a brand" placeholder="Or search for a brand" value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label></div>
       {typed ? <>{hits.length ? <ul>{hits.map(row)}</ul> : <><p>No brand matches that. If it has an infrared remote, it can still work.</p><ul>{infrared}</ul></>}</>
-        : <><ul class="tiles">{KINDS.map((k) => { const I = KIND_ICON[k.id]; return <li key={k.id}><button type="button" disabled={!types.length} onClick={() => setKind(k)}><I size={24} strokeWidth={1.5} aria-hidden="true" />{k.name}</button></li>; })}
+        : <><ul class="squares">{KINDS.map((k) => { const I = KIND_ICON[k.id]; return <li key={k.id}><button type="button" disabled={!types.length} onClick={() => setKind(k)}><I size={24} strokeWidth={1.5} aria-hidden="true" />{k.name}</button></li>; })}
           <li><button type="button" onClick={() => setStep({ name: 'remote' })}><Radio size={24} strokeWidth={1.5} aria-hidden="true" />Has a remote control</button></li></ul>
           {demo && <p class="help">Just looking? <button type="button" class="link" onClick={() => pick(demo)}>Add pretend devices</button></p>}</>}
     </section>
