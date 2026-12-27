@@ -250,13 +250,29 @@ export async function sonos(port = 0) {
     const no = () => send('<s:Fault><errorCode>701</errorCode></s:Fault>', 500) ?? true;
     const mine = s.groups.find((g) => g.includes(me));
     if (action === 'GetZoneGroupState') return reply(`<ZoneGroupState>${esc(`<ZoneGroupState><ZoneGroups>${s.groups.map((g) => `<ZoneGroup Coordinator="${id(g[0])}" ID="${g[0]}">${g.map((k) => `<ZoneGroupMember UUID="${id(k)}" Location="http://127.0.0.1:${at[k] ?? 1}/xml/device_description.xml" ZoneName="${ABOUT[k][0]}"${k === 'O2' ? ' Invisible="1"' : ''}${k === 'B' ? ' IsZoneBridge="1"' : ''}/>`).join('')}</ZoneGroup>`).join('')}</ZoneGroups></ZoneGroupState>`)}</ZoneGroupState>`);
-    if (action === 'Browse') return reply(`<Result>${esc(FAVORITES)}</Result><NumberReturned>3</NumberReturned>`);
+    if (action === 'Browse') {
+      const [what, from, count, flag] = [arg('ObjectID').replace(/&amp;/g, '&'), Number(arg('StartingIndex')), Number(arg('RequestedCount')), arg('BrowseFlag')];
+      if (what === 'FV:2') return reply(`<Result>${esc(FAVORITES)}</Result><NumberReturned>3</NumberReturned>`);
+      const thing = (tag, oid, title, type, uri, by = '') => `<${tag} id="${esc(oid)}" parentID="x"><dc:title>${esc(title)}</dc:title><upnp:class>object.${type}</upnp:class>${by && `<dc:creator>${esc(by)}</dc:creator>`}${uri && `<res protocolInfo="x">${esc(uri)}</res>`}</${tag}>`;
+      const song = (n) => thing('item', `S://nas/${n}.mp3`, `Song & ${n}`, 'item.audioItem.musicTrack', `x-file-cifs://nas/${n}.mp3`, 'The Fakes');
+      const all = {
+        'A:TRACKS': Array.from({ length: 60 }, (_, i) => song(i + 1)), 'SQ:': [thing('container', 'SQ:4', 'Road trip', 'container.playlistContainer', 'file:///jffs/settings/savedqueues.rsq#4')], 'SQ:4': [song(1), song(2)],
+        'A:GENRE': [thing('container', 'A:GENRE/Jazz', 'Jazz', 'container.genre.musicGenre', '')], 'A:TRACKS:love%20%26%20peace': [song(7)], 'Q:0': (s.songs ?? []).map((n, i) => song(n).replace(/id="[^"]*"/, `id="Q:0/${i + 1}"`)),
+      };
+      const known = flag === 'BrowseMetadata' ? Object.values(all).flat().filter((x) => x.includes(` id="${what}"`)).slice(0, 1) : all[what];
+      if (!known) return no();
+      const part = known.slice(from, from + count);
+      return reply(`<Result>${esc(`<DIDL-Lite>${part.join('')}</DIDL-Lite>`)}</Result><NumberReturned>${part.length}</NumberReturned><TotalMatches>${known.length}</TotalMatches>`);
+    }
+    if (action === 'GetHouseholdID') return reply('<CurrentHouseholdID>Sonos_home&amp;1</CurrentHouseholdID>');
+    if (action === 'GetString') return reply('<StringValue>00-0E-58:1</StringValue>');
+    if (action === 'ListAvailableServices') return reply(`<AvailableServiceDescriptorList>${esc(s.services ?? '<Services SchemaVersion="1"></Services>')}</AvailableServiceDescriptorList>`);
     if (action === 'GetVolume') return reply(`<CurrentVolume>${s.volume}</CurrentVolume>`);
     if (action === 'GetMute') return reply(`<CurrentMute>${s.mute}</CurrentMute>`);
     if (action === 'GetTransportInfo') return reply(`<CurrentTransportState>${s.state}</CurrentTransportState>`);
     if (action === 'GetMediaInfo') return reply(`<NrTracks>${s.queue[me] ?? 0}</NrTracks><CurrentURI>${s.uri[me] ?? ''}</CurrentURI><CurrentURIMetaData>${s.data[me] ?? ''}</CurrentURIMetaData>`);
     if (action === 'GetPositionInfo') {
-      return reply(`<TrackMetaData>${esc(/x-sonosapi-stream/.test(s.uri[me]) ? '<DIDL-Lite><item><r:streamContent>TYPE=SNG|TITLE So What|ARTIST Miles Davis|ALBUM Kind of Blue</r:streamContent><dc:title>stream?sid=254</dc:title></item></DIDL-Lite>' : '<DIDL-Lite><item><dc:title>Rock &amp; Roll</dc:title><dc:creator>The Fakes</dc:creator></item></DIDL-Lite>')}</TrackMetaData>`);
+      return reply(`<Track>${s.track ?? 0}</Track><TrackMetaData>${esc(/x-sonosapi-stream/.test(s.uri[me]) ? '<DIDL-Lite><item><r:streamContent>TYPE=SNG|TITLE So What|ARTIST Miles Davis|ALBUM Kind of Blue</r:streamContent><dc:title>stream?sid=254</dc:title></item></DIDL-Lite>' : '<DIDL-Lite><item><dc:title>Rock &amp; Roll</dc:title><dc:creator>The Fakes</dc:creator></item></DIDL-Lite>')}</TrackMetaData>`);
     }
     s.actions.push(`${me}:${action}`);
     if (s.refuse === action) return no();
@@ -272,7 +288,9 @@ export async function sonos(port = 0) {
       } else { s.uri[me] = uri; s.data[me] = arg('CurrentURIMetaData'); }
     }
     if (action === 'RemoveAllTracksFromQueue') s.queue[me] = 0;
-    if (action === 'AddURIToQueue') { s.queue[me] = 12; s.added = [arg('EnqueuedURI'), arg('EnqueuedURIMetaData')]; }
+    if (action === 'AddURIToQueue') { s.queue[me] = 12; s.added = [arg('EnqueuedURI'), arg('EnqueuedURIMetaData')]; s.place = arg('DesiredFirstTrackNumberEnqueued'); s.next = arg('EnqueueAsNext'); return reply('<FirstTrackNumberEnqueued>5</FirstTrackNumberEnqueued>'); }
+    if (action === 'Seek') s.track = Number(arg('Target'));
+    if (action === 'RemoveTrackFromQueue') s.removed = arg('ObjectID');
     // Only the one that leads the group takes these.
     if (['Play', 'Pause', 'Stop', 'Next', 'Previous'].includes(action) && mine[0] !== me) return no();
     if (action === 'Play') s.state = 'PLAYING';
@@ -285,11 +303,36 @@ export async function sonos(port = 0) {
   return { ...all[0], state: s, den: all[1].port, close: () => all.forEach((x) => x.close()) };
 }
 
+/** A music service the way Sonos speakers use one: someone signs in on its page, and it now and then renews the token. */
+export async function sonosService() {
+  const s = { signedIn: false, token: 'one', got: [], renew: false };
+  const w = await web(0, ({ req, path, body, send }) => {
+    if (path === '/map.xml') return send('<Presentation><PresentationMap><Match><SearchCategories><Category id="tracks" mappedId="find:track"/><Category id="albums" mappedId="find:album"/></SearchCategories></Match></PresentationMap></Presentation>') ?? true;
+    const action = /#(\w+)"/.exec(req.headers.soapaction ?? '')?.[1];
+    if (!action) return undefined;
+    const arg = (t) => new RegExp(`<${t}>([^<]*)`).exec(body)?.[1];
+    s.got.push([action, arg('id') ?? '', arg('householdId') ?? '', arg('token') ?? '']);
+    const reply = (inner) => send(`<soap:Envelope><soap:Body><ns:${action}Response>${inner}</ns:${action}Response></soap:Body></soap:Envelope>`) ?? true;
+    const no = (code, detail = '') => send(`<soap:Envelope><soap:Body><soap:Fault><faultcode>Client.${code}</faultcode><faultstring>${code}</faultstring><detail>${detail}</detail></soap:Fault></soap:Body></soap:Envelope>`, 500) ?? true;
+    if (action === 'getAppLink') return reply('<ns:getAppLinkResult><ns:authorizeAccount><ns:deviceLink><ns:regUrl>https://music.example/link?code=AB&amp;x=1</ns:regUrl><ns:linkCode>AB12</ns:linkCode><ns:showLinkCode>true</ns:showLinkCode></ns:deviceLink></ns:authorizeAccount></ns:getAppLinkResult>');
+    if (action === 'getDeviceAuthToken') return s.signedIn && arg('linkCode') === 'AB12' ? reply(`<ns:getDeviceAuthTokenResult><ns:authToken>${s.token}</ns:authToken><ns:privateKey>k</ns:privateKey></ns:getDeviceAuthTokenResult>`) : no('NOT_LINKED_RETRY');
+    if (arg('token') !== s.token) return s.renew ? no('TokenRefreshRequired', `<ms:RefreshAuthTokenResult><ms:authToken>${s.token}</ms:authToken><ms:privateKey>k2</ms:privateKey></ms:RefreshAuthTokenResult>`) : no('AuthTokenExpired');
+    const from = Number(arg('index'));
+    const song = (n) => `<ns:mediaMetadata><ns:id>track:${n}</ns:id><ns:itemType>track</ns:itemType><ns:title>Song &amp; ${n}</ns:title><ns:mimeType>audio/flac</ns:mimeType><ns:trackMetadata><ns:artist><![CDATA[Oak & Ember]]></ns:artist><ns:canPlay>true</ns:canPlay></ns:trackMetadata></ns:mediaMetadata>`;
+    if (action === 'search') return reply(`<ns:searchResult><ns:index>0</ns:index><ns:count>1</ns:count><ns:total>1</ns:total>${song(arg('term'))}</ns:searchResult>`);
+    if (arg('id') === 'root') return reply('<ns:getMetadataResult><ns:index>0</ns:index><ns:count>2</ns:count><ns:total>2</ns:total><ns:mediaCollection><ns:id>ST:0:7</ns:id><ns:itemType>program</ns:itemType><ns:title>Miles Radio</ns:title><ns:canPlay>true</ns:canPlay></ns:mediaCollection><ns:mediaCollection><ns:id>album:9</ns:id><ns:itemType>album</ns:itemType><ns:title>Blue Hours</ns:title><ns:artist>Nora</ns:artist><ns:canPlay>true</ns:canPlay></ns:mediaCollection></ns:getMetadataResult>');
+    const songs = Array.from({ length: 60 }, (_, i) => song(i + 1)).slice(from, from + Number(arg('count')));
+    return reply(`<ns:getMetadataResult><ns:index>${from}</ns:index><ns:count>${songs.length}</ns:count><ns:total>60</ns:total>${songs.join('')}</ns:getMetadataResult>`);
+  });
+  const service = (id, name, auth) => `<Service Id="${id}" Name="${name}" SecureUri="http://127.0.0.1:${w.port}/smapi"><Policy Auth="${auth}" PollInterval="30"/><Presentation><PresentationMap Version="1" Uri="http://127.0.0.1:${w.port}/map.xml"/></Presentation></Service>`;
+  return { ...w, state: s, list: `<Services SchemaVersion="1">${service(236, 'Pandora', 'AppLink')}${service(9, 'Spotify', 'AppLink')}${service(38, 'Old &amp; closed', 'UserId')}</Services>` };
+}
+
 /** Three speakers in one HEOS system. Like the real ones, it answers in two steps when something takes long, and sends news on its own. */
 export async function heos(port = 0) {
   const player = (name, model, pid, more) => ({ name, pid, model, version: '3.34.0', ip: '127.0.0.1', network: 'wifi', lineout: 0, serial: `S${pid}`, state: 'stop', level: 20, mute: 'off', now: {}, ...more });
   const s = { got: [], account: null, players: [player('Kitchen', 'Denon Home 150', 11), player('Den %26 Bar', 'Denon Home Sound Bar 550', -22), player('Rack', 'HEOS Link', 33, { lineout: 2 })], groups: [],
-    favorites: [{ container: 'no', mid: 's1', type: 'station', playable: 'yes', name: 'Jazz %26 Soul' }, { container: 'no', mid: 'cat/2', type: 'station', playable: 'yes', name: 'Dinner' }], refuse: '' };
+    favorites: [{ container: 'no', mid: 's1', type: 'station', playable: 'yes', name: 'Jazz %26 Soul' }, { container: 'no', mid: 'cat/2', type: 'station', playable: 'yes', name: 'Dinner' }], queue: ['One', 'Two %26 a half'], refuse: '' };
   const socks = new Set();
   const tell = (command, message) => { for (const x of socks) if (x.news) x.write(`${JSON.stringify({ heos: { command: `event/${command}`, ...(message && { message }) } })}\r\n`); };
   const server = net.createServer((sock) => {
@@ -323,6 +366,16 @@ export async function heos(port = 0) {
         else if (command === 'player/get_now_playing_media') answer(`pid=${q.pid}`, p.now);
         else if (command === 'browse/browse' && q.sid === '1028') { if (s.account) { answer(`command under process&sid=1028`); answer('sid=1028&returned=2&count=2', s.favorites); } else no(8, 'User not logged in'); }
         else if (command === 'browse/browse' && q.sid === '1027') answer('sid=1027&returned=1&count=1', [{ name: 'Den %26 Bar', sid: -22, type: 'heos_service' }]);
+        else if (command === 'browse/get_music_sources') answer('', [{ name: 'Pandora', type: 'music_service', sid: 1, available: String(Boolean(s.account)) }, { name: 'Deezer', type: 'music_service', sid: 5, available: 'false' }, { name: 'TIDAL', type: 'music_service', sid: 10, available: String(Boolean(s.account)) }, { name: 'AUX Input', type: 'heos_service', sid: 1027, available: 'true' }, { name: 'Favorites', type: 'heos_service', sid: 1028, available: 'true' }]);
+        else if (command === 'browse/get_search_criteria') { if (q.sid === '10') answer('sid=10', [{ name: 'Artist', scid: 1 }, { name: 'Track', scid: 3, cid: 'SEARCHED_TRACKS-', playable: 'yes' }]); else no(4, 'unsupported'); }
+        else if (command === 'browse/search') { s.searched = q; answer(`command under process&${query}`); answer(`${query}&returned=1&count=1`, [{ container: 'no', mid: '77', type: 'song', artist: 'Audrey', album: 'Films', album_id: '70', playable: 'yes', name: 'Moon %26 River' }]); }
+        else if (command === 'browse/browse' && q.sid === '1') answer('sid=1&returned=1&count=1', [{ container: 'no', type: 'station', playable: 'yes', mid: 'p%261', name: 'Miles Radio' }]);
+        else if (command === 'browse/browse' && q.sid === '10' && !q.cid) answer('sid=10&returned=1&count=1', [{ container: 'yes', type: 'album', cid: 'LIB%3D9', playable: 'yes', name: 'Blue Hours', artist: 'Audrey' }]);
+        else if (command === 'browse/browse' && q.sid === '10') {
+          const [from, to] = q.range.split(',').map(Number);
+          const songs = Array.from({ length: 60 }, (_, i) => ({ container: 'no', type: 'song', playable: 'yes', mid: `m${i + 1}`, name: `Song ${i + 1}`, artist: 'Audrey', album: 'Blue Hours' })).slice(from, to + 1);
+          answer(`sid=10&cid=${q.cid}&returned=${songs.length}&count=60`, songs);
+        } else if (command === 'player/get_queue') { const [from, to] = q.range.split(',').map(Number); answer(`pid=${q.pid}&count=${s.queue.length}`, s.queue.map((song, i) => ({ song, artist: 'Audrey', qid: i + 1 })).slice(from, to + 1)); }
         else if (command === 'browse/browse') answer(`sid=${q.sid}&returned=2&count=2`, [['inputs/hdmi_arc_1', 'HDMI ARC'], ['inputs/aux_in_1', 'AUX In']].map(([mid, name]) => ({ container: 'no', type: 'station', playable: 'yes', mid, name: `Den %26 Bar - ${name}` })));
         else if (command === 'browse/play_preset') plays(q.preset === '1' ? { type: 'station', song: 'So What', station: 'Jazz %26 Soul', artist: 'Miles Davis', mid: 's1', sid: 3 } : { type: 'station', song: 'Moon River', station: 'Dinner', artist: 'Audrey', mid: 'song-77', sid: 13 });
         else if (command === 'browse/play_input') plays({ type: 'station', station: 'whatever', mid: q.input, sid: 1027 });

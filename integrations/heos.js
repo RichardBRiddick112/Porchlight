@@ -1,17 +1,20 @@
 /*
 Denon HEOS
-Version 1.0.0
+Version 1.1.0
 
 For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS built in, such as the Denon Home speakers.
 
 ## How to connect
 1. Set the speakers up in the HEOS app first.
 2. Choose “HEOS speakers” if it was found, or type the address of one of them. In the HEOS app, it’s in the settings of that speaker, under Network.
-3. To play your HEOS favorites from here, also type the email and password of your HEOS account. Leave them empty if you don’t need that.
+3. For your HEOS favorites and music services, also type the email and password of your HEOS account. Leave them empty if you don’t need that.
 4. Choose Connect. This one connection brings in all your HEOS speakers.
 
 ## Music
 - Everything under Favorites in the HEOS app shows up under Music here. Add a favorite there, and it’s here right away.
+- Choose “Browse music” to look through the services in your HEOS account, such as Pandora, TuneIn or TIDAL, and to search in them. A song, album or playlist can play right away, play next, or go at the end of the queue. A station can only play right away.
+- “Queue” shows what’s lined up. Tap a song to play or remove it.
+- You add a service in the HEOS app. Spotify can’t be browsed from here, because it only works from its own app. Play, pause and skip do work with it.
 - The inputs of each speaker are in the same list, such as AUX, HDMI or TV audio.
 - Activities, scenes and automations can start a favorite or an input too.
 
@@ -22,13 +25,14 @@ For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS bu
 
 ## Good to know
 - If you have a Denon or Marantz receiver, also add it as “Denon or Marantz receiver”. That one switches it on, chooses its HDMI inputs and has zones 2 and 3. This one is for the music it plays through HEOS. If you don’t need both, hide one in its settings.
-- To search for other music, use the HEOS app. Play, pause, skip and volume work with whatever is playing.
+- Play, pause, skip and volume work with whatever is playing.
 - Speakers with their volume set to “Fixed” in the HEOS app have no volume here.
 - Your HEOS password is only sent to your own speakers. They don’t encrypt it on the way, so use one you don’t use elsewhere.
 - A speaker that’s unplugged stays in the list. After 30 days without it, it’s taken out.
 - This was tested against simulated speakers, not real ones.
 
 ## Version history
+- 1.1.0 (2026-12-26): Browse and search the music services, and see and change the queue.
 - 1.0.0 (2026-12-24): First version.
 */
 import net from 'node:net';
@@ -101,6 +105,20 @@ function open({ host, port }, onEvent, wait = 5000) {
 }
 
 const signIn = (link, { email, password }) => link.ask('system/sign_in', { un: email, pw: password });
+const PAGE = 50;
+const LOOK_FOR = 2 * 60_000; // how long the connection for browsing stays open after the last look
+const SOURCES = ['music_service', 'heos_service', 'heos_server', 'dlna_server'];
+const KINDS = { song: 'song', station: 'station', artist: 'artist', album: 'album', playlist: 'playlist' };
+const GONE = 'HEOS couldn’t open that. Go back and try again.';
+const CHANGED = 'The queue has changed in the meantime. Look again and try once more.';
+/** Where an item is, in a text the screen hands back. */
+function readSpot(text) {
+  let spot = null;
+  try { spot = JSON.parse(text); } catch { /* handled below */ }
+  if (!/^-?\d+$/.test(spot?.sid ?? '')) throw new UserError(GONE);
+  return Object.fromEntries(['sid', 'cid', 'mid', 'type', 'name', 'album', 'preset'].filter((k) => spot[k] != null).map((k) => [k, String(spot[k]).replace(/[\r\n]/g, ' ')]));
+}
+
 const idOf = (p) => String(p.serial || p.pid);
 
 async function check(config, wait) {
@@ -123,7 +141,7 @@ export default {
   blurb: 'Denon and Marantz speakers with HEOS, with your favorites, playing in one room or together.',
   fields: [
     { key: 'host', label: 'Address of one speaker', type: 'address', required: true },
-    { key: 'email', label: 'HEOS account email', type: 'email', help: 'Only needed to play your HEOS favorites.' },
+    { key: 'email', label: 'HEOS account email', type: 'email', help: 'Needed for your HEOS favorites and music services.' },
     { key: 'password', label: 'HEOS account password', type: 'password' },
   ],
 
@@ -157,7 +175,7 @@ export default {
         const partners = Object.entries(known).filter(([other]) => other !== id && byId(other)).map(([other, p]) => ({ id: other, name: p.name })).sort((a, b) => a.name.localeCompare(b.name));
         const sources = [...favorites.map((f) => ({ id: f.id, name: f.name })), ...(inputs[id] ?? [])];
         return { nativeId: id, name: /speaker|soundbar|receiver|heos/i.test(name) ? name : `${name} speaker`, kind: 'media', model, roomHint: name,
-          caps: ['playback', 'skip', ...(fixed ? [] : ['volume', 'mute']), ...(sources.length ? ['source'] : []), ...(partners.length ? ['group'] : [])], meta: { music: true, sources, partners } };
+          caps: ['playback', 'skip', ...(fixed ? [] : ['volume', 'mute']), ...(sources.length ? ['source'] : []), ...(partners.length ? ['group'] : [])], meta: { music: true, browse: true, sources, partners } };
       }));
       for (const id of Object.keys(known)) ctx.setOnline(id, Boolean(byId(id)));
       for (const p of players) ctx.setState(idOf(p), { with: (groupOf(p.pid)?.players ?? []).filter((m) => m.pid !== p.pid).map((m) => players.find((x) => x.pid === m.pid)).filter(Boolean).map(idOf) });
@@ -255,6 +273,61 @@ export default {
       const first = stays ? leaderOf(own) : p.pid;
       if (own && stays ? own.players.length !== all.length || all.some((pid) => !members(own).includes(pid)) : all.length > 1) await setGroup([first, ...all.filter((pid) => pid !== first)]);
     };
+    // Services can take many seconds to answer. A connection of its own keeps the volume and the buttons quick meanwhile.
+    let looking = null;
+    let idle;
+    const look = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => looking?.then((l) => l.close(), () => {}), LOOK_FOR);
+      if (looking) return looking;
+      const mine = open(ctx.config, () => {}, 10_000).then(async (l) => {
+        l.done.then(() => { if (looking === mine) looking = null; });
+        if (ctx.config.email) await signIn(l, ctx.config).catch((e) => { if (!e.eid) throw e; });
+        return l;
+      });
+      looking = mine;
+      mine.catch(() => { if (looking === mine) looking = null; });
+      return mine;
+    };
+    const leadOf = (id) => {
+      const p = byId(id);
+      if (!p) throw new UserError('That speaker isn’t responding right now.');
+      const group = groupOf(p.pid);
+      return group ? leaderOf(group) : p.pid;
+    };
+    const searchable = new Map(); // service -> what it can search for
+    const searchBy = async (l, sid) => {
+      if (!searchable.has(sid)) {
+        const { list } = await l.ask('browse/get_search_criteria', { sid }).catch((e) => { if (e.eid) return { list: [] }; throw e; });
+        searchable.set(sid, (list ?? []).map((c) => ({ id: String(c.scid), name: unquote(c.name), cid: c.cid ? unquote(c.cid) : 'SEARCHED_TRACKS-' })));
+      }
+      return searchable.get(sid);
+    };
+    /** Everything someone signed in to, and what's on the speakers themselves. */
+    const services = async (l) => {
+      const { list } = await l.ask('browse/get_music_sources');
+      const there = (list ?? []).filter((x) => x.available === 'true' && Number(x.sid) !== INPUTS);
+      return {
+        items: there.map((x) => ({ id: JSON.stringify({ sid: String(x.sid) }), name: unquote(x.name), kind: x.type === 'music_service' ? 'service' : 'folder', open: true })), more: false,
+        note: there.some((x) => x.type === 'music_service') ? '' : 'No music services yet. Add them in the HEOS app, and type your HEOS email and password in this speaker’s settings.',
+      };
+    };
+    const line = (x, at, n, song) => {
+      const [type, sid] = [x.type, String(x.sid ?? at.sid)];
+      const open = x.container === 'yes' || SOURCES.includes(type);
+      const play = x.playable === 'yes';
+      // What a song is in is needed to play it. After a search, that's the list of songs that were found.
+      const spot = { sid, cid: x.cid != null ? unquote(x.cid) : open ? undefined : song ?? at.cid, mid: x.mid != null ? unquote(x.mid) : undefined, type, name: unquote(x.name), album: x.album_id != null ? unquote(x.album_id) : undefined, preset: Number(at.sid) === FAVORITES ? n + 1 : undefined };
+      return { id: JSON.stringify(spot), name: spot.name, about: [unquote(x.artist), type === 'song' ? unquote(x.album) : ''].filter(Boolean).join(', '), kind: KINDS[type] ?? 'folder', open, play, queue: play && type !== 'station' };
+    };
+    const songAt = async (l, pid, { id, name }) => {
+      const n = Number(id);
+      if (!Number.isInteger(n) || n < 1) throw new UserError(CHANGED);
+      const { list } = await l.ask('player/get_queue', { pid, range: `${n - 1},${n - 1}` });
+      const song = (list ?? []).find((x) => Number(x.qid) === n);
+      if (!song || unquote(song.song) !== name) throw new UserError(CHANGED);
+      return n;
+    };
     const said = (text) => (e) => { throw e.eid ? new UserError(text) : e; };
     return {
       async command(id, set) {
@@ -279,7 +352,53 @@ export default {
         // Some radio stations and inputs can't be paused, only stopped.
         if (set.playback === 'pause') await l.ask('player/set_play_state', { pid, state: 'pause' }).catch((e) => { if (e.eid) return l.ask('player/set_play_state', { pid, state: 'stop' }); throw e; }).catch(said("The speaker can't do that with what's playing."));
       },
-      close() { for (const t of Object.values(timers)) clearTimeout(t); keep.close(); link?.close(); },
+      async browse(_, { path, search, from }) {
+        const l = await look();
+        if (!path) return services(l).catch(said(GONE));
+        const at = readSpot(path);
+        const by = at.cid === undefined ? await searchBy(l, at.sid) : [];
+        const range = `${from},${from + PAGE - 1}`;
+        const kind = search && (by.find((c) => c.id === search.by) ?? by[0]);
+        if (search && !kind) throw new UserError('There’s nothing to search here.');
+        const { about, list } = await (kind ? l.ask('browse/search', { sid: at.sid, search: search.text, scid: kind.id, range }) : l.ask('browse/browse', { sid: at.sid, ...(at.cid === undefined ? {} : { cid: at.cid }), range }))
+          .catch((e) => {
+            if (e.eid === 8) throw new UserError('Sign in first: type your HEOS email and password in this speaker’s settings.');
+            return said(kind ? 'HEOS couldn’t search there right now. Try again in a moment.' : GONE)(e);
+          });
+        const items = (list ?? []).map((x, i) => line(x, at, from + i, kind && `${kind.cid}${search.text}`));
+        // A service that doesn't work with pages sends everything at once.
+        return { items, more: items.length > 0 && from + items.length < Number(about.count), searchBy: by.map(({ id, name }) => ({ id, name })) };
+      },
+      async playItem(id, { id: text, how }) {
+        const at = readSpot(text);
+        const pid = leadOf(id);
+        const l = await look();
+        const wrong = said('HEOS couldn’t play that. Try it in the HEOS app, to see what’s wrong.');
+        if (Number(at.sid) === FAVORITES && at.preset) await l.ask('browse/play_preset', { pid, preset: at.preset }).catch(wrong);
+        else if (at.type === 'station') await l.ask('browse/play_stream', { pid, sid: at.sid, ...(at.cid === undefined ? {} : { cid: at.cid }), mid: at.mid ?? '', name: at.name ?? '' }).catch(wrong);
+        else {
+          const add = (cid) => l.ask('browse/add_to_queue', { pid, sid: at.sid, cid, ...(at.mid === undefined ? {} : { mid: at.mid }), aid: { now: 1, next: 2, add: 3 }[how] });
+          // Some services only know a song that was searched for by its album.
+          await add(at.cid ?? at.album ?? '').catch((e) => { if (e.eid && at.album && at.cid && at.cid !== at.album) return add(at.album); throw e; }).catch(wrong);
+        }
+      },
+      async queue(id, { from }) {
+        const l = await look();
+        const pid = leadOf(id);
+        const { about, list } = await l.ask('player/get_queue', { pid, range: `${from},${from + PAGE - 1}` }).catch(said(GONE));
+        const { list: now = {} } = await l.ask('player/get_now_playing_media', { pid }).catch(said(GONE));
+        const items = (list ?? []).map((x) => ({ id: String(x.qid), name: unquote(x.song), about: unquote(x.artist), kind: 'song' }));
+        return { items, more: items.length > 0 && from + items.length < Number(about.count), now: now.type === 'song' && now.qid != null ? String(now.qid) : null };
+      },
+      async changeQueue(id, song) {
+        const l = await look();
+        const pid = leadOf(id);
+        const wrong = said('HEOS couldn’t change the queue. Try it in the HEOS app.');
+        if (song.what === 'clear') { await l.ask('player/clear_queue', { pid }).catch(wrong); return; }
+        const qid = await songAt(l, pid, song).catch(wrong);
+        await l.ask(song.what === 'play' ? 'player/play_queue' : 'player/remove_from_queue', { pid, qid }).catch(wrong);
+      },
+      close() { clearTimeout(idle); looking?.then((l) => l.close(), () => {}); for (const t of Object.values(timers)) clearTimeout(t); keep.close(); link?.close(); },
     };
   },
 };

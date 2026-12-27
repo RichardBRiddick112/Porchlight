@@ -67,7 +67,7 @@ function StepRow({ step, home, roomId, set, remove, move, first, last, n }) {
           <optgroup label="Devices">{usable.map((d) => <option key={d.id} value={`d:${d.id}`}>{roomName(home, d)}</option>)}</optgroup>
           {home.scenes.length > 0 && <optgroup label="Scenes">{home.scenes.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup>}
           <optgroup label="Lots at once"><option value="g:lights:">All the lights</option>{home.rooms.filter((r) => roomId === ANYWHERE || r.id === roomId || r.id === step.roomId).map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
-          <optgroup label="Other"><option value="wait">Wait a moment</option><option value="web">Send a web request</option></optgroup>
+          <optgroup label="Other"><option value="wait">Wait a moment</option>{home.user.role === 'owner' && <option value="web">Send a web request</option>}</optgroup>
         </select>
         {device && <select aria-label={`Step ${n}: command`} value={key} onChange={(e) => { const c = groups.flatMap(([, l]) => l).find((x) => x.key === e.currentTarget.value); set({ type: 'device', deviceId: step.deviceId, set: c.set }); }}>
           {!command && <option value={key}>As set before</option>}
@@ -84,7 +84,7 @@ function StepRow({ step, home, roomId, set, remove, move, first, last, n }) {
           <span class="help">For anything in your home that listens for web requests, even if Porchlight doesn’t know the brand.</span></div>}
       </div>
       <div class="step-tools">
-        {step.type && step.type !== 'wait' && <button type="button" class="round" aria-label={`Try step ${n} now`} title="Try it now" onClick={() => attempt('activity.try', { step }, 'Sent')}><Play size={18} aria-hidden="true" /></button>}
+        {home.user.role === 'owner' && step.type && step.type !== 'wait' && <button type="button" class="round" aria-label={`Try step ${n} now`} title="Try it now" onClick={() => attempt('activity.try', { step }, 'Sent')}><Play size={18} aria-hidden="true" /></button>}
         <button type="button" class="round" aria-label={`Move step ${n} up`} disabled={first} onClick={() => move(-1)}><ArrowUp size={18} aria-hidden="true" /></button>
         <button type="button" class="round" aria-label={`Move step ${n} down`} disabled={last} onClick={() => move(1)}><ArrowDown size={18} aria-hidden="true" /></button>
         <button type="button" class="round" aria-label={`Remove step ${n}`} onClick={remove}><Trash2 size={18} aria-hidden="true" /></button>

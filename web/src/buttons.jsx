@@ -112,7 +112,7 @@ const Row = ({ name, now, onClick }) => <li><button type="button" onClick={onCli
 const Group = ({ title, children }) => <section><h3>{title}</h3><ul>{children}</ul></section>;
 
 /** Two taps: which device, and which of its commands. */
-function AddButton({ home, activity, control, onPick, onClose }) {
+function AddButton({ home, activity, control, everyone = true, onPick, onClose }) {
   const [id, setId] = useState(null);
   const d = home.devices.find((x) => x.id === id);
   // Sound modes and the like are what these buttons are for, so they come first.
@@ -122,18 +122,18 @@ function AddButton({ home, activity, control, onPick, onClose }) {
   const usable = home.devices.filter((x) => !x.hidden && canDo(x) && (offeredIn(home, activity.roomId, x) || activity.deviceIds.includes(x.id)));
   const [here, others] = [usable.filter((x) => activity.deviceIds.includes(x.id)).sort((x) => (x.id === control?.id ? -1 : 0)), usable.filter((x) => !activity.deviceIds.includes(x.id))];
   const row = (x) => <Row key={x.id} name={roomName(home, x)} onClick={() => setId(x.id)} />;
-  return <Sheet title="Add a button" sub="Everyone in your home will see it." onClose={onClose}><div class="pick-list">
+  return <Sheet title="Add a button" sub={everyone ? 'Everyone in your home will see it.' : 'Only you will see it.'} onClose={onClose}><div class="pick-list">
     {here.length > 0 && <Group title="Used by this activity">{here.map(row)}</Group>}
     {others.length > 0 && <Group title={here.length ? 'Other devices' : 'Devices'}>{others.map(row)}</Group>}
     {home.scenes.length > 0 && <Group title="Scenes">{home.scenes.map((s) => <Row key={s.id} name={s.name} onClick={() => onPick({ name: s.name.slice(0, 20), steps: [{ type: 'scene', sceneId: s.id }] })} />)}</Group>}
-    <Group title="Something else"><Row name="Several things at once" onClick={() => onPick({ name: '', steps: [{}] })} /><Row name="Web request" onClick={() => onPick({ name: '', steps: [{ type: 'web', method: 'GET', url: '', body: '' }] })} /></Group>
+    <Group title="Something else"><Row name="Several things at once" onClick={() => onPick({ name: '', steps: [{}] })} />{home.user.role === 'owner' && <Row name="Web request" onClick={() => onPick({ name: '', steps: [{ type: 'web', method: 'GET', url: '', body: '' }] })} />}</Group>
   </div></Sheet>;
 }
 
 /** A button for a page itself, which also has a look. */
-export function MakeButton({ button, home, roomId, onSave, onClose }) {
+export function MakeButton({ button, home, roomId, everyone, onSave, onClose }) {
   const [form, setForm] = useState(button.id ? button : null);
-  if (!form) return <AddButton home={home} activity={{ roomId, deviceIds: [] }} onPick={(b) => setForm({ icon: '', tone: 'plain', lit: '', small: false, ...b })} onClose={onClose} />;
+  if (!form) return <AddButton home={home} everyone={everyone} activity={{ roomId, deviceIds: [] }} onPick={(b) => setForm({ icon: '', tone: 'plain', lit: '', small: false, ...b })} onClose={onClose} />;
   return <ButtonForm look button={form} home={home} roomId={roomId} onBack={form.id ? null : () => setForm(null)} onSave={onSave} onClose={onClose} />;
 }
 
@@ -156,7 +156,7 @@ function ButtonForm({ button, home, roomId, look, onBack, onSave, onClose }) {
   return <Sheet wide title={button.id ? `Change ${button.name}` : 'New button'} onClose={onClose}>
     <form class="rule" onSubmit={(e) => { e.preventDefault(); onSave({ ...b, name: b.name.trim() }); }}>
       <section><Field label="Name on the button" help="Short names fit best." value={b.name} maxLength={20} placeholder="Movie sound" onInput={(e) => setB({ ...b, name: e.currentTarget.value })} required /></section>
-      <section><h3>What it does</h3><p class="help">The play button tries it right now.</p><StepList steps={b.steps} home={home} roomId={roomId} onChange={(steps) => setB({ ...b, steps })} empty="Nothing yet." /></section>
+      <section><h3>What it does</h3>{home.user.role === 'owner' && <p class="help">The play button tries it right now.</p>}<StepList steps={b.steps} home={home} roomId={roomId} onChange={(steps) => setB({ ...b, steps })} empty="Nothing yet." /></section>
       {look && <Looks b={b} set={setB} home={home} roomId={roomId} />}
       <div class="form-end">{onBack && <Button onClick={onBack}>Back</Button>}<Button type="submit" tone="primary" disabled={!ready}>{button.id ? 'Save' : 'Add button'}</Button></div>
     </form></Sheet>;

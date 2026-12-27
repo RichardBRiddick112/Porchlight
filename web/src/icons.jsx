@@ -1,7 +1,7 @@
 // Icons for the bar at the bottom and for buttons: the ones that come with the app, and pictures people add themselves.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AlarmClock, Bell, Bike, Building2, CalendarDays, Church, CloudSun, Dog, Dumbbell, Fan, Flame, Flower2, Gift, Headphones, Heart, House, ImagePlus, KeyRound, Lamp, Leaf, Lightbulb, Mic, Monitor, PawPrint, Plug, Power, Projector, Shield, Snowflake, Sparkles, Speaker, Star, Sun, Thermometer, TreePine, Umbrella, Users, Utensils, Waves, Wine, Wrench, Zap } from 'lucide-preact';
-import { rpc, toast } from './client.js';
+import { app, rpc, toast } from './client.js';
 import { ACTIVITY_ICONS, Button, Switch } from './ui.jsx';
 
 export const ALL_ICONS = { ...ACTIVITY_ICONS, sparkles: Sparkles, star: Star, heart: Heart, home: House, light: Lightbulb, lamp: Lamp, power: Power, plug: Plug, fan: Fan, sun: Sun, weather: CloudSun, temperature: Thermometer, snow: Snowflake, flame: Flame, pool: Waves, garden: Flower2, leaf: Leaf, tree: TreePine, patio: Umbrella, shield: Shield, key: KeyRound, bell: Bell, clock: AlarmClock, calendar: CalendarDays, speaker: Speaker, headphones: Headphones, mic: Mic, projector: Projector, monitor: Monitor, kitchen: Utensils, wine: Wine, gym: Dumbbell, bike: Bike, dog: Dog, pets: PawPrint, people: Users, gift: Gift, office: Building2, church: Church, tools: Wrench };
@@ -86,7 +86,7 @@ export function IconChoice({ value, onChange, none }) {
       {id && <button type="button" aria-label="Your own icon" aria-pressed="true"><Icon name={value} size={26} /></button>}
       {shown.map((name) => <button type="button" key={name} aria-label={name} aria-pressed={name === value} onClick={() => onChange(name)}><Icon name={name} /></button>)}
     </div>
-    <div class="button-row"><Button icon={ImagePlus} busy={busy} onClick={() => file.current.click()}>{id ? 'Use another picture' : 'Upload your own'}</Button>{!all && <Button tone="quiet" onClick={() => setAll(true)}>Show all icons</Button>}</div>
+    <div class="button-row">{app.home.user.role === 'owner' && <Button icon={ImagePlus} busy={busy} onClick={() => file.current.click()}>{id ? 'Use another picture' : 'Upload your own'}</Button>}{!all && <Button tone="quiet" onClick={() => setAll(true)}>Show all icons</Button>}</div>
     {id && <div class="row-line"><div><strong>Match the other icons</strong><p class="help">Draws it in one color. Turn this off for a logo or a photo.</p></div><Switch on={how === 'tint'} label="Match the other icons" onChange={(on) => onChange(`${on ? 'tint' : 'own'}:${id}`)} /></div>}
     <input ref={file} type="file" accept="image/*,.svg" hidden onChange={pick} />
   </div>;
