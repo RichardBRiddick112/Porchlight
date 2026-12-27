@@ -23,6 +23,7 @@ export const emptyData = () => ({
   customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   favorites: [], // on the home page, for everyone. Someone's own are in user.pages.home
   mail: null, // the mail server automations send through, with its password, see mail.js
+  voice: null, // the AI that people talk to, with its key, see voice.js
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -596,6 +597,7 @@ export class Hub {
       customPages: customPagesFor(this.data), favorites: favoritesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
       people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email) })),
+      voice: this.data.voice && { ai: this.data.voice.ai, problem: Boolean(this.data.voice.problem) },
       mail: this.data.mail && { problem: Boolean(this.data.mail.problem) },
       connections: this.data.connections.map((c) => {
         const rt = this.runtime.get(c.id);

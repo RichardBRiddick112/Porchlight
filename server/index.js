@@ -21,6 +21,7 @@ import { talkAt } from './talk.js';
 import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
+import { voiceAi } from './lib/voice-ai.js';
 
 const WEB = fileURLToPath(new URL('../web/dist', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
@@ -72,7 +73,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
   discovery = createDiscovery(hub);
 
   const api = createApi(hub, {
-    codes,
+    codes, voice: voiceAi,
     cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });

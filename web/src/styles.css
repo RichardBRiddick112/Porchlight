@@ -997,3 +997,29 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .music-code { font-size: 1.3rem; letter-spacing: .08em; color: var(--accent); }
 .music-empty { display: grid; justify-items: center; gap: 14px; padding: 28px 12px; text-align: center; }
 @media (max-width: 599px) { .sheet:has(.music) .sheet-in { height: 92dvh; } .music-do .btn { padding-inline: 12px; } }
+
+/* ---- talking to the home ---- */
+/* The microphone keeps its place at the end of the bottom bar, under a thumb. The bar's own buttons scroll past it. */
+.voice-button { position: fixed; z-index: 4; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 58px; height: 58px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 18px rgb(0 0 0 / .3); }
+.has-voice .services { padding-right: 86px; }
+.voice-fade { position: fixed; z-index: 3; right: 0; bottom: 0; width: 118px; height: calc(92px + env(safe-area-inset-bottom)); background: linear-gradient(90deg, transparent, var(--bg) 38%); pointer-events: none; }
+.shell:not(:has(.services)) .voice-fade { display: none; }
+.shell:has(.zone-live) :is(.voice-button, .voice-fade) { display: none; }
+.zone-live .zone-head .voice-head { color: var(--accent); }
+.is-editing .voice-head { display: none; }
+@media (max-width: 860px) { .voice-button { bottom: calc(13px + env(safe-area-inset-bottom)); } .voice-fade { height: calc(84px + env(safe-area-inset-bottom)); } }
+.voice-stage { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }
+.voice-stage[open] { display: grid; place-items: center; animation: appear .25s; }
+.voice-stage::backdrop { background: rgb(8 7 6 / .72); backdrop-filter: blur(6px); }
+.voice-light { position: relative; width: 148px; height: 148px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #ffd999, #f2b765 55%, #d98f35); color: #1d1306; box-shadow: 0 0 60px rgb(242 183 101 / .45); }
+.voice-light:focus-visible { outline-color: #f4efe7; outline-offset: 8px; }
+.voice-light i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #f2b765; opacity: 0; pointer-events: none; }
+.voice-stage.is-listening i { opacity: calc(.5 - var(--n) * .13); transform: scale(calc(1 + var(--loud, 0) * var(--n) * .32)); transition: transform .12s ease-out; }
+.voice-light i:nth-child(1) { --n: 1; } .voice-light i:nth-child(2) { --n: 2; } .voice-light i:nth-child(3) { --n: 3; }
+.voice-stage.is-thinking .voice-light { animation: voice-wait 1.6s ease-in-out infinite; }
+.voice-stage.is-speaking i { animation: voice-say 2.1s ease-out infinite; animation-delay: calc(var(--n) * .7s - .7s); }
+@keyframes voice-wait { 50% { transform: scale(.86); filter: brightness(.7); } }
+@keyframes voice-say { from { opacity: .6; } to { opacity: 0; transform: scale(1.9); } }
+.voice-close { position: absolute; left: 50%; bottom: calc(36px + env(safe-area-inset-bottom)); translate: -50% 0; width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgb(244 239 231 / .16); color: #f4efe7; }
+.voice-ideas { display: grid; gap: 4px; }
+.mail-steps code { padding: 2px 6px; border-radius: 6px; background: var(--surface); overflow-wrap: anywhere; }

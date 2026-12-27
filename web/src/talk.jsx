@@ -10,8 +10,8 @@ const RATE = 8000;
 const LOUDNESS = Float32Array.from({ length: 256 }, (_, i) => { const b = ~i & 255; const v = ((((b & 15) << 3) + 132) << ((b >> 4) & 7)) - 132; return (b & 128 ? -v : v) / 32768; });
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-const problem = (e) => ({ NotAllowedError: 'The microphone is blocked. Allow it for this page in your browser’s settings, then try again.', NotFoundError: 'No microphone was found.' }[e.name] ?? 'The microphone couldn’t be used. Close other apps that use it, then try again.');
-const listenIn = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+export const micProblem = (e) => ({ NotAllowedError: 'The microphone is blocked. Allow it for this page in your browser’s settings, then try again.', NotFoundError: 'No microphone was found.' }[e.name] ?? 'The microphone couldn’t be used. Close other apps that use it, then try again.');
+export const openMicrophone = () => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
 
 /** One conversation. `tell` gets { on, mic, problem }. The microphone comes in as a stream, or not at all when someone only listens. */
 function converse(id, tell) {
@@ -92,11 +92,11 @@ export function Talk({ d, onEnd }) {
     const mine = state.on ? line.current : open();
     let stream = null;
     try {
-      stream = pretendCamera ? null : await listenIn();
+      stream = pretendCamera ? null : await openMicrophone();
       if (line.current !== mine || !here.current || document.hidden) { stream?.getTracks().forEach((t) => t.stop()); return; }
       await mine.speak(stream);
       tell((s) => (s.on ? { ...s, mic: true, problem: '' } : s));
-    } catch (e) { tell((s) => ({ ...s, problem: problem(e) })); }
+    } catch (e) { tell((s) => ({ ...s, problem: micProblem(e) })); }
   };
   const mute = () => { line.current?.mute(); tell((s) => ({ ...s, mic: false })); };
   return <>
@@ -109,7 +109,7 @@ export function Talk({ d, onEnd }) {
 }
 
 /** How to get to the address where the microphone works. */
-function SecureAddress({ onClose }) {
+export function SecureAddress({ onClose }) {
   const [to, setTo] = useState(null);
   const [wrong, setWrong] = useState('');
   useEffect(() => { rpc('secure.prepare').then(setTo, (e) => setWrong(e.message)); }, []);
@@ -125,7 +125,7 @@ function SecureAddress({ onClose }) {
       </ol> : <ol class="how">
         <li><p>Open the secure address.</p>{open}</li>
         <li>Your browser warns that the connection isn’t private, because it doesn’t know this certificate. For this address it’s safe to go on: choose Advanced, then Continue or Proceed.</li>
-        <li>Choose Talk again. Bookmark that page, so you don’t have to do this again.</li>
+        <li>Use the microphone again. Bookmark that page, so you don’t have to do this again.</li>
       </ol>}
       <p class="help">The certificate is only accepted for addresses inside a home network, not for other websites.</p></>}
   </Sheet>;

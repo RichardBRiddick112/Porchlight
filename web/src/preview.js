@@ -7,6 +7,7 @@ import { createApi } from '../../server/core/api.js';
 import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
 import { pretendMusic } from './preview-music.js';
+import { voice } from './preview-voice.js';
 import { zigbee } from './preview-zigbee.js';
 
 const CITIES = [['Chicago, IL, United States', 41.85, -87.65, 'America/Chicago'], ['New York City, NY, United States', 40.71, -74.01, 'America/New_York'], ['Los Angeles, CA, United States', 34.05, -118.24, 'America/Los_Angeles'], ['London, United Kingdom', 51.51, -0.13, 'Europe/London'], ['Sydney, Australia', -33.87, 151.21, 'Australia/Sydney']];
@@ -14,6 +15,7 @@ const CITIES = [['Chicago, IL, United States', 41.85, -87.65, 'America/Chicago']
 const store = { data: emptyData(), save() {} };
 Object.assign(store.data, {
   setupDone: true,
+  voice: { ai: 'openai', key: 'pretend', model: 'gpt-6-luna' },
   home: { ...store.data.home, name: 'Maple Street', city: CITIES[0][0], lat: CITIES[0][1], lon: CITIES[0][2], tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
   rooms: [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Hallway', 'door'], ['Garage', 'car']].map(([name, icon]) => ({ id: newId(), name, icon })),
   connections: [{ id: 'demo', type: 'demo', name: 'Demo home', uid: 'demo', config: {} }],
@@ -45,6 +47,7 @@ store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
 const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com' };
 export { pretendCamera } from './preview-camera.js';
+export { pretendVoice } from './preview-voice.js';
 const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com' }];
 store.data.users = people;
 
@@ -109,7 +112,7 @@ const codes = {
   sets: async (kind, brand) => Object.entries(FILES).filter(([f]) => f.includes(`/${kind}/`) && brandOf(f) === brand).map(([f, set]) => ({ ...set, file: f.slice(16, -5) })),
 };
 const api = createApi(hub, {
-  codes,
+  codes, voice,
   cleanNetwork: (v) => v,
   homeHost: async (v) => v,
   searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),

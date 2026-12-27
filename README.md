@@ -129,6 +129,19 @@ If the internet is down, Porchlight keeps trying for an hour. If that doesn't he
 
 Outlook and Hotmail accounts can't send, because Microsoft doesn't accept passwords from apps any more. They can still receive the emails.
 
+## Talk to your home
+
+Tap the microphone on any page and say what you want, such as *Turn off the lights in the kitchen*, *Is the garage door open?* or *Start Watch Apple TV*. Stop talking when you're done, and Porchlight does it and answers out loud, in the voice of your phone or computer. Nothing you say appears on the screen. When it asks something back, it listens again by itself. Tap the light to finish sooner, or to interrupt an answer.
+
+The microphone appears once the owner has chosen an AI in Settings, Voice. After that everyone with an account can use it.
+
+- **OpenAI** is the easiest: add credit to an account, make a key and paste it. You pay OpenAI for what you use. When someone talks, OpenAI gets the recording, the names of your rooms and devices, and what they're doing.
+- **In your home** keeps everything inside your network and costs nothing per question, but it takes a fast computer and more work to set up. Install [Ollama](https://ollama.com/download), get a model that can use tools (such as `qwen3`) and one that listens (such as `gemma4:e2b`), and let other devices on your network reach it. Other software that works like OpenAI is fine too, such as LM Studio or llama.cpp, and a separate Whisper server can do the listening.
+
+*Try it and save* only saves when the AI can listen and use tools.
+
+It can lock doors, but never unlock them or open a garage door, because a TV or a visitor can be heard too. Browsers only allow the microphone on Porchlight's secure address. The first time, the microphone shows how to get there, once for each phone or computer.
+
 ## Shared equipment
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.

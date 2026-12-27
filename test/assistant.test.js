@@ -39,12 +39,17 @@ test('does what someone asks, under their name, and answers', async () => {
   const said = await answer(hub, ai.think, { text: ' dim the counter ' }, user);
   assert.equal(said.text, 'The counter is at 30 percent.');
   assert.equal(dev('counter').state.brightness, 30);
-  assert.deepEqual(ai.results(), [{ id: 'c0', text: '{"done":true}' }]);
+  assert.deepEqual(ai.results(), [{ id: 'c0', name: 'change_devices', text: '{"done":true}' }]);
   assert.ok(hub.data.activity.every((n) => !n.by || n.by === 'Sam'));
   // The next thing someone says builds on this.
   const more = scripted('Yes.');
   await answer(hub, more.think, { text: 'is it on?', talk: said.talk }, user);
   assert.equal(more.seen[0].talk.length, 5);
+  assert.match(more.seen[0].about, /"brightness":30/, 'it hears how things are now');
+  let { talk } = said;
+  for (let i = 0; i < 6; i += 1) ({ talk } = await answer(hub, scripted([change(dev('counter'), { on: true })], 'Yes.').think, { text: 'on', talk }, user));
+  assert.equal(talk[0].from, 'person');
+  assert.equal(talk.filter((t) => t.from === 'person').length, 5, 'and forgets what was said long ago');
 });
 
 test('knows which room is on the screen', async () => {
@@ -107,7 +112,7 @@ test('scenes, whole rooms, and requests that make no sense', async () => {
 test('stops when the AI keeps going in circles, and when nothing was said', async () => {
   const { hub } = await makeHome();
   let rounds = 0;
-  const think = async () => { rounds += 1; return { calls: [{ id: 'a', name: 'home_now', args: {} }] }; };
+  const think = async () => { rounds += 1; return { calls: [{ id: 'a', name: 'stop_activity', args: {} }] }; };
   await assert.rejects(answer(hub, think, { text: 'hello' }, user), /too many steps/);
   assert.equal(rounds, 6);
   await assert.rejects(answer(hub, think, { text: '  ' }, user), /didn’t hear/);

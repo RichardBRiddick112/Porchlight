@@ -19,6 +19,7 @@ import { Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Slider, Switch } fr
 import { ARROWS, canPress, KEY_NAMES, shortActivity, status, stepWords, numberKeys, otherKeys, windKeys } from './words.js';
 
 const inRoom = (home, roomId) => home.activities.filter((a) => a.roomId === roomId);
+import { VoiceButton } from './voice.jsx';
 export const ActivityIcon = ({ activity, ...rest }) => <Icon name={activity.icon} {...rest} />;
 
 /** One tap: start it, and go straight to its page. */
@@ -222,6 +223,7 @@ function LivePage({ home, room, list, activity, run }) {
     <img class="zone-picture" src={living} alt="" />
     <header class="zone-head">{edit ? <EditHead key={edit.everyone} edit={edit} /> : <><Back />
       <div class="zone-name"><h1>{room.name}</h1>{list.length > 1 ? <button type="button" aria-haspopup="dialog" aria-label={`${name}. Choose another activity`} onClick={() => setSwitching(true)}><span>{name}</span><ChevronDown size={18} aria-hidden="true" /></button> : <p>{name}</p>}</div>
+      <VoiceButton head />
       <EditButton onClick={() => change(owner && hasTop ? top : mine)} />
       <button type="button" class="zone-button" aria-label="Turn off" onClick={() => attempt('activity.stop', { roomId: room.id })}><Power size={20} aria-hidden="true" /><span>Off</span></button></>}</header>
     {edit && owner && hasTop && <div class="zone-tabs"><Choice label="What to change" value={edit.everyone} options={[{ value: true, name: 'Top buttons' }, { value: false, name: 'My widgets bar' }]} onChange={(all) => { if (all !== edit.everyone) change(all ? top : mine); }} />
@@ -257,7 +259,7 @@ export function PlayPage({ id }) {
   const loud = d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
   return <div class="zone-live" key={id}>
     <img class="zone-picture" src={living} alt="" />
-    <header class="zone-head"><Back /><div class="zone-name"><h1>{room ?? d.name}</h1>{room && <p>{d.name}</p>}</div>
+    <header class="zone-head"><Back /><div class="zone-name"><h1>{room ?? d.name}</h1>{room && <p>{d.name}</p>}</div><VoiceButton head />
       {d.caps.includes('on') && <button type="button" class="zone-button" aria-label={d.state.on ? 'Turn off' : 'Turn on'} disabled={!d.online} onClick={() => command(d, { on: !d.state.on })}><Power size={20} aria-hidden="true" /><span>{d.state.on ? 'Off' : 'On'}</span></button>}</header>
     <div class="zone-fixed">
       <section class="zone-remote" aria-label={`Remote, ${d.name}`}>
@@ -298,7 +300,7 @@ function WatchLive({ home, activity }) {
   const room = home.rooms.find((r) => r.id === activity.roomId)?.name;
   const about = main.length > 1 ? `${main.length} ${doors.length ? 'doors' : 'cameras'}` : !main.length || doors.length ? (room === activity.name ? '' : room) : room === main[0].name ? '' : main[0].name;
   return <div class={`zone-live zone-watch ${main.length ? '' : 'is-plain'} ${edit ? 'is-editing' : ''}`}>
-    <header class="zone-head">{edit ? <EditHead key={edit.everyone} edit={edit} /> : <><Back /><div class="zone-name"><h1>{activity.name}</h1><p class="muted">{about}</p></div><EditButton onClick={() => change(owner ? ours : mine)} /></>}</header>
+    <header class="zone-head">{edit ? <EditHead key={edit.everyone} edit={edit} /> : <><Back /><div class="zone-name"><h1>{activity.name}</h1><p class="muted">{about}</p></div><VoiceButton head /><EditButton onClick={() => change(owner ? ours : mine)} /></>}</header>
     {edit && owner && <div class="zone-tabs"><Choice label="What to change" value={edit.everyone} options={[{ value: true, name: 'On the page' }, { value: false, name: 'My widgets bar' }]} onChange={(all) => { if (all !== edit.everyone) change(all ? ours : mine); }} />
       {edit.everyone ? <Button icon={Cctv} onClick={() => setChoosing(true)}>Cameras and doors</Button> : <p class="muted">Only you see these.</p>}</div>}
     {choosing && <TopSheet activity={activity} home={home} onClose={() => setChoosing(false)} />}
