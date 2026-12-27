@@ -136,19 +136,16 @@ function Place({ conn, room, onMore, onFinish, finishText }) {
   </form>;
 }
 
-/** Something with a remote control, behind an infrared adapter. Goes straight to it when there's one adapter. */
-function WithRemote({ types, onPick, onBack }) {
+/** Something with a remote control, behind an infrared adapter. */
+function WithRemote({ types, room, onPick, onBack, onFinish, finishText }) {
   const { home } = app;
   const adapters = home.connections.filter(behind);
-  const [c, setC] = useState(adapters.length === 1 ? adapters[0] : null);
   const [added, setAdded] = useState(null);
-  const back = <div class="form-end"><Button onClick={onBack}>Back</Button></div>;
-  if (added) return <><div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>It’s added</h2><EquipmentParts c={home.connections.find((x) => x.id === c.id) ?? c} home={home} />{back}</div>{added.teach && <RemoteButtons c={c} home={home} partId={added.id} onClose={() => setAdded({ id: added.id })} />}</>;
+  if (added) return <><div class="card section"><h2><span class="tick"><Check size={20} aria-hidden="true" /></span>It’s added</h2><EquipmentParts c={home.connections.find((x) => x.id === added.c.id) ?? added.c} home={home} /><div class="form-end"><Button onClick={onBack}>Add another</Button>{finishText && <Button tone="primary" onClick={onFinish}>{finishText}</Button>}</div></div>{added.teach && <RemoteButtons c={added.c} home={home} partId={added.id} onClose={() => setAdded({ ...added, teach: false })} />}</>;
   if (!adapters.length) return <div class="card section"><h2>You need an infrared adapter first</h2>
     <p>A TV or receiver without its own network connection is controlled by infrared, like its remote does. An adapter such as Global Caché’s IP2IR sends those signals. Add the adapter, then add your TV to it.</p>
     <div class="form-end"><Button onClick={onBack}>Back</Button>{types.filter((t) => t.type === 'globalcache').map((t) => <Button key={t.type} tone="primary" onClick={() => onPick(t)}>Add the adapter</Button>)}</div></div>;
-  return <div class="card section"><h2>Which adapter is it connected to?</h2><ul class="found">{adapters.map((a) => <li key={a.id}><span class="disc"><CategoryIcon category="hubs" /></span><span><strong>{a.name}</strong></span><Button tone="primary" onClick={() => setC(a)}>Choose</Button></li>)}</ul>{back}
-    {c && <RemoteSettings c={c} home={home} onClose={() => (adapters.length === 1 ? onBack() : setC(null))} onSaved={(id, link, ready) => setAdded({ id, teach: link !== 'relay' && !ready })} />}</div>;
+  return <RemoteSettings c={adapters[0]} adapters={adapters} home={home} roomId={room?.id} onClose={onBack} onSaved={(id, link, ready, c) => setAdded({ id, c, teach: link !== 'relay' && !ready })} />;
 }
 
 const Row = ({ category, name, text, onClick }) => <li><button type="button" onClick={onClick}><span class="disc"><CategoryIcon category={category} /></span><span><strong>{name}</strong><span class="muted">{text}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>;
@@ -191,7 +188,7 @@ export function AddDevices({ room, onFinish, finishText = 'Done' }) {
   if (step.name === 'connect') return <Connect key={step.type.type} type={step.type} start={step.start} onDone={done} onBack={back} />;
   if (step.name === 'place') return <Place key={step.conn.id} conn={step.conn} room={room} finishText={finishText} onFinish={onFinish} onMore={start} />;
   if (step.name === 'network') return <div class="card section"><h2>{`Add ${step.c.network.word} devices`}</h2><NetworkDevices c={home.connections.find((x) => x.id === step.c.id) ?? step.c} home={home} /><div class="form-end"><Button onClick={back}>Back</Button></div></div>;
-  if (step.name === 'remote') return <WithRemote types={types} onPick={(t) => setStep({ name: 'connect', type: t })} onBack={back} />;
+  if (step.name === 'remote') return <WithRemote types={types} room={room} onFinish={onFinish} finishText={finishText} onPick={(t) => setStep({ name: 'connect', type: t })} onBack={back} />;
 
   const pick = (type, found) => setStep({ name: 'connect', type, start: found });
   const row = (t) => <Row key={t.type} category={t.category} name={t.name} text={t.blurb} onClick={() => pick(t)} />;

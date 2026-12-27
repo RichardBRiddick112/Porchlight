@@ -1,6 +1,6 @@
 /*
 Global Caché
-Version 1.2.3
+Version 1.2.4
 
 Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-232, and screens, shades, gates and garage doors by contact closure, through a Global Caché iTach, iTach Flex or Global Connect adapter.
 
@@ -15,7 +15,7 @@ Controls TVs, receivers, cable boxes and other equipment by infrared (IR) or RS-
 1. Connect the adapter to power and to your router. For a Wi-Fi model, follow the card in its box to join your Wi-Fi first.
 2. For IR, plug an emitter into the adapter and stick its other end over the little window where your device receives its remote. For RS-232, connect the serial cable to your device. For contact closure, connect the two wires of your device’s switch input to one of the adapter’s relays.
 3. In Porchlight, choose the adapter if it was found, or type its address, and choose Connect.
-4. Choose “Add a device”. Choose what it is, its brand and model, its room and the output it’s connected to.
+4. Choose “Add a device”. Under “Connected to”, choose this adapter. Then choose what it is, its brand and model, its output on the adapter, and its room.
 5. Turn the device on with its own remote and choose “Test”. When it reacts, its buttons are added. When it doesn’t, try the next set of codes.
 6. Is a button missing, or is your brand not in the list? Teach it from the remote: choose the button, then “Learn from the remote”. Hold the remote about an inch from the adapter’s learning sensor and press the button. On an iTach it’s behind a pinhole. On a Global Connect IR module it’s the opening marked “IR IN”.
 7. Choose “Try it” to see if your device reacts, then save. A device on a relay has no buttons to add, so it’s ready right away.
@@ -65,6 +65,7 @@ Many amplifiers, screens and projector lifts switch on while they get 12 volts o
 From Global Caché’s Unified TCP API. Commands are lines on TCP port 4998: “getdevices” lists the outputs, “sendir” sends a code and is answered with “completeir”, and “get_IRL” starts learning on a connection of its own. “setstate” opens or closes a relay and “getstate” asks how it is, both answered with “state”. Presses are timed by Porchlight, and let go again if the connection was lost in between. Whatever is sent to port 4999 goes straight out of the serial port. Further serial ports are expected on 5000, 5001 and so on, which Global Caché only documents for a second port. The device’s settings have a field to change that.
 
 ## Version history
+- 1.2.4 (2026-12-26): Follows the new “Connected to” list in the app.
 - 1.2.3 (2026-12-26): Explains how to use a relay for a 12-volt trigger.
 - 1.2.2 (2026-12-26): Explains how to link a door sensor to a garage door.
 - 1.2.1 (2026-12-24): A “One button” door or gate is listed under Security and fits in a Garage activity. Works with app version 1.24.0 or later.
