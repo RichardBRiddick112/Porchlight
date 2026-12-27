@@ -30,8 +30,8 @@ Do this before planning or changing anything, every time:
    - Can it open something, or send something out of the home?
    - Does it fit on a phone, and what does it replace or make unnecessary?
 3. **If it fits, build it.** Don't ask about things these ideas already answer.
-4. **If it goes against one of the ideas, say so before building.** Name the idea in one sentence, offer the closest version that fits, and let the owner of this project choose. Their choice wins.
+4. **If it goes against one of the ideas, build the closest version that fits, then say so.** Don't wait for an answer. Name the idea in one sentence, say what's different from the request, and offer to build it as asked. If the owner of this project then wants it as asked, their choice wins. Only wait first when the step can't be undone.
 5. **If the choice changes an idea, change this file** in the same pull request, so the next request starts from it.
-6. **When reporting back,** mention an idea only if it changed what was built, and always say what hasn't been tried on real devices.
+6. **When reporting back,** mention an idea only if it changed what was built, but then always, and near the top. Always say what hasn't been tried on real devices.
 
 The rules for each part of the app are in `CLAUDE.md`. They put these ideas into practice; if one of them contradicts this file, point it out.

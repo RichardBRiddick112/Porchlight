@@ -1,6 +1,6 @@
 # Porchlight
 
-**Before planning or changing anything, go through `PHILOSOPHY.md`** (included here): what the app is for, the ideas behind every decision, and what to check first. If a request goes against one of them, say so before building.
+**Before planning or changing anything, go through `PHILOSOPHY.md`** (included here): what the app is for, the ideas behind every decision, and what to check first. If a request goes against one of them, build the closest version that fits and say what's different.
 
 @PHILOSOPHY.md
 
