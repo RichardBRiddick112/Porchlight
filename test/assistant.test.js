@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+const { Hub, emptyData } = await import('../server/core/hub.js');
+const { createApi } = await import('../server/core/api.js');
+const { answer, homeNow, TOOLS } = await import('../server/core/assistant.js');
+const { default: demo } = await import('../integrations/demo.js');
+const open = [];
+after(async () => { for (const c of open) await c(); });
+const user = { id: 'm', name: 'Sam', role: 'member' };
+
+async function makeHome() {
+  const hub = new Hub({ store: { data: emptyData(), save() {} }, drivers: { demo } });
+  const api = createApi(hub, {});
+  open.push(() => hub.stop());
+  const call = (name, args) => api.call(name, args, { name: 'Alex', role: 'owner' });
+  const kitchen = await call('room.save', { name: 'Kitchen' });
+  await hub.addConnection('demo', {});
+  const dev = (n) => hub.devices().find((d) => d.nativeId === n);
+  return { hub, call, dev, kitchen };
+}
+
+/** An AI that follows a script: each line is what it does in one round. Keeps what it was shown. */
+function scripted(...rounds) {
+  const seen = [];
+  const think = async (asked) => {
+    seen.push(structuredClone(asked));
+    const next = rounds[seen.length - 1];
+    return typeof next === 'string' ? { text: next } : { calls: next.map(([name, args], i) => ({ id: `c${i}`, name, args })) };
+  };
+  const results = () => seen.at(-1).talk.filter((t) => t.from === 'home').at(-1).results;
+  return { think, seen, results };
+}
+const change = (device, set) => ['change_devices', { changes: [{ device: device.id, set }] }];
+
+test('does what someone asks, under their name, and answers', async () => {
+  const { hub, dev } = await makeHome();
+  const ai = scripted([change(dev('counter'), { brightness: 30 })], 'The counter is at 30 percent.');
+  const said = await answer(hub, ai.think, { text: ' dim the counter ' }, user);
+  assert.equal(said.text, 'The counter is at 30 percent.');
+  assert.equal(dev('counter').state.brightness, 30);
+  assert.deepEqual(ai.results(), [{ id: 'c0', text: '{"done":true}' }]);
+  assert.ok(hub.data.activity.every((n) => !n.by || n.by === 'Sam'));
+  // The next thing someone says builds on this.
+  const more = scripted('Yes.');
+  await answer(hub, more.think, { text: 'is it on?', talk: said.talk }, user);
+  assert.equal(more.seen[0].talk.length, 5);
+});
+
+test('knows which room is on the screen', async () => {
+  const { hub, kitchen } = await makeHome();
+  const ai = scripted('Done.');
+  await answer(hub, ai.think, { text: 'lights off', roomId: kitchen.id }, user);
+  assert.match(ai.seen[0].talk[0].text, /Kitchen/);
+});
+
+test('never unlocks a door or opens a garage door, but locks and closes them', async () => {
+  const { hub, dev } = await makeHome();
+  await hub.command(dev('lock').id, { locked: true });
+  const ai = scripted([change(dev('lock'), { locked: false }), change(dev('garage'), { move: 'open' }), change(dev('garage'), { position: 40 })], 'Sorry.');
+  await answer(hub, ai.think, { text: 'let me in' }, user);
+  assert.equal(dev('lock').state.locked, true);
+  const [lock, garage, partly] = ai.results().map((r) => r.text);
+  assert.match(lock, /not unlocked/);
+  for (const t of [garage, partly]) assert.match(t, /can't (be opened by voice|do that)/);
+  const shut = scripted([change(dev('lock'), { locked: true }), change(dev('garage'), { move: 'close' })], 'Locked.');
+  await answer(hub, shut.think, { text: 'lock up' }, user);
+  assert.deepEqual(shut.results().map((r) => r.text), ['{"done":true}', '{"done":true}']);
+});
+
+test('one device that can’t do it doesn’t stop the others', async () => {
+  const { hub, dev } = await makeHome();
+  const ai = scripted([['change_devices', { changes: [{ device: 'gone', set: { on: true } }, { device: dev('counter').id, set: { on: true } }, null] }]], 'Partly.');
+  await answer(hub, ai.think, { text: 'lights on' }, user);
+  assert.equal(dev('counter').state.on, true);
+  const { done, failed } = JSON.parse(ai.results()[0].text);
+  assert.deepEqual([done, failed.length], [1, 2]);
+});
+
+test('temperatures are in the unit of the home', async () => {
+  const { hub, dev } = await makeHome();
+  const ai = scripted([change(dev('climate'), { target: 70 })], 'Set to 70.');
+  await answer(hub, ai.think, { text: 'make it 70' }, user);
+  assert.equal(dev('climate').state.target, 21.1);
+  assert.equal(homeNow(hub).devices.find((d) => d.id === dev('climate').id).state.target, 70);
+});
+
+test('hidden devices stay out of it', async () => {
+  const { hub, call, dev } = await makeHome();
+  const { id } = dev('counter');
+  await call('device.update', { id, hidden: true });
+  assert.ok(!homeNow(hub).devices.some((d) => d.id === id));
+  const ai = scripted([change({ id }, { on: true })], 'No.');
+  await answer(hub, ai.think, { text: 'counter on' }, user);
+  assert.match(ai.results()[0].text, /isn't here/);
+});
+
+test('scenes, whole rooms, and requests that make no sense', async () => {
+  const { hub, call, dev, kitchen } = await makeHome();
+  const scene = await call('scene.save', { name: 'Bright', items: [{ deviceId: dev('counter').id, set: { on: true, brightness: 100 } }] });
+  const ai = scripted([['run_scene', { scene: scene.id }]], [['change_all', { target: 'lights', on: false, room: kitchen.id }]], [['change_all', { target: 'doors', on: true }], ['constructor', {}], ['change_all', { target: 'lights', on: true, room: 'x' }], ['stop_activity', { room: kitchen.id }]], 'Done.');
+  await answer(hub, ai.think, { text: 'bright, then off' }, user);
+  assert.equal(dev('counter').state.on, false);
+  assert.ok(ai.results().every((r) => r.failed));
+});
+
+test('stops when the AI keeps going in circles, and when nothing was said', async () => {
+  const { hub } = await makeHome();
+  let rounds = 0;
+  const think = async () => { rounds += 1; return { calls: [{ id: 'a', name: 'home_now', args: {} }] }; };
+  await assert.rejects(answer(hub, think, { text: 'hello' }, user), /too many steps/);
+  assert.equal(rounds, 6);
+  await assert.rejects(answer(hub, think, { text: '  ' }, user), /didn’t hear/);
+});
+
+test('every tool says exactly which words it takes', () => {
+  for (const t of TOOLS) assert.equal(t.input.additionalProperties, false, t.name);
+});
