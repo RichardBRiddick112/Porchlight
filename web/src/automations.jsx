@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { Bot, Clock, Moon, PersonStanding, Play, Plus, Sunset, Trash2 } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { app, attempt } from './client.js';
+import { emailReady, EmailStep, newEmail } from './email.jsx';
 import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet, Switch } from './ui.jsx';
 import { ago, DAYS, EVENTS, fromUnit, ruleWords, speedSteps, toUnit } from './words.js';
 
@@ -88,13 +89,14 @@ function choicesFor(d, units) {
 }
 const canonical = (set) => JSON.stringify(Object.keys(set).sort().map((k) => [k, set[k]]));
 
-function Action({ a, set, remove, home, only }) {
+function Action({ a, set, remove, home, only, trigger }) {
   const { units } = home.home;
   const usable = home.devices.filter((d) => choicesFor(d, units).length);
-  const value = a.type === 'device' ? `d:${a.deviceId}` : a.type === 'scene' ? `s:${a.sceneId}` : a.type === 'group' ? `g:${a.target}:${a.roomId ?? ''}` : a.type === 'activity' ? (a.activityId ? `a:${a.activityId}` : `e:${a.roomId}`) : a.type === 'wait' ? 'wait' : '';
+  const value = a.type === 'device' ? `d:${a.deviceId}` : a.type === 'scene' ? `s:${a.sceneId}` : a.type === 'group' ? `g:${a.target}:${a.roomId ?? ''}` : a.type === 'activity' ? (a.activityId ? `a:${a.activityId}` : `e:${a.roomId}`) : ['wait', 'email'].includes(a.type) ? a.type : '';
   const pick = (v) => {
     const [k, ...rest] = v.split(':');
     if (k === 'wait') set({ type: 'wait', minutes: 5 });
+    if (k === 'email') set(newEmail(home));
     if (k === 'a') set({ type: 'activity', activityId: rest[0] });
     if (k === 'e') set({ type: 'activity', activityId: null, roomId: rest[0] });
     if (k === 's') set({ type: 'scene', sceneId: rest[0] });
@@ -113,6 +115,7 @@ function Action({ a, set, remove, home, only }) {
         {home.scenes.length > 0 && <optgroup label="Scenes">{home.scenes.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup>}
         {home.activities.length > 0 && <optgroup label="Activities">{home.activities.map((x) => <option key={x.id} value={`a:${x.id}`}>Start {x.name}</option>)}{home.rooms.filter((r) => home.activities.some((x) => x.roomId === r.id)).map((r) => <option key={r.id} value={`e:${r.id}`}>End what’s on in {r.name}</option>)}</optgroup>}
         <optgroup label="Lots at once"><option value="g:lights:">All the lights</option><option value="g:everything:">Everything</option>{home.rooms.map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
+        <optgroup label="Messages"><option value="email">Send an email</option></optgroup>
         <optgroup label="Timing"><option value="wait">Wait a while</option></optgroup>
       </select>
       {device && <select aria-label="What to do" value={canonical(a.set)} onChange={(e) => set({ ...a, set: options.find(([, s]) => canonical(s) === e.currentTarget.value)[1] })}>
@@ -120,11 +123,12 @@ function Action({ a, set, remove, home, only }) {
       {a.type === 'group' && <select aria-label="On or off" value={a.on ? 'on' : 'off'} onChange={(e) => set({ ...a, on: e.currentTarget.value === 'on' })}><option value="off">Off</option><option value="on">On</option></select>}
       {a.type === 'wait' && <span class="number"><input type="number" min="1" max="720" aria-label="Minutes" value={a.minutes} onInput={(e) => set({ ...a, minutes: Number(e.currentTarget.value) })} />minutes</span>}
       {!only && <button type="button" class="round" aria-label="Remove this step" onClick={remove}><Trash2 size={18} aria-hidden="true" /></button>}
+      {a.type === 'email' && <EmailStep a={a} set={set} home={home} trigger={trigger} />}
     </li>
   );
 }
 
-const ready = (r) => (r.trigger.type !== 'device' || r.trigger.prop) && r.actions.every((a) => a.type);
+const ready = (r, home) => (r.trigger.type !== 'device' || r.trigger.prop) && r.actions.every((a) => a.type && (a.type !== 'email' || (home.mail && emailReady(a, home))));
 
 function Editor({ rule, onClose }) {
   const { home } = app;
@@ -146,11 +150,11 @@ function Editor({ rule, onClose }) {
         <section><h3>When this happens</h3><When t={r.trigger} set={(trigger) => patch({ trigger })} home={home} /></section>
         <section><h3>But only</h3><Choice label="But only" value={c.type} options={[{ value: 'always', name: 'Always' }, { value: 'dark', name: 'If it’s dark' }, { value: 'light', name: 'If it’s light' }, { value: 'between', name: 'Between times' }]} onChange={(type) => patch({ condition: type === 'between' ? { type, from: '08:00', to: '22:00' } : { type } })} />
           {c.type === 'between' && <div class="two"><Field label="From" type="time" value={c.from} onInput={(e) => patch({ condition: { ...c, from: e.currentTarget.value } })} required /><Field label="Until" type="time" value={c.to} onInput={(e) => patch({ condition: { ...c, to: e.currentTarget.value } })} required /></div>}</section>
-        <section><h3>Do this</h3><ol class="actions">{r.actions.map((a, i) => <Action key={i} a={a} home={home} only={r.actions.length === 1} set={(x) => patch({ actions: r.actions.map((y, j) => (j === i ? x : y)) })} remove={() => patch({ actions: r.actions.filter((_, j) => j !== i) })} />)}</ol>
+        <section><h3>Do this</h3><ol class="actions">{r.actions.map((a, i) => <Action key={i} a={a} home={home} trigger={r.trigger} only={r.actions.length === 1} set={(x) => patch({ actions: r.actions.map((y, j) => (j === i ? x : y)) })} remove={() => patch({ actions: r.actions.filter((_, j) => j !== i) })} />)}</ol>
           <Button tone="quiet" icon={Plus} onClick={() => patch({ actions: [...r.actions, {}] })}>Add another step</Button></section>
         <Field label="Name" value={r.name ?? ''} maxLength={60} onInput={(e) => patch({ name: e.currentTarget.value })} placeholder="Lamp on at sunset" required />
-        {ready(r) && <p class="readback"><strong>In plain words</strong>{ruleWords(r, home)}</p>}
-        <div class="form-end">{rule.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready(r)}>Save automation</Button></div>
+        {ready(r, home) && <p class="readback"><strong>In plain words</strong>{ruleWords(r, home)}</p>}
+        <div class="form-end">{rule.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary" busy={busy} disabled={!ready(r, home)}>Save automation</Button></div>
       </form>
       {deleting && <Confirm title={`Delete ${rule.name}?`} text="It will stop running straight away." yes="Delete" onYes={async () => { if (await attempt('automation.delete', { id: rule.id }, 'Automation deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
     </Sheet>

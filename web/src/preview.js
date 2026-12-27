@@ -2,6 +2,7 @@
 import demo from '../../integrations/demo.js';
 import { adapter, cableBox, lighting, receiver } from './preview-equipment.js';
 import { Hub, emptyData, newId } from '../../server/core/hub.js';
+import { cleanAddress } from '../../server/core/mail.js';
 import { createApi } from '../../server/core/api.js';
 import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
@@ -46,9 +47,10 @@ const PRETEND = [
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, parts: [cableBox(roomId('Bedroom'))] });
 store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm', uid: 'freezer-alarm', config: { host: '192.168.1.90', node: 'freezer-alarm', key: '' } });
-const user = { id: 'you', name: 'Alex', role: 'owner' };
+const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com' };
 export { pretendCamera } from './preview-camera.js';
-const people = [user, { id: 'sam', name: 'Sam', role: 'member' }];
+const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com' }];
+store.data.users = people;
 
 // What a search finds here, and what each one brings along when it's added.
 const lamp = (nativeId, name) => ({ nativeId, name, kind: 'light', caps: ['on', 'brightness'], model: 'Hue bulb' });
@@ -147,7 +149,7 @@ stubs.esphome.connect = (ctx) => {
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
 const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };
-const hub = new Hub({ store, drivers: { ...stubs, demo: without } });
+const hub = new Hub({ store, drivers: { ...stubs, demo: without }, mail: { deliver: async () => { await new Promise((r) => { setTimeout(r, 800); }); } } });
 // Only a few brands' infrared codes fit in here. The real app has over 900.
 const FILES = import.meta.glob('../../ir-codes/{tv,receiver,box,player,hdmi}/{Samsung,LG,Sony,Vizio,Denon,Yamaha,Xfinity,Microsoft,Binary}-*.json', { eager: true, import: 'default' });
 const brandOf = (f) => f.split('/').pop().split('-')[0];
@@ -242,6 +244,7 @@ const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
   snapshot: () => ({ ...hub.snapshot(), user, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
+  'user.email': ({ id: who, email }) => { people.find((p) => p.id === who).email = email && cleanAddress(email); hub.changed(); },
   'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };
 const blocked = ['user.add', 'user.remove', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
@@ -251,7 +254,7 @@ export async function rpc(name, args = {}) {
   if (name === 'connection.configure' && args.pair) throw new UserError('This preview has nothing to pair with. Run the real app to pair your devices.');
   changing = name === 'connection.configure';
   // Copy both ways, just like sending it over the network would.
-  const result = local[name] ? local[name]() : await api.call(name, structuredClone(args), user);
+  const result = local[name] ? local[name](args) : await api.call(name, structuredClone(args), user);
   return result === undefined ? null : structuredClone(result);
 }
 let listening = false;

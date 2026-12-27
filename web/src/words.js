@@ -198,6 +198,11 @@ export function actionWords(a, home) {
   if (a.type === 'device') return setWords(home.devices.find((d) => d.id === a.deviceId), a.set, home.home);
   if (a.type === 'scene') return `start the ${home.scenes.find((s) => s.id === a.sceneId)?.name ?? 'removed'} scene`;
   if (a.type === 'activity') return a.activityId ? `start “${home.activities.find((x) => x.id === a.activityId)?.name ?? 'a removed activity'}”` : `end what’s on in ${home.rooms.find((r) => r.id === a.roomId)?.name ?? 'a removed room'}`;
+  if (a.type === 'email') {
+    const names = [...a.people.map((id) => home.people.find((p) => p.id === id)?.name).filter(Boolean), ...a.others.filter((x) => x.trim())];
+    const camera = a.cameraId && (home.devices.find((d) => d.id === a.cameraId)?.name ?? 'a removed camera');
+    return `email ${names.join(' and ') || 'nobody'}${camera ? ` a picture from ${camera}` : ''}`;
+  }
   if (a.type === 'wait') return `wait ${a.minutes} ${a.minutes === 1 ? 'minute' : 'minutes'}`;
   const room = home.rooms.find((r) => r.id === a.roomId)?.name;
   return `turn ${a.on ? 'on' : 'off'} ${a.target === 'lights' ? 'all the lights' : 'everything'}${a.roomId ? ` in ${room ?? 'a removed room'}` : ''}`;

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import {
-  Apple, Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Cable, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplets, Fan, Film, Flame, Gamepad2, House, Info, Lightbulb, Lock, LogOut, Minus, MonitorPlay, Moon,
+  Apple, Armchair, Baby, Bath, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Cable, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplets, Fan, Film, Flame, Gamepad2, House, Info, Lightbulb, Lock, LogOut, Mail, Minus, MonitorPlay, Moon,
   Music, PartyPopper, PersonStanding, Plug, Play, Plus, Power, Radio, RadioReceiver, Sofa, Sparkles, Speaker, Sun, Sunset, Thermometer, Trees, Tv, Utensils, WashingMachine, X, Zap, Cctv, RobotVacuum, Warehouse } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 
@@ -8,7 +8,7 @@ export const ROOM_ICONS = { sofa: Sofa, utensils: Utensils, bed: Bed, door: Door
 export const SCENE_ICONS = { sparkles: Sparkles, sun: Sun, moon: Moon, film: Film, utensils: Utensils, book: BookOpen, party: PartyPopper, coffee: Coffee, music: Music, sunset: Sunset, door: DoorOpen, sofa: Sofa };
 export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game: Gamepad2, disc: Disc3, music: Music, film: Clapperboard, radio: Radio, party: PartyPopper, sofa: Sofa, moon: Moon, camera: Cctv, entry: DoorOpen, garage: Warehouse, zap: Zap };
 const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer, camera: Cctv, garage: Warehouse, vacuum: RobotVacuum };
-const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, out: LogOut };
+const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, mail: Mail, out: LogOut };
 
 export function KindIcon({ device, size = 22, ...rest }) {
   const s = device.state;

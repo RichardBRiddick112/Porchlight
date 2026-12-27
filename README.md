@@ -149,6 +149,16 @@ Building takes minutes the first time, and longer on a small computer. Only the 
 
 A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
 
+## Emails from automations
+
+An automation can send an email, such as when a door opens or someone rings. Open Settings, Email and choose who your email is with. Google, Apple and Yahoo don't accept your normal password, so the page shows how to create an app password for Porchlight, step by step. *Another mail server* works with any other SMTP server. Porchlight saves the account once a test email got out.
+
+Then add an email address to people in Settings, People, and add the step *Send an email* to an automation. Tick who gets it, or type another address. Porchlight writes the email for you: what happened and when. You can write your own subject and message, and add a picture from one camera, taken when the automation runs.
+
+If the internet is down, Porchlight keeps trying for an hour. If that doesn't help, or the password is refused, Settings, Email and Settings, History say what to do. Emails that are still waiting are lost when Porchlight restarts.
+
+Outlook and Hotmail accounts can't send, because Microsoft doesn't accept passwords from apps any more. They can still receive the emails.
+
 ## Shared equipment
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
@@ -188,6 +198,7 @@ Only add files you trust: they run as part of the app.
 - When someone rings, the door comes up from the bottom over whatever is on the screen, with its picture and buttons to talk and open. *End*, the cross, or pulling it down brings back the page you were on. If nobody touches it, it goes away by itself. This works on every screen where Porchlight is open. A phone that's locked, or that has another app in front, doesn't get a message.
 - Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
+- Email was tested with a simulated mail server, not with real Google, Apple or Yahoo accounts. An automation that runs often, such as on every movement, sends an email each time, and most providers limit how many you can send in a day.
 - Voice assistants, Matter and Z-Wave aren't supported yet.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
 - Traffic between your browser and the app is plain HTTP, unless you use the secure address. Use it at home, and don't forward its ports to the internet. To reach it from outside, use a VPN.
