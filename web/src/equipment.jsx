@@ -1,16 +1,16 @@
 // Shared equipment: one box that serves several rooms, such as a receiver with zones or a lighting system like RadioRA 2.
 // It's listed above the rooms in Settings, by equipment zone (core/equipment-zones.js) for homes that have those. Its zones or loads are added on its own page, and each one gets a room.
 import { useEffect, useState } from 'preact/hooks';
-import { Boxes, ChevronRight, Grid3x3, Lightbulb, Plus, RadioReceiver, RefreshCw, Settings2, Trash2 } from 'lucide-preact';
+import { Boxes, ChevronRight, Grid3x3, LayoutGrid, Lightbulb, Plus, RadioReceiver, RefreshCw, Settings2, Trash2 } from 'lucide-preact';
 import { zoneOf } from '../../server/core/equipment-zones.js';
 import { attempt, rpc } from './client.js';
 import { ConfigurationButton } from './configuration.jsx';
-import { DeviceSheet } from './device.jsx';
+import { DeviceSheet, RoomAccessSheet } from './device.jsx';
 import { devicePage } from './device-page.jsx';
 import { NotesButton } from './notes.jsx';
 import { behind, RelaySettings, RemoteButtons, RemoteSettings } from './remote.jsx';
 import { goTo } from './route.js';
-import { Button, Choice, Confirm, Empty, Field, KindIcon, PageHead, Sheet } from './ui.jsx';
+import { Button, Confirm, Empty, Field, KindIcon, PageHead, Sheet } from './ui.jsx';
 import { listedAs, placeName, servesWords, status } from './words.js';
 
 const partsOf = (home, c) => home.devices.filter((d) => d.connId === c.id);
@@ -29,17 +29,17 @@ function EquipmentIcon({ home, c }) {
 
 function summary(home, c) {
   const parts = partsOf(home, c);
-  const rooms = new Set(parts.map((d) => d.roomId).filter(Boolean)).size;
-  const homeless = parts.filter((d) => !d.roomId).length;
+  const rooms = new Set(parts.flatMap((d) => d.roomId ?? d.rooms ?? [])).size;
+  const homeless = parts.filter((d) => !d.roomId && !d.rooms).length;
   if (c.status === 'error') return 'Not working';
   if (!parts.length) return `No ${wordFor(c)}s added yet`;
-  return [count(parts.length, wordFor(c)), rooms ? `in ${count(rooms, 'room')}` : ''].filter(Boolean).join(' ') + (homeless ? `, ${homeless} without a room` : '');
+  return [count(parts.length, wordFor(c)), rooms ? `in ${count(rooms, 'room')}` : ''].filter(Boolean).join(' ') + (homeless ? `, ${homeless} for every room` : '');
 }
 
 /** One line for each piece of equipment, and for each device that rooms share. */
-export const EquipmentList = ({ home, connections, devices = [] }) => <ul class="list">{connections.map((c) => <li key={c.id}>
+export const EquipmentList = ({ home, connections, devices = [], onRooms }) => <ul class="list shared-list">{connections.map((c) => <li key={c.id}>
   <a class="list-main" href={page(c)}><span class="disc"><EquipmentIcon home={home} c={c} /></span><span><strong>{c.name}</strong><span class="muted">{summary(home, c)}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>)}
-  {devices.map((d) => <li key={d.id}><a class="list-main" href={devicePage(d)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{d.hidden ? 'hidden' : status(d, home.home)}</span></span><ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul>;
+  {devices.map((d) => <li key={d.id}><a class="list-main" href={devicePage(d)}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[servesWords(home, d), d.hidden ? 'hidden' : !d.online && 'not responding'].filter(Boolean).join(', ')}</span></span>{!onRooms && <ChevronRight size={20} aria-hidden="true" />}</a>{onRooms && <Button icon={LayoutGrid} aria-label={`Rooms for ${d.name}`} onClick={() => onRooms(d)}>Rooms</Button>}</li>)}</ul>;
 
 /** What's shared, by equipment zone. What has no zone comes last, and is left out when there's nothing. */
 export function groupsOf(home) {
@@ -50,19 +50,16 @@ export function groupsOf(home) {
   const rest = group(null);
   return [...home.equipmentZones.map(group), ...(rest.connections.length || rest.devices.length ? [rest] : [])];
 }
-export const EquipmentGroup = ({ home, group: g }) => (g.connections.length || g.devices.length ? <EquipmentList home={home} connections={g.connections} devices={g.devices} /> : <p class="muted">Nothing in it yet.</p>);
+export const EquipmentGroup = ({ home, group: g, onRooms }) => (g.connections.length || g.devices.length ? <EquipmentList home={home} connections={g.connections} devices={g.devices} onRooms={onRooms} /> : <p class="muted">Nothing in it yet.</p>);
 
-/** An equipment zone: its name, the rooms that can use it, and what's in it. */
+/** An equipment zone: its name and what's in it. */
 function ZoneSheet({ zone, home, onClose }) {
   const [name, setName] = useState(zone.name ?? '');
-  const [some, setSome] = useState(Boolean(zone.rooms));
-  const [rooms, setRooms] = useState(() => new Set(zone.rooms ?? []));
   const [inside, setInside] = useState(() => new Set([...home.connections.filter((c) => zone.id && c.shared && c.zoneId === zone.id), ...home.devices.filter((d) => zone.id && d.shared && d.zoneId === zone.id)].map((x) => x.id)));
   const [started] = useState(inside);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const flip = (set, change) => (id) => { const next = new Set(set); if (next.has(id)) next.delete(id); else next.add(id); change(next); };
-  const [flipRoom, flipThing] = [flip(rooms, setRooms), flip(inside, setInside)];
+  const flip = (id) => { const next = new Set(inside); if (next.has(id)) next.delete(id); else next.add(id); setInside(next); };
   // A box with zones or loads goes in as a whole. Its parts keep their rooms.
   const boxes = home.connections.filter((c) => c.shared || c.parts);
   const single = home.devices.filter((d) => started.has(d.id) || (!d.hidden && !boxes.some((c) => c.id === d.connId)));
@@ -75,20 +72,17 @@ function ZoneSheet({ zone, home, onClose }) {
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
-    const ok = await attempt('equipmentZone.save', { id: zone.id, name, rooms: some ? [...rooms] : null, connIds: boxes.filter((c) => inside.has(c.id)).map((c) => c.id), deviceIds: single.filter((d) => inside.has(d.id)).map((d) => d.id) }, 'Equipment zone saved');
+    const ok = await attempt('equipmentZone.save', { id: zone.id, name, connIds: boxes.filter((c) => inside.has(c.id)).map((c) => c.id), deviceIds: single.filter((d) => inside.has(d.id)).map((d) => d.id) }, 'Equipment zone saved');
     setBusy(false);
     if (ok) onClose();
   };
   return <Sheet wide title={zone.id ? zone.name : 'New equipment zone'} sub="A place with equipment that several rooms use" onClose={onClose}><form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={30} placeholder="Media closet" required />
-    <p class="label">Which rooms can use it?</p>
-    <Choice label="Which rooms can use it?" value={some} options={[{ value: false, name: 'Every room' }, { value: true, name: 'Only some' }]} onChange={setSome} />
-    {some && <ul class="ticks zone-rooms">{home.rooms.map((r) => <li key={r.id}><label><input type="checkbox" checked={rooms.has(r.id)} onChange={() => flipRoom(r.id)} /><span>{r.name}</span></label></li>)}</ul>}
     <p class="label">What’s in it?</p>
-    {things.length ? <ul class="ticks">{things.map((t) => <li key={t.id}><label><input type="checkbox" checked={inside.has(t.id)} onChange={() => flipThing(t.id)} />{t.icon}<span>{t.name}<span class="muted">{t.about}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
-    <p class="help">A device you tick leaves its room and is shared instead. The zones or loads of a bigger box keep their rooms. What you untick stays shared, by every room.</p>
+    {things.length ? <ul class="ticks">{things.map((t) => <li key={t.id}><label><input type="checkbox" checked={inside.has(t.id)} onChange={() => flip(t.id)} />{t.icon}<span>{t.name}<span class="muted">{t.about}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
+    <p class="help">A device you tick leaves its room and is shared instead. After saving, choose Rooms next to it if only some rooms should use it. The zones or loads of a bigger box keep their rooms. What you untick stays shared.</p>
     <div class="form-end">{zone.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary" busy={busy}>Save zone</Button></div></form>
-    {deleting && <Confirm title={`Delete ${zone.name}?`} text="Its equipment stays connected and shared, but then every room can use it." yes="Delete zone" onYes={async () => { if (await attempt('equipmentZone.delete', { id: zone.id }, 'Equipment zone deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
+    {deleting && <Confirm title={`Delete ${zone.name}?`} text="Its equipment stays connected, and the same rooms can use it." yes="Delete zone" onYes={async () => { if (await attempt('equipmentZone.delete', { id: zone.id }, 'Equipment zone deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
   </Sheet>;
 }
 
@@ -96,15 +90,17 @@ function ZoneSheet({ zone, home, onClose }) {
 export function SharedEquipment({ home }) {
   const [adding, setAdding] = useState(false);
   const [zone, setZone] = useState(null);
+  const [choosing, setChoosing] = useState(null);
   const groups = groupsOf(home);
   const others = home.connections.filter((c) => !c.shared && canShare(home, c));
   return <section class="shared">
     <div class="row-line"><h2>Shared equipment</h2><Button icon={Plus} onClick={() => setAdding(true)}>Add</Button></div>
     {home.equipmentZones.length ? groups.map((g) => <div class="equipment-zone" key={g.zone?.id ?? 'rest'}>
-      <div class="row-line"><div><h3>{g.zone?.name ?? 'Not in a zone'}</h3><p class="muted">{servesWords(home, g.zone)}</p></div>{g.zone && <Button icon={Settings2} aria-label={`Change ${g.zone.name}`} onClick={() => setZone(g.zone)}>Change</Button>}</div>
-      <EquipmentGroup home={home} group={g} /></div>)
-      : groups.length ? <EquipmentGroup home={home} group={groups[0]} /> : <p class="muted">For one box that serves several rooms, such as a receiver with zones or a Lutron lighting system.</p>}
-    <div><Button icon={Plus} onClick={() => setZone({})}>Add an equipment zone</Button>{!home.equipmentZones.length && <p class="help">For equipment in more than one place, such as a media closet and a basement rack. You choose which rooms can use each one.</p>}</div>
+      <div class="row-line"><h3>{g.zone?.name ?? 'Not in a zone'}</h3>{g.zone && <Button icon={Settings2} aria-label={`Change ${g.zone.name}`} onClick={() => setZone(g.zone)}>Change</Button>}</div>
+      <EquipmentGroup home={home} group={g} onRooms={setChoosing} /></div>)
+      : groups.length ? <EquipmentGroup home={home} group={groups[0]} onRooms={setChoosing} /> : <p class="muted">For one box that serves several rooms, such as a receiver with zones or a Lutron lighting system.</p>}
+    <div><Button icon={Plus} onClick={() => setZone({})}>Add an equipment zone</Button>{!home.equipmentZones.length && <p class="help">For equipment in more than one place, such as a media closet and a basement rack. You choose for each device which rooms can use it.</p>}</div>
+    {choosing && <RoomAccessSheet d={choosing} home={home} onClose={() => setChoosing(null)} />}
     {zone && <ZoneSheet zone={zone} home={home} onClose={() => setZone(null)} />}
     {adding && <Sheet title="Add shared equipment" sub="Something that serves more than one room" onClose={() => setAdding(false)}>
       {others.length > 0 && <><p class="label">Already connected</p><ul class="list plain">{others.map((c) => <li key={c.id}><button type="button" class="list-main" onClick={async () => { if (await attempt('connection.share', { id: c.id, shared: true }, `${c.name} is shared equipment now`)) goTo(page(c)); }}>
@@ -121,6 +117,19 @@ function RoomSelect({ id, home, value, area, label, onChange }) {
   return <select id={id} aria-label={label} value={value ?? ''} onChange={(e) => onChange(e.currentTarget.value)}>
     <option value="">No room yet</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
     {fresh && <option value={NEW + area}>{`New: ${area}`}</option>}</select>;
+}
+const SOME = 'some';
+const SEVERAL = 'several';
+/** The room of a part of a shared box, or several rooms that can use it. */
+function PartRoom({ d, home, onSeveral }) {
+  const value = d.roomId ?? (d.rooms ? SOME : '');
+  const choose = (e) => {
+    const picked = e.currentTarget.value;
+    if (picked === SEVERAL) { e.currentTarget.value = value; onSeveral(d); return; }
+    attempt('device.update', { id: d.id, roomId: picked || null, ...(!picked && { rooms: null }) }, `${d.name} moved`);
+  };
+  return <select aria-label={`Room for ${d.name}`} value={value} onChange={choose}>
+    <option value="">Every room</option>{d.rooms && <option value={SOME}>{servesWords(home, d).replace('For ', '')}</option>}{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}<option value={SEVERAL}>Several rooms…</option></select>;
 }
 const roomFrom = (value = '') => (value.startsWith(NEW) ? { roomName: value.slice(NEW.length) } : { roomId: value || null });
 
@@ -186,6 +195,7 @@ export function EquipmentParts({ c, home, settings }) {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [several, setSeveral] = useState(null);
   const place = (d) => { const i = home.rooms.findIndex((r) => r.id === d.roomId); return i; }; // no room comes first
   const parts = partsOf(home, c).sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name));
   const word = wordFor(c);
@@ -203,7 +213,7 @@ export function EquipmentParts({ c, home, settings }) {
     {c.parts?.behind && <Button icon={Plus} onClick={() => setConnecting(true)}>{`Add a ${c.parts.behind.word}`}</Button>}
     {parts.length ? <ul class={`list parts-list ${parts.some(made) ? 'remote-list' : ''}`}>{parts.map((d) => <li key={d.id}>
       <button type="button" class="list-main" onClick={() => (settings ? goTo(devicePage(d)) : setOpen(d.id))}><span class="disc"><KindIcon device={d} /></span><span><strong>{d.name}</strong><span class="muted">{[kind(d), buttonCount(d), d.hidden ? 'hidden' : !kind(d) && status(d, home.home), { fan: d.kind === 'light' && 'under Fans', garage: d.section === 'garage' && 'garage door' }[listedAs(d)]].filter(Boolean).join(', ')}</span></span></button>
-      <RoomSelect home={home} label={`Room for ${d.name}`} value={d.roomId} onChange={(roomId) => attempt('device.update', { id: d.id, roomId: roomId || null }, `${d.name} moved`)} />
+      {c.shared ? <PartRoom d={d} home={home} onSeveral={setSeveral} /> : <RoomSelect home={home} label={`Room for ${d.name}`} value={d.roomId} onChange={(roomId) => attempt('device.update', { id: d.id, roomId: roomId || null }, `${d.name} moved`)} />}
       {made(d) && (onRelay(d) ? <Button icon={Settings2} aria-label={`Settings of ${d.name}`} onClick={() => setRelay(d.nativeId)}>Settings</Button> : <Button icon={Grid3x3} aria-label={`Buttons of ${d.name}`} onClick={() => setButtons(d.nativeId)}>Buttons</Button>)}
       {c.added.some((p) => p.id === d.nativeId) && <button type="button" class="round" aria-label={`Remove ${d.name}`} onClick={() => setRemoving(d)}><Trash2 size={18} /></button>}</li>)}</ul>
       : <p class="muted">{`Nothing here yet. Add the ${word}s you want to use and choose a room for each one.`}</p>}
@@ -211,6 +221,7 @@ export function EquipmentParts({ c, home, settings }) {
     {(connecting || (adding && adapter)) && <RemoteSettings c={c} home={home} onClose={() => { setAdding(false); setConnecting(false); }} onSaved={(id, link, ready) => { setAdding(false); setConnecting(false); if (link !== 'relay' && !ready) setButtons(id); }} />}
     {relay && <RelaySettings c={c} home={home} partId={relay} onClose={() => setRelay(null)} />}
     {buttons && <RemoteButtons c={c} home={home} partId={buttons} onClose={() => setButtons(null)} />}
+    {several && <RoomAccessSheet d={several} home={home} onClose={() => setSeveral(null)} />}
     {open && <DeviceSheet id={open} home={home} onClose={() => setOpen(null)} />}
     {removing && <Confirm title={`Remove ${removing.name}?`} text={made(removing) && !onRelay(removing) ? 'Its buttons and their codes are deleted, and it disappears from activities, scenes and automations.' : `It also disappears from activities, scenes and automations. The ${made(removing) ? 'device' : word} itself keeps working, and you can add it again later.`} yes="Remove" onYes={() => attempt('part.remove', { id: c.id, partId: removing.nativeId }, `${removing.name} removed`)} onClose={() => setRemoving(null)} />}
   </>;
@@ -222,7 +233,7 @@ export function EquipmentPage({ id, home }) {
   if (!c) return <><PageHead title="Shared equipment" back={back} /><Empty icon={Boxes} title="This isn’t here any more" text="It may have been removed." /></>;
   return <><PageHead title={c.name} text="Shared equipment" back={back} /><div class="section">
     {c.status === 'error' && <div class="notice"><p>{c.message}</p><Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button></div>}
-    {c.shared && home.equipmentZones.length > 0 && <Field label="Equipment zone" help={`${servesWords(home, home.equipmentZones.find((z) => z.id === c.zoneId))}. This is about what has no room of its own below.`}>{(fid) => <select id={fid} value={c.zoneId ?? ''} onChange={(e) => attempt('connection.share', { id: c.id, shared: true, zoneId: e.currentTarget.value || null }, `${c.name} moved`)}><option value="">Not in a zone</option>{home.equipmentZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>}</Field>}
+    {c.shared && home.equipmentZones.length > 0 && <Field label="Equipment zone">{(fid) => <select id={fid} value={c.zoneId ?? ''} onChange={(e) => attempt('connection.share', { id: c.id, shared: true, zoneId: e.currentTarget.value || null }, `${c.name} moved`)}><option value="">Not in a zone</option>{home.equipmentZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select>}</Field>}
     <EquipmentParts c={c} home={home} settings />
     <div class="card-actions"><NotesButton type={c.type} /><ConfigurationButton c={c} /></div>
     {c.shared && <div><Button tone="quiet" onClick={async () => { if (await attempt('connection.share', { id: c.id, shared: false }, `${c.name} is an ordinary device again`)) goTo('#/settings/rooms'); }}>Stop sharing</Button><p class="help">{`Nothing is lost. What it controls goes back to the devices list. To remove ${c.name} completely, go to Settings, Devices.`}</p></div>}

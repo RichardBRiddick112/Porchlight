@@ -186,7 +186,7 @@ function AddSheet({ home, roomId, page, everyone, buttons, onButton, onText, onA
     {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} now={room ? '' : home.rooms.find((r) => r.id === a.roomId)?.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}
     {home.scenes.length > 0 && <Group title="Scenes">{home.scenes.map((s) => <Row key={s.id} name={s.name} onClick={() => add({ type: 'scene', sceneId: s.id })} />)}</Group>}
     <Group title="Other"><Row name="Heading" onClick={() => setStep('heading')} /><Row name="Text" now="Your words or live values" onClick={onText} /><Row name="Clock" onClick={() => add({ type: 'clock' })} /><Row name="Shortcut to another page" onClick={() => setStep('link')} /></Group>
-    {home.user.role === 'owner' && room && <p class="help">Missing something from another room? Open it under <a href="#/settings/devices">Devices</a>, choose <em>Name and room</em>, and set its room to “Shared by all rooms”.</p>}
+    {home.user.role === 'owner' && room && <p class="help">Missing something from another room? Open it under <a href="#/settings/devices">Devices</a>, choose <em>Name and room</em>, and set its room to “Shared by rooms”.</p>}
   </div></Sheet>;
 }
 

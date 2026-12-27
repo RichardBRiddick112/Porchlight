@@ -27,7 +27,7 @@ Object.assign(store.data, {
   connections: [{ id: 'demo', type: 'demo', name: 'Demo home', uid: 'demo', config: {} }],
 });
 const roomId = (name) => store.data.rooms.find((r) => r.name === name).id;
-store.data.equipmentZones = [{ id: 'closet', name: 'Media closet', rooms: ['Living room', 'Kitchen', 'Bedroom'].map(roomId) }, { id: 'panel', name: 'Garage panel', rooms: null }];
+store.data.equipmentZones = [{ id: 'closet', name: 'Media closet' }, { id: 'panel', name: 'Garage panel' }];
 store.data.connections.push(
   { id: 'avr', type: 'denon', name: 'AV receiver', uid: 'avr', config: { host: '192.168.1.30' }, shared: true, zoneId: 'closet', parts: [{ id: 'Z2', name: 'Kitchen ceiling speakers', kind: '', roomId: roomId('Kitchen') }] },
   { id: 'ra2', type: 'lutron', name: 'RadioRA 2', uid: 'ra2', config: { host: '192.168.1.15', user: 'lutron', password: 'integration' }, shared: true, zoneId: 'panel', parts: [{ id: '4', name: 'Pendants', kind: 'dimmer', roomId: roomId('Kitchen') }, { id: '9', name: 'Wall sconces', kind: 'dimmer', roomId: roomId('Hallway') }] },
@@ -229,8 +229,10 @@ activity({ name: 'PlayStation', icon: 'game', endpoint: { name: 'PlayStation', o
 activity({ name: 'Watch TV', icon: 'tv', endpoint: { deviceId: id('tv') }, volumeId: id('tv'), deviceIds: [id('tv')], controlId: id('tv'), steps: [on('tv'), input('tv', 'netflix')] });
 activity({ name: 'Watch TV', icon: 'tv', roomId: kitchen, endpoint: { deviceId: id('kitchentv') }, volumeId: id('kitchentv'), deviceIds: [id('kitchentv')], controlId: id('kitchentv'), steps: [on('kitchentv')] });
 for (const d of hub.devices().filter((x) => x.connId === 'esp')) store.data.devices[d.id].roomId = roomId('Garage');
-// Every room can use these two, so they can be added to any page.
+// These two are shared by rooms, so they can be added to more than one room's pages.
 for (const d of [id('climate'), 'eye2:main']) Object.assign(store.data.devices[d], { roomId: null, shared: true });
+// And only these rooms can use the camera.
+store.data.devices['eye2:main'].rooms = ['Living room', 'Kitchen', 'Hallway'].map(roomId);
 store.data.devices['eye1:main'].roomId = store.data.rooms.find((r) => r.name === 'Hallway').id;
 activity({ name: 'Security camera', icon: 'camera', roomId: store.data.devices['eye1:main'].roomId, endpoint: { deviceId: 'eye1:main' }, volumeId: null, deviceIds: ['eye1:main', 'eye2:main'], controlId: 'eye1:main', steps: [] });
 store.data.devices['bell:main'].roomId = store.data.devices['bell:switch-1'].roomId = store.data.devices['eye1:main'].roomId;

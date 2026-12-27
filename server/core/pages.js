@@ -17,7 +17,7 @@
 //   button     name, icon, tone, steps, and lit: what lights it up. Only on pages the owner fills, and on someone's own home page.
 //              `small` fits three in a row. `text` is a line below the name, or instead of it with `only`
 //   text       text: a list of someone's own words and live values, { deviceId, key }. See web/src/values.js
-import { serves, zoneOf } from './equipment-zones.js';
+import { serves } from './equipment-zones.js';
 import { UserError } from './errors.js';
 import { cleanIcon } from './icons.js';
 import { newId } from './id.js';
@@ -35,7 +35,7 @@ export const isShared = (home, d) => !d.roomId && Boolean(d.shared || home.conne
 /** Instead of a room, for a page about the whole home. */
 export const ANYWHERE = 'anywhere';
 /** A room only offers its own devices and the ones shared with it. */
-export const offeredIn = (home, roomId, d) => roomId === ANYWHERE || (d.roomId ? d.roomId === roomId : isShared(home, d) && serves(zoneOf(home, d), roomId));
+export const offeredIn = (home, roomId, d) => roomId === ANYWHERE || (d.roomId ? d.roomId === roomId : isShared(home, d) && serves(d, roomId));
 
 const roomOf = (data, page) => (page === 'home' ? ANYWHERE : data.activities.find((a) => `activity:${a.id}` === page)?.roomId);
 

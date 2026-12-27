@@ -9,7 +9,7 @@ import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NotesButton } from './notes.jsx';
-import { aim, ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, servesWords, speedSteps, status, temp, toUnit } from './words.js';
+import { aim, ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
 import { ColorWheel, lightLook, WhiteWheel } from './wheel.jsx';
 
 const glow = (d) => {
@@ -192,13 +192,39 @@ function Controls({ d, home }) {
   </div>;
 }
 
+/** Which rooms can use something they share. Null is every room. */
+export function RoomAccess({ home, rooms, onChange }) {
+  const flip = (id) => onChange(rooms.includes(id) ? rooms.filter((r) => r !== id) : [...rooms, id]);
+  return <div class="room-access"><p class="label">Which rooms can use it?</p>
+    <Choice label="Which rooms can use it?" value={rooms ? 'some' : 'all'} options={[{ value: 'all', name: 'Every room' }, { value: 'some', name: 'Only some' }]} onChange={(v) => onChange(v === 'all' ? null : rooms ?? [])} />
+    {rooms && <ul class="ticks zone-rooms">{home.rooms.map((r) => <li key={r.id}><label><input type="checkbox" checked={rooms.includes(r.id)} onChange={() => flip(r.id)} /><span>{r.name}</span></label></li>)}</ul>}</div>;
+}
+
+/** Only that choice, for going through a list of devices one by one. */
+export function RoomAccessSheet({ d, home, onClose }) {
+  const [rooms, setRooms] = useState(d.rooms ?? null);
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const ok = await attempt('device.update', { id: d.id, ...(d.roomId ? { roomId: null } : {}), rooms }, 'Saved');
+    setBusy(false);
+    if (ok) onClose();
+  };
+  return <Sheet title={d.name} sub="Shared equipment" onClose={onClose}><form onSubmit={save}><RoomAccess home={home} rooms={rooms} onChange={setRooms} /><div class="form-end"><Button type="submit" tone="primary" busy={busy} disabled={rooms?.length === 0}>Save</Button></div></form></Sheet>;
+}
+
 const SHARED = 'shared:'; // in the list of rooms, followed by the equipment zone if there is one
 export function DeviceSettings({ d, home, onDone }) {
   const [name, setName] = useState(d.name);
   const [roomId, setRoom] = useState(d.roomId ?? (d.shared ? SHARED + (zoneOf(home, d)?.id ?? '') : ''));
   const shared = roomId.startsWith(SHARED);
   const zone = shared ? home.equipmentZones.find((z) => SHARED + z.id === roomId) : null;
-  const place = { roomId: shared ? null : roomId || null, shared, zoneId: zone?.id ?? null };
+  const conn = home.connections.find((c) => c.id === d.connId);
+  const [rooms, setRooms] = useState(d.rooms ?? null);
+  // Part of a shared box, so without a room of its own it's shared as well.
+  const forRooms = shared || (!roomId && conn?.shared);
+  const place = { roomId: shared ? null : roomId || null, shared, zoneId: zone?.id ?? null, ...(forRooms && { rooms }) };
   const [kind, setKind] = useState(d.kind);
   const [keepOn, setKeep] = useState(d.keepOn);
   const [hidden, setHidden] = useState(d.hidden);
@@ -206,7 +232,6 @@ export function DeviceSettings({ d, home, onDone }) {
   const [inBar, setInBar] = useState(Boolean(d.inBar));
   const [onRoom, setOnRoom] = useState(!d.offRoom);
   // A load of shared equipment, such as a Lutron dimmer, can turn out to be something else.
-  const conn = home.connections.find((c) => c.id === d.connId);
   const added = conn?.parts?.kinds && conn.added.find((p) => p.id === d.nativeId);
   const [load, setLoad] = useState(added?.kind);
   const [busy, setBusy] = useState(false);
@@ -220,7 +245,8 @@ export function DeviceSettings({ d, home, onDone }) {
   };
   return <form onSubmit={save}>
     <Field label="Name" value={name} onInput={(e) => setName(e.currentTarget.value)} maxLength={60} required />
-    <Field label="Room" help={zone ? `Shared equipment. ${servesWords(home, zone)}.` : shared ? 'Every room can use it, in activities and on its pages.' : undefined}>{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">No room yet</option><option value={SHARED}>Shared by all rooms</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}{home.equipmentZones.length > 0 && <optgroup label="Equipment zones">{home.equipmentZones.map((z) => <option key={z.id} value={SHARED + z.id}>{z.name}</option>)}</optgroup>}</select>}</Field>
+    <Field label="Room">{(id) => <select id={id} value={roomId} onChange={(e) => setRoom(e.currentTarget.value)}><option value="">{conn?.shared ? `Shared with ${conn.name}` : 'No room yet'}</option><option value={SHARED}>Shared by rooms</option>{home.rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}{home.equipmentZones.length > 0 && <optgroup label="Equipment zones">{home.equipmentZones.map((z) => <option key={z.id} value={SHARED + z.id}>{z.name}</option>)}</optgroup>}</select>}</Field>
+    {forRooms && <RoomAccess home={home} rooms={rooms} onChange={setRooms} />}
     {added && <Field label="What is it?">{(id) => <select id={id} value={load} onChange={(e) => setLoad(e.currentTarget.value)}>{conn.parts.kinds.map((k) => <option key={k.value} value={k.value}>{k.name}</option>)}</select>}</Field>}
     {d.kind === 'cover' && !d.meta.garage && <Field label="What does it open?" help="A garage door is listed under Security, asks before it opens, and stays out of “all shades”.">{(id) => (
       <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="shades">Blinds, shades or a screen</option><option value="garage">A garage door or gate</option></select>)}</Field>}

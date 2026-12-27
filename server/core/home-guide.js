@@ -70,7 +70,7 @@ export function describeHome(hub) {
   };
   const device = (d) => {
     const can = [...new Set([...d.caps.flatMap((c) => (Object.hasOwn(SETS, c) ? SETS[c] : [])), ...(d.meta.extraKeys?.length ? ['key'] : [])])];
-    return `- ${called('d', d)}, ${kindOf(d)}: ${can.join(', ') || 'only says how it is'}.${d.caps.includes('source') ? names(d, 'Sources', d.meta.sources) : ''}${names(d, 'Keys', d.meta.extraKeys)}${d.caps.includes('mode') && d.meta.modes?.length ? ` Modes: ${d.meta.modes.join(', ')}.` : ''}`;
+    return `- ${called('d', d)}, ${kindOf(d)}: ${can.join(', ') || 'only says how it is'}.${d.caps.includes('source') ? names(d, 'Sources', d.meta.sources) : ''}${names(d, 'Keys', d.meta.extraKeys)}${d.caps.includes('mode') && d.meta.modes?.length ? ` Modes: ${d.meta.modes.join(', ')}.` : ''}${d.rooms?.length ? ` For ${rooms.filter((r) => d.rooms.includes(r.id)).map((r) => plain(r.name)).join(', ')}.` : ''}`;
   };
   const activity = (a) => {
     const uses = a.deviceIds.map(find).filter(Boolean).map((d) => called('d', d)).join(', ');
@@ -83,7 +83,7 @@ export function describeHome(hub) {
   const fixed = [
     `# The home: ${plain(home.name)}`, `Temperatures are in ${home.units === 'C' ? 'Celsius' : 'Fahrenheit'}.`, '',
     ...rooms.flatMap((r) => [`## ${called('r', r)}`, ...useful.filter((a) => a.roomId === r.id).map(activity), ...devices.filter((d) => d.roomId === r.id).map(device), '']),
-    ...(equipmentZones ?? []).flatMap((z) => part(`Shared equipment: ${plain(z.name)}${z.rooms ? `, for ${rooms.filter((r) => z.rooms.includes(r.id)).map((r) => plain(r.name)).join(', ') || 'no room yet'}` : ''}`, loose.filter((d) => zoneOf(hub.data, d) === z).map(device))),
+    ...(equipmentZones ?? []).flatMap((z) => part(`Shared equipment: ${plain(z.name)}`, loose.filter((d) => zoneOf(hub.data, d) === z).map(device))),
     ...part('Not in a room', loose.filter((d) => !zoneOf(hub.data, d)).map(device)),
     ...part('Scenes', scenes.map((s) => `- ${called('s', s)}`)),
   ].join('\n').trim();

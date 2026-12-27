@@ -5,17 +5,17 @@ import { isShared } from '../../server/core/pages.js';
 
 /** Where a device belongs. */
 export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-export const placeName = (home, d) => home.rooms.find((r) => r.id === d.roomId)?.name ?? (isShared(home, d) ? zoneOf(home, d)?.name ?? 'Shared by all rooms' : 'No room yet');
+export const placeName = (home, d) => home.rooms.find((r) => r.id === d.roomId)?.name ?? (isShared(home, d) ? zoneOf(home, d)?.name ?? (d.rooms ? 'Shared by some rooms' : 'Shared by all rooms') : 'No room yet');
 /** A heading for devices that aren't in any room. */
 export function looseName(home, devices) {
   if (!devices.length || !devices.every((d) => isShared(home, d))) return 'Not in a room yet';
   const places = new Set(devices.map((d) => placeName(home, d)));
   return places.size === 1 ? [...places][0] : 'Shared equipment';
 }
-/** Which rooms can use an equipment zone. */
-export function servesWords(home, zone) {
-  if (!zone?.rooms) return 'For every room';
-  const names = home.rooms.filter((r) => zone.rooms.includes(r.id)).map((r) => r.name);
+/** Which rooms can use a shared device. */
+export function servesWords(home, d) {
+  if (!d.rooms) return 'Every room can use it';
+  const names = home.rooms.filter((r) => d.rooms.includes(r.id)).map((r) => r.name);
   return names.length ? `For ${new Intl.ListFormat('en').format(names)}` : 'No room can use it yet';
 }
 

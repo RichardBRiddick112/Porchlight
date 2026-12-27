@@ -1,5 +1,5 @@
 // Every action the screen can ask for. "member" actions are for everyone in the home, "owner" actions change settings.
-import { cleanRooms, fillZone, putInZone, unshare } from './equipment-zones.js';
+import { chooseRooms, fillZone, putInZone, unshare } from './equipment-zones.js';
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
 import { cleanCommand } from './commands.js';
@@ -9,7 +9,7 @@ import { cleanIcon, saveIcon } from './icons.js';
 import { forgetScene, sceneUsedOn } from './item-lists.js';
 import { cleanAddress, cleanEmailStep, cleanMail, publicMail } from './mail.js';
 import { musicApi } from './music.js';
-import { buttonOn, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
+import { buttonOn, isShared, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { parseClock } from './time.js';
 import { Voice } from './voice.js';
@@ -266,7 +266,7 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, shared, zoneId, hidden, offRoom, keepOn, inBar, out, section, kind, sensor, opposite }) => {
+    'device.update': ({ id, name, roomId, shared, zoneId, rooms, hidden, offRoom, keepOn, inBar, out, section, kind, sensor, opposite }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
@@ -275,9 +275,10 @@ export function createApi(hub, services) {
       // Not on its room's page, such as a receiver that activities take care of. Everything else still offers it.
       if (offRoom !== undefined) d.offRoom = Boolean(offRoom);
       if (d.roomId !== before || !d.offRoom) delete d.offRoom;
-      // Seen by every room, or the rooms of its equipment zone. Choosing a room for it ends that.
+      // Seen by every room, or only some. Choosing a room for it ends that.
       if (shared && !d.roomId) { if (zoneId !== undefined) putInZone(hub.data, d, zoneId); d.shared = true; }
-      else if (shared !== undefined || d.roomId) unshare(d);
+      else if (shared !== undefined || d.roomId) { const { rooms: before } = d; unshare(d); if (before && isShared(hub.data, d)) d.rooms = before; }
+      if (rooms !== undefined && isShared(hub.data, d)) chooseRooms(hub.data, d, rooms);
       if (hidden !== undefined) d.hidden = Boolean(hidden);
       if (out !== undefined) d.out = cleanOut(hub, out, id);
       if (section !== undefined) {
@@ -327,8 +328,8 @@ export function createApi(hub, services) {
       if (hub.data.activities.some((a) => a.roomId === id)) throw new UserError('This room has activities. Delete them first, in Settings, Activities.');
       hub.data.rooms = hub.data.rooms.filter((r) => r.id !== id);
       for (const d of Object.values(hub.data.devices)) if (d.roomId === id) d.roomId = null;
-      // A zone that was only for this room is for none now, instead of suddenly for all of them.
-      for (const z of hub.data.equipmentZones) if (z.rooms) z.rooms = z.rooms.filter((r) => r !== id);
+      // A device that was only for this room is for none now, instead of suddenly for all of them.
+      for (const d of Object.values(hub.data.devices)) if (d.rooms) d.rooms = d.rooms.filter((r) => r !== id);
       hub.changed();
     },
     /** The order of the rows (lights, fans, and so on) on a room's page, or on all of them. */
@@ -500,14 +501,15 @@ export function createApi(hub, services) {
       const { conn } = hub.equipment(id);
       if (!shared) delete conn.zoneId; else if (zoneId !== undefined) putInZone(hub.data, conn, zoneId);
       conn.shared = Boolean(shared);
+      if (!shared) for (const d of Object.values(hub.data.devices)) if (d.connId === id && !d.shared) delete d.rooms;
       hub.changed();
     },
-    /** `rooms` is null for every room. `connIds` and `deviceIds` are everything that's in it. */
-    'equipmentZone.save': ({ id, name, rooms, connIds, deviceIds }) => {
+    /** `connIds` and `deviceIds` are everything that's in it. */
+    'equipmentZone.save': ({ id, name, connIds, deviceIds }) => {
       const zones = hub.data.equipmentZones;
       if (id) find(zones, id, 'equipment zone');
       else if (zones.length >= 30) throw new UserError('There’s room for 30 equipment zones. Delete one first.');
-      const zone = { id: id ?? newId(), name: text(name, 'name', 30), rooms: cleanRooms(hub.data, rooms) };
+      const zone = { id: id ?? newId(), name: text(name, 'name', 30) };
       if (zones.some((z) => z.id !== zone.id && z.name.toLowerCase() === zone.name.toLowerCase())) throw new UserError('You already have an equipment zone with that name.');
       upsert(zones, zone);
       if (Array.isArray(connIds) && Array.isArray(deviceIds)) fillZone(hub.data, zone.id, connIds, deviceIds);

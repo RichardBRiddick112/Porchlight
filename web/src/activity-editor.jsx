@@ -78,7 +78,7 @@ export function Devices({ a, set, home, brief }) {
     {list.length ? <ul class="ticks">{list.map((d) => <li key={d.id}><label><input type="checkbox" checked={a.deviceIds.includes(d.id)} onChange={(e) => set(useDevice(a, d, e.currentTarget.checked))} /><KindIcon device={d} /><span>{d.name}<span class="muted">{placeName(home, d)}</span></span></label></li>)}</ul>
       : <p class="muted">{brief ? 'There’s no camera or garage door in this room.' : 'There’s no TV, receiver or player in this room yet.'}</p>}
     {!all && !brief && <Button tone="quiet" onClick={() => setAll(true)}>Show everything in this room</Button>}
-    {brief ? <><p class="help">Tick a camera or a garage door to show it at the top of the page.{!list.some(isCamera) && ' Is your camera missing? Open the camera, choose Name and room, and pick this room or “Shared by all rooms”.'}</p>{list.filter((d) => isGarage(d) && a.deviceIds.includes(d.id)).map((d) => <DoorSensor key={d.id} d={d} home={home} />)}</> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
+    {brief ? <><p class="help">Tick a camera or a garage door to show it at the top of the page.{!list.some(isCamera) && ' Is your camera missing? Open the camera, choose Name and room, and pick this room or “Shared by rooms”.'}</p>{list.filter((d) => isGarage(d) && a.deviceIds.includes(d.id)).map((d) => <DoorSensor key={d.id} d={d} home={home} />)}</> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
   </>;
 }
 

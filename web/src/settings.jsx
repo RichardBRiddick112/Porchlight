@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, Boxes, ChevronRight, Blocks, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, LogOut, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
-import { serves } from '../../server/core/equipment-zones.js';
+import { offeredIn } from '../../server/core/pages.js';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
 import { DevicePage, devicePage } from './device-page.jsx';
@@ -55,7 +55,7 @@ export function RoomSheet({ room, home, onClose }) {
   // Loads and zones get their room on the page of the equipment they belong to, which keeps this list short.
   const devices = home.devices.filter((d) => !isShared(home, d)).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const shared = home.connections.map((c) => [c.name, home.devices.filter((d) => c.shared && d.connId === c.id && room.id && d.roomId === room.id)]).filter(([, ds]) => ds.length);
-  const serving = home.equipmentZones.filter((z) => serves(z, room.id)).map((z) => z.name);
+  const serving = home.devices.filter((d) => !d.roomId && !d.hidden && offeredIn(home, room.id, d)).map((d) => d.name);
   const [deleting, setDeleting] = useState(false);
   const save = async (e) => { e.preventDefault(); if (await attempt('room.save', { id: room.id, name, icon, deviceIds: [...inside] }, 'Room saved')) onClose(); };
   return <Sheet wide title={room.id ? room.name : 'New room'} onClose={onClose}><form onSubmit={save}>
@@ -63,7 +63,7 @@ export function RoomSheet({ room, home, onClose }) {
     <p class="label">Icon</p><IconPicker label="Icon" icons={ROOM_ICONS} value={icon} onChange={setIcon} />
     <p class="label">What’s in this room?</p>
     {devices.length ? <ul class="ticks">{devices.map((d) => <li key={d.id}><label><input type="checkbox" checked={inside.has(d.id)} onChange={() => toggle(d.id)} /><KindIcon device={d} /><span>{d.name}<span class="muted">{d.roomId === room.id && room.id ? 'In this room' : d.roomId ? `Now in ${home.rooms.find((r) => r.id === d.roomId)?.name}` : looseName(home, [d])}</span></span></label></li>)}</ul> : <p class="muted">You haven’t added any devices yet. <a href="#/add">Add one</a></p>}
-    {room.id && serving.length > 0 && <p class="help">{`This room can also use the equipment in ${new Intl.ListFormat('en').format(serving)}.`}</p>}
+    {room.id && serving.length > 0 && <p class="help">{`Shared with this room: ${serving.join(', ')}.`}</p>}
     {shared.map(([from, ds]) => <p key={from} class="help">{`Also here, from ${from}: ${ds.map((d) => d.name).join(', ')}.`}</p>)}
     <div class="form-end">{room.id && <Button tone="danger-quiet" onClick={() => setDeleting(true)}>Delete</Button>}<Button type="submit" tone="primary">Save room</Button></div></form>
     {deleting && <Confirm title={`Delete ${room.name}?`} text="Its devices stay connected. They move to “Not in a room yet”." yes="Delete room" onYes={async () => { if (await attempt('room.delete', { id: room.id }, 'Room deleted')) onClose(); }} onClose={() => setDeleting(false)} />}
