@@ -917,6 +917,30 @@ div.list-main { cursor: default; }
 .button-group .is-set { border-color: var(--good); }
 .button-group .is-set svg { color: var(--good); }
 .button-group .is-add { border-style: dashed; color: var(--accent); }
+.field textarea { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(in oklab, var(--muted) 60%, var(--surface)); border-radius: 13px; background: var(--surface); color: inherit; font: inherit; resize: vertical; }
+.mail-form { gap: 16px; }
+.mail-steps { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--sunk); }
+.mail-steps summary { cursor: pointer; color: var(--accent); }
+.mail-steps details p { margin-top: 8px; }
+.mail-fields { display: grid; gap: 14px; align-content: start; }
+.email-step .label { margin-bottom: 10px; }
+.section:has(.has-steps) { max-width: 1040px; }
+@media (min-width: 900px) {
+  .mail-form.has-steps { grid-template-columns: 1fr 1fr; align-items: start; }
+  .mail-form.has-steps > .field { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .people > li { flex-wrap: wrap; justify-content: flex-end; padding-bottom: 10px; }
+  .people .list-main { flex: 1 1 100%; }
+}
+.mail-steps ol { display: grid; gap: 8px; padding-left: 22px; list-style: decimal; }
+.mail-steps a { color: var(--accent); white-space: nowrap; }
+.mail-steps a svg { margin-left: 4px; vertical-align: -2px; }
+.email-step { flex: 1 1 100%; display: grid; gap: 14px; justify-items: start; padding: 14px 16px; border-radius: 14px; background: var(--sunk); }
+.email-step > * { width: 100%; }
+.email-step > .btn { width: auto; }
+.email-other { display: flex; gap: 8px; }
+.sentence .email-other input { flex: 1; min-width: 0; }
 textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(in oklab, var(--muted) 60%, var(--surface)); border-radius: 13px; background: var(--surface); color: inherit; font: .85rem/1.45 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; resize: vertical; }
 .learn { margin-bottom: 16px; }
 .stack-fields { padding-top: 14px; }
