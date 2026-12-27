@@ -134,7 +134,8 @@ export function createServer({ dataDir, integrations, checkEvery }) {
     'backup.save': (_, user) => {
       ownerOnly(user);
       const { sessions, ...rest } = store.data;
-      return { app: 'porchlight', savedAt: new Date().toISOString(), data: rest };
+      // What people said to the voice stays here, and goes after 30 days. A backup would keep it.
+      return { app: 'porchlight', savedAt: new Date().toISOString(), data: { ...rest, voiceGuide: { ...rest.voiceGuide, missed: [] } } };
     },
     /** Browsers only let a page use the microphone on a secure address. Says where that is for whoever asks. */
     'secure.prepare': (args, user, req) => secure.prepare(req.headers.host ?? ''),

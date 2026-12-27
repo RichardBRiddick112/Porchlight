@@ -4,6 +4,7 @@
 // so its own thoughts have to come along (`include`) and go back with the next question.
 // At home: anything with OpenAI's own way of asking (/v1/audio/transcriptions and /v1/chat/completions), such as LM Studio, llama.cpp
 // or a Whisper server. Ollama is asked in its own way, because otherwise it forgets all but 4096 tokens, and a home is longer than that.
+import { readFileSync } from 'node:fs';
 import { UserError } from '../core/errors.js';
 import { homeHost, request } from './net.js';
 
@@ -11,6 +12,9 @@ const OPENAI = process.env.PORCHLIGHT_OPENAI_URL ?? 'https://api.openai.com';
 const SLOWEST_ONLINE = 30_000;
 const SLOWEST_AT_HOME = 120_000; // the first question also has to load the model
 const ROOM_TO_THINK = 16_384;
+
+/** The page every AI reads first, without the comment for whoever changes it. */
+const GUIDE = readFileSync(new URL('../voice-guide.md', import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->\s*/, '').trim();
 
 const lasting = (message) => Object.assign(new UserError(message, 'offline'), { lasting: true });
 const parsed = (text) => { try { return JSON.parse(text); } catch { return {}; } };
@@ -124,6 +128,7 @@ const home = {
 const pick = (settings) => (settings.ai === 'openai' ? online : home);
 export const voiceAi = {
   quiet,
+  guide: () => GUIDE,
   hear: (settings, sound, names) => pick(settings).hear(settings, sound, names),
   think: (settings, asked) => pick(settings).think(settings, asked),
   async models(url) {

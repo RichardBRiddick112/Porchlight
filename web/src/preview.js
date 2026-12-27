@@ -16,6 +16,10 @@ const store = { data: emptyData(), save() {} };
 Object.assign(store.data, {
   setupDone: true,
   voice: { ai: 'openai', key: 'pretend', model: 'gpt-6-luna' },
+  voiceGuide: { notes: '“The big light” is the ceiling light in the living room.', keep: true, missed: [
+    { id: 'm1', at: Date.now() - 3 * 3_600_000, said: 'Is my security system armed?', why: ['There is no alarm in this home that says if it’s armed.'], reply: 'I can’t see your alarm, but the front door is locked and the garage door is closed.' },
+    { id: 'm2', at: Date.now() - 26 * 3_600_000, said: 'Turn on the porch lights', why: ['No device or room is called porch.'], reply: 'I can’t find porch lights. Which lights do you mean?' },
+  ] },
   home: { ...store.data.home, name: 'Maple Street', city: CITIES[0][0], lat: CITIES[0][1], lon: CITIES[0][2], tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
   rooms: [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Hallway', 'door'], ['Garage', 'car']].map(([name, icon]) => ({ id: newId(), name, icon })),
   connections: [{ id: 'demo', type: 'demo', name: 'Demo home', uid: 'demo', config: {} }],

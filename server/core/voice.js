@@ -1,11 +1,15 @@
 // The voice of the home: which AI listens and understands, and one conversation for each screen that talks.
 // Nobody reads along. What someone said and the answer go nowhere but that screen, and are forgotten a few minutes later.
+// Only if the owner asks for it, what didn't work is kept for them for a while, and everyone who talks can see that.
 //
 // data.voice is one of:
 //   { ai: 'openai', key, model }
 //   { ai: 'home', url, model, earsUrl, earsModel }   AI software someone runs at home. The same address can do both.
 // and `problem` when the last try showed that the owner has to do something.
-import { answer } from './assistant.js';
+//
+// data.voiceGuide is { notes, keep, missed }: what the owner wants the AI to know, and what didn't work. It stays when they switch to another AI.
+import { answer, whatItReads } from './assistant.js';
+import { newId } from './id.js';
 import { UserError } from './errors.js';
 
 export const MODELS = [
@@ -15,6 +19,9 @@ export const MODELS = [
 const FORGETS_AFTER = 5 * 60_000;
 const LONGEST_SOUND = 1_500_000; // letters of base64, over half a minute
 const MOST_NAMES = 60;
+const LONGEST_NOTES = 1500;
+const MOST_MISSED = 100;
+const KEEPS_FOR = 30 * 86_400_000;
 
 const line = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -54,7 +61,7 @@ export class Voice {
   /**
    * @param ai reaches the AI, supplied by whichever host runs the hub:
    *   hear(settings, sound, names) turns a recording into text, think(settings, asked) is explained in assistant.js,
-   *   models(url) lists what AI software at home has, and quiet() is a recording to try things with.
+   *   guide() is the text of server/voice-guide.md, models(url) lists what AI software at home has, and quiet() is a recording to try things with.
    *   Its errors are UserErrors, with `lasting` when the owner has to do something about it.
    */
   constructor(hub, ai) {
@@ -62,6 +69,41 @@ export class Voice {
     this.ai = ai;
     this.talks = new Map(); // person and screen -> { talk, at }
     this.busy = new Set();
+    const hourly = setInterval(() => this.forgetOld(), 3_600_000);
+    hourly.unref?.();
+  }
+
+  /** What the owner added, and what didn't work. */
+  get own() { return (this.hub.data.voiceGuide ??= { notes: '', keep: false, missed: [] }); }
+
+  forgetOld() {
+    const { own } = this;
+    const left = own.missed.filter((m) => Date.now() - m.at < KEEPS_FOR);
+    if (left.length !== own.missed.length) { own.missed = left; this.hub.changed(); }
+  }
+
+  /** For the owner: exactly what the AI reads, and their part of it. */
+  guide() {
+    this.forgetOld();
+    const { notes, keep, missed } = this.own;
+    return { notes, keep, missed, text: whatItReads(this.hub, { guide: this.ai.guide(), notes }).about };
+  }
+
+  saveNotes(notes) {
+    const text = String(notes ?? '').trim();
+    if (text.length > LONGEST_NOTES) throw new UserError(`Please keep this under ${LONGEST_NOTES} letters. The AI reads it every time someone talks.`);
+    this.own.notes = text;
+    this.hub.changed();
+  }
+
+  /** Switching it off also forgets what was kept. */
+  keep(on) { this.own.keep = Boolean(on); if (!on) this.own.missed = []; this.hub.changed(); }
+  forget() { this.own.missed = []; this.hub.changed(); }
+
+  miss(said, problems, reply) {
+    if (!this.own.keep || !problems.length) return;
+    this.own.missed = [{ id: newId(), at: Date.now(), said: said.slice(0, 300), why: [...new Set(problems)].slice(0, 5), reply }, ...this.own.missed].slice(0, MOST_MISSED);
+    this.hub.changed();
   }
 
   get() { return publicVoice(this.hub.data.voice); }
@@ -102,7 +144,16 @@ export class Voice {
       const now = Date.now();
       for (const [k, t] of this.talks) if (now - t.at > FORGETS_AFTER) this.talks.delete(k);
       const text = await this.ai.hear(settings, sound, this.names());
-      const said = await answer(this.hub, (asked) => this.ai.think(settings, asked), { text, roomId, talk: this.talks.get(who)?.talk }, user);
+      const { notes, keep } = this.own;
+      let said;
+      try {
+        said = await answer(this.hub, (asked) => this.ai.think(settings, asked), { text, roomId, talk: this.talks.get(who)?.talk, guide: this.ai.guide(), notes, noting: keep }, user);
+      } catch (e) {
+        // An AI that can't be reached says nothing about the request.
+        if (text.trim() && e.code !== 'offline') this.miss(text, [e instanceof UserError ? e.message : 'Something went wrong.'], '');
+        throw e;
+      }
+      this.miss(text, said.problems, said.text);
       this.talks.set(who, { talk: said.talk, at: Date.now() });
       if (this.hub.data.voice === settings) this.setProblem('');
       return { say: said.text, question: /[?？]\s*$/.test(said.text) };

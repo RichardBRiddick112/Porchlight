@@ -418,7 +418,12 @@ export function createApi(hub, services) {
     'voice.models': ({ url }) => voice.models(url),
     /** Only saved once the AI answered. */
     'voice.save': ({ values }) => voice.save(values),
-    'voice.remove': () => { hub.data.voice = null; hub.changed(); },
+    'voice.remove': () => { hub.data.voice = null; voice.keep(false); },
+    /** What the AI reads about this home, what the owner added to it, and what didn't work. */
+    'voice.guide': () => voice.guide(),
+    'voice.notes': ({ notes }) => voice.saveNotes(notes),
+    'voice.keep': ({ on }) => voice.keep(on),
+    'voice.forget': () => voice.forget(),
 
     'mail.get': () => publicMail(hub.data.mail),
     /** Only saved once a test email got out, so a wrong password shows up here and not when something happens. */

@@ -1023,3 +1023,11 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .voice-close { position: absolute; left: 50%; bottom: calc(36px + env(safe-area-inset-bottom)); translate: -50% 0; width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgb(244 239 231 / .16); color: #f4efe7; }
 .voice-ideas { display: grid; gap: 4px; }
 .mail-steps code { padding: 2px 6px; border-radius: 6px; background: var(--surface); overflow-wrap: anywhere; }
+.voice-kept { position: absolute; left: 50%; bottom: calc(108px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(320px, 84vw); margin: 0; color: rgb(244 239 231 / .72); font-size: .9rem; text-align: center; }
+.voice-more { gap: 8px; }
+.voice-more > li { min-height: 60px; box-shadow: none; background: var(--sunk); }
+.voice-more .list-main { padding-block: 8px; }
+.voice-reads { margin-top: 18px; }
+.voice-reads pre { max-height: 42vh; overflow: auto; margin: 12px 0; padding: 14px; border-radius: 12px; background: var(--sunk); font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.voice-missed { display: grid; margin: 14px 0; }
+.voice-missed li { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }

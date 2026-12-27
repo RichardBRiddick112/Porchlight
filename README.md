@@ -140,6 +140,10 @@ The microphone appears once the owner has chosen an AI in Settings, Voice. After
 
 *Try it and save* only saves when the AI can listen and use tools.
 
+Each time someone talks, the AI first reads a short guide: how Porchlight works, your rooms with their devices, activities and scenes, and how everything is right now. Porchlight writes the part about your home itself, so it's always up to date. In Settings, Voice, *What the AI knows* shows all of it, and lets the owner add notes, such as *“The big light” is the ceiling light in the living room*.
+
+*What didn't work* helps to make it better. It's off until the owner turns it on. Then the words of requests that failed are saved for 30 days on your Porchlight, without who said them and not in backups. Everyone who talks sees that they may be saved, and only the owner can see the list.
+
 It can lock doors, but never unlock them or open a garage door, because a TV or a visitor can be heard too. Browsers only allow the microphone on Porchlight's secure address. The first time, the microphone shows how to get there, once for each phone or computer.
 
 ## Shared equipment

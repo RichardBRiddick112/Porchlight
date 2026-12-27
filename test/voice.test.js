@@ -32,7 +32,7 @@ test('OpenAI hears, does it and answers, and never keeps it', async () => {
   const { hub, call, dev } = await makeHome();
   await hub.command(dev('counter').id, { on: false });
   await call('voice.save', { values: ONLINE });
-  assert.deepEqual(hub.snapshot().voice, { ai: 'openai', problem: false });
+  assert.deepEqual(hub.snapshot().voice, { ai: 'openai', problem: false, keep: false });
   assert.deepEqual(await call('voice.get'), { ai: 'openai', model: 'gpt-6-luna', problem: '' }, 'the key stays on the server');
   does([['change_devices', { changes: [{ device: dev('counter').id, set: { on: true } }] }]], 'The counter is on. Anything else?');
   cloud.asked.length = 0;
@@ -114,6 +114,40 @@ test('AI at home has to be at home, and able to use tools', async () => {
   await ai.close();
   await assert.rejects(call('voice.save', { values: { ...values, url: ai.url } }), /didn’t answer/);
   assert.equal(hub.data.voice, null);
+});
+
+test('keeps what didn’t work, but only when the owner wants that', async () => {
+  const { hub, call } = await makeHome();
+  await call('voice.save', { values: ONLINE });
+  const note = [['note_problem', { why: 'No alarm here.' }]];
+  const say = async (...rounds) => { does(...rounds); cloud.script.heard = 'Is the alarm on?'; cloud.asked.length = 0; cloud.restart(); return call('voice.say', { sound }, member); };
+  await say([['run_scene', { scene: 's9' }]], 'I can’t find it.');
+  assert.deepEqual((await call('voice.guide')).missed, []);
+  assert.ok(!cloud.asked[1].body.tools.some((t) => t.name === 'note_problem'));
+  await assert.rejects(call('voice.keep', { on: true }, member), /Only the owner/);
+  await assert.rejects(call('voice.guide', {}, member), /Only the owner/);
+  await call('voice.keep', { on: true });
+  await call('voice.notes', { notes: ' The big light is the counter. ' });
+  assert.equal(hub.snapshot().voice.keep, true, 'everyone who talks is told');
+  await say('It’s off.');
+  assert.match(cloud.asked[1].body.instructions, /^# You are the voice of a home[\s\S]*The big light is the counter\.\n\n# Right now/);
+  assert.doesNotMatch(cloud.asked[1].body.instructions, /<!--/);
+  assert.equal((await call('voice.guide')).missed.length, 0, 'what worked is never kept');
+  await say(note, 'I can’t see an alarm.');
+  await say([['run_scene', { scene: 's9' }]], 'I can’t find it.');
+  const { missed, text } = await call('voice.guide');
+  assert.match(text, /# The home/);
+  assert.deepEqual(missed.map((m) => [m.said, m.why, m.reply]), [['Is the alarm on?', ['That scene was deleted.'], 'I can’t find it.'], ['Is the alarm on?', ['No alarm here.'], 'I can’t see an alarm.']]);
+  assert.ok(!JSON.stringify(missed).includes('Sam'));
+  assert.ok(!JSON.stringify(hub.snapshot()).includes('alarm on?'), 'only the owner’s settings show it');
+  cloud.script.fails = { status: 500, body: {} };
+  await assert.rejects(call('voice.say', { sound }, member), /too busy/);
+  delete cloud.script.fails;
+  hub.data.voiceGuide.missed[1].at = Date.now() - 31 * 86_400_000;
+  assert.equal((await call('voice.guide')).missed.length, 1);
+  await call('voice.keep', { on: false });
+  assert.deepEqual((await call('voice.guide')).missed, []);
+  await assert.rejects(call('voice.notes', { notes: 'x'.repeat(1501) }), /under 1500/);
 });
 
 // ---- knowing when someone is done talking ---------------------------------

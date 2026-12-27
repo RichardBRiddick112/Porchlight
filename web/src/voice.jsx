@@ -136,6 +136,7 @@ export function VoiceButton({ head }) {
 
 /** The light in the middle of the screen while someone talks with the home. */
 export function VoiceStage({ roomId }) {
+  const { home } = useApp();
   const [phase, setPhase] = useState('');
   const ref = useRef();
   const talking = Object.hasOwn(SAYS, phase);
@@ -158,6 +159,7 @@ export function VoiceStage({ roomId }) {
   if (!talking) return null;
   return <dialog ref={ref} class={`voice-stage is-${phase}`} aria-label="Talking to your home" onCancel={(e) => { e.preventDefault(); stop(); }}>
     <button type="button" class="voice-light" aria-label={phase === 'listening' ? 'Listening. Tap when you’re done' : phase === 'speaking' ? 'Answering. Tap to say something' : SAYS[phase]} onClick={tap}><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /><Mic size={40} strokeWidth={1.4} aria-hidden="true" /></button>
+    {home?.voice?.keep && <p class="voice-kept">If this doesn’t work, your words are saved for the owner of this home.</p>}
     <button type="button" class="voice-close" aria-label="Stop" onClick={stop}><X size={24} aria-hidden="true" /></button>
   </dialog>;
 }

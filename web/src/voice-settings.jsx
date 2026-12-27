@@ -1,9 +1,10 @@
 // Settings, Voice: which AI listens and understands.
 import { useEffect, useState } from 'preact/hooks';
-import { Check, ExternalLink, Search } from 'lucide-preact';
+import { BookOpen, Check, ChevronRight, Copy, Download, ExternalLink, MessageCircleQuestion, Search } from 'lucide-preact';
 import { MODELS } from '../../server/core/voice.js';
 import { attempt, rpc, toast } from './client.js';
-import { Button, Choice, Confirm, Field } from './ui.jsx';
+import { copy } from './notes.jsx';
+import { Button, Choice, Confirm, Field, Sheet } from './ui.jsx';
 
 const Link = ({ to, children }) => <a href={to} target="_blank" rel="noreferrer">{children}<ExternalLink size={15} aria-hidden="true" /></a>;
 const Picker = ({ label, value, options, onChange, help }) => <Field label={label} help={help}>{(id) => <select id={id} value={value} required onChange={(e) => onChange(e.currentTarget.value)}>
@@ -36,6 +37,54 @@ function HomeSteps() {
   </div>;
 }
 
+const download = (name, text) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+
+/** What the AI reads before it hears anything. The owner adds to it, and Porchlight writes the rest. */
+function GuideSheet({ about, onClose }) {
+  const [notes, setNotes] = useState(about.notes);
+  const [busy, setBusy] = useState(false);
+  const keep = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    if (await attempt('voice.notes', { notes }, 'Saved. The AI knows this from now on.')) onClose(); else setBusy(false);
+  };
+  return <Sheet wide title="What the AI knows" sub="It reads this each time someone talks" onClose={onClose}>
+    <form class="stack" onSubmit={keep}>
+      <Field label="Your own notes" help="Nicknames and habits, in plain sentences. Short notes keep the answers quick.">{(id) => <textarea id={id} rows="4" maxLength={1500} value={notes} onInput={(e) => setNotes(e.currentTarget.value)} placeholder="“The big light” is the ceiling light in the living room." />}</Field>
+      <div class="form-end"><Button type="submit" tone="primary" icon={Check} busy={busy} disabled={notes === about.notes}>Save notes</Button></div>
+    </form>
+    <details class="voice-reads"><summary>See everything it reads</summary>
+      <p class="help">Porchlight writes the part about your rooms, devices, activities and scenes. It’s always up to date. It names what’s in your home, so only share it with people you trust.</p>
+      <pre>{about.text}</pre>
+      <div class="form-end"><Button icon={Copy} onClick={(e) => copy({ previousElementSibling: e.currentTarget.closest('details').querySelector('pre') }, about.text)}>Copy</Button><Button icon={Download} onClick={() => download('porchlight-guide.md', about.text)}>Download</Button></div>
+    </details>
+  </Sheet>;
+}
+
+const when = (at) => new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(at);
+const asText = (missed) => missed.map((m) => `- ${when(m.at)}: “${m.said}”\n  - Why: ${m.why.join(' ')}${m.reply ? `\n  - Answer: ${m.reply}` : ''}`).join('\n');
+
+/** What people asked that didn't work, if the owner wants to know. */
+function MissedSheet({ about, onChange, onClose }) {
+  const { keep, missed } = about;
+  const change = async (name, args, done) => { if (await attempt(name, args, done)) await onChange(); };
+  return <Sheet wide title="What didn’t work" sub="To make the voice better" onClose={onClose}>
+    <ul class="ticks"><li><label><input type="checkbox" checked={keep} onChange={(e) => change('voice.keep', { on: e.currentTarget.checked })} /><span>Save the words of requests that didn’t work</span></label></li></ul>
+    <p class="help">Saved for 30 days on this Porchlight, without who said it. Only the owner can see them, and everyone who talks is told. Turning this off deletes the list.</p>
+    {keep && !missed.length && <p class="muted">Nothing went wrong yet.</p>}
+    {missed.length > 0 && <>
+      <ul class="voice-missed">{missed.map((m) => <li key={m.id}><strong>“{m.said}”</strong><span>{m.why.join(' ')}</span><span class="help">{when(m.at)}</span></li>)}</ul>
+      <div class="form-end"><Button tone="danger-quiet" onClick={() => change('voice.forget', {}, 'The list is empty')}>Delete the list</Button><Button icon={Download} onClick={() => download('porchlight-requests.md', asText(missed))}>Download</Button></div>
+    </>}
+  </Sheet>;
+}
+
 export function VoiceSection({ home }) {
   const [saved, setSaved] = useState(); // null when there's none yet
   const [editing, setEditing] = useState(false);
@@ -44,6 +93,10 @@ export function VoiceSection({ home }) {
   const [apart, setApart] = useState(false); // another address does the listening
   const [busy, setBusy] = useState('');
   const [removing, setRemoving] = useState(false);
+  const [about, setAbout] = useState(null); // what the AI reads, and what didn't work
+  const [open, setOpen] = useState('');
+  const learn = () => rpc('voice.guide').then(setAbout, (e) => toast(e.message, 'bad'));
+  const show = async (which) => { await learn(); setOpen(which); };
   useEffect(() => { rpc('voice.get').then(setSaved, (e) => toast(e.message, 'bad')); }, [home]);
   if (saved === undefined) return null;
   const set = (patch) => setValues((v) => ({ ...v, ...patch }));
@@ -67,11 +120,17 @@ export function VoiceSection({ home }) {
   if (saved && !editing) return <div class="card stack">
     <div><h2>{saved.ai === 'openai' ? 'OpenAI' : 'AI in your home'}</h2><p>{saved.ai === 'openai' ? MODELS.find((m) => m.value === saved.model)?.name : `${saved.model} understands, ${saved.earsModel} listens`}</p></div>
     {saved.problem && <p class="notice">{saved.problem}</p>}
-    <p>Tap the microphone on any page and talk. When you’re done, just stop talking. It answers out loud.</p>
-    <ul class="voice-ideas"><li>“Turn off the lights in the kitchen”</li><li>“Is the garage door open?”</li><li>“Make it two degrees warmer”</li></ul>
-    <p class="help">Everyone with an account here can use it. It can lock doors, but never unlock them or open a garage door.</p>
+    <p>Tap the microphone on any page and talk. It answers when you stop.</p>
+    <ul class="voice-ideas"><li>“Turn off the lights in the kitchen”</li><li>“Is the garage door open?”</li></ul>
+    <ul class="list voice-more">
+      <li><button type="button" class="list-main" onClick={() => show('guide')}><BookOpen size={22} aria-hidden="true" /><span><strong>What the AI knows</strong><span class="muted">Your home and your notes</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>
+      <li><button type="button" class="list-main" onClick={() => show('missed')}><MessageCircleQuestion size={22} aria-hidden="true" /><span><strong>What didn’t work</strong><span class="muted">{home.voice?.keep ? 'Saved for you to look at' : 'Not saved'}</span></span><ChevronRight size={20} aria-hidden="true" /></button></li>
+    </ul>
+    <p class="help">Everyone with an account can use it. It never unlocks doors or opens a garage door.</p>
     <div class="form-end"><Button tone="danger-quiet" onClick={() => setRemoving(true)}>Switch off</Button><Button onClick={() => { choose(saved.ai); setEditing(true); }}>Change</Button></div>
-    {removing && <Confirm title="Switch the voice off?" text="The microphone disappears for everyone, and Porchlight forgets this AI and its key." yes="Switch off" onYes={() => attempt('voice.remove', {}, 'The voice is off')} onClose={() => setRemoving(false)} />}
+    {about && open === 'guide' && <GuideSheet about={about} onClose={() => setOpen('')} />}
+    {about && open === 'missed' && <MissedSheet about={about} onChange={learn} onClose={() => setOpen('')} />}
+    {removing && <Confirm title="Switch the voice off?" text="The microphone disappears for everyone. Porchlight forgets this AI, its key and the list of what didn’t work, but keeps your notes." yes="Switch off" onYes={() => attempt('voice.remove', {}, 'The voice is off')} onClose={() => setRemoving(false)} />}
   </div>;
 
   const address = (key, label) => <div class="inline-form"><Field label={label} value={values[key]} onInput={type(key)} placeholder="192.168.1.20:11434" autoComplete="off" inputMode="url" required /><Button icon={Search} busy={busy === key} disabled={!values[key].trim()} onClick={() => look(key)}>Find models</Button></div>;

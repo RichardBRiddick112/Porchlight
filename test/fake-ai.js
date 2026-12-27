@@ -42,5 +42,5 @@ export async function fakeAi(kind, script = {}) {
     } else send({ error: { message: 'not found' } }, 404);
   });
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
-  return { url: `http://127.0.0.1:${server.address().port}`, asked, script, close: () => new Promise((r) => { server.close(r); server.closeAllConnections(); }) };
+  return { url: `http://127.0.0.1:${server.address().port}`, asked, script, restart: () => { round = 0; }, close: () => new Promise((r) => { server.close(r); server.closeAllConnections(); }) };
 }
