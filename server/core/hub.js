@@ -22,6 +22,7 @@ export const emptyData = () => ({
   setupDone: false,
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
   homeId: '', // tells homes apart when someone has several, see server/homes.js
+  addresses: [], // where owners open this home, newest first. Links in emails for a new password only go there, see server/resets.js
   invites: [], // people who can still make an account, see server/invites.js
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
   equipmentZones: [], // where equipment sits that several rooms use, see equipment-zones.js
@@ -614,7 +615,7 @@ export class Hub {
       home, rooms: this.data.rooms, equipmentZones: this.data.equipmentZones, scenes: this.data.scenes, automations: this.data.automations,
       customPages: customPagesFor(this.data), favorites: favoritesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
       devices: this.devices(),
-      people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email) })),
+      people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email), local: Boolean(u.local) })),
       voice: this.data.voice && { ai: this.data.voice.ai, problem: Boolean(this.data.voice.problem), keep: Boolean(this.data.voiceGuide?.keep) },
       mail: this.data.mail && { problem: Boolean(this.data.mail.problem) },
       connections: this.data.connections.map((c) => {

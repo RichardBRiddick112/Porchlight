@@ -67,6 +67,7 @@ export class Homes {
 
   /** Starts adding a home. Says where the browser should go. */
   begin({ url, invite }, user, origin) {
+    if (user.local) throw new UserError('A local account only works in this home. Sign in with your own account to add another one.');
     const to = cleanHome(url);
     if (to === origin) throw new UserError('That’s the address of this home. Type the address of the other one.');
     if ((user.homes ?? []).length >= MOST) throw new UserError(`An account can have ${MOST} homes at most.`);
@@ -120,6 +121,7 @@ export class Homes {
     const url = cleanHome(from);
     if (typeof id !== 'string' || !/^[\w-]{20,100}$/.test(id) || id === this.id) throw new UserError('That’s this home. Go back and type the address of the other one.');
     const user = invite ? await this.invites.accept({ token: invite, name }, { linked: true }) : await this.accounts.signIn({ name, password }, address);
+    if (user.local) throw new UserError('That’s a local account, which only works in this home. Use your own account.');
     const link = { link: random(), secret: random(), id, name: line(home) || 'Another home', url, homes: [] };
     user.linked = [...(user.linked ?? []).filter((l) => l.id !== id), link].slice(-MOST);
     this.hub.note(`${user.name} can now open this home with their account from ${link.name}`, { icon: 'check' });

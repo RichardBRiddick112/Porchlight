@@ -219,7 +219,7 @@ const SECTIONS = {
   people: ['People', 'Who can use this home', Users, PeopleSection, false],
   homes: ['Homes', 'Your other homes, with one account', Building2, HomesSection, false],
   voice: ['Voice', 'Talk to your home, and which AI listens', Mic, VoiceSection, true],
-  email: ['Email', 'For invitations, and emails from automations', Mail, EmailSection, true],
+  email: ['Email', 'For invitations, new passwords and automations', Mail, EmailSection, true],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
   history: ['History', 'What happened and when', History, HistorySection, false],
   integrations: ['Integrations', 'The brands this app knows, and your own', Puzzle, IntegrationsSection, true],
@@ -231,7 +231,7 @@ export function SettingsPage({ section }) {
   if (section?.startsWith('equipment-') && home.user.role === 'owner') return <EquipmentPage id={section.slice(10)} home={home} />;
   if (section?.startsWith('device-') && home.user.role === 'owner') return <DevicePage id={decodeURIComponent(section.slice(7))} home={home} />;
   if (section?.startsWith('esphome-') && home.user.role === 'owner') return <EsphomePage what={decodeURIComponent(section.slice(8))} />;
-  const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner');
+  const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner').filter(([k]) => k !== 'homes' || !home.user.local);
   const picked = mine.find(([k]) => k === section);
   if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} /></div></>; }
   const broken = home.connections.filter((c) => c.status === 'error').length;

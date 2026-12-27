@@ -163,17 +163,29 @@ export function compose(data, step, event, { picture, late = false } = {}) {
   };
 }
 
-/** Someone is asked to join a home. `inside` when its address only works in that home. */
-export function inviteMail({ home, by, link, inside }) {
-  const what = `${by} invited you to ${home}. Make your own account to control the home from your phone or computer.`;
-  const small = [inside && `Open the link on a phone or computer that’s on the Wi-Fi of ${home}. It doesn’t work anywhere else.`, 'The link works once, for 7 days. If you didn’t expect this email, you can ignore it.'].filter(Boolean);
+/** An email with one button. `inside` when its address only works in that home. */
+function linkMail({ home, subject, what, button, link, inside, after }) {
+  const small = [inside && `Open the link on a phone or computer that’s on the Wi-Fi of ${home}. It doesn’t work anywhere else.`, after].filter(Boolean);
   return {
-    subject: `${by} invited you to ${home}`,
-    text: [what, `Make your account: ${link}`, small.join('\n')].join('\n\n'),
-    html: `<div style="font:16px/1.5 sans-serif"><p>${html(what)}</p><p><a href="${html(link)}" style="display:inline-block;padding:12px 24px;border-radius:24px;background:#855312;color:#fff;text-decoration:none">Make my account</a></p><p style="color:#666;font-size:14px">${small.map(html).join('<br>')}<br><br>If the button doesn’t work, copy this address into your browser:<br>${html(link)}</p></div>`,
+    subject,
+    text: [what, `${button}: ${link}`, small.join('\n')].join('\n\n'),
+    html: `<div style="font:16px/1.5 sans-serif"><p>${html(what)}</p><p><a href="${html(link)}" style="display:inline-block;padding:12px 24px;border-radius:24px;background:#855312;color:#fff;text-decoration:none">${html(button)}</a></p><p style="color:#666;font-size:14px">${small.map(html).join('<br>')}<br><br>If the button doesn’t work, copy this address into your browser:<br>${html(link)}</p></div>`,
     picture: null,
   };
 }
+
+/** Someone is asked to join a home. */
+export const inviteMail = ({ home, by, link, inside }) => linkMail({
+  home, link, inside, subject: `${by} invited you to ${home}`, button: 'Make my account',
+  what: `${by} invited you to ${home}. Make your own account to control the home from your phone or computer.`,
+  after: 'The link works once, for 7 days. If you didn’t expect this email, you can ignore it.',
+});
+/** Someone forgot their password. */
+export const resetMail = ({ home, name, link, inside }) => linkMail({
+  home, link, inside, subject: `Choose a new password for ${home}`, button: 'Choose a new password',
+  what: `Hi ${name}, someone asked for a new password for your account at ${home}.`,
+  after: 'The link works once, for an hour. If it wasn’t you, you can ignore this email. Your password stays the same.',
+});
 
 // ---- sending --------------------------------------------------------------
 

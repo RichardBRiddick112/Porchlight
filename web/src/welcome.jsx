@@ -1,13 +1,16 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Check, Plus } from 'lucide-preact';
 import { AddDevices } from './add.jsx';
-import { accountHome, app, attempt, leaveFor, refresh, rpc, start, update } from './client.js';
+import { accountHome, app, attempt, leaveFor, refresh, rpc, start, toast, update } from './client.js';
 import { TownPicker } from './settings.jsx';
 import { goTo } from './route.js';
 import { Button, Choice, Field, Mark, ROOM_ICONS } from './ui.jsx';
 
+/** A page with one card, before someone is signed in. */
+const Card = ({ title, children, onSubmit }) => <main class="entry"><form class="card" onSubmit={onSubmit}><Mark /><h1>{title}</h1>{children}</form></main>;
+
 function Entry({ title, text, button, onSubmit, isNew, problem = '', children }) {
-  const [form, setForm] = useState({ name: '', password: '', again: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', again: '' });
   const [error, setError] = useState(problem);
   const [busy, setBusy] = useState(false);
   const bind = (k) => ({ value: form[k], onInput: (e) => setForm({ ...form, [k]: e.currentTarget.value }) });
@@ -16,21 +19,77 @@ function Entry({ title, text, button, onSubmit, isNew, problem = '', children })
     if (isNew && form.password !== form.again) { setError('The two passwords don’t match.'); return; }
     setBusy(true);
     setError('');
-    try { await onSubmit({ name: form.name, password: form.password }); } catch (x) { setError(x.message); setBusy(false); }
+    try { await onSubmit({ name: form.name, password: form.password, ...(isNew && { email: form.email }) }); } catch (x) { setError(x.message); setBusy(false); }
   };
-  return <main class="entry"><form class="card" onSubmit={go}><Mark /><h1>{title}</h1><p class="muted">{text}</p>
+  return <main class={`entry ${isNew ? 'entry-join' : ''}`}><form class="card" onSubmit={go}><Mark /><h1>{title}</h1><p class="muted">{text}</p>
     <Field label={isNew ? 'Your name' : 'Your name or email address'} autoComplete="username" autoCapitalize={isNew ? undefined : 'none'} maxLength={isNew ? 40 : 200} required {...bind('name')} />
-    <Field label="Password" type="password" autoComplete={isNew ? 'new-password' : 'current-password'} minLength={isNew ? 8 : undefined} help={isNew ? 'At least 8 characters. Write it down somewhere safe.' : undefined} required {...bind('password')} />
-    {isNew && <Field label="Password again" type="password" autoComplete="new-password" required {...bind('again')} />}
+    {isNew && <Field label="Email address (optional)" type="email" autoComplete="email" help="For a new password, if you ever forget it." {...bind('email')} />}
+    {isNew ? <><div class="two"><Field label="Password" type="password" autoComplete="new-password" minLength={8} required {...bind('password')} />
+      <Field label="Password again" type="password" autoComplete="new-password" required {...bind('again')} /></div><p class="help">Use at least 8 characters.</p></>
+      : <Field label="Password" type="password" autoComplete="current-password" required {...bind('password')} />}
     {error && <p class="notice" role="alert">{error}</p>}
     <Button type="submit" tone="primary" busy={busy} class="btn-wide">{button}</Button>{children}</form></main>;
 }
 
-export const Welcome = () => <Entry isNew title="Welcome to Porchlight" text="Let’s set up your home. It takes about five minutes. First, make an account so only your household can control it." button="Create account" onSubmit={async (f) => { await rpc('claim', f); await start(); }} />;
+export const Welcome = () => <Entry isNew title="Welcome to Porchlight" text="Let’s set up your home. First, make your account, so only your household can control it." button="Create account" onSubmit={async (f) => { await rpc('claim', f); await start(); }} />;
+
+/** Asks for a link by email. The answer is the same for every address, so nobody can find out who lives here. */
+function Forgot({ onBack }) {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const back = <Button class="btn-wide" onClick={onBack}>Back to sign in</Button>;
+  const go = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try { await rpc('password.forgot', { email }); setSent(true); } catch (x) { setError(x.message); }
+    setBusy(false);
+  };
+  if (!app.hello?.resets) return <Card title="Forgot your password?"><p>Ask the owner of this home to give you a new one, in Settings, People.</p><p class="help">Are you the owner? The README that came with Porchlight shows how to set a new password on the computer it runs on.</p>{back}</Card>;
+  if (sent) return <Card title="Check your email"><p>{`If ${email.trim()} belongs to someone here, a link is on its way. It works for an hour.`}</p><p class="help">Nothing after a few minutes? Look in your spam folder, or ask the owner of this home to give you a new password.</p>{back}</Card>;
+  return <Card title="Forgot your password?" onSubmit={go}><p class="muted">Type the email address of your account. You get a link to choose a new password.</p>
+    <Field label="Your email address" type="email" autoComplete="email" value={email} onInput={(e) => setEmail(e.currentTarget.value)} required />
+    <p class="help">Is this a shared screen with a local account? Then the owner sets a new password, in Settings, People.</p>
+    {error && <p class="notice" role="alert">{error}</p>}
+    <Button type="submit" tone="primary" busy={busy} class="btn-wide">Send the link</Button>{back}</Card>;
+}
+
+/** Behind the link in that email. */
+export function ResetPage({ token }) {
+  const [name, setName] = useState('');
+  const [problem, setProblem] = useState('');
+  const [form, setForm] = useState({ password: '', again: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const leave = () => { history.replaceState(null, '', '#/'); return start(); };
+  useEffect(() => { rpc('password.look', { token }).then((r) => setName(r.name), (e) => setProblem(e.message)); }, [token]);
+  const bind = (k) => ({ value: form[k], onInput: (e) => setForm({ ...form, [k]: e.currentTarget.value }) });
+  const go = async (e) => {
+    e.preventDefault();
+    if (form.password !== form.again) { setError('The two passwords don’t match.'); return; }
+    setBusy(true);
+    setError('');
+    try { await rpc('password.reset', { token, password: form.password }); await leave(); toast('Your new password is saved. Other phones and computers have to sign in again.'); } catch (x) { if (x.code === 'reset') setProblem(x.message); setError(x.message); setBusy(false); }
+  };
+  if (problem) return <Card title="This link doesn’t work"><p>{problem}</p><Button tone="primary" class="btn-wide" onClick={leave}>Go to sign in</Button></Card>;
+  if (!name) return <main class="entry"><Mark /></main>;
+  return <Card title="Choose a new password" onSubmit={go}><p class="muted">{`For ${name} at ${app.hello?.homeName}.`}</p>
+    <input type="text" autoComplete="username" value={name} readOnly hidden />
+    <Field label="New password" type="password" autoComplete="new-password" minLength={8} help="At least 8 characters." required {...bind('password')} />
+    <Field label="New password again" type="password" autoComplete="new-password" required {...bind('again')} />
+    {error && <p class="notice" role="alert">{error}</p>}
+    <Button type="submit" tone="primary" busy={busy} class="btn-wide">Save and sign in</Button></Card>;
+}
+
 export function SignIn() {
+  const [forgot, setForgot] = useState(false);
   const from = accountHome(); // this browser came in from another home before
+  if (forgot) return <Forgot onBack={() => setForgot(false)} />;
   return <Entry title={app.hello?.homeName || 'Welcome back'} text="Sign in to control this home." button="Sign in" problem={app.hello?.problem} onSubmit={async (f) => { await rpc('sign-in', f); await start(); }}>
-    {from && <Button class="btn-wide" onClick={() => leaveFor(`${from.url}/#/homes/open/${app.hello.homeId}`)}>{`Continue with ${from.name}`}</Button>}</Entry>;
+    {from && <Button class="btn-wide" onClick={() => leaveFor(`${from.url}/#/homes/open/${app.hello.homeId}`)}>{`Continue with ${from.name}`}</Button>}
+    <Button tone="quiet" onClick={() => setForgot(true)}>Forgot your password?</Button></Entry>;
 }
 
 const ROOMS = [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Bathroom', 'bath'], ['Hallway', 'door'], ['Dining room', 'armchair'], ['Kids’ room', 'baby'], ['Office', 'briefcase'], ['Laundry', 'washer'], ['Garage', 'car'], ['Garden', 'trees']];
