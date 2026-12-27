@@ -57,7 +57,7 @@ store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm',
 const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com', hasPassword: true };
 export { pretendCamera } from './preview-camera.js';
 export { pretendVoice } from './preview-voice.js';
-const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com', hasPassword: true }, { id: 'ipad', name: 'Kitchen iPad', role: 'member', email: '', hasPassword: true, local: true }];
+const people = [user, { id: 'sam', name: 'Sam', role: 'member', email: 'sam@example.com', hasPassword: true, from: [{ id: 'cloud', name: 'Porchlight Cloud', email: 'sam@example.com' }] }, { id: 'ipad', name: 'Kitchen iPad', role: 'member', email: '', hasPassword: true, local: true }];
 store.data.users = people;
 
 // What a search finds here, and what each one brings along when it's added.
@@ -260,7 +260,7 @@ const local = {
   'user.email': ({ id: who, email }) => { people.find((p) => p.id === who).email = email && cleanAddress(email); hub.changed(); },
   'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };
-const blocked = ['user.add', 'invite.send', 'invite.remove', 'home.add', 'home.open', 'home.move', 'home.forget', 'user.remove', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
+const blocked = ['user.add', 'invite.send', 'invite.remove', 'home.add', 'home.open', 'home.move', 'home.forget', 'user.remove', 'user.unlink', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
 export async function rpc(name, args = {}) {
   await new Promise((r) => { setTimeout(r, 40); });
   if (blocked.includes(name)) throw new UserError('This is switched off in the preview.');

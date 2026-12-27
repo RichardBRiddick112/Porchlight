@@ -106,7 +106,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
 
   // Actions about people and backups, which only make sense on the server.
   const local = {
-    'user.list': (_, user) => { ownerOnly(user); return accounts.users.map(publicUser); },
+    'user.list': (_, user) => { ownerOnly(user); return accounts.users.map((u) => ({ ...publicUser(u), from: homes.from(u) })); },
     'user.add': async (args, user) => { ownerOnly(user); return publicUser(await accounts.create(args)); },
     'invite.list': (_, user) => { ownerOnly(user); return invites.list(); },
     'invite.send': (args, user, req) => { ownerOnly(user); return args.id ? invites.again(args.id, user.name, originOf(req)) : invites.send(args, user.name, originOf(req)); },
@@ -121,6 +121,12 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       if (id === user.id) throw new UserError("You can't remove yourself.");
       accounts.remove(id);
       for (const c of socketsOf((u) => u === id)) c.close();
+    },
+    /** Stops an account from Porchlight Cloud, or from another home. */
+    'user.unlink': (args, user) => {
+      ownerOnly(user);
+      homes.unlink(args);
+      for (const c of socketsOf((u) => u === args.id)) c.close();
     },
     'user.password': async ({ id, current, password }, user) => {
       const target = accounts.users.find((u) => u.id === (id ?? user.id));

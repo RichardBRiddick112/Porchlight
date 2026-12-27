@@ -146,8 +146,13 @@ test('one account opens several homes', async () => {
   await assert.rejects(other('home.arrive', { ticket: body }), /isn’t right/);
   await assert.rejects(other('home.arrive', { ticket: 'nonsense' }), /doesn’t know that account/);
   const { secret } = maple.data.users[0].homes[0];
-  const late = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url')), at: Date.now() - 6 * 60_000 })).toString('base64url');
+  const late = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url')), at: Date.now() - 16 * 60_000 })).toString('base64url');
   await assert.rejects(other('home.arrive', { ticket: `${late}.${createHmac('sha256', secret).update(late).digest('base64url')}` }), /too old/);
+  // Porchlight Cloud's passes: long enough to go from mobile data back to the Wi-Fi of a home without internet.
+  const signed = (more) => { const t = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url')), ...more })).toString('base64url'); return `${t}.${createHmac('sha256', secret).update(t).digest('base64url')}`; };
+  await lake.browser()('home.arrive', { ticket: signed({ at: Date.now() - 14 * 60_000, once: 'pass', email: 'nick@example.com' }) });
+  await assert.rejects(other('home.arrive', { ticket: signed({ at: Date.now() + 6 * 60_000, once: 'ahead' }) }), /too old/);
+  assert.deepEqual((await lake.owner('user.list'))[0].from, [{ id: maple.data.homeId, name: 'Maple Street', email: 'nick@example.com' }]);
   // The other home can't get into the one with the account.
   await assert.rejects(phone('home.open', { id: maple.data.homeId }), /isn’t part of your account/);
   await assert.rejects(maple.browser()('home.arrive', { ticket: await fresh() }), /doesn’t know that account/);
@@ -283,4 +288,26 @@ test('addresses people type', () => {
   const same = { '192.168.1.20': 'http://192.168.1.20:8300', '192.168.1.20:9000/': 'http://192.168.1.20:9000', 'porchlight.local': 'http://porchlight.local:8300', nas: 'http://nas:8300', '192.168.1.20:80': 'http://192.168.1.20', 'home.example.com': 'https://home.example.com', ' http://192.168.1.20:8300/#/rooms ': 'http://192.168.1.20:8300' };
   for (const [typed, url] of Object.entries(same)) assert.equal(cleanHome(typed), url, typed);
   for (const bad of ['', 'javascript:alert(1)', 'ftp://192.168.1.20', 'two words', 'http://']) assert.throws(() => cleanHome(bad), /doesn’t look right/, bad);
+});
+
+test('the owner decides which accounts from elsewhere get in', async () => {
+  const [maple, lake] = [await home('Maple Street'), await home('Lake House')];
+  await maple.owner('user.add', { name: 'Sam', password: 'long enough' });
+  await lake.owner('user.add', { name: 'Sam', password: 'long enough' });
+  const sam = maple.browser();
+  await sam('sign-in', { name: 'Sam', password: 'long enough' });
+  const there = lake.browser();
+  const { id } = await sam('home.added', await add(maple, sam, lake, there, { name: 'Sam', password: 'long enough' }));
+  const person = (await lake.owner('user.list')).find((u) => u.name === 'Sam');
+  assert.deepEqual(person.from.map((f) => f.name), ['Maple Street']);
+  const args = { id: person.id, from: person.from[0].id };
+  await assert.rejects(there('user.unlink', args), /Only the owner/);
+  const { password } = lake.data.users[1];
+  lake.data.users[1].password = null;
+  await assert.rejects(lake.owner('user.unlink', args), /only way in/);
+  lake.data.users[1].password = password;
+  await lake.owner('user.unlink', args);
+  await assert.rejects(there('snapshot'), /sign in/i, 'signed out right away');
+  await assert.rejects(there('home.arrive', { ticket: part((await sam('home.open', { id })).go).value }), /doesn’t know that account/);
+  await there('sign-in', { name: 'Sam', password: 'long enough' });
 });

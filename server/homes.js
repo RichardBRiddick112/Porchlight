@@ -5,18 +5,21 @@
 //
 // Adding: the account's home sends the browser to #/link/… of the other home. There the person signs in one last time, or uses an invitation.
 // The other home makes a secret for the two of them and sends the browser back with it, to #/homes/added/….
-// Opening: the account's home signs a ticket with that secret, and the other home accepts it at #/arrive/…, once and for a few minutes.
+// Opening: the account's home signs a ticket with that secret, and the other home accepts it at #/arrive/…, once and for 15 minutes.
+// That's long enough to sign in at Porchlight Cloud on mobile data when the internet at home is out, and then go back to the Wi-Fi.
 // It only works in that direction. The other home, and whoever owns it, can't use the secret to get into the account's home.
 //
 // user.homes: what this account can open: { id, name, url, link, secret }. `id` is the other home's own id.
-// user.linked: which homes may open this account: { link, secret, id, name, url, homes }. `homes` are that account's other homes, to switch to.
+// user.linked: which homes may open this account: { link, secret, id, name, url, homes, email }. `homes` are that account's other homes, to switch to.
+//   `email` is what Porchlight Cloud says the account's address is, for the owner's list of people.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { atHome } from './lib/certificate.js';
 import { UserError } from './core/errors.js';
 
 const MOST = 20;
 const PENDING = 15 * 60_000;
-const TICKET = 5 * 60_000; // also how far the clocks of two homes can be apart
+const TICKET = 15 * 60_000;
+const CLOCKS = 5 * 60_000; // how far the clocks of two homes can be apart
 const pack = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 const line = (value, max = 60) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const sign = (secret, text) => createHmac('sha256', secret).update(text).digest();
@@ -114,6 +117,19 @@ export class Homes {
     this.hub.changed();
   }
 
+  /** Which accounts from elsewhere open this home as this person, for the owner's list. */
+  from = (user) => (user.linked ?? []).map(({ id, name, email }) => ({ id, name, email: email ?? '' }));
+
+  /** The owner stops one of those accounts. */
+  unlink({ id, from }) {
+    const user = this.accounts.users.find((u) => u.id === id);
+    if (!user) throw new UserError('That person no longer has an account.', 'missing');
+    if (!user.password) throw new UserError(`${user.name} has no password for this home, so this is their only way in. Remove ${user.name} from the list instead, or give them a password first.`);
+    user.linked = (user.linked ?? []).filter((l) => l.id !== from);
+    this.accounts.signOutEverywhere(user.id);
+    this.hub.changed();
+  }
+
   // ---- the other home -----------------------------------------------------
 
   /** Lets an account from another home in from now on. Whoever asks has shown who they are here: with their password, or with an invitation. */
@@ -143,11 +159,12 @@ export class Homes {
     if (given.length !== right.length || !timingSafeEqual(given, right)) throw refused('That link isn’t right. Go back to your other home and try again.');
     for (const [k, until] of this.used) if (until < Date.now()) this.used.delete(k);
     if (this.used.has(t.once)) throw refused('That link was used already. Go back to your other home and choose this one again.');
-    if (!(Math.abs(Date.now() - t.at) < TICKET)) throw refused('That link is too old. Go back to your other home and choose this one again. If it keeps happening, check that the clocks of both computers are right.');
-    this.used.set(t.once, Date.now() + 2 * TICKET);
+    const age = Date.now() - t.at;
+    if (!(age < TICKET && age > -CLOCKS)) throw refused('That link is too old. Go back to your other home and choose this one again. If it keeps happening, check that the clocks of both computers are right.');
+    this.used.set(t.once, Date.now() + TICKET + CLOCKS);
     // Its address and name may have changed since last time.
-    const now = { name: line(t.name) || l.name, url: cleanHome(t.url), homes: (Array.isArray(t.homes) ? t.homes : []).slice(0, MOST).map((h) => ({ id: line(h.id, 100), name: line(h.name), url: cleanHome(h.url) })) };
-    if (JSON.stringify(now) !== JSON.stringify({ name: l.name, url: l.url, homes: l.homes })) { Object.assign(l, now); this.hub.changed(); }
+    const now = { name: line(t.name) || l.name, url: cleanHome(t.url), homes: (Array.isArray(t.homes) ? t.homes : []).slice(0, MOST).map((h) => ({ id: line(h.id, 100), name: line(h.name), url: cleanHome(h.url) })), email: line(t.email, 200) };
+    if (JSON.stringify(now) !== JSON.stringify({ name: l.name, url: l.url, homes: l.homes, email: l.email })) { Object.assign(l, now); this.hub.changed(); }
     return { user, account: { name: l.name, url: l.url } };
   }
 
