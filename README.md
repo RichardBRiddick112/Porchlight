@@ -184,6 +184,10 @@ Do you have Porchlight in more than one home? Open Settings, Homes in one of the
 - A home only opens when your phone can reach it: on its Wi-Fi, or through a VPN to it.
 - The clocks of the two computers can't be more than 5 minutes apart.
 
+*Porchlight Cloud* is a website that does the same for people who'd rather have their account there: it confirms who you are with a code by email, and each home decides who gets in. In Settings, People the owner sees who signs in with it. The bin next to someone's name keeps them out right away, also when the internet is out.
+
+Is the internet out at home? Phones that are signed in at the home's own address don't notice. On another phone, turn off Wi-Fi, sign in to Porchlight Cloud on mobile data, turn Wi-Fi back on and tap your home within 15 minutes. A name and password for the home itself always work too.
+
 ## Emails from automations
 
 An automation can send an email, such as when a door opens or someone rings. Open Settings, Email and choose who your email is with. Google, Apple and Yahoo don't accept your normal password, so the page shows how to create an app password for Porchlight, step by step. *Another mail server* works with any other SMTP server. Porchlight saves the account once a test email got out.

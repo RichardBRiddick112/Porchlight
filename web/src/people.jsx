@@ -1,6 +1,7 @@
 // Settings, People: who can use this home, and inviting someone new.
+import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { LogOut, Mail, Plus, Send, Tablet, Trash2 } from 'lucide-preact';
+import { Link2, LogOut, Mail, Plus, Send, Tablet, Trash2 } from 'lucide-preact';
 import { attempt, rpc, start, toast } from './client.js';
 import { EmailAddress } from './email.jsx';
 import { Button, Choice, Confirm, Field, Sheet, Switch } from './ui.jsx';
@@ -35,6 +36,14 @@ function LocalSheet({ onDone, onClose }) {
     <div class="row-line"><div><strong>Only on the home network</strong><p class="help">{form.local ? 'It can control the home, but not change settings, and it doesn’t work anywhere else.' : 'It works anywhere Porchlight can be reached, like an account that someone made with an invitation.'}</p></div><Switch on={form.local} label="Only on the home network" onChange={(local) => setForm({ ...form, local })} /></div>
     {!form.local && <Role value={form.role} onChange={(role) => setForm({ ...form, role })} />}
     <div class="form-end"><Button type="submit" tone="primary">Add account</Button></div></form></Sheet>;
+}
+
+/** The accounts from Porchlight Cloud, or another home, that open this home as this person. */
+function LinkedSheet({ person, onDone, onClose }) {
+  const remove = async (f) => { if (await attempt('user.unlink', { id: person.id, from: f.id }, `${person.name} can’t sign in with ${f.name} any more`)) onDone(); };
+  return <Sheet title={`How ${person.name} signs in`} sub="These accounts open this home without a password." onClose={onClose}>
+    <ul class="list">{person.from.map((f) => <li key={f.id}><span class="list-main"><span class="disc"><Link2 size={22} aria-hidden="true" /></span><span><strong>{f.name}</strong>{f.email && <span class="muted where">{f.email}</span>}</span></span>{person.hasPassword && <Button onClick={() => remove(f)}>Remove</Button>}</li>)}</ul>
+    <p class="help">{person.hasPassword ? `After removing one, ${person.name} is signed out everywhere, right away, and signs in here with a password.` : `${person.name} has no password for this home. To keep them out, close this and tap the bin next to their name. That works right away, also without internet.`}</p></Sheet>;
 }
 
 /** Asks for an email address. */
@@ -72,12 +81,13 @@ export function PeopleSection({ home }) {
   const [changing, setChanging] = useState(null);
   const [emailing, setEmailing] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [linked, setLinked] = useState(null);
   const load = () => { if (owner) Promise.all([rpc('user.list'), rpc('invite.list')]).then(([p, i]) => { setPeople(p); setInvites(i); }, (e) => toast(e.message, 'bad')); };
   // "home" is new whenever something changed on the server, such as an invitation that was accepted.
   useEffect(load, [home]);
   return <>
-    <ul class="list people">{people.map((p) => <li key={p.id}><span class="list-main">{p.local ? <span class="disc"><Tablet size={22} aria-hidden="true" /></span> : <span class="disc disc-letter">{p.name[0]?.toUpperCase()}</span>}<span><strong>{p.name}{p.id === home.user.id && ' (you)'}</strong><span class="muted">{p.local ? 'Local account, only on the home network' : p.role === 'owner' ? 'Owner, can change settings' : 'Can control the home'}{p.id === home.user.id && !p.local && !p.email && <><br />Add your email address, for when you forget your password</>}{!p.hasPassword && <><br />Comes in from another home</>}{p.email && <><br />{p.email}</>}</span></span></span>
-      {!p.local && <Button onClick={() => setEmailing(p)}>Email</Button>}{(owner || !p.local) && <Button onClick={() => setChanging(p)}>Password</Button>}{owner && p.id !== home.user.id && <button type="button" class="round" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p)}><Trash2 size={18} /></button>}</li>)}
+    <ul class="list people">{people.map((p) => <li key={p.id}><span class="list-main">{p.local ? <span class="disc"><Tablet size={22} aria-hidden="true" /></span> : <span class="disc disc-letter">{p.name[0]?.toUpperCase()}</span>}<span><strong>{p.name}{p.id === home.user.id && ' (you)'}</strong><span class="muted">{p.local ? 'Local account, only on the home network' : p.role === 'owner' ? 'Owner, can change settings' : 'Can control the home'}{p.id === home.user.id && !p.local && !p.email && <><br />Add your email address, for when you forget your password</>}{p.from?.length ? p.from.map((f) => <Fragment key={f.id}><br />{`Signs in with ${f.name}${f.email && f.email !== p.email ? `, ${f.email}` : ''}`}</Fragment>) : !p.hasPassword && <><br />Comes in from another home</>}{p.email && <><br />{p.email}</>}</span></span></span>
+      {!p.local && <Button onClick={() => setEmailing(p)}>Email</Button>}{(owner || !p.local) && <Button onClick={() => setChanging(p)}>Password</Button>}{p.from?.length > 0 && p.id !== home.user.id && <button type="button" class="round" aria-label={`Other accounts of ${p.name}`} onClick={() => setLinked(p)}><Link2 size={18} aria-hidden="true" /></button>}{owner && p.id !== home.user.id && <button type="button" class="round" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p)}><Trash2 size={18} /></button>}</li>)}
       {invites.map((i) => <li key={i.id}><span class="list-main"><span class="disc"><Mail size={22} aria-hidden="true" /></span><span><strong class="where">{i.email}</strong><span class="muted">{i.late ? 'The invitation is too old. Send a new one.' : `Invited${i.role === 'owner' ? ' as an owner' : ''}. The link works until ${day(i.expires)}`}</span></span></span>
         <Button onClick={() => attempt('invite.send', { id: i.id }, `A new link is on its way to ${i.email}. The old one stopped working.`)}>Send again</Button><button type="button" class="round" aria-label={`Remove the invitation for ${i.email}`} onClick={() => attempt('invite.remove', { id: i.id }, 'Invitation removed. Its link stopped working.')}><Trash2 size={18} /></button></li>)}</ul>
     <div class="button-row">{owner && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>Invite someone</Button>}{owner && <Button icon={Tablet} onClick={() => setSharing(true)}>Add a local account</Button>}<Button icon={LogOut} onClick={async () => { if (await attempt('sign-out')) start(); }}>Sign out</Button></div>
@@ -85,6 +95,7 @@ export function PeopleSection({ home }) {
     {sharing && <LocalSheet onDone={() => { setSharing(false); load(); }} onClose={() => setSharing(false)} />}
     {emailing && <Sheet title={emailing.id === home.user.id ? 'Your email address' : `Email address of ${emailing.name}`} onClose={() => setEmailing(null)}><EmailAddress person={emailing} onSaved={() => { setEmailing(null); load(); }} /></Sheet>}
     {changing && <PasswordSheet person={changing} self={changing.id === home.user.id} onClose={() => setChanging(null)} />}
+    {linked && <LinkedSheet person={linked} onDone={() => { setLinked(null); load(); }} onClose={() => setLinked(null)} />}
     {removing && <Confirm title={`Remove ${removing.name}?`} text="They’ll be signed out everywhere and can’t get back in." yes="Remove" onYes={async () => { await attempt('user.remove', { id: removing.id }, `${removing.name} removed`); load(); }} onClose={() => setRemoving(null)} />}
   </>;
 }
