@@ -34,7 +34,7 @@ export default {
     let about;
     try { about = await ask(config); if (about.door === undefined) throw new Error('Not an OpenGarage'); } catch { throw new UserError('No OpenGarage answered there. Check the address.'); }
     // Asking for nothing at all shows whether the key is right, without moving the door.
-    if ((await ask(config, '').then(() => getJson(`http://${config.host}${config.port ? `:${config.port}` : ''}/cc?dkey=${encodeURIComponent(config.key)}`))).result === 2) throw new UserError('That device key isn’t right. It’s “opendoor” unless you changed it on the OpenGarage’s own page.');
+    if ((await ask(config, 'check=1')).result === 2) throw new UserError('That device key isn’t right. It’s “opendoor” unless you changed it on the OpenGarage’s own page.');
     return { uid: about.mac ?? '', name: about.name || 'Garage door', config: { ...config, name: about.name || 'Garage door' } };
   },
 

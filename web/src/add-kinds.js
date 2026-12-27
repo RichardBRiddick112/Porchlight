@@ -7,7 +7,7 @@ export const KINDS = [
   { id: 'lights', name: 'Lights', category: 'lights', words: /\b(lights?|bulbs?|dimmers?)\b/i, network: true, find: 'lamp dimmer' },
   { id: 'switches', name: 'Plugs and switches', category: 'switches', words: /\b(plugs?|relays?)\b/i, network: true, find: 'outlet' },
   { id: 'fans', name: 'Fans', category: 'fans', words: /\bfans?\b/i, find: 'ceiling' },
-  { id: 'shades', name: 'Blinds and shades', words: /\b(shades?|blinds?)\b/i, network: true, find: 'curtains' },
+  { id: 'shades', name: 'Blinds and garage doors', words: /\b(shades?|blinds?|garage)\b/i, network: true, find: 'curtains shutters' },
   { id: 'climate', name: 'Thermostat', category: 'climate', words: /\bthermostats?\b/i, network: true, find: 'heating cooling temperature' },
   { id: 'cameras', name: 'Camera or doorbell', category: 'cameras', find: 'intercom entry' },
   { id: 'sensors', name: 'Locks and sensors', words: /\b(locks?|sensors?)\b|Z-Wave/i, network: true, find: 'motion door leak alarm' },
