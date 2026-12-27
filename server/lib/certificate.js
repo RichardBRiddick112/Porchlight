@@ -42,16 +42,18 @@ const keyId = (key) => createHash('sha1').update(createPublicKey(key).export({ t
 const newKey = () => generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey;
 const pem = (bytes) => `-----BEGIN CERTIFICATE-----\n${bytes.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
 const ECDSA = seq(oid('1.2.840.10045.4.3.2'));
+const RSA = seq(oid('1.2.840.113549.1.1.11'), Buffer.from([5, 0]));
 const DAY = 86_400_000;
 
 function certificate({ subject, issuer, key, signer, days, extensions }) {
   const serial = randomBytes(16);
   serial[0] = (serial[0] & 0x7f) | 0x40;
   const now = Date.now();
-  const body = seq(der(0xa0, der(0x02, Buffer.from([2]))), der(0x02, serial), ECDSA, named(issuer),
+  const how = signer.asymmetricKeyType === 'rsa' ? RSA : ECDSA;
+  const body = seq(der(0xa0, der(0x02, Buffer.from([2]))), der(0x02, serial), how, named(issuer),
     seq(time(new Date(now - DAY)), time(new Date(now + days * DAY))), named(subject), createPublicKey(key).export({ type: 'spki', format: 'der' }),
     der(0xa3, seq(extension('2.5.29.14', octets(keyId(key))), extension('2.5.29.35', seq(der(0x80, keyId(signer)))), ...extensions)));
-  return pem(seq(body, ECDSA, bits(sign('sha256', body, signer))));
+  return pem(seq(body, how, bits(sign('sha256', body, signer))));
 }
 const saved = (key) => key.export({ type: 'pkcs8', format: 'pem' });
 
@@ -70,4 +72,10 @@ export function makeCertificate(authority, names) {
   const list = names.map((n) => (isIP(n) ? der(0x87, ipBytes(n)) : der(0x82, Buffer.from(n))));
   return { key: saved(key), cert: certificate({ subject: 'Porchlight', issuer: authority.name, key, signer: createPrivateKey(authority.key), days: 397, extensions: [
     extension('2.5.29.19', seq(), true), extension('2.5.29.15', bits(Buffer.from([0x80]), 7), true), extension('2.5.29.37', seq(oid('1.3.6.1.5.5.7.3.1'))), extension('2.5.29.17', seq(...list))] }) };
+}
+
+/** One to show to a device that remembers its remotes by their certificate, such as an Android TV: { cert, key }. */
+export function makeOwn(name) {
+  const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
+  return { key: saved(key), cert: certificate({ subject: name, issuer: name, key, signer: key, days: 3650, extensions: [] }) };
 }

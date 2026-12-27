@@ -162,3 +162,17 @@ test('reads the home as rooms with what’s in them, and answers with the short 
   assert.equal(start.results()[0].failed, undefined);
   assert.match(whatItReads(hub).about, /Kitchen \[r1\]: the activity Watch TV \[a1\] is on/);
 });
+
+test('sends a robot vacuum out, to one room, and back', async () => {
+  const { hub, dev } = await makeHome();
+  const { about } = whatItReads(hub);
+  assert.match(about, /Robot vacuum \[d\d+\], vacuum: clean, key\. Keys: Clean one room: Kitchen, Living room; Suction: Quiet, Standard, Max; Find it\./);
+  assert.match(about, /Robot vacuum \[d\d+\]: on its dock, battery 96%/);
+  const vacuum = dev('vacuum');
+  for (const [set, cleaning] of [[{ clean: 'start' }, 'cleaning'], [{ clean: 'dock' }, 'docked'], [{ key: 'Clean one room: Kitchen' }, 'cleaning']]) {
+    const ai = scripted([change(vacuum, set)], 'Done.');
+    await answer(hub, ai.think, { text: 'vacuum' }, user);
+    assert.equal(ai.results()[0].text, '{"done":true}');
+    assert.equal(dev('vacuum').state.cleaning, cleaning);
+  }
+});

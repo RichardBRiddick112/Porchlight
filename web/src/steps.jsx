@@ -15,7 +15,7 @@ export function commandsFor(d) {
   const add = (name, list) => { const real = list.filter(Boolean); if (real.length) groups.push([name, real]); };
   const cmd = (key, name, set, edit) => ({ key, name, set, edit });
   add('Power', has('on') ? [cmd('on:true', 'Turn on', { on: true }), cmd('on:false', 'Turn off', { on: false })] : []);
-  add(d.meta.music ? 'Music' : d.kind === 'tv' || d.kind === 'receiver' ? 'Inputs and apps' : 'Apps', has('source') ? (d.meta.sources ?? []).map((s) => cmd(`source:${s.id}`, `${d.meta.music ? 'Play' : 'Switch to'} ${s.name}`, { source: s.id })) : []);
+  add(d.meta.music ? 'Music' : d.kind === 'light' ? 'Scenes and effects' : d.kind === 'tv' || d.kind === 'receiver' ? 'Inputs and apps' : 'Apps', has('source') ? (d.meta.sources ?? []).map((s) => cmd(`source:${s.id}`, `${d.meta.music ? 'Play' : 'Switch to'} ${s.name}`, { source: s.id })) : []);
   add('Sound', [has('volume') && cmd('volume', 'Set the volume to…', { volume: 20 }, { min: 0, max: d.meta.maxVolume ?? 100, unit: d.meta.maxVolume ? '' : '%' }), has('mute') && cmd('muted:true', 'Mute', { muted: true }), has('mute') && cmd('muted:false', 'Turn sound back on', { muted: false })]);
   add('Playing', [has('playback') && cmd('playback:play', 'Play', { playback: 'play' }), has('playback') && cmd('playback:pause', 'Pause', { playback: 'pause' }), has('skip') && cmd('playback:next', 'Next', { playback: 'next' }), has('skip') && cmd('playback:previous', 'Previous', { playback: 'previous' })]);
   const partners = has('group') ? d.meta.partners ?? [] : [];
@@ -25,6 +25,7 @@ export function commandsFor(d) {
   const garage = isGarage(d); // opens by hand only
   add(garage ? 'Garage door' : 'Blinds', [has('coverMove') && !garage && cmd('move:open', 'Open', { move: 'open' }), has('coverMove') && cmd('move:close', 'Close', { move: 'close' }), has('coverMove') && cmd('move:stop', 'Stop', { move: 'stop' }), has('position') && !garage && cmd('position', 'Open to…', { position: 50 }, { min: 0, max: 100, unit: '%' })]);
   add('Lock', [has('locked') && cmd('locked:true', 'Lock', { locked: true })]);
+  add('Vacuum', has('clean') ? [cmd('clean:start', 'Start cleaning', { clean: 'start' }), cmd('clean:pause', 'Pause', { clean: 'pause' }), cmd('clean:dock', 'Go back to the dock', { clean: 'dock' })] : []);
   add('Climate', [has('target') && cmd('target', 'Set the temperature to…', { target: 21 }, { temp: true }), ...(has('mode') ? (d.meta.modes ?? []).map((m) => cmd(`mode:${m}`, `Mode: ${m}`, { mode: m })) : [])]);
   add('Remote buttons', has('keys') ? Object.entries(KEY_NAMES).filter(([k]) => canPress(d, k)).map(([k, name]) => cmd(`key:${k}`, `Press ${name}`, { key: k })) : []);
   add('More buttons', garage ? [] : (d.meta.extraKeys ?? []).map((k) => cmd(`key:${k.id}`, k.group ? `${k.group}: ${k.name}` : k.name, { key: k.id })));
@@ -35,7 +36,7 @@ export const canDo = (d) => commandsFor(d).length > 0;
 
 const VALUE_KEYS = ['volume', 'brightness', 'position', 'target', 'raw'];
 function keyOf(set = {}) {
-  const k = ['raw', 'key', 'source', 'with', 'brightness', 'color', 'ct', 'speed', 'volume', 'muted', 'playback', 'move', 'position', 'locked', 'target', 'mode', 'on'].find((x) => x in set);
+  const k = ['raw', 'key', 'source', 'with', 'brightness', 'color', 'ct', 'speed', 'volume', 'muted', 'playback', 'move', 'position', 'locked', 'clean', 'target', 'mode', 'on'].find((x) => x in set);
   return VALUE_KEYS.includes(k) ? k : k === 'color' ? `color:${set.color.h}` : `${k}:${set[k]}`;
 }
 

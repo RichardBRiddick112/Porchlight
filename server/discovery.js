@@ -97,6 +97,13 @@ export function createDiscovery(hub) {
       return { networks: where, found: found.map((f) => ({ ...f, added: known(f) })) };
     },
 
+    /** Everything of one kind in the home, such as all ESPHome devices. Quick, because it only knocks on that one door. */
+    async only(type, hints = []) {
+      const driver = hub.drivers[type];
+      const where = driver ? await networks(hub.data.home, hints) : [];
+      return where.length ? scan(where, [driver]) : [];
+    },
+
     /** Looks for one known device that has moved to a new address on the same network. */
     async relocate(conn) {
       const driver = hub.drivers[conn.type];

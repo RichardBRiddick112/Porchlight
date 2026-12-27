@@ -13,7 +13,7 @@ const plain = (name) => String(name ?? '').replace(/[\s[\]]+/g, ' ').trim();
 /** What the tool calls the things a device can do. What isn't here, such as custom codes, stays out of it. */
 const SETS = {
   on: ['on'], brightness: ['brightness'], color: ['color'], ct: ['ct'], speed: ['speed'], volume: ['volume'], mute: ['muted'], playback: ['playback'], skip: ['playback'], source: ['source'],
-  keys: ['key'], position: ['position'], coverMove: ['move'], locked: ['locked'], target: ['target'], range: ['heatTo', 'coolTo'], mode: ['mode'],
+  keys: ['key'], position: ['position'], coverMove: ['move'], locked: ['locked'], target: ['target'], range: ['heatTo', 'coolTo'], mode: ['mode'], clean: ['clean'],
 };
 const SAYS = {
   contact: ['closed', 'open'], locked: ['locked', 'unlocked'], motion: ['movement', 'no movement'], leak: ['water found', 'dry'], smoke: ['smoke found', 'no smoke'], person: ['person seen'], vehicle: ['vehicle seen'], muted: ['muted'],
@@ -35,6 +35,8 @@ function howItIs(d, home) {
     add('source', (v) => `source ${plain((d.meta.sources ?? []).find((x) => x.id === v)?.name ?? v)}`);
     add('playback', (v) => (v === 'playing' && s.title ? `playing "${plain(s.title)}"${s.artist ? ` by ${plain(s.artist)}` : ''}` : v));
   }
+  add('cleaning', (v) => ({ returning: 'going back to its dock', docked: 'on its dock', stuck: 'stuck, needs help' }[v] ?? v));
+  if (d.kind === 'vacuum') add('text', plain);
   add('mode', (v) => `mode ${v}`);
   for (const [key, name] of [['temperature', 'it is'], ['target', 'set to'], ['heatTo', 'heats to'], ['coolTo', 'cools to']]) if (typeof s[key] === 'number') say.push(`${name} ${toHome(home, s[key])}°`);
   add('humidity', (v) => `humidity ${v}%`);
@@ -58,7 +60,9 @@ export function describeHome(hub) {
   const lists = new Map(); // three of the same TV have the same forty buttons
   const names = (d, what, list) => {
     if (!list?.length) return '';
-    const text = list.slice(0, MOST_NAMES).map((x) => plain(x.name)).join(', ');
+    // "Quiet" says little without "Suction" in front of it.
+    const groups = Map.groupBy(list.slice(0, MOST_NAMES), (x) => plain(x.group));
+    const text = [...groups].map(([group, some]) => `${group ? `${group}: ` : ''}${some.map((x) => plain(x.name)).join(', ')}`).join('; ');
     const same = text.length > 60 && lists.get(text);
     if (!same) lists.set(text, d);
     return ` ${what}: ${same ? `the same as ${called('d', same)}` : text}.`;

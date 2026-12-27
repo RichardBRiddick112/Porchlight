@@ -33,7 +33,7 @@ export const TOOLS = [
         speed: amount('Of a fan, 0 to 100.'), volume: amount('0 to 100.'), muted: yes('Sound off.'), playback: { type: 'string', enum: ['play', 'pause', 'next', 'previous'] },
         source: text('One of its sources.'), key: text(`One of its keys, or one every remote has: ${KEYS.join(', ')}.`),
         position: amount('Of a shade: 0 is closed, 100 is open.'), move: { type: 'string', enum: ['open', 'close', 'stop'] }, locked: { type: 'boolean', enum: [true], description: 'Locks a door. Unlocking isn’t possible.' },
-        target: amount('The temperature to keep, in the unit of this home.'), heatTo: amount('In auto: warm up to this.'), coolTo: amount('In auto: cool down to this.'), mode: text('One of its modes.'),
+        target: amount('The temperature to keep, in the unit of this home.'), heatTo: amount('In auto: warm up to this.'), coolTo: amount('In auto: cool down to this.'), mode: text('One of its modes.'), clean: { type: 'string', enum: ['start', 'pause', 'dock'], description: 'Of a robot vacuum: start cleaning, pause, or go back to its dock.' },
       }, []),
     }) } }),
   },
@@ -51,7 +51,10 @@ const NOTE = { name: 'note_problem', description: "Notes for the owner that you 
 
 /** An AI writes what it read: a short code, and the name of a source or button. */
 const real = (ids, code) => { const c = String(code ?? '').replace(/[[\]\s]/g, ''); return ids.get(c) ?? c; };
-const byName = (list, name) => list?.find((x) => x.id === name) ?? list?.find((x) => x.name.toLowerCase() === String(name).trim().toLowerCase());
+const byName = (list, name) => {
+  const said = String(name).trim().toLowerCase();
+  return list?.find((x) => x.id === name) ?? list?.find((x) => `${x.group}: ${x.name}`.toLowerCase() === said) ?? list?.find((x) => x.name.toLowerCase() === said);
+};
 
 /** The same check for every AI: whatever it asks for, these stay by hand. */
 function allowed(device, set) {

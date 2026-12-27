@@ -1,7 +1,7 @@
 // The one vocabulary every device speaks, whatever brand it is.
 //
-// kinds: light, switch, fan, tv, media, receiver, cover, lock, climate, sensor
-// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, group, keys, raw, position, coverMove, locked, target, range, mode
+// kinds: light, switch, fan, tv, media, receiver, cover, lock, climate, vacuum, camera, sensor
+// caps:  on, brightness, color, ct, speed, volume, mute, playback, skip, source, group, keys, raw, position, coverMove, locked, target, range, mode, clean
 // A device can offer more buttons than the usual ones in meta.extraKeys, and take its brand's own codes if it has "raw".
 // Temperatures are always stored in Celsius. Percentages are 0-100. Color is { h: 0-360, s: 0-100 }.
 import { UserError } from './errors.js';
@@ -78,6 +78,11 @@ export function cleanCommand(device, patch) {
         out.move = value;
         break;
       case 'locked': need('locked'); out.locked = Boolean(value); break;
+      case 'clean':
+        need('clean');
+        if (!['start', 'pause', 'dock'].includes(value)) throw new UserError('A robot vacuum can start, pause or go back to its dock.');
+        out.clean = value;
+        break;
       case 'target': need('target'); out.target = Math.round(clamp(value, meta.min ?? 5, meta.max ?? 32, 'temperature') * 10) / 10; break;
       case 'heatTo': case 'coolTo': need('range'); out[key] = Math.round(clamp(value, meta.min ?? 5, meta.max ?? 32, 'temperature') * 10) / 10; break;
       case 'mode':
@@ -100,12 +105,13 @@ export function cleanCommand(device, patch) {
 
 /** What we expect the device to report once a command lands, so the screen can react at once. */
 export function predict(patch) {
-  const { key, raw, playback, move, source, ...state } = patch;
+  const { key, raw, playback, move, source, clean, ...state } = patch;
   if (playback === 'play') state.playback = 'playing';
   if (playback === 'pause') state.playback = 'paused';
   if (source) state.source = source;
   if (move === 'open') state.position = 100;
   if (move === 'close') state.position = 0;
+  if (clean) state.cleaning = { start: 'cleaning', pause: 'paused', dock: 'returning' }[clean];
   if (patch.color) state.colorMode = 'color';
   if (patch.ct) state.colorMode = 'white';
   return state;

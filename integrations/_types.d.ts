@@ -1,13 +1,13 @@
 // Describes what an integration looks like, so VS Code can suggest names and underline mistakes. The app itself doesn't read this file.
 
 export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'receiver' | 'media' | 'climate' | 'hubs' | 'cameras' | 'other';
-export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'sensor' | 'camera';
+export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'vacuum' | 'sensor' | 'camera';
 
 /** What a device can do. Each one allows certain values in `command` (see `Command`). Sensors have none. */
 export type Cap =
   | 'on' | 'brightness' | 'color' | 'ct' | 'speed'
   | 'volume' | 'mute' | 'playback' | 'skip' | 'source' | 'group' | 'keys' | 'raw'
-  | 'position' | 'coverMove' | 'locked' | 'target' | 'range' | 'mode';
+  | 'position' | 'coverMove' | 'locked' | 'target' | 'range' | 'mode' | 'clean';
 
 /** The usual remote buttons, sent as `set.key` to devices with the `keys` cap. */
 export type Key = 'up' | 'down' | 'left' | 'right' | 'select' | 'back' | 'home' | 'volumeUp' | 'volumeDown' | 'mute' | 'channelUp' | 'channelDown';
@@ -58,12 +58,20 @@ export interface Meta {
   sharp?: boolean;
   /** For a camera with a bell button: its activity is called Entry. */
   doorbell?: boolean;
-  /** The door can carry sound both ways. Needs `talk`. */
+  /** The door can carry sound both ways. Needs `talk`. `false` means that it never will, so there are no buttons for it. */
   talk?: boolean;
+  /** A camera whose maker only offers its picture as a call (WebRTC). Needs `live`, and `watch` for the last photo. */
+  live?: boolean;
+  /** With `live`: the sound comes along, so people can listen even without `talk`. */
+  hear?: boolean;
+  /** A camera that sleeps, because it runs on a battery: small pictures only show its last photo, and the video ends after ten minutes. */
+  wakes?: boolean;
   /** For a camera: why it can't report what it sees, as a sentence. */
   deaf?: string;
   /** Can be switched on but not off, so activities leave it alone when they end. */
   wakeOnly?: boolean;
+  /** For a sensor with a `value`: its unit, such as "ppm". */
+  unit?: string;
   [more: string]: unknown;
 }
 
@@ -107,6 +115,10 @@ export interface State {
   /** 0 is closed, 100 is open. */
   position?: number;
   locked?: boolean;
+  /** What a robot vacuum is doing. `text` can add where it is or what's wrong. */
+  cleaning?: 'cleaning' | 'paused' | 'returning' | 'docked' | 'stopped' | 'stuck';
+  /** Percent */
+  battery?: number;
   /** Celsius. A thermostat with the `range` cap has `heatTo` and `coolTo` instead while its mode is `auto`: send null for what doesn't apply. */
   target?: number | null;
   heatTo?: number | null;
@@ -137,6 +149,10 @@ export interface State {
   smoke?: boolean;
   /** Watts */
   power?: number;
+  /** Any other number, in `meta.unit`. */
+  value?: number;
+  /** Something it says in words. */
+  text?: string;
 }
 
 /** What someone asked for. Already checked against the device's caps, and may hold several things at once. */
@@ -159,6 +175,7 @@ export interface Command {
   raw?: string;
   position?: number;
   move?: 'open' | 'close' | 'stop';
+  clean?: 'start' | 'pause' | 'dock';
   locked?: boolean;
   target?: number;
   /** Only with the `range` cap. */
@@ -247,6 +264,11 @@ export interface Connection {
    * a second, in pieces of any size. `onSound` gets what the door hears, and `say` plays something there. Throw a UserError if it can't.
    */
   talk?(nativeId: string, onSound: (sound: Uint8Array) => void): Promise<{ say(sound: Uint8Array): void; close(): void; done: Promise<void> }>;
+  /**
+   * For cameras with `meta.live`: passes a screen's offer (SDP) on to the maker, and resolves to the answer. `speak` switches the door's
+   * speaker on, `extend` keeps a short call going, and `close` hangs up. `server/live-call.js` uses it.
+   */
+  live?(nativeId: string, sdp: string): Promise<any>;
   /** With `network` in the integration: what's on it, letting new devices in for some seconds (0 stops), and removing one. */
   network?: {
     about(): { channel?: number; seconds: number; devices: { id: string; name: string; model: string; state: 'joining' | 'failed' | 'ready' | 'unused' | 'gone'; parts: string[] }[] };
@@ -309,6 +331,6 @@ export interface Integration {
   /** The connection was removed. For devices that only accept one owner at a time, so they can be paired again. */
   forget?(config: Config): Promise<void> | void;
   /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
-  setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[] } }>;
+  setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[]; /** A page to open first. */ link?: { url: string; name: string }; /** A picture to look at, as a data: address. */ picture?: string } }>;
   connect(ctx: Context): Connection;
 }

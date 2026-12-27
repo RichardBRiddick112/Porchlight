@@ -104,7 +104,7 @@ const Looks = ({ a, set }) => <><Field label="Name" value={a.name} maxLength={30
 
 export function ActivityEditor({ activity, home, onClose }) {
   const [a, setA] = useState({ name: '', icon: 'tv', deviceIds: [], controlId: null, volumeId: null, steps: [], endSteps: [], endpoint: null, ...activity });
-  const [page, setPage] = useState(activity.id ? 'all' : 'what');
+  const [page, setPage] = useState(activity.id ? 'all' : activity.endpoint ? 'wiring' : 'what');
   const [back, setBack] = useState('all'); // where the test was opened from
   const [cables, setCables] = useState({}); // answers from this visit, saved together with the activity
   const [opens, setOpens] = useState(activity.steps?.find((s) => isInputStep(s) && s.deviceId === activity.endpoint?.deviceId)?.set.source ?? ''); // what a TV shows when it's the endpoint

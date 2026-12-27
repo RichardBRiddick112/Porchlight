@@ -12,7 +12,7 @@ import { Button, Empty, KindIcon } from './ui.jsx';
 import { isOn, listedAs, shortActivity, temp } from './words.js';
 import { ActivityIcon, RoomPicker, openActivity, sameActivities } from './zones.jsx';
 
-const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'garage', 'lock', 'camera', 'sensor'];
+const ORDER = ['light', 'fan', 'switch', 'tv', 'receiver', 'media', 'climate', 'cover', 'garage', 'lock', 'vacuum', 'camera', 'sensor'];
 export const visible = (home) => home.devices.filter((d) => !d.hidden).sort((a, b) => ORDER.indexOf(listedAs(a)) - ORDER.indexOf(listedAs(b)) || ORDER.indexOf(b.kind) - ORDER.indexOf(a.kind) || a.order - b.order);
 /** Streaming boxes belong with the TV, not with the speakers. */
 export const isMusic = (d) => d.kind === 'media' && !d.meta.box;

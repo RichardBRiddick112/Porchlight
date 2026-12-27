@@ -33,6 +33,7 @@ export function TileControl({ d }) {
     const closed = d.state.position === 0;
     return <button type="button" class="pill" onClick={() => go({ move: closed ? 'open' : 'close' })}>{closed ? 'Open' : 'Close'}</button>;
   }
+  if (d.kind === 'vacuum') return <button type="button" class="pill" onClick={() => go({ clean: isOn(d) ? 'dock' : 'start' })}>{isOn(d) ? 'Dock' : 'Clean'}</button>;
   if (d.kind === 'climate' && d.caps.includes('target')) return <span class="pill pill-static">{aim(d, app.home.home.units)}</span>;
   if (d.kind === 'switch' && !d.caps.includes('on') && d.meta.extraKeys?.length === 1) return <button type="button" class="pill" aria-label={`${d.meta.extraKeys[0].name} ${d.name}`} onClick={() => go({ key: d.meta.extraKeys[0].id })}>{d.meta.extraKeys[0].name}</button>;
   if (d.caps.includes('on')) return <Switch on={d.state.on} label={`${d.name} on or off`} onChange={(on) => go({ on })} />;
@@ -125,7 +126,7 @@ function MediaControls({ d, go }) {
     </div>}
     {has('volume') && <div class="with-button"><Slider label="Volume" max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />
       {has('mute') && <button type="button" class="round" aria-pressed={Boolean(d.state.muted)} aria-label={d.state.muted ? 'Turn sound back on' : 'Mute'} onClick={() => go({ muted: !d.state.muted })}>{d.state.muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</button>}</div>}
-    {has('source') && !d.meta.browse && d.meta.sources?.length > 0 && <Field label={d.meta.music ? 'Music' : d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
+    {has('source') && !d.meta.browse && d.meta.sources?.length > 0 && <Field label={d.meta.music ? 'Music' : d.kind === 'light' ? 'Scenes and effects' : d.meta.box && !d.meta.keys ? 'Apps' : d.kind === 'receiver' || d.meta.keys ? 'Input' : 'Apps and inputs'}>{(id) => (
       <select id={id} value={d.state.source ?? ''} onChange={(e) => e.currentTarget.value && go({ source: e.currentTarget.value })}>
         {!d.meta.sources.some((s) => s.id === d.state.source) && <option value="">Choose one</option>}
         {d.meta.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -173,13 +174,15 @@ function Controls({ d, home }) {
     {has('speed') && <Choice label="Fan speed" value={s.on ? nearestStep(s.speed ?? 0, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />}
     {(['tv', 'media', 'receiver'].includes(d.kind) || has('playback')) && <MediaControls d={d} go={go} />}
     {isGarage(d) && <GarageButtons d={d} />}
-    {d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
+    {d.kind === 'switch' && !d.caps.length && s.value !== undefined && <p class="reading">{status(d, home.home)}</p>}
+    {d.kind === 'switch' && s.active ? <Choice label={d.name} value={s.active[0]} options={d.meta.extraKeys.map((k) => ({ value: k.id, name: k.name }))} onChange={(key) => go({ key })} /> : d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
     {has('coverMove') && !isGarage(d) && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
+    {has('clean') && <><p class="reading">{status(d, home.home)}</p><div class="three"><Button icon={Play} onClick={() => go({ clean: 'start' })}>Clean</Button><Button icon={Pause} disabled={s.cleaning !== 'cleaning'} onClick={() => go({ clean: 'pause' })}>Pause</Button><Button icon={House} onClick={() => go({ clean: 'dock' })}>Dock</Button></div></>}
     {has('position') && !isGarage(d) && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
     {both ? <div class="dials"><Dial label="Heat to" value={s.heatTo} units={units} onChange={(heatTo) => go({ heatTo })} /><Dial label="Cool to" value={s.coolTo} units={units} onChange={(coolTo) => go({ coolTo })} /></div>
       : has('target') && !(has('range') && s.mode === 'off') && <Dial label="Set to" value={s.target} units={units} onChange={(target) => go({ target })} />}
     {has('mode') && <Choice label="Mode" value={s.mode} options={d.meta.modes.map((m) => ({ value: m, name: m.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))} onChange={(mode) => go({ mode })} />}
-    {d.kind === 'climate' && <ClimateKeys d={d} go={go} />}
+    {['climate', 'vacuum'].includes(d.kind) && <ClimateKeys d={d} go={go} />}
     {has('locked') && <Button tone={s.locked ? 'plain' : 'primary'} icon={s.locked ? LockOpen : Lock} onClick={() => (s.locked ? setAsking(true) : go({ locked: true }))}>{s.locked ? 'Unlock the door' : 'Lock the door'}</Button>}
     {d.kind === 'camera' && d.online && <><CameraView d={d} />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} />{d.meta.deaf && <p class="muted">{d.meta.deaf}</p>}</>}
     {!d.caps.length && d.kind !== 'camera' && <p class="reading">{status(d, home.home)}</p>}

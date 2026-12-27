@@ -8,9 +8,12 @@ import { Accounts, publicUser } from './accounts.js';
 import { createApi } from './core/api.js';
 import { showCamera } from './camera.js';
 import { UserError } from './core/errors.js';
+import { createEsphome } from './core/esphome.js';
 import { pagesFor } from './core/pages.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
+import { createAddons } from './lib/addons.js';
+import { createBuilder } from './lib/esphome-builder.js';
 import { homeHost, request } from './lib/net.js';
 import { deliver } from './lib/smtp.js';
 import { cleanAddress } from './core/mail.js';
@@ -18,6 +21,7 @@ import { Integrations } from './integrations.js';
 import { Secure } from './secure.js';
 import { pictureFrom } from './snapshot.js';
 import { talkAt } from './talk.js';
+import { liveCall } from './live-call.js';
 import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
 import { Store } from './store.js';
@@ -61,8 +65,12 @@ async function web({ method, url, body }) {
   } catch (e) { throw new UserError(e.status ? `${hostname} answered with an error (${e.status}).` : `${hostname} didn't answer.`); }
 }
 
-/** @param options.integrations the brand files, already loaded with Integrations.open(). */
-export function createServer({ dataDir, integrations, checkEvery }) {
+/**
+ * @param options.integrations the brand files, already loaded with Integrations.open().
+ * @param options.esphomeAt { url, user, password } of ESPHome's Device Builder, for whoever starts it by themselves
+ * @param options.addons installs add-ons, from lib/addons.js
+ */
+export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons() }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   const secure = new Secure(dataDir);
@@ -72,8 +80,10 @@ export function createServer({ dataDir, integrations, checkEvery }) {
   const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
 
+  const builder = createBuilder({ saved: () => store.data.esphome, given: async () => esphomeAt ?? { url: await addons.url('esphome') } });
+  const esphome = createEsphome(hub, { builder, find: () => discovery.only('esphome') });
   const api = createApi(hub, {
-    codes, voice: voiceAi,
+    codes, esphome, addons, voice: voiceAi,
     cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });
@@ -208,6 +218,14 @@ export function createServer({ dataDir, integrations, checkEvery }) {
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000' }).end(picture);
         return;
       }
+      if (path.startsWith('/esphome/')) {
+        const user = accounts.bySession(cookie(req));
+        if (!user) throw new UserError('Please sign in again.', 'sign-in');
+        ownerOnly(user);
+        const { name, bytes } = await esphome.firmware(path.slice(9));
+        res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' }).end(bytes);
+        return;
+      }
       if (!isApi) return await handleFile(req, res, path);
       const result = await handleApi(req, res, path.slice(5));
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(result ?? null));
@@ -223,13 +241,13 @@ export function createServer({ dataDir, integrations, checkEvery }) {
 
   // One live connection per open screen, so a light switched on the wall shows up everywhere at once.
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
-  const cameras = new WebSocketServer({ noServer: true, maxPayload: 1024 }); // each screen that shows a camera or talks at the door has one more
+  const cameras = new WebSocketServer({ noServer: true, maxPayload: 80_000 }); // each screen that shows a camera or talks at the door has one more. A call starts with a long message
   const onUpgrade = (req, socket, head) => {
     const user = accounts.bySession(cookie(req));
     const url = URL.parse(req.url, 'http://home');
-    if (!user || !sameSite(req) || !['/live', '/camera', '/talk'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
+    if (!user || !sameSite(req) || !['/live', '/camera', '/talk', '/call'].includes(url?.pathname)) { socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n'); return; }
     if (url.pathname !== '/live') {
-      cameras.handleUpgrade(req, socket, head, (ws) => { ws.userId = user.id; (url.pathname === '/talk' ? talkAt : showCamera)(ws, hub, url.searchParams); });
+      cameras.handleUpgrade(req, socket, head, (ws) => { ws.userId = user.id; ({ '/talk': talkAt, '/call': liveCall }[url.pathname] ?? showCamera)(ws, hub, url.searchParams); });
       return;
     }
     sockets.handleUpgrade(req, socket, head, (ws) => {
@@ -259,6 +277,7 @@ export function createServer({ dataDir, integrations, checkEvery }) {
     listenSecurely: (port) => secure.listen(port, onRequest, onUpgrade),
     async close() {
       stopWatching();
+      builder.close();
       secure.close();
       clearInterval(beat);
       clearTimeout(pending);
@@ -273,7 +292,8 @@ export function createServer({ dataDir, integrations, checkEvery }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const integrations = await Integrations.open(process.env.INTEGRATIONS_DIR);
   for (const f of integrations.list()) if (f.problem) log(`Integration ${f.file}: ${f.problem}`);
-  const app = createServer({ dataDir: process.env.DATA_DIR ?? './data', integrations });
+  const esphomeAt = process.env.ESPHOME_URL ? { url: process.env.ESPHOME_URL, user: process.env.ESPHOME_USERNAME ?? '', password: process.env.ESPHOME_PASSWORD ?? '' } : null;
+  const app = createServer({ dataDir: process.env.DATA_DIR ?? './data', integrations, esphomeAt });
   const port = Number(process.env.PORT) || 8300;
   app.server.listen(port, () => log(`Porchlight is running. Open http://localhost:${port}`));
   // Everything but the microphone works without it.

@@ -2,11 +2,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LockOpen, Maximize, ZoomIn, ZoomOut } from 'lucide-preact';
 import { command, pretendCamera } from './client.js';
+import { liveCall } from './live-call.js';
 import { Talk } from './talk.jsx';
 import { Button, Confirm } from './ui.jsx';
 import { canPress } from './words.js';
 
 const RETRY = 3000;
+const RESTS = 10 * 60_000; // how long a camera with a battery stays awake
 const BEHIND = 1.5; // seconds
 // An iPhone only has the second one.
 const Source = globalThis.MediaSource ?? globalThis.ManagedMediaSource;
@@ -61,12 +63,12 @@ function joined(list) {
 }
 
 /** Follows the camera for as long as it's on the screen. Resolves nothing: it reports through `tell`. */
-function follow({ id, sharp, video, photo, tell }) {
+function follow({ id, sharp, video, photo, tell, stills = false, wakes = false }) {
   let socket = null;
   let play = null;
   let timer;
-  let stills = false;
   let over = false;
+  let rest;
   let shown = null;
   const stop = () => { clearTimeout(timer); play?.close(); play = null; if (socket) { socket.onclose = null; socket.close(); socket = null; } };
   const again = (ms) => { stop(); if (!over && !document.hidden) timer = setTimeout(open, ms); };
@@ -96,30 +98,42 @@ function follow({ id, sharp, video, photo, tell }) {
   }
   const playing = () => tell({ mode: 'video', message: '' });
   // A phone in a pocket shouldn't keep the camera busy.
-  const seen = () => { if (document.hidden) stop(); else if (!socket) open(); };
+  const seen = () => { if (document.hidden) stop(); else if (!socket && !over) open(); };
   video.addEventListener('playing', playing);
   document.addEventListener('visibilitychange', seen);
   if (!document.hidden) open();
-  return () => { over = true; stop(); video.removeEventListener('playing', playing); document.removeEventListener('visibilitychange', seen); if (shown) URL.revokeObjectURL(shown); };
+  if (wakes && !stills) rest = setTimeout(() => { over = true; stop(); tell({ mode: '', message: 'The picture stopped after ten minutes, to save the battery.', lost: true }); }, RESTS);
+  return () => { over = true; clearTimeout(rest); stop(); video.removeEventListener('playing', playing); document.removeEventListener('visibilitychange', seen); if (shown) URL.revokeObjectURL(shown); };
+}
+
+/** Runs something only while the page is on the screen. */
+function whileSeen(begin) {
+  let end = null;
+  const look = () => { if (document.hidden) { end?.(); end = null; } else end ??= begin(); };
+  document.addEventListener('visibilitychange', look);
+  look();
+  return () => { document.removeEventListener('visibilitychange', look); end?.(); };
 }
 
 /** @param props.fill takes up the height there is. `props.plain` leaves out the buttons, for when the picture is a button itself. */
 export function CameraView({ d, fill, plain }) {
   const [sharp, setSharp] = useState(false);
   const [view, tell] = useState({ mode: '', message: '' });
+  const [tries, setTries] = useState(0);
   const box = useRef();
   const video = useRef();
   const photo = useRef();
   useEffect(() => {
     tell({ mode: '', message: '' });
     if (pretendCamera) return pretendCamera(photo.current, d, tell);
-    return follow({ id: d.id, sharp, video: video.current, photo: photo.current, tell });
-  }, [d.id, sharp]);
+    if (d.meta.live && !plain) return whileSeen(() => liveCall({ d, video: video.current, tell }));
+    return follow({ id: d.id, sharp, video: video.current, photo: photo.current, tell, stills: plain && d.meta.wakes, wakes: d.meta.wakes });
+  }, [d.id, sharp, tries]);
   const enlarge = () => { if (box.current.requestFullscreen) box.current.requestFullscreen().catch(() => {}); else video.current.webkitEnterFullscreen?.(); };
   return <div class={`camera ${fill ? 'camera-fill' : ''} ${view.mode ? '' : 'is-waiting'}`} ref={box}>
     <video ref={video} muted autoplay playsInline aria-label={`Live picture, ${d.name}`} hidden={view.mode === 'stills'} />
     <img ref={photo} alt={`Live picture, ${d.name}`} hidden={view.mode !== 'stills'} />
-    {(!view.mode || view.message) && <p class="camera-note" role="status">{!view.message && <span class="spinner" />}{view.message || 'Getting the picture…'}</p>}
+    {(!view.mode || view.message) && <p class="camera-note" role="status">{!view.message && <span class="spinner" />}{view.message || 'Getting the picture…'}{view.lost && <button type="button" onClick={() => setTries(tries + 1)}>Try again</button>}</p>}
     {!plain && view.mode && <div class="camera-keys">
       {d.meta.sharp && view.mode === 'video' && <button type="button" aria-pressed={sharp} onClick={() => setSharp(!sharp)}>Sharp</button>}
       {(document.fullscreenEnabled || (view.mode === 'video' && video.current?.webkitEnterFullscreen)) && <button type="button" aria-label="Full screen" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : enlarge())}><Maximize size={18} aria-hidden="true" /></button>}</div>}
@@ -145,7 +159,7 @@ export function CameraMove({ d }) {
 export function CameraDoors({ d, home, onEnd }) {
   const [asking, setAsking] = useState(null);
   const locks = home.devices.filter((x) => x.kind === 'lock' && x.connId === d.connId && !x.hidden);
-  const talks = Boolean(d.meta.doorbell || d.meta.talk);
+  const talks = Boolean(d.meta.hear || (d.meta.talk ?? d.meta.doorbell));
   if (!locks.length && !talks) return null;
   const what = (x) => x.name.replace(/ lock$/i, '');
   return <div class="camera-move">

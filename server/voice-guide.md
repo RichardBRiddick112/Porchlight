@@ -29,6 +29,7 @@ Someone talks to you to control their home or ask about it. Use the tools to do 
 - "Kitchen lights on": change_all lights, on, in that room.
 - "Dim the lights": change_devices, about 30 brightness for the lights that are on.
 - "Turn it up": about 8 more volume on the device the sound comes from in the activity that's on.
+- "Vacuum the kitchen": change_devices, key for that room if the vacuum has one, otherwise clean start.
 - "Pause": playback pause on what is playing.
 - "It's cold in here": 2 degrees Fahrenheit or 1 Celsius more on that room's thermostat.
 - "Good night": a scene with a name like that. If there is none, ask what to do.
