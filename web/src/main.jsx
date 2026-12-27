@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { CircleAlert, CircleCheck, RotateCcwSquare, WifiOff } from 'lucide-preact';
 import { AddPage } from './add.jsx';
+import { HomesPage, JoinPage, LinkPage } from './homes.jsx';
 import { AutomationsPage } from './automations.jsx';
 import { start, useApp } from './client.js';
 import { PagePicture } from './backdrop.jsx';
@@ -15,9 +16,10 @@ import { ScenesPage } from './scenes.jsx';
 import { CustomPage } from './custom-page.jsx';
 import { SettingsPage } from './settings.jsx';
 import { PlayPage, WatchPage, ZonePage } from './zones.jsx';
+import { Mark } from './ui.jsx';
 import { applyTheme } from './theme.js';
 import { VoiceButton, VoiceStage } from './voice.jsx';
-import { Mark, SignIn, Welcome, Wizard } from './welcome.jsx';
+import { SignIn, Welcome, Wizard } from './welcome.jsx';
 
 const NAV = [['settings', 'Settings'], ['rooms', 'Rooms'], ['scenes', 'Scenes'], ['automations', 'Automations']];
 
@@ -31,13 +33,14 @@ function Page({ page, sub, part, owner }) {
   if (page === 'scenes') return <ScenesPage />;
   if (page === 'automations') return <AutomationsPage />;
   if (page === 'settings') return <SettingsPage section={sub} />;
+  if (page === 'homes') return <HomesPage key={part} what={sub} value={part} />;
   if (page === 'add' && owner) return <AddPage key={sub} roomId={sub} />;
   return <HomePage />;
 }
 
 function Main({ home, connected }) {
   const [page, sub, part] = useRoute();
-  const known = [...NAV.map(([k]) => k), 'see', 'add', 'zone', 'watch', 'page', 'play'].includes(page);
+  const known = [...NAV.map(([k]) => k), 'see', 'add', 'homes', 'zone', 'watch', 'page', 'play'].includes(page);
   const room = ['rooms', 'zone'].includes(page) ? sub : page === 'watch' ? home.activities.find((a) => a.id === sub)?.roomId : page === 'see' && sub === 'lights' ? part : '';
   return <div class={`shell ${known ? '' : 'on-front'} ${home.voice ? 'has-voice' : ''}`}>
     {known && !['zone', 'watch', 'page', 'play'].includes(page) && <PagePicture home={home} room={page === 'rooms' && sub} />}
@@ -58,7 +61,7 @@ function Main({ home, connected }) {
 }
 
 function App() {
-  const { phase, home, toasts, connected } = useApp();
+  const { phase, value, home, toasts, connected } = useApp();
   useEffect(() => { start(); }, []);
   useEffect(() => { applyTheme(home?.dark); }, [home?.dark]);
   return <>
@@ -66,6 +69,8 @@ function App() {
     {phase === 'loading' && <main class="entry"><Mark /></main>}
     {phase === 'unreachable' && <main class="entry"><div class="card"><Mark /><h1>Can’t reach Porchlight</h1><p class="muted">Check that the computer it runs on is switched on. This page keeps trying by itself.</p></div></main>}
     {phase === 'welcome' && <Welcome />}
+    {phase === 'join' && <JoinPage key={value} token={value} />}
+    {phase === 'link' && <LinkPage key={value} value={value} />}
     {phase === 'sign-in' && <SignIn />}
     {phase === 'wizard' && home && <Wizard />}
     {phase === 'main' && home && <Main home={home} connected={connected} />}

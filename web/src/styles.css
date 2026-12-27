@@ -92,6 +92,13 @@ svg { flex: none; }
 .on-front .page { display: flex; flex-direction: column; }
 .front-main { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-shadow: 0 1px 3px rgb(0 0 0 / .5), 0 1px 14px rgb(0 0 0 / .6); }
 .front h1 { font-weight: 300; font-size: clamp(2.7rem, 2rem + 3.6vw, 4.6rem); letter-spacing: -.025em; }
+.home-name { display: inline-flex; align-items: center; gap: .12em; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; text-shadow: inherit; letter-spacing: inherit; }
+.home-name svg { width: .62em; height: .62em; stroke-width: 1.6; opacity: .75; }
+.home-list { text-shadow: none; }
+.sheet .home-list { margin-bottom: 14px; }
+.sheet .home-list > li { background: var(--sunk); box-shadow: none; }
+.where { overflow-wrap: anywhere; }
+.more summary { cursor: pointer; color: var(--accent); min-height: 44px; align-content: center; }
 .front-line { margin: 8px 0 24px; font-size: clamp(1.06rem, 1rem + .4vw, 1.3rem); color: #ddd6cb; max-width: 24ch; text-wrap: balance; }
 .front-alarm { margin-bottom: 18px; padding: 12px 18px; border-radius: 14px; background: #b3261e; font-weight: 500; text-shadow: none; }
 .front-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
@@ -228,7 +235,7 @@ input::placeholder { color: color-mix(in oklab, var(--muted) 80%, transparent); 
 .ideas-block { margin-top: 24px; display: grid; gap: 14px; }
 .ideas .btn { background: var(--surface); box-shadow: var(--shadow); }
 .menu, .list { display: grid; gap: 10px; }
-.menu { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.menu { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
 .menu a, .list > li, .brands ul:not(.squares) button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 74px; padding: 12px 16px; border: 0; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); color: inherit; text-decoration: none; text-align: left; }
 .menu a > span:nth-of-type(2), .brands ul:not(.squares) button > span:nth-child(2) { flex: 1; display: grid; }
 .menu a:hover, .brands ul:not(.squares) button:hover { background: color-mix(in oklab, var(--surface) 88%, var(--accent)); }
@@ -438,6 +445,9 @@ details .inline-form { padding-top: 8px; max-width: 520px; }
 .entry { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
 .entry .card { width: min(440px, 100%); display: grid; gap: 18px; padding: 34px; }
 .entry .mark, .wizard .mark { width: 60px; height: 60px; }
+.entry-join .card { gap: 14px; }
+.entry-join .help { margin-top: -6px; }
+@media (max-width: 600px) { .entry-join .card { padding: 22px; } .entry-join .mark { width: 44px; height: 44px; } }
 .wizard { max-width: 760px; margin: 0 auto; padding: 34px 18px 70px; display: grid; gap: 22px; }
 .wizard > header { display: grid; gap: 6px; }
 .wizard .brands ul:not(.squares) { grid-template-columns: 1fr; }

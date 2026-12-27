@@ -21,6 +21,8 @@ export const emptyData = () => ({
   version: 1,
   setupDone: false,
   home: { name: 'My home', city: '', lat: null, lon: null, tz: 'UTC', units: 'F', clock: '12', network: '', photo: 0 },
+  homeId: '', // tells homes apart when someone has several, see server/homes.js
+  invites: [], // people who can still make an account, see server/invites.js
   users: [], sessions: [], rooms: [], connections: [], devices: {}, scenes: [], automations: [], activity: [], shared: {},
   equipmentZones: [], // where equipment sits that several rooms use, see equipment-zones.js
   customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added

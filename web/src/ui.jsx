@@ -17,6 +17,9 @@ export function KindIcon({ device, size = 22, ...rest }) {
 }
 export const NoteIcon = ({ name }) => { const I = NOTE_ICONS[name] ?? Info; return <I size={18} aria-hidden="true" />; };
 
+/** The app's own sign. */
+export const Mark = () => <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="38" r="18" class="mark-glow" /><path d="M10 32 32 12l22 20" /><circle cx="32" cy="38" r="8" class="mark-lamp" /></svg>;
+
 export const Button = ({ tone = 'plain', icon: I, busy, children, class: c = '', ...rest }) => (
   <button type="button" class={`btn btn-${tone} ${c}`} disabled={busy || rest.disabled} {...rest}>
     {busy ? <span class="spinner" aria-hidden="true" /> : I && <I size={20} aria-hidden="true" />}{children}
