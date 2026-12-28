@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "porchlight-android"
-include(":app")
+include(":app", ":screens")

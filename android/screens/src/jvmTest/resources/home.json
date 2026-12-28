@@ -1,0 +1,1610 @@
+{
+ "home": {
+  "name": "Maple Street",
+  "city": "",
+  "lat": null,
+  "lon": null,
+  "tz": "UTC",
+  "units": "F",
+  "clock": "12",
+  "network": "",
+  "photo": 0
+ },
+ "rooms": [
+  {
+   "id": "c112593c",
+   "name": "Living room",
+   "icon": "sofa"
+  },
+  {
+   "id": "40a79a43",
+   "name": "Kitchen",
+   "icon": "utensils"
+  },
+  {
+   "id": "26a29085",
+   "name": "Bedroom",
+   "icon": "bed"
+  },
+  {
+   "id": "392d9047",
+   "name": "Hallway",
+   "icon": "door"
+  },
+  {
+   "id": "ecaf3e28",
+   "name": "Garage",
+   "icon": "car"
+  }
+ ],
+ "equipmentZones": [],
+ "scenes": [
+  {
+   "id": "656e484c",
+   "name": "Movie night",
+   "icon": "film",
+   "items": [
+    {
+     "deviceId": "12099973:ceiling",
+     "set": {
+      "on": true,
+      "brightness": 80,
+      "ct": 2900
+     }
+    },
+    {
+     "deviceId": "12099973:corner",
+     "set": {
+      "on": true,
+      "brightness": 45,
+      "color": {
+       "h": 28,
+       "s": 70
+      }
+     }
+    },
+    {
+     "deviceId": "12099973:blinds",
+     "set": {
+      "position": 60
+     }
+    }
+   ]
+  },
+  {
+   "id": "fe7af836",
+   "name": "Good night",
+   "icon": "moon",
+   "items": [
+    {
+     "deviceId": "12099973:ceiling",
+     "set": {
+      "on": true,
+      "brightness": 80,
+      "ct": 2900
+     }
+    },
+    {
+     "deviceId": "12099973:corner",
+     "set": {
+      "on": true,
+      "brightness": 45,
+      "color": {
+       "h": 28,
+       "s": 70
+      }
+     }
+    },
+    {
+     "deviceId": "12099973:counter",
+     "set": {
+      "on": true,
+      "brightness": 100
+     }
+    },
+    {
+     "deviceId": "12099973:bedside",
+     "set": {
+      "on": false
+     }
+    }
+   ]
+  }
+ ],
+ "automations": [],
+ "customPages": [],
+ "favorites": [
+  {
+   "id": "ec30155d",
+   "type": "summary",
+   "wide": false,
+   "of": "lights"
+  },
+  {
+   "id": "f02cbab0",
+   "type": "summary",
+   "wide": false,
+   "of": "security"
+  },
+  {
+   "id": "94114e38",
+   "type": "button",
+   "wide": false,
+   "name": "Coffee",
+   "steps": [
+    {
+     "type": "device",
+     "deviceId": "12099973:coffee",
+     "set": {
+      "on": true
+     }
+    }
+   ],
+   "small": true,
+   "icon": "plug",
+   "tone": "amber",
+   "lit": ""
+  },
+  {
+   "id": "cfcdbdab",
+   "type": "button",
+   "wide": false,
+   "name": "Cozy",
+   "steps": [
+    {
+     "type": "device",
+     "deviceId": "12099973:corner",
+     "set": {
+      "on": true,
+      "brightness": 40
+     }
+    }
+   ],
+   "small": true,
+   "icon": "lamp",
+   "tone": "plain",
+   "lit": ""
+  },
+  {
+   "id": "3b4beddc",
+   "type": "button",
+   "wide": false,
+   "name": "Lock up",
+   "steps": [
+    {
+     "type": "device",
+     "deviceId": "12099973:lock",
+     "set": {
+      "locked": true
+     }
+    }
+   ],
+   "small": true,
+   "icon": "shield",
+   "tone": "green",
+   "lit": ""
+  },
+  {
+   "id": "79597068",
+   "type": "device",
+   "wide": true,
+   "deviceId": "12099973:counter",
+   "show": "brightness"
+  }
+ ],
+ "activities": [
+  {
+   "id": "c10fcba9",
+   "name": "Watch Apple TV",
+   "icon": "apple",
+   "roomId": "c112593c",
+   "deviceIds": [],
+   "controlId": "12099973:appletv",
+   "volumeId": "12099973:tv",
+   "endpoint": null,
+   "steps": [
+    {
+     "type": "device",
+     "deviceId": "12099973:tv",
+     "set": {
+      "on": true
+     }
+    },
+    {
+     "type": "device",
+     "deviceId": "12099973:appletv",
+     "set": {
+      "on": true
+     }
+    }
+   ],
+   "endSteps": []
+  },
+  {
+   "id": "7a527c16",
+   "name": "Watch Bedroom Apple TV",
+   "icon": "apple",
+   "roomId": "26a29085",
+   "deviceIds": [],
+   "controlId": "12099973:bedappletv",
+   "volumeId": "12099973:bedtv",
+   "endpoint": null,
+   "steps": [
+    {
+     "type": "device",
+     "deviceId": "12099973:bedtv",
+     "set": {
+      "on": true
+     }
+    },
+    {
+     "type": "device",
+     "deviceId": "12099973:bedappletv",
+     "set": {
+      "on": true
+     }
+    }
+   ],
+   "endSteps": []
+  }
+ ],
+ "current": {},
+ "runs": {},
+ "test": null,
+ "devices": [
+  {
+   "name": "Ceiling light",
+   "roomId": "c112593c",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 0,
+   "id": "12099973:ceiling",
+   "connId": "12099973",
+   "nativeId": "ceiling",
+   "factoryName": "Ceiling light",
+   "kind": "light",
+   "caps": [
+    "on",
+    "brightness",
+    "ct"
+   ],
+   "meta": {
+    "ctRange": [
+     2200,
+     6500
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "light",
+   "online": true,
+   "state": {
+    "on": true,
+    "brightness": 80,
+    "ct": 2900,
+    "colorMode": "white"
+   }
+  },
+  {
+   "name": "Corner lamp",
+   "roomId": "c112593c",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 1,
+   "id": "12099973:corner",
+   "connId": "12099973",
+   "nativeId": "corner",
+   "factoryName": "Corner lamp",
+   "kind": "light",
+   "caps": [
+    "on",
+    "brightness",
+    "color",
+    "ct"
+   ],
+   "meta": {
+    "ctRange": [
+     2200,
+     6500
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "light",
+   "online": true,
+   "state": {
+    "on": true,
+    "brightness": 45,
+    "color": {
+     "h": 28,
+     "s": 70
+    },
+    "ct": 2700,
+    "colorMode": "color"
+   }
+  },
+  {
+   "name": "Living room TV",
+   "roomId": "c112593c",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 2,
+   "id": "12099973:tv",
+   "connId": "12099973",
+   "nativeId": "tv",
+   "factoryName": "Living room TV",
+   "kind": "tv",
+   "caps": [
+    "on",
+    "volume",
+    "mute",
+    "playback",
+    "source",
+    "keys"
+   ],
+   "meta": {
+    "sources": [
+     {
+      "id": "hdmi1",
+      "name": "HDMI 1"
+     },
+     {
+      "id": "hdmi2",
+      "name": "HDMI 2"
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix"
+     },
+     {
+      "id": "youtube",
+      "name": "YouTube"
+     },
+     {
+      "id": "prime",
+      "name": "Prime Video"
+     }
+    ],
+    "extraKeys": [
+     {
+      "id": "rewind",
+      "name": "Rewind"
+     },
+     {
+      "id": "fastForward",
+      "name": "Fast forward"
+     },
+     {
+      "id": "guide",
+      "name": "Guide"
+     },
+     {
+      "id": "menu",
+      "name": "Menu"
+     },
+     {
+      "id": "info",
+      "name": "Info"
+     },
+     {
+      "id": "exit",
+      "name": "Exit"
+     },
+     {
+      "id": "captions",
+      "name": "Captions"
+     },
+     {
+      "id": "sleep",
+      "name": "Sleep timer"
+     },
+     {
+      "id": "picture",
+      "name": "Picture mode"
+     },
+     {
+      "id": "channels",
+      "name": "Channel list"
+     },
+     {
+      "id": "red",
+      "name": "Red"
+     },
+     {
+      "id": "green",
+      "name": "Green"
+     },
+     {
+      "id": "yellow",
+      "name": "Yellow"
+     },
+     {
+      "id": "blue",
+      "name": "Blue"
+     },
+     {
+      "id": "digit0",
+      "name": "Number 0"
+     },
+     {
+      "id": "digit1",
+      "name": "Number 1"
+     },
+     {
+      "id": "digit2",
+      "name": "Number 2"
+     },
+     {
+      "id": "digit3",
+      "name": "Number 3"
+     },
+     {
+      "id": "digit4",
+      "name": "Number 4"
+     },
+     {
+      "id": "digit5",
+      "name": "Number 5"
+     },
+     {
+      "id": "digit6",
+      "name": "Number 6"
+     },
+     {
+      "id": "digit7",
+      "name": "Number 7"
+     },
+     {
+      "id": "digit8",
+      "name": "Number 8"
+     },
+     {
+      "id": "digit9",
+      "name": "Number 9"
+     },
+     {
+      "id": "dash",
+      "name": "Dash"
+     },
+     {
+      "id": "enter",
+      "name": "Enter"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "tv",
+   "online": true,
+   "state": {
+    "on": true,
+    "volume": 24,
+    "muted": false,
+    "playback": "playing",
+    "source": "netflix"
+   }
+  },
+  {
+   "name": "AV receiver",
+   "roomId": "c112593c",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 3,
+   "id": "12099973:receiver",
+   "connId": "12099973",
+   "nativeId": "receiver",
+   "factoryName": "AV receiver",
+   "kind": "receiver",
+   "caps": [
+    "on",
+    "volume",
+    "mute",
+    "source",
+    "raw"
+   ],
+   "meta": {
+    "maxVolume": 80,
+    "sources": [
+     {
+      "id": "apple",
+      "name": "Apple TV"
+     },
+     {
+      "id": "game",
+      "name": "PlayStation"
+     },
+     {
+      "id": "disc",
+      "name": "Blu-ray"
+     },
+     {
+      "id": "tv",
+      "name": "TV audio"
+     }
+    ],
+    "extraKeys": [
+     {
+      "id": "movie",
+      "name": "Sound mode: Movie"
+     },
+     {
+      "id": "music",
+      "name": "Sound mode: Music"
+     },
+     {
+      "id": "night",
+      "name": "Night mode"
+     }
+    ],
+    "rawHelp": "A code from your receiver’s manual. The demo accepts anything."
+   },
+   "model": "Demo",
+   "factoryKind": "receiver",
+   "online": true,
+   "state": {
+    "on": false,
+    "volume": 32,
+    "muted": false,
+    "source": "tv",
+    "soundMode": "Movie"
+   }
+  },
+  {
+   "name": "Apple TV",
+   "roomId": "c112593c",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 4,
+   "id": "12099973:appletv",
+   "connId": "12099973",
+   "nativeId": "appletv",
+   "factoryName": "Apple TV",
+   "kind": "media",
+   "caps": [
+    "on",
+    "source",
+    "keys"
+   ],
+   "meta": {
+    "box": true,
+    "toggle": true,
+    "sources": [
+     {
+      "id": "tvapp",
+      "name": "TV"
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix"
+     },
+     {
+      "id": "music",
+      "name": "Music"
+     },
+     {
+      "id": "photos",
+      "name": "Photos"
+     }
+    ],
+    "extraKeys": [
+     {
+      "id": "playPause",
+      "name": "Play or pause"
+     },
+     {
+      "id": "next",
+      "name": "Next"
+     },
+     {
+      "id": "previous",
+      "name": "Previous"
+     },
+     {
+      "id": "skipForward",
+      "name": "Skip ahead 10 seconds"
+     },
+     {
+      "id": "skipBack",
+      "name": "Skip back 10 seconds"
+     },
+     {
+      "id": "guide",
+      "name": "TV guide"
+     },
+     {
+      "id": "controlCenter",
+      "name": "Control Center"
+     },
+     {
+      "id": "screensaver",
+      "name": "Screen saver"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "media",
+   "online": true,
+   "state": {
+    "on": false
+   }
+  },
+  {
+   "name": "Ceiling fan",
+   "roomId": "c112593c",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 5,
+   "id": "12099973:fan",
+   "connId": "12099973",
+   "nativeId": "fan",
+   "factoryName": "Ceiling fan",
+   "kind": "fan",
+   "caps": [
+    "on",
+    "speed"
+   ],
+   "meta": {
+    "speeds": 4
+   },
+   "model": "Demo",
+   "factoryKind": "fan",
+   "online": true,
+   "state": {
+    "on": false,
+    "speed": 50
+   }
+  },
+  {
+   "name": "Window blinds",
+   "roomId": "c112593c",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 6,
+   "id": "12099973:blinds",
+   "connId": "12099973",
+   "nativeId": "blinds",
+   "factoryName": "Window blinds",
+   "kind": "cover",
+   "caps": [
+    "position",
+    "coverMove"
+   ],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "cover",
+   "online": true,
+   "state": {
+    "position": 60
+   }
+  },
+  {
+   "name": "Counter lights",
+   "roomId": "40a79a43",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 7,
+   "id": "12099973:counter",
+   "connId": "12099973",
+   "nativeId": "counter",
+   "factoryName": "Counter lights",
+   "kind": "light",
+   "caps": [
+    "on",
+    "brightness"
+   ],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "light",
+   "online": true,
+   "state": {
+    "on": true,
+    "brightness": 100
+   }
+  },
+  {
+   "name": "Coffee maker",
+   "roomId": "40a79a43",
+   "hidden": false,
+   "keepOn": true,
+   "kindChoice": null,
+   "order": 8,
+   "id": "12099973:coffee",
+   "connId": "12099973",
+   "nativeId": "coffee",
+   "factoryName": "Coffee maker",
+   "kind": "switch",
+   "caps": [
+    "on"
+   ],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "switch",
+   "online": true,
+   "state": {
+    "on": false,
+    "power": 0
+   }
+  },
+  {
+   "name": "Kitchen speaker",
+   "roomId": "40a79a43",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 9,
+   "id": "12099973:speaker",
+   "connId": "12099973",
+   "nativeId": "speaker",
+   "factoryName": "Kitchen speaker",
+   "kind": "media",
+   "caps": [
+    "playback",
+    "skip",
+    "volume",
+    "mute",
+    "source",
+    "group"
+   ],
+   "meta": {
+    "music": true,
+    "sources": [
+     {
+      "id": "coffee",
+      "name": "Morning coffee playlist"
+     },
+     {
+      "id": "jazz",
+      "name": "Jazz radio"
+     },
+     {
+      "id": "dinner",
+      "name": "Dinner party"
+     }
+    ],
+    "partners": [
+     {
+      "id": "dining",
+      "name": "Dining room"
+     },
+     {
+      "id": "patio",
+      "name": "Patio"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "media",
+   "online": true,
+   "state": {
+    "playback": "playing",
+    "volume": 30,
+    "muted": false,
+    "source": "coffee",
+    "with": [],
+    "title": "Morning Coffee",
+    "artist": "The Demo Band"
+   }
+  },
+  {
+   "name": "Kitchen TV",
+   "roomId": "40a79a43",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 10,
+   "id": "12099973:kitchentv",
+   "connId": "12099973",
+   "nativeId": "kitchentv",
+   "factoryName": "Kitchen TV",
+   "kind": "tv",
+   "caps": [
+    "on",
+    "volume",
+    "mute",
+    "playback",
+    "source",
+    "keys"
+   ],
+   "meta": {
+    "sources": [
+     {
+      "id": "hdmi1",
+      "name": "HDMI 1"
+     },
+     {
+      "id": "hdmi2",
+      "name": "HDMI 2"
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix"
+     },
+     {
+      "id": "youtube",
+      "name": "YouTube"
+     },
+     {
+      "id": "prime",
+      "name": "Prime Video"
+     }
+    ],
+    "extraKeys": [
+     {
+      "id": "rewind",
+      "name": "Rewind"
+     },
+     {
+      "id": "fastForward",
+      "name": "Fast forward"
+     },
+     {
+      "id": "guide",
+      "name": "Guide"
+     },
+     {
+      "id": "menu",
+      "name": "Menu"
+     },
+     {
+      "id": "info",
+      "name": "Info"
+     },
+     {
+      "id": "exit",
+      "name": "Exit"
+     },
+     {
+      "id": "captions",
+      "name": "Captions"
+     },
+     {
+      "id": "sleep",
+      "name": "Sleep timer"
+     },
+     {
+      "id": "picture",
+      "name": "Picture mode"
+     },
+     {
+      "id": "channels",
+      "name": "Channel list"
+     },
+     {
+      "id": "red",
+      "name": "Red"
+     },
+     {
+      "id": "green",
+      "name": "Green"
+     },
+     {
+      "id": "yellow",
+      "name": "Yellow"
+     },
+     {
+      "id": "blue",
+      "name": "Blue"
+     },
+     {
+      "id": "digit0",
+      "name": "Number 0"
+     },
+     {
+      "id": "digit1",
+      "name": "Number 1"
+     },
+     {
+      "id": "digit2",
+      "name": "Number 2"
+     },
+     {
+      "id": "digit3",
+      "name": "Number 3"
+     },
+     {
+      "id": "digit4",
+      "name": "Number 4"
+     },
+     {
+      "id": "digit5",
+      "name": "Number 5"
+     },
+     {
+      "id": "digit6",
+      "name": "Number 6"
+     },
+     {
+      "id": "digit7",
+      "name": "Number 7"
+     },
+     {
+      "id": "digit8",
+      "name": "Number 8"
+     },
+     {
+      "id": "digit9",
+      "name": "Number 9"
+     },
+     {
+      "id": "dash",
+      "name": "Dash"
+     },
+     {
+      "id": "enter",
+      "name": "Enter"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "tv",
+   "online": true,
+   "state": {
+    "on": false,
+    "volume": 18,
+    "muted": false,
+    "playback": "paused",
+    "source": "hdmi1"
+   }
+  },
+  {
+   "name": "Under the sink",
+   "roomId": "40a79a43",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 11,
+   "id": "12099973:leak",
+   "connId": "12099973",
+   "nativeId": "leak",
+   "factoryName": "Under the sink",
+   "kind": "sensor",
+   "caps": [],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "sensor",
+   "online": true,
+   "state": {
+    "leak": false,
+    "battery": 88
+   }
+  },
+  {
+   "name": "Bedside lamp",
+   "roomId": "26a29085",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 12,
+   "id": "12099973:bedside",
+   "connId": "12099973",
+   "nativeId": "bedside",
+   "factoryName": "Bedside lamp",
+   "kind": "light",
+   "caps": [
+    "on",
+    "brightness",
+    "ct"
+   ],
+   "meta": {
+    "ctRange": [
+     2200,
+     5000
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "light",
+   "online": true,
+   "state": {
+    "on": false,
+    "brightness": 30,
+    "ct": 2400,
+    "colorMode": "white"
+   }
+  },
+  {
+   "name": "Bedroom fan",
+   "roomId": "26a29085",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 13,
+   "id": "12099973:bedfan",
+   "connId": "12099973",
+   "nativeId": "bedfan",
+   "factoryName": "Bedroom fan",
+   "kind": "fan",
+   "caps": [
+    "on",
+    "speed"
+   ],
+   "meta": {
+    "speeds": 3
+   },
+   "model": "Demo",
+   "factoryKind": "fan",
+   "online": true,
+   "state": {
+    "on": true,
+    "speed": 33
+   }
+  },
+  {
+   "name": "Bedroom fan light",
+   "roomId": "26a29085",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 14,
+   "id": "12099973:bedfanlight",
+   "connId": "12099973",
+   "nativeId": "bedfanlight",
+   "factoryName": "Bedroom fan light",
+   "kind": "light",
+   "caps": [
+    "on",
+    "brightness"
+   ],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "light",
+   "online": true,
+   "state": {
+    "on": false,
+    "brightness": 60
+   }
+  },
+  {
+   "name": "Bedroom TV",
+   "roomId": "26a29085",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 15,
+   "id": "12099973:bedtv",
+   "connId": "12099973",
+   "nativeId": "bedtv",
+   "factoryName": "Bedroom TV",
+   "kind": "tv",
+   "caps": [
+    "on",
+    "volume",
+    "mute",
+    "playback",
+    "source",
+    "keys"
+   ],
+   "meta": {
+    "sources": [
+     {
+      "id": "hdmi1",
+      "name": "HDMI 1"
+     },
+     {
+      "id": "hdmi2",
+      "name": "HDMI 2"
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix"
+     },
+     {
+      "id": "youtube",
+      "name": "YouTube"
+     },
+     {
+      "id": "prime",
+      "name": "Prime Video"
+     }
+    ],
+    "extraKeys": [
+     {
+      "id": "rewind",
+      "name": "Rewind"
+     },
+     {
+      "id": "fastForward",
+      "name": "Fast forward"
+     },
+     {
+      "id": "guide",
+      "name": "Guide"
+     },
+     {
+      "id": "menu",
+      "name": "Menu"
+     },
+     {
+      "id": "info",
+      "name": "Info"
+     },
+     {
+      "id": "exit",
+      "name": "Exit"
+     },
+     {
+      "id": "captions",
+      "name": "Captions"
+     },
+     {
+      "id": "sleep",
+      "name": "Sleep timer"
+     },
+     {
+      "id": "picture",
+      "name": "Picture mode"
+     },
+     {
+      "id": "channels",
+      "name": "Channel list"
+     },
+     {
+      "id": "red",
+      "name": "Red"
+     },
+     {
+      "id": "green",
+      "name": "Green"
+     },
+     {
+      "id": "yellow",
+      "name": "Yellow"
+     },
+     {
+      "id": "blue",
+      "name": "Blue"
+     },
+     {
+      "id": "digit0",
+      "name": "Number 0"
+     },
+     {
+      "id": "digit1",
+      "name": "Number 1"
+     },
+     {
+      "id": "digit2",
+      "name": "Number 2"
+     },
+     {
+      "id": "digit3",
+      "name": "Number 3"
+     },
+     {
+      "id": "digit4",
+      "name": "Number 4"
+     },
+     {
+      "id": "digit5",
+      "name": "Number 5"
+     },
+     {
+      "id": "digit6",
+      "name": "Number 6"
+     },
+     {
+      "id": "digit7",
+      "name": "Number 7"
+     },
+     {
+      "id": "digit8",
+      "name": "Number 8"
+     },
+     {
+      "id": "digit9",
+      "name": "Number 9"
+     },
+     {
+      "id": "dash",
+      "name": "Dash"
+     },
+     {
+      "id": "enter",
+      "name": "Enter"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "tv",
+   "online": true,
+   "state": {
+    "on": false,
+    "volume": 18,
+    "muted": false,
+    "playback": "paused",
+    "source": "hdmi1"
+   }
+  },
+  {
+   "name": "Bedroom Apple TV",
+   "roomId": "26a29085",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 16,
+   "id": "12099973:bedappletv",
+   "connId": "12099973",
+   "nativeId": "bedappletv",
+   "factoryName": "Bedroom Apple TV",
+   "kind": "media",
+   "caps": [
+    "on",
+    "source",
+    "keys"
+   ],
+   "meta": {
+    "box": true,
+    "toggle": true,
+    "sources": [
+     {
+      "id": "tvapp",
+      "name": "TV"
+     },
+     {
+      "id": "netflix",
+      "name": "Netflix"
+     },
+     {
+      "id": "music",
+      "name": "Music"
+     },
+     {
+      "id": "photos",
+      "name": "Photos"
+     }
+    ],
+    "extraKeys": [
+     {
+      "id": "playPause",
+      "name": "Play or pause"
+     },
+     {
+      "id": "next",
+      "name": "Next"
+     },
+     {
+      "id": "previous",
+      "name": "Previous"
+     },
+     {
+      "id": "skipForward",
+      "name": "Skip ahead 10 seconds"
+     },
+     {
+      "id": "skipBack",
+      "name": "Skip back 10 seconds"
+     },
+     {
+      "id": "guide",
+      "name": "TV guide"
+     },
+     {
+      "id": "controlCenter",
+      "name": "Control Center"
+     },
+     {
+      "id": "screensaver",
+      "name": "Screen saver"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "media",
+   "online": true,
+   "state": {
+    "on": false
+   }
+  },
+  {
+   "name": "Thermostat",
+   "roomId": "392d9047",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 17,
+   "id": "12099973:climate",
+   "connId": "12099973",
+   "nativeId": "climate",
+   "factoryName": "Thermostat",
+   "kind": "climate",
+   "caps": [
+    "target",
+    "range",
+    "mode"
+   ],
+   "meta": {
+    "min": 7,
+    "max": 30,
+    "modes": [
+     "off",
+     "heat",
+     "cool",
+     "auto"
+    ],
+    "extraKeys": [
+     {
+      "id": "comfort:home",
+      "name": "Home",
+      "group": "Comfort"
+     },
+     {
+      "id": "comfort:sleep",
+      "name": "Sleep",
+      "group": "Comfort"
+     },
+     {
+      "id": "comfort:away",
+      "name": "Away",
+      "group": "Comfort"
+     },
+     {
+      "id": "fan:auto",
+      "name": "Automatic",
+      "group": "Fan"
+     },
+     {
+      "id": "fan:on",
+      "name": "On",
+      "group": "Fan"
+     },
+     {
+      "id": "resume",
+      "name": "Back to the schedule"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "climate",
+   "online": true,
+   "state": {
+    "target": 21,
+    "heatTo": 20,
+    "coolTo": 24,
+    "temperature": 20.4,
+    "mode": "heat",
+    "active": [
+     "comfort:home",
+     "fan:auto"
+    ]
+   }
+  },
+  {
+   "name": "Bedroom thermostat",
+   "roomId": "26a29085",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 18,
+   "id": "12099973:bedclimate",
+   "connId": "12099973",
+   "nativeId": "bedclimate",
+   "factoryName": "Bedroom thermostat",
+   "kind": "climate",
+   "caps": [
+    "target",
+    "mode"
+   ],
+   "meta": {
+    "min": 7,
+    "max": 30,
+    "modes": [
+     "off",
+     "heat",
+     "cool",
+     "auto"
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "climate",
+   "online": true,
+   "state": {
+    "target": 19,
+    "temperature": 18.6,
+    "mode": "heat"
+   }
+  },
+  {
+   "name": "Garage door",
+   "roomId": "ecaf3e28",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 19,
+   "id": "12099973:garage",
+   "connId": "12099973",
+   "nativeId": "garage",
+   "factoryName": "Garage door",
+   "kind": "cover",
+   "caps": [
+    "coverMove"
+   ],
+   "meta": {
+    "garage": true
+   },
+   "model": "Demo",
+   "factoryKind": "cover",
+   "online": true,
+   "state": {
+    "position": 0
+   }
+  },
+  {
+   "name": "Front door",
+   "roomId": "392d9047",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 20,
+   "id": "12099973:door",
+   "connId": "12099973",
+   "nativeId": "door",
+   "factoryName": "Front door",
+   "kind": "sensor",
+   "caps": [],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "sensor",
+   "online": true,
+   "state": {
+    "contact": true,
+    "battery": 91
+   }
+  },
+  {
+   "name": "Front door lock",
+   "roomId": "392d9047",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 21,
+   "id": "12099973:lock",
+   "connId": "12099973",
+   "nativeId": "lock",
+   "factoryName": "Front door lock",
+   "kind": "lock",
+   "caps": [
+    "locked"
+   ],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "lock",
+   "online": true,
+   "state": {
+    "locked": true,
+    "battery": 74
+   }
+  },
+  {
+   "name": "Robot vacuum",
+   "roomId": "392d9047",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 22,
+   "id": "12099973:vacuum",
+   "connId": "12099973",
+   "nativeId": "vacuum",
+   "factoryName": "Robot vacuum",
+   "kind": "vacuum",
+   "caps": [
+    "clean"
+   ],
+   "meta": {
+    "extraKeys": [
+     {
+      "id": "room:kitchen",
+      "name": "Kitchen",
+      "group": "Clean one room"
+     },
+     {
+      "id": "room:living",
+      "name": "Living room",
+      "group": "Clean one room"
+     },
+     {
+      "id": "suction:quiet",
+      "name": "Quiet",
+      "group": "Suction"
+     },
+     {
+      "id": "suction:standard",
+      "name": "Standard",
+      "group": "Suction"
+     },
+     {
+      "id": "suction:max",
+      "name": "Max",
+      "group": "Suction"
+     },
+     {
+      "id": "find",
+      "name": "Find it"
+     }
+    ]
+   },
+   "model": "Demo",
+   "factoryKind": "vacuum",
+   "online": true,
+   "state": {
+    "cleaning": "docked",
+    "battery": 96,
+    "active": [
+     "suction:standard"
+    ]
+   }
+  },
+  {
+   "name": "Hallway motion",
+   "roomId": "392d9047",
+   "hidden": false,
+   "keepOn": false,
+   "kindChoice": null,
+   "order": 23,
+   "id": "12099973:motion",
+   "connId": "12099973",
+   "nativeId": "motion",
+   "factoryName": "Hallway motion",
+   "kind": "sensor",
+   "caps": [],
+   "meta": {},
+   "model": "Demo",
+   "factoryKind": "sensor",
+   "online": true,
+   "state": {
+    "motion": false,
+    "temperature": 20.1,
+    "battery": 63
+   }
+  }
+ ],
+ "people": [
+  {
+   "id": "36edd1c7",
+   "name": "Alex",
+   "hasEmail": false,
+   "local": false
+  }
+ ],
+ "voice": null,
+ "mail": null,
+ "connections": [
+  {
+   "id": "12099973",
+   "type": "demo",
+   "name": "Demo home",
+   "host": "",
+   "status": "ok",
+   "message": "",
+   "shared": false,
+   "zoneId": null,
+   "parts": null,
+   "network": null,
+   "added": []
+  }
+ ],
+ "sun": null,
+ "dark": true,
+ "weather": null,
+ "calendar": {
+  "any": false,
+  "events": [],
+  "version": "",
+  "mine": []
+ },
+ "user": {
+  "id": "36edd1c7",
+  "name": "Alex",
+  "role": "owner",
+  "email": "",
+  "hasPassword": true,
+  "local": false
+ },
+ "pages": {},
+ "homes": [],
+ "setupDone": true,
+ "problem": ""
+}

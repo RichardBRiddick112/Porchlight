@@ -7,17 +7,25 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** The whole app on a phone. An emulator finds a Porchlight on its computer at 10.0.2.2: start `node android/test-home.mjs` there first. */
+/** The whole app on a phone, with a real Porchlight and a pretend Porchlight Cloud. An emulator finds its computer at 10.0.2.2: start `node android/test-cloud.mjs` there first. */
 @RunWith(AndroidJUnit4::class)
 class AppTest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -25,15 +33,17 @@ class AppTest {
     private lateinit var activity: MainActivity
     private val patience = InstrumentationRegistry.getArguments().getString("patience", "60").toLong() * 1000 // an emulator can be very slow
 
-    private fun start() {
-        context.getSharedPreferences("homes", Context.MODE_PRIVATE).edit().clear().commit()
-        activity = InstrumentationRegistry.getInstrumentation().startActivitySync(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
+    /** Where the cloud says that the home is. From an address where nobody answers, the phone has to go through the cloud. */
+    private fun homeIsAt(host: String) = OkHttpClient().newCall(Request.Builder().url("$CLOUD/api/test.set").post("{\"local\":[\"$host\"],\"access\":\"open\",\"code\":0}".toRequestBody("application/json".toMediaType())).build()).execute().use { assertEquals(200, it.code) }
+    private fun launch() { activity = InstrumentationRegistry.getInstrumentation().startActivitySync(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity }
+    @Before fun fresh() {
+        homeIsAt("10.0.2.2")
+        context.getSharedPreferences("account", Context.MODE_PRIVATE).edit().clear().putString("cloud", CLOUD).commit()
+        context.getSharedPreferences("sessions", Context.MODE_PRIVATE).edit().clear().commit()
     }
+    @After fun usualScreen() { for (c in listOf("wm size reset", "wm density reset", "settings put system font_scale 1.0")) device.executeShellCommand(c) }
 
-    private fun web(): WebView {
-        fun find(v: android.view.View): WebView? = v as? WebView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
-        return find(activity.window.decorView)!!
-    }
+    private fun web(): WebView = activity.pages.view.getChildAt(0) as WebView
     private fun js(code: String): String {
         val done = CountDownLatch(1)
         var answer = ""
@@ -41,103 +51,155 @@ class AppTest {
         assertTrue("the page answers", done.await(patience, TimeUnit.MILLISECONDS))
         return answer
     }
-    private fun until(what: String, code: String) {
+    private fun until(what: String, check: () -> Boolean) {
         val end = System.currentTimeMillis() + patience
-        while (js("Boolean($code)") != "true") { assertTrue("Timed out waiting for $what: ${js("location.href + ' ' + document.body.innerText.slice(0, 300)")}", System.currentTimeMillis() < end); Thread.sleep(300) }
+        while (!check()) { if (System.currentTimeMillis() > end) { picture("failed"); throw AssertionError("Timed out waiting for $what") }; Thread.sleep(300) }
     }
+    private fun untilPage(what: String, code: String) = until(what) { js("Boolean($code)") == "true" }
 
-    private fun tap(text: String) {
-        val it = device.wait(Until.findObject(By.pkg(context.packageName).textStartsWith(text)), patience)
-        assertNotNull("$text is on the screen", it)
-        it.click()
-    }
+    private fun find(by: BySelector, what: String): UiObject2 = device.wait(Until.findObject(by), patience) ?: run { picture("failed"); throw AssertionError("$what isn't on the screen") }
+    private fun see(text: String) = find(By.pkg(context.packageName).textStartsWith(text), text)
+    private fun tap(text: String) = see(text).click()
+    private fun press(says: String) = find(By.pkg(context.packageName).descStartsWith(says), says).click()
+    private fun type(text: String) { find(By.pkg(context.packageName).clazz("android.widget.EditText"), "a field to type in").text = text }
     private fun picture(name: String) { Thread.sleep(1500); device.executeShellCommand("screencap -p /data/local/tmp/porchlight-$name.png") }
 
-    @Test fun findsTheHomeSignsInAndTheMicrophoneWorks() {
-        start()
-        val row = device.wait(Until.findObject(By.text("Maple Street")), patience)
-        assertNotNull("found on the network by itself", row)
-        picture("1-list")
-        row.click()
-        until("the sign-in page", "document.querySelector('input[type=password]')")
-        picture("2-sign-in")
-        // The secure address, with a certificate that only this app knows about. Subresources and the live connection use it as well.
-        assertEquals("\"https://10.0.2.2:8343\"", js("location.origin"))
-        assertEquals("true", js("isSecureContext"))
-        assertEquals("true", js("navigator.userAgent.includes('PorchlightApp/')"))
-        js("fetch('/api/sign-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Alex', password: 'password1' }) }).then(() => location.reload())")
-        until("the home page", "document.querySelector('.shell h1')?.textContent.includes('Maple Street')")
-        picture("3-home")
-        js("window.live = ''; { const s = new WebSocket('wss://' + location.host + '/live'); s.onopen = () => { live = 'open' }; s.onerror = () => { live = 'error' } }")
-        until("the live connection", "window.live === 'open'")
+    private fun signIn() {
+        launch()
+        see("Welcome home")
+        type("alex@example.com")
+        tap("Send me a code")
+        see("Check your email")
+        type("123456")
+        until("the name or the list") { device.hasObject(By.text("What’s your name?")) || device.hasObject(By.text("Connect")) }
+        if (device.hasObject(By.text("What’s your name?"))) { type("Alex"); tap("Continue") }
+        see("Ready")
+    }
+    private fun connect() { signIn(); tap("Connect"); see("3 lights on") }
 
+    @Test fun signsInConnectsAndControlsTheHome() {
+        launch()
+        see("Welcome home")
+        picture("1-sign-in")
+        signIn()
+        picture("2-homes")
+        tap("Connect")
+        see("3 lights on")
+        picture("3-home")
+
+        // Native: a room, a lamp, and its color.
+        tap("Rooms")
+        tap("Living room")
+        see("Corner lamp")
+        picture("4-room")
+        press("Corner lamp on or off")
+        see("1 light on")
+        press("Corner lamp on or off")
+        see("2 lights on")
+        tap("Corner lamp")
+        see("Brightness")
+        picture("5-lamp")
+        device.pressBack() // closes the lamp
+        until("the lamp to close") { !device.hasObject(By.text("Brightness")) }
+        see("Corner lamp")
+
+        // Everything else is the home's own page, at the secure address that only this app trusts, and signed in already.
+        tap("Settings")
+        untilPage("the settings", "location.hash === '#/settings' && document.body.innerText.includes('Backup')")
+        until("the page to show") { activity.pages.isShown }
+        assertEquals("\"https://10.0.2.2:8343\"", js("location.origin"))
+        assertEquals("true", js("isSecureContext && navigator.userAgent.includes('PorchlightApp/')"))
         InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.RECORD_AUDIO)
         js("window.mic = ''; navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => { mic = s.getAudioTracks().length + ' track'; s.getTracks().forEach((t) => t.stop()) }, (e) => { mic = e.name })")
-        until("the microphone", "window.mic")
+        untilPage("the microphone", "window.mic")
         assertEquals("\"1 track\"", js("window.mic"))
-
         // The phone's own voice tells when it's done, or that it can't speak.
         js("window.said = ''; window.porchlightSaid = (id, what) => { said += id + what + ' ' }; PorchlightApp.say(7, 'Good evening')")
-        until("the voice", "/7end|7error/.test(window.said)")
-
-        // With real taps, because going back skips pages that opened by themselves.
-        tap("Settings")
-        until("the settings", "location.hash === '#/settings'")
+        untilPage("the voice", "/7end|7error/.test(window.said)")
         js("[...document.querySelectorAll('a')].find((a) => a.hash === '#/settings/backup').scrollIntoView({ block: 'center' })")
         tap("Backup")
-        until("the page about backups", "document.body.innerText.includes('Save a backup')")
-        picture("4-settings")
+        untilPage("the page about backups", "document.body.innerText.includes('Save a backup')")
         tap("Save backup file")
         assertNotNull("the phone asks where to put the file", device.wait(Until.findObject(By.textStartsWith("porchlight-backup-")), patience))
-        picture("5-save")
         device.pressBack()
-        assertNotNull("back in the app", device.wait(Until.findObject(By.pkg(context.packageName).text("Save backup file")), patience))
+        see("Save backup file")
 
-        // Back closes what's on top first, then goes back a page.
+        // Back closes what's on top first, then goes back a page, and then to the native screen from before.
         js("{ const d = document.createElement('dialog'); document.body.append(d); d.showModal() }")
         device.pressBack()
-        until("the sheet to close", "!document.querySelector('dialog[open]')")
+        untilPage("the sheet to close", "!document.querySelector('dialog[open]')")
         assertEquals("\"#/settings/backup\"", js("location.hash"))
         device.pressBack()
-        until("the page before", "location.hash === '#/settings'")
+        untilPage("the page before", "location.hash === '#/settings'")
+        device.pressBack()
+        until("the native screen") { !activity.pages.isShown }
+        see("Corner lamp")
+        // The menu of a web page leads to native screens too.
+        tap("Automations")
+        until("the automations") { activity.pages.isShown }
+        js("location.hash = '#/scenes'")
+        until("the native scenes") { !activity.pages.isShown }
+        see("Movie night")
 
-        js("localStorage.setItem('porchlight-theme', 'day'); location.hash = '#/rooms'; location.reload()")
-        until("the rooms", "document.body.innerText.includes('Living room')")
-        picture("6-rooms-by-day")
-
-        // Opened again: straight to the home, still signed in.
+        // Opened again: straight to the home.
         activity.runOnUiThread { activity.finish() }
-        activity = InstrumentationRegistry.getInstrumentation().startActivitySync(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
-        until("the home page again", "document.querySelector('.shell h1')?.textContent.includes('Maple Street')")
+        launch()
+        see("3 lights on")
     }
 
-    @Test fun fitsTheScreenWithLargerText() {
+    @Test fun worksFromElsewhereThroughTheCloud() {
+        homeIsAt("10.255.255.1")
+        connect()
+        assertTrue("through the cloud", activity.opened!!.store.connected)
+        tap("Rooms")
+        tap("Living room")
+        press("Corner lamp on or off")
+        see("1 light on")
+        press("Corner lamp on or off")
+        see("2 lights on")
+        // The web pages take the same way.
+        tap("Settings")
+        untilPage("the settings", "location.hash === '#/settings' && document.body.innerText.includes('Backup')")
+        assertEquals("\"https://10.255.255.1:8343\"", js("location.origin"))
+        js("window.live = ''; { const s = new WebSocket('wss://' + location.host + '/live'); s.onopen = () => { live = 'open' }; s.onerror = () => { live = 'error' } }")
+        untilPage("the live connection", "window.live === 'open'")
+        picture("6-away-settings")
+        device.pressBack()
+
+        // Home again: the same screens, directly.
+        homeIsAt("10.0.2.2")
+        activity.runOnUiThread { activity.opened!!.line.lookAgain() }
+        until("the way at home") { activity.opened!!.store.connected && js("location.origin") == "\"https://10.0.2.2:8343\"" }
+        see("Corner lamp")
+    }
+
+    /** A Fold that opens and closes, a tablet, and large text. The app keeps its place. */
+    @Test fun fitsEveryScreen() {
+        connect()
+        tap("Rooms")
+        tap("Living room")
+        for ((name, size, density) in listOf(Triple("fold-closed", "968x2376", 420), Triple("fold-open", "1968x2184", 420), Triple("tablet", "2560x1600", 320))) {
+            device.executeShellCommand("wm size $size")
+            device.executeShellCommand("wm density $density")
+            see("Corner lamp")
+            picture("7-$name")
+        }
+        device.executeShellCommand("wm size reset"); device.executeShellCommand("wm density reset")
         device.executeShellCommand("settings put system font_scale 1.5")
-        try {
-            // The phone tells apps about it a moment later.
-            val end = System.currentTimeMillis() + patience
-            while (context.resources.configuration.fontScale < 1.4f) { assertTrue("Timed out waiting for the larger text", System.currentTimeMillis() < end); Thread.sleep(200) }
-            start()
-            tap("Maple Street")
-            until("the home", "location.protocol === 'https:' && document.querySelector('input[type=password], .shell h1')")
-            js("fetch('/api/sign-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Alex', password: 'password1' }) }).then(() => { location.hash = '#/'; location.reload() })")
-            until("the home page", "document.querySelector('.shell h1')?.textContent.includes('Maple Street')")
-            picture("8-larger-text")
-            var zoom = 0
-            InstrumentationRegistry.getInstrumentation().runOnMainSync { zoom = web().settings.textZoom }
-            assertTrue("the page follows the size of the phone's text: $zoom", zoom > 100)
-            assertEquals("the page is as wide as the screen", "0", js("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
-            assertEquals("the whole menu is on the screen", "true", js("[...document.querySelectorAll('.top nav a')].every((a) => a.getBoundingClientRect().right <= innerWidth + 1)"))
-        } finally { device.executeShellCommand("settings put system font_scale 1.0") }
+        val end = System.currentTimeMillis() + patience // the phone tells apps about it a moment later
+        while (context.resources.configuration.fontScale < 1.4f) { assertTrue("Timed out waiting for the larger text", System.currentTimeMillis() < end); Thread.sleep(200) }
+        activity.runOnUiThread { activity.finish() }
+        launch()
+        see("3 lights on")
+        picture("8-larger-text")
+        assertTrue("the whole menu is on the screen", see("Automations").visibleBounds.right <= device.displayWidth)
+        tap("Settings")
+        untilPage("the settings", "location.hash === '#/settings' && document.body.innerText.includes('Backup')")
+        var zoom = 0
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { zoom = web().settings.textZoom }
+        assertTrue("the page follows the size of the phone's text: $zoom", zoom > 100)
+        assertEquals("the page is as wide as the screen", "0", js("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
     }
 
-    @Test fun saysWhatToDoWhenThereIsNoPorchlight() {
-        start()
-        device.wait(Until.findObject(By.res(context.packageName, "address")), patience).text = "10.0.2.2:9"
-        device.findObject(By.res(context.packageName, "open")).click()
-        assertNotNull(device.wait(Until.findObject(By.textStartsWith("There’s no Porchlight at 10.0.2.2:9")), patience))
-        picture("7-notice")
-        device.findObject(By.res(context.packageName, "choose")).click()
-        assertNotNull(device.wait(Until.findObject(By.text("Find your home")), patience))
-    }
+    private companion object { const val CLOUD = "http://10.0.2.2:8500" }
 }

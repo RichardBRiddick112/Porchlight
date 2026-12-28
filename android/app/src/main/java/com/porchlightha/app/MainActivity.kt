@@ -1,319 +1,212 @@
 package com.porchlightha.app
 
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.KeyEvent
-import android.view.View
-import android.view.ViewGroup
-import android.view.WindowInsets
-import android.view.WindowInsetsController
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
+import android.provider.Settings
 import android.widget.FrameLayout
-import android.widget.ImageButton
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.window.OnBackInvokedDispatcher
-import java.util.concurrent.Executors
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import com.porchlightha.screens.Account
+import com.porchlightha.screens.AccountApp
+import com.porchlightha.screens.CloudHome
+import com.porchlightha.screens.Going
+import com.porchlightha.screens.HomeApp
+import com.porchlightha.screens.HomeError
+import com.porchlightha.screens.Sheets
+import com.porchlightha.screens.Store
+import com.porchlightha.screens.Subscription
+import com.porchlightha.screens.Way
+import com.porchlightha.screens.isNative
+import com.porchlightha.screens.someoneAtTheDoor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /**
- * Finds a home and shows its pages. The home itself has all the screens (`web/src`), so the app never has to be updated along with it.
- * It has three things to show: the list of homes, a notice such as "Can't reach…", and the pages of a home (or of Porchlight Cloud).
+ * Someone signs in, picks a home from the list, and the app connects to it. The screens are in the `screens` module; this brings them together with
+ * the phone: its networks, its back button, and the home's own web pages for what isn't native yet.
  */
-class MainActivity : Activity() {
-    private lateinit var root: FrameLayout
-    private lateinit var homes: Homes
+class MainActivity : ComponentActivity() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private lateinit var kept: PhoneKept
     private lateinit var networks: Networks
-    private lateinit var pages: Pages
-    private lateinit var list: View
-    private lateinit var notice: View
-    private val work = Executors.newCachedThreadPool()
-    @Volatile private var job = 0 // goes up with everything new, so an answer that comes too late is ignored
-    private var again: (() -> Unit)? = null // what "Try again" does, and a change of network too
-    private var unwatch: (() -> Unit)? = null
-    private var leftAt = 0L
-    private val found = LinkedHashMap<String, Home>()
+    private lateinit var sessions: PhoneSessions
+    private lateinit var account: Account
+    private lateinit var finding: Finding
+    lateinit var pages: Pages
+        private set
 
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    /** A home that's open: its data, the way there, and where someone is in it. */
+    class Opened(val home: CloudHome, val line: HomeLine, val store: Store, val way: Way, val sheets: Sheets)
+    var opened by mutableStateOf<Opened?>(null)
+        private set
+    private var choosing by mutableStateOf(false)
+    private var look by mutableStateOf("night")
+    private val going = Going()
+    private var trying: Job? = null
+    private var unwatch: (() -> Unit)? = null
+    private var isStarted = false
+    private var leftAt = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         stayUpright(resources.configuration)
-        homes = Homes(this)
+        deleteSharedPreferences("homes") // of the first version of the app, which looked for homes itself
+        kept = PhoneKept(this)
         networks = Networks(this)
-        root = FrameLayout(this)
-        list = layoutInflater.inflate(R.layout.homes, root, false)
-        notice = layoutInflater.inflate(R.layout.notice, root, false)
-        pages = Pages(this, ::goTo, ::cantLoad, ::paint) { showHomes() }
+        sessions = PhoneSessions(this)
+        look = kept.get("look") ?: "night"
+        val plain = OkHttpClient()
+        val base = if (BuildConfig.DEBUG) kept.get("cloud") ?: BuildConfig.CLOUD else BuildConfig.CLOUD // the tests bring their own
+        val cloud = Cloud(base, plain.newBuilder().socketFactory(networks.own).dns(networks.dns).pingInterval(25, TimeUnit.SECONDS).build())
+        account = Account(scope, kept, cloud::ask)
+        finding = Finding(cloud, plain, networks::outs, kept) { account.token }
+
+        val root = FrameLayout(this)
+        pages = Pages(this, networks, { page -> opened?.store?.home?.let { isNative(page, it) } == true }, ::toNative, { opened?.store?.tell("This page didn’t open. Try again in a moment.", bad = true) }, ::paint, { choosing = true }, ::onTheme)
+        ViewCompat.setOnApplyWindowInsetsListener(pages.view) { v, insets ->
+            val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            v.setPadding(i.left, i.top, i.right, i.bottom)
+            insets
+        }
+        initializeViewTreeOwners()
+        root.addView(ComposeView(this).apply { setContent { Screens() } })
         root.addView(pages.view)
-        root.addView(list)
-        root.addView(notice)
         setContentView(root)
-        fitTheScreen()
-        setUpList()
-        notice.findViewById<View>(R.id.try_again).setOnClickListener { again?.invoke() }
-        notice.findViewById<View>(R.id.choose).setOnClickListener { showHomes() }
-        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::back)
-        if (!wantsList(intent)) homes.last?.let { open(it, state?.getString("page").orEmpty()) } ?: showHomes() else showHomes()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = back() })
+
+        val last = kept.get("last")?.let { id -> account.homes.find { it.id == id } }
+        if (account.signedIn && last != null && Subscription.allows(last)) open(last, null, savedInstanceState?.getString("page").orEmpty())
+        choosing = wantsList(intent)
     }
+
+    @Composable private fun Screens() {
+        val o = opened
+        val motion = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0 && !look.endsWith("still")
+        val night = when { look.startsWith("day") -> false; look.startsWith("auto") -> o?.store?.home?.isDark ?: true; else -> true }
+        Crossfade(if (choosing) null else o, animationSpec = tween(if (motion) 350 else 0)) { at ->
+            if (at == null) AccountApp(account, going, motion, ::connect)
+            else HomeApp(at.store, at.way, night, at.sheets, motion, { pages.show("", click = ".voice-button", until = ".voice-stage[open]") }) { page, edit -> toWeb(page, edit) }
+        }
+        LaunchedEffect(o, choosing, night, o?.way?.page) { if (!pages.isShown) light(!night && !choosing && o != null && o.way.page.isNotEmpty()) }
+        // Signed out, here or from somewhere else.
+        LaunchedEffect(account.token) { if (account.token == null) { leave(); sessions.forget(); filesDir.listFiles { f -> f.name.startsWith("home-") }?.forEach { it.delete() } } }
+        // A door that rings is on the web page, with the picture and the buttons to talk and open.
+        val rings = o?.store?.home?.someoneAtTheDoor == true
+        LaunchedEffect(rings) { if (rings && !choosing && !pages.isShown) pages.show("", until = ".door-call") }
+    }
+
+    // ---- opening a home -----------------------------------------------------------
+
+    /** Someone pressed Connect. */
+    private fun connect(home: CloudHome) {
+        if (!Subscription.allows(home)) return
+        if (opened?.home?.id == home.id && opened?.store?.connected == true) { choosing = false; return }
+        going.to = home
+        going.problem = ""
+        trying?.cancel()
+        trying = scope.launch {
+            try { val route = reach(home, kept.get("host ${home.id}")); leave(); open(home, route); choosing = false; going.to = null } catch (e: HomeError) { going.problem = e.message!! }
+        }
+    }
+
+    private suspend fun reach(home: CloudHome, last: String?): Route {
+        // Its addresses may have changed since the list was made.
+        val now = account.homes.find { it.id == home.id } ?: home
+        if (!Subscription.allows(now)) throw HomeError("The subscription for ${now.name} has ended. At home, Porchlight still works in your browser.", "ended")
+        val route = finding.find(now, last)
+        try { comeIn(route, sessions) { account.ticket(home) } } catch (e: Throwable) { route.tunnel?.close(); throw e }
+        kept.put("host ${home.id}", route.host)
+        return route
+    }
+
+    private fun open(home: CloudHome, route: Route?, page: String = "") {
+        kept.put("last", home.id)
+        val memory = File(filesDir, "home-${home.id.filter { it.isLetterOrDigit() }}.json")
+        val line = HomeLine(route, sessions, { last ->
+            account.refresh()
+            try { reach(home, last ?: kept.get("host ${home.id}")) } catch (e: HomeError) { if (e.code == "ended") { leave(); going.to = home; going.problem = e.message!! }; throw e }
+        }, { if (opened?.home?.id == home.id) pages.take(it) })
+        val store = Store(line, scope, { line.lookAgain() }, runCatching { memory.readText() }.getOrNull(), { text -> scope.launch(Dispatchers.IO) { runCatching { memory.writeText(text) } } },
+            kept.get("recent").orEmpty().split('\n').filter { it.isNotEmpty() }) { kept.put("recent", it.joinToString("\n")) }
+        opened = Opened(home, line, store, Way(page), Sheets())
+        route?.let(pages::take)
+        if (isStarted) store.start()
+    }
+
+    private fun leave() { val o = opened ?: return; opened = null; o.store.stop(); o.line.close(); pages.leave(); networks.use(null) }
+
+    // ---- native screens and web pages --------------------------------------------------
+
+    private fun toWeb(page: String, edit: Boolean) = when {
+        page == "homes" -> choosing = true
+        edit && page.isEmpty() -> pages.show("", click = ".zone-button[aria-label=Edit], .front-add", until = ".is-editing")
+        else -> pages.show(page)
+    }
+    private fun toNative(page: String?) { page?.let { opened?.way?.go(it) } }
+    private fun onTheme(now: String) { look = now; kept.put("look", now) }
+
+    /** The clock and the phone's own buttons have to be readable on what's behind them. */
+    private fun light(on: Boolean) = WindowCompat.getInsetsController(window, window.decorView).run { isAppearanceLightStatusBars = on; isAppearanceLightNavigationBars = on }
+    private fun paint(color: Int) = light(Color.luminance(color) > .5)
+
+    private fun back() {
+        val o = opened
+        when {
+            choosing && o != null -> { choosing = false; trying?.cancel(); going.to = null }
+            o == null -> moveTaskToBack(true)
+            pages.isShown -> pages.back()
+            o.sheets.any -> o.sheets.closeTop()
+            !o.way.back() -> moveTaskToBack(true)
+        }
+    }
+
+    // ---- the phone ------------------------------------------------------------------------
 
     /** Phones stay upright, like in web/src/main.jsx. Tablets turn freely, and so does a phone that's folded open. */
     private fun stayUpright(now: Configuration) { requestedOrientation = if (now.smallestScreenWidthDp < 500) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
-    override fun onConfigurationChanged(now: Configuration) { super.onConfigurationChanged(now); stayUpright(now) }
+    override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); stayUpright(newConfig) }
 
     private fun wantsList(intent: Intent?) = intent?.action == "com.porchlightha.app.HOMES"
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (wantsList(intent)) showHomes() }
-    override fun onSaveInstanceState(state: Bundle) { super.onSaveInstanceState(state); if (pages.home != null) state.putString("page", pages.page) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (wantsList(intent)) choosing = true }
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); opened?.let { outState.putString("page", it.way.page) } }
 
     override fun onStart() {
         super.onStart()
+        isStarted = true
         pages.resume()
-        unwatch = networks.watch { gone -> runOnUiThread {
-            if (gone != null && gone == networks.using) networks.use(null)
-            // Something changed, so what didn't work a moment ago may work now.
-            if (gone == null && notice.visibility == View.VISIBLE) again?.invoke()
-        } }
-        val home = pages.home
-        if (home != null && showing(pages.view) && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 30_000) lookAgain(home)
+        unwatch = networks.watch { runOnUiThread { opened?.line?.lookAgain() } }
+        // After a while away the phone may be somewhere else.
+        if (leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > 30_000) opened?.line?.lookAgain()
+        opened?.store?.start()
     }
+    override fun onStop() { super.onStop(); isStarted = false; leftAt = SystemClock.elapsedRealtime(); unwatch?.invoke(); unwatch = null; opened?.store?.stop(); pages.pause() }
+    override fun onDestroy() { scope.cancel(); opened?.line?.close(); pages.close(); super.onDestroy() }
 
-    override fun onStop() { super.onStop(); leftAt = SystemClock.elapsedRealtime(); unwatch?.invoke(); unwatch = null; pages.pause() }
-    override fun onDestroy() { job++; pages.close(); work.shutdown(); super.onDestroy() }
-
-    // ---- what's on the screen ------------------------------------------------
-
-    private fun showing(view: View) = view.visibility == View.VISIBLE
-    private fun show(view: View) {
-        for (v in listOf(pages.view, list, notice)) v.visibility = if (v === view) View.VISIBLE else View.GONE
-        if (view !== pages.view) paint(getColor(R.color.bg))
-    }
-
-    private fun showNotice(title: String, text: String = "", retry: (() -> Unit)? = null) {
-        again = retry
-        notice.findViewById<TextView>(R.id.notice_title).text = title
-        notice.findViewById<TextView>(R.id.notice_text).apply { this.text = text; visibility = if (text.isEmpty()) View.GONE else View.VISIBLE }
-        notice.findViewById<View>(R.id.notice_buttons).visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
-        notice.findViewById<View>(R.id.try_again).visibility = if (retry == null) View.GONE else View.VISIBLE
-        show(notice)
-    }
-
-    /** The strips behind the clock and the phone's own buttons have the color of the page. */
-    private fun paint(color: Int) {
-        root.setBackgroundColor(color)
-        val light = Color.luminance(color) > 0.5
-        if (Build.VERSION.SDK_INT >= 30) {
-            val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (light) bars else 0, bars)
-        } else @Suppress("DEPRECATION") {
-            window.statusBarColor = color
-            window.navigationBarColor = color
-            window.decorView.systemUiVisibility = if (light) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
-        }
-    }
-
-    private fun fitTheScreen() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            @Suppress("DEPRECATION") run { window.statusBarColor = Color.TRANSPARENT; window.navigationBarColor = Color.TRANSPARENT; window.isNavigationBarContrastEnforced = false }
-            root.setOnApplyWindowInsetsListener { v, insets ->
-                val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
-                v.setPadding(i.left, i.top, i.right, i.bottom)
-                WindowInsets.CONSUMED
-            }
-        }
-        val column = list.findViewById<View>(R.id.column)
-        root.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
-            val most = (480 * resources.displayMetrics.density).toInt()
-            val width = if (right - left > most) most else ViewGroup.LayoutParams.MATCH_PARENT
-            if (column.layoutParams.width != width) column.post { column.layoutParams = column.layoutParams.apply { this.width = width } }
-        }
-    }
-
-    private fun back() {
-        when {
-            showing(pages.view) -> pages.back { if (pages.home == null) showHomes() else moveTaskToBack(true) }
-            showing(notice) && homes.all.isNotEmpty() && again != null -> showHomes()
-            // Someone who only had a look at the list goes back to where they were.
-            showing(list) && pages.home != null -> { job++; show(pages.view); pages.repaint() }
-            else -> moveTaskToBack(true)
-        }
-    }
-    @SuppressLint("GestureBackNavigation") @Deprecated("Deprecated in Java") override fun onBackPressed() = back() // only before Android 13
-
-    // ---- the list of homes -----------------------------------------------------
-
-    private fun setUpList() {
-        val address = list.findViewById<EditText>(R.id.address)
-        list.findViewById<View>(R.id.open).setOnClickListener { openTyped(address.text.toString()) }
-        address.setOnEditorActionListener { _, action, key -> (action == EditorInfo.IME_ACTION_GO || key?.keyCode == KeyEvent.KEYCODE_ENTER).also { if (it && key?.action != KeyEvent.ACTION_UP) openTyped(address.text.toString()) } }
-        list.findViewById<View>(R.id.look_again).setOnClickListener { showHomes() }
-        list.findViewById<View>(R.id.cloud).setOnClickListener { openCloud() }
-    }
-
-    private fun showHomes() {
-        val mine = ++job
-        again = null
-        found.clear()
-        show(list)
-        val local = networks.hasLocal
-        drawList(looking = local)
-        if (!local) return
-        work.execute {
-            runCatching { networks.scan({ job != mine }) { home, _ -> runOnUiThread { if (job == mine) { found[home.id] = home; drawList(looking = true) } } } }
-            runOnUiThread { if (job == mine) drawList(looking = false) }
-        }
-    }
-
-    private fun drawList(looking: Boolean) {
-        val known = homes.all
-        val fresh = found.values.filter { f -> known.none { it.id == f.id } }
-        val all = known + fresh
-        list.findViewById<TextView>(R.id.homes_title).setText(if (known.isEmpty()) R.string.find_home else R.string.choose_home)
-        list.findViewById<TextView>(R.id.homes_status).apply {
-            setText(when { all.isNotEmpty() -> R.string.tap_home; looking -> R.string.looking; networks.hasLocal -> R.string.none_found; else -> R.string.no_wifi })
-        }
-        list.findViewById<View>(R.id.homes_busy).visibility = if (looking) View.VISIBLE else View.GONE
-        list.findViewById<View>(R.id.look_again).visibility = if (looking) View.GONE else View.VISIBLE
-        val rows = list.findViewById<LinearLayout>(R.id.homes_list)
-        // Only when something changed, or a tap at that very moment gets lost.
-        if (rows.childCount == all.size && rows.tag == all) return
-        rows.tag = all
-        rows.removeAllViews()
-        for (home in all) {
-            val row = layoutInflater.inflate(R.layout.home_row, rows, false)
-            val name = home.name.ifEmpty { getString(R.string.new_home) }
-            row.findViewById<TextView>(R.id.name).text = name
-            row.findViewById<TextView>(R.id.where).text = if (home.name.isEmpty()) getString(R.string.not_set_up) else home.url.substringAfter("://")
-            row.setOnClickListener { open(home) }
-            row.findViewById<ImageButton>(R.id.remove).apply {
-                visibility = if (home in known) View.VISIBLE else View.GONE
-                contentDescription = getString(R.string.remove_label, name)
-                setOnClickListener { askToRemove(home, name) }
-            }
-            rows.addView(row)
-        }
-    }
-
-    private fun askToRemove(home: Home, name: String) {
-        AlertDialog.Builder(this).setTitle(getString(R.string.remove_title, name)).setMessage(R.string.remove_help)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.remove) { _, _ -> homes.remove(home); if (pages.home?.id == home.id) pages.leave(); showHomes() }.show()
-    }
-
-    private fun openTyped(text: String) {
-        val help = list.findViewById<TextView>(R.id.address_help)
-        val address = Address.from(text)
-        help.setText(if (address == null) R.string.address_wrong else R.string.address_help)
-        help.setTextColor(getColor(if (address == null) R.color.bad else R.color.muted))
-        if (address == null) return
-        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(list.windowToken, 0)
-        if (address.origin == CLOUD) openCloud() else goTo(address)
-    }
-
-    // ---- going somewhere ---------------------------------------------------------
-
-    private fun name(home: Home) = home.name.ifEmpty { getString(R.string.your_home) }
-
-    /** Opens a home that this phone knows, or just found. If it moved to another address in the meantime, it's found there. */
-    private fun open(home: Home, page: String = "") {
-        val mine = ++job
-        showNotice(getString(R.string.opening, name(home)))
-        work.execute {
-            val result = runCatching { reach(home) { job != mine } }
-            runOnUiThread { if (job == mine) result.fold({ (now, way) -> enter(now, way, page) }, { cantReach(home, it) { open(home, page) } }) }
-        }
-    }
-
-    private fun reach(home: Home, stopped: () -> Boolean): Pair<Home, PhoneWay> = try { networks.anyWay { Finder.check(it, home) } } catch (e: Exception) {
-        var moved: Pair<Home, PhoneWay>? = null
-        if (e !is OtherHome) networks.scan({ stopped() || moved != null }) { f, way ->
-            // Being at a new address, it has to prove again who it is.
-            if (f.id == home.id && f.url != home.url) runCatching { Finder.check(way, if (home.isSecure) home.copy(url = f.url) else f) }.onSuccess { moved = Pair(it, way) }
-        }
-        moved ?: throw e
-    }
-
-    /** Opens an address: one that someone typed, or a link that Porchlight Cloud, another home or an email leads to. */
-    private fun goTo(address: Address) {
-        val mine = ++job
-        val where = address.origin.substringAfter("://")
-        showNotice(getString(R.string.one_moment))
-        work.execute {
-            val known = homes.all
-            val result = runCatching {
-                // The secure address only shows a certificate the phone doesn't know yet, so ask at the plain one of the same home.
-                val url = known.find { it.origin == address.origin }?.url ?: address.origin.replace(Regex("^https://([^:]+):8343$"), "http://$1:${Finder.PORT}")
-                try {
-                    val (met, way) = networks.anyWay { way -> Finder.meet(way, url) }
-                    val old = known.find { it.id == met.id }
-                    if (old == null || !old.isSecure) Pair(met, way) else Pair(Finder.check(way, old.copy(url = url)), way)
-                } catch (e: OtherHome) { throw e } catch (e: Exception) { reach(known.find { it.url == url } ?: throw e) { job != mine } }
-            }
-            runOnUiThread {
-                if (job == mine) result.fold({ (home, way) -> enter(home, way, address.page) }, { e ->
-                    val home = known.find { it.url == address.origin || it.origin == address.origin }
-                    if (home != null || e is OtherHome) cantReach(home ?: Home("", where, address.origin), e) { goTo(address) }
-                    else showNotice(getString(R.string.not_porchlight, where), getString(R.string.not_porchlight_help)) { goTo(address) }
-                })
-            }
-        }
-    }
-
-    private fun enter(home: Home, way: PhoneWay, page: String) {
-        again = null
-        networks.use(way)
-        homes.enter(home)
-        pages.open(home, page)
-        show(pages.view)
-        pages.repaint()
-    }
-
-    private fun openCloud() {
-        job++
-        again = null
-        networks.use(null)
-        pages.openCloud()
-        show(pages.view)
-        pages.repaint()
-    }
-
-    private fun cantReach(home: Home, why: Throwable, retry: () -> Unit) {
-        if (why is OtherHome) showNotice(getString(R.string.other_home, name(home)), getString(R.string.other_home_help))
-        else showNotice(getString(R.string.cant_reach, name(home)), getString(R.string.cant_reach_help), retry)
-    }
-
-    /** A page couldn't be loaded after all. */
-    private fun cantLoad() {
-        job++
-        val home = pages.home
-        if (home == null) showNotice(getString(R.string.cloud_away), getString(R.string.cloud_away_help)) { openCloud() }
-        else cantReach(home, java.io.IOException()) { open(home, pages.page) }
-    }
-
-    /** After a while in the background: the phone may be on another network, or the home may have moved. If all is well, nobody notices. */
-    private fun lookAgain(home: Home) {
-        val mine = ++job
-        work.execute {
-            val result = runCatching { reach(home) { job != mine } }
-            runOnUiThread {
-                val (now, way) = result.getOrNull() ?: return@runOnUiThread // the page itself says that it lost touch
-                if (job != mine || !showing(pages.view)) return@runOnUiThread
-                if (now.origin != home.origin) enter(now, way, pages.page) else networks.use(way)
-            }
-        }
-    }
-
-    // ---- questions to the phone, for the pages ----------------------------------------
-
-    @Deprecated("Deprecated in Java") override fun onActivityResult(request: Int, result: Int, data: Intent?) = pages.answered(request, if (result == RESULT_OK) data else null)
-    override fun onRequestPermissionsResult(request: Int, permissions: Array<out String>, results: IntArray) { super.onRequestPermissionsResult(request, permissions, results); pages.microphoneAnswered() }
-
-    companion object { const val CLOUD = "https://users.porchlightha.com" }
+    @Suppress("DEPRECATION") @Deprecated("Deprecated in Java") override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data); pages.answered(requestCode, if (resultCode == RESULT_OK) data else null) }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) { super.onRequestPermissionsResult(requestCode, permissions, grantResults); pages.microphoneAnswered() }
 }

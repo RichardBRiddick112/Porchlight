@@ -1,0 +1,88 @@
+package com.porchlightha.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+internal val HOME: String = object {}.javaClass.getResource("/home.json")!!.readText()
+
+/** A home that answers from a file, and writes down what it's asked to do. */
+internal class PretendLine(var snapshot: JsonObject = Json.parseToJsonElement(HOME) as JsonObject) : Line {
+    val asked = mutableListOf<Pair<String, JsonObject>>()
+    override suspend fun ask(name: String, args: JsonObject): JsonElement { if (name == "snapshot") return snapshot; synchronized(asked) { asked += name to args }; return JsonNull }
+    override suspend fun listen(onOpen: suspend () -> Unit, onEvent: suspend (JsonObject) -> Unit) { onOpen(); awaitCancellation() }
+    override suspend fun picture(path: String) = throw HomeError("No picture")
+}
+
+/** A screen of a phone that isn't there. */
+internal class Screen(val width: Int, val height: Int, text: Float = 1f, density: Float = 2f, content: @Composable () -> Unit) : AutoCloseable {
+    val scene = ImageComposeScene((width * density).toInt(), (height * density).toInt(), Density(density, text), Dispatchers.Unconfined, content)
+    private var now = 0L
+    fun wait(ms: Int = 1500) { repeat(ms / 50) { now += 50_000_000L; scene.render(now).close(); Thread.sleep(1) } }
+    fun save(name: String) { System.getenv("SHOTS")?.ifEmpty { null }?.let { File(it).mkdirs(); File(it, "$name.png").writeBytes(scene.render(now).encodeToData()!!.bytes) } }
+    fun nodes(): List<SemanticsNode> = scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = true) }
+    fun says(n: SemanticsNode) = (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
+    fun shows(text: String) = nodes().any { text in says(it) }
+    fun tap(text: String) { val n = nodes().filter { text in says(it) && !says(it).endsWith("on or off") && it.config.getOrNull(SemanticsActions.OnClick) != null }; assertTrue(n.isNotEmpty(), "Nothing to tap that says \"$text\""); n.last().config[SemanticsActions.OnClick].action!!(); wait() }
+    override fun close() = scene.close()
+}
+
+internal val ROOM = Home(Json.parseToJsonElement(HOME) as JsonObject).rooms.first().id
+
+internal fun <T> at(page: String, width: Int = 390, height: Int = 844, text: Float = 1f, night: Boolean = true, line: PretendLine = PretendLine(), test: Screen.(Way, PretendLine, MutableList<String>) -> T): T {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val store = Store(line, scope); store.start()
+    val way = Way(page)
+    val web = mutableListOf<String>()
+    try { return Screen(width, height, text) { HomeApp(store, way, night) { to, edit -> web += if (edit) "$to (edit)" else to } }.use { it.wait(); it.test(way, line, web) } } finally { scope.cancel() }
+}
+
+/** Every page fits on every size of screen, also with large text. Set SHOTS to a folder to look at them. */
+abstract class Fits(private val name: String, private val width: Int, private val height: Int) {
+    private fun every(text: Float, night: Boolean = true) { for (page in listOf("", "rooms", "rooms/$ROOM", "see/lights", "see/lights/$ROOM", "see/climate", "see/music", "see/security", "scenes")) at(page, width, height, text, night) { _, _, _ ->
+        save("$name${if (text > 1) "-large" else ""}${if (night) "" else "-day"}-${page.replace(ROOM, "x").replace('/', '-').ifEmpty { "home" }}")
+        for (n in nodes()) { val b = n.boundsInRoot; if (says(n).isNotEmpty() && b.top < height * 2 - 200) assertTrue(b.left >= -1 && b.right <= width * 2 + 1, "\"${says(n)}\" sticks out on $name, page \"$page\": $b") }
+    } }
+    @Test fun `at night`() = every(1f)
+    @Test fun `by day`() = every(1f, night = false)
+    @Test fun `with large text`() = every(1.3f)
+}
+class FoldTest : Fits("fold", 344, 882)
+class PhoneTest : Fits("phone", 390, 844)
+class OpenFoldTest : Fits("open", 762, 820)
+class TabletTest : Fits("tablet", 1280, 800)
+
+class SheetTest {
+    @Test fun `a device opens over the page, and does what it's told`() {
+        for ((width, height) in listOf(390 to 844, 344 to 882, 1280 to 800)) for ((page, name) in listOf("rooms/$ROOM" to "Corner lamp", "see/climate" to "Thermostat", "rooms/$ROOM" to "Living room TV")) at(page, width, height) { _, _, _ -> tap(name); save("sheet-$width-${name.replace(' ', '-')}") }
+        at("rooms/$ROOM") { _, line, _ ->
+            tap("Corner lamp"); assertTrue(shows("Brightness")); tap("Close"); assertTrue(!shows("Brightness"))
+            nodes().filter { says(it) == "Corner lamp on or off" }.first().config[SemanticsActions.OnClick].action!!(); wait()
+            assertEquals("device.command", line.asked.last().first); assertEquals("""{"on":false}""", line.asked.last().second["set"].toString())
+        }
+    }
+    @Test fun `every address leads to a page here or on the web`() = at("") { way, _, web ->
+        tap("Rooms"); assertEquals("rooms", way.page); tap("Kitchen"); assertTrue(way.page.startsWith("rooms/")); tap("Back"); assertEquals("rooms", way.page)
+        tap("Automations"); assertEquals("rooms", way.page); assertEquals(listOf("automations"), web.take(1))
+        way.go(""); wait(); tap("Edit"); assertEquals(" (edit)", web.last())
+        tap("Apple TV"); wait(); save("which-room"); assertTrue(shows("Which room?"))
+    }
+}
