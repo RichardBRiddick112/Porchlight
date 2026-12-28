@@ -4,6 +4,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import tzLookup from '@photostructure/tz-lookup';
+import { Cloud } from './cloud.js';
 import { Accounts, publicUser } from './accounts.js';
 import { createApi } from './core/api.js';
 import { showCamera } from './camera.js';
@@ -75,9 +76,10 @@ async function web({ method, url, body }) {
 /**
  * @param options.integrations the brand files, already loaded with Integrations.open().
  * @param options.esphomeAt { url, user, password } of ESPHome's Device Builder, for whoever starts it by themselves
+ * @param options.cloudAt { site, retry } of another Porchlight Cloud, for tests
  * @param options.addons installs add-ons, from lib/addons.js
  */
-export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons() }) {
+export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons(), cloudAt = {} }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   const secure = new Secure(dataDir);
@@ -103,6 +105,8 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const who = (req) => { const user = accounts.bySession(cookie(req)); return user?.local && !isNear(req) ? null : user; };
   const homes = new Homes({ store, accounts, invites, hub });
 
+  const cloud = new Cloud({ store, homes, secure, hub, log: debug, serve: (stream) => secure.take(stream), plain: () => server.address()?.port ?? 8300, ...cloudAt });
+
   const builder = createBuilder({ saved: () => store.data.esphome, given: async () => esphomeAt ?? { url: await addons.url('esphome') } });
   const esphome = createEsphome(hub, { builder, find: () => discovery.only('esphome') });
   const api = createApi(hub, {
@@ -126,11 +130,14 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     'home.added': (args, user) => homes.finish(args, user),
     'home.open': (args, user, req) => homes.open(args, user, originOf(req)),
     'home.move': (args, user) => homes.move(args, user),
-    'home.forget': (args, user) => homes.forget(args, user),
+    'home.forget': (args, user) => { homes.forget(args, user); cloud.check(); },
+    'cloud.code': (args, user) => cloud.code(args, user),
+    'cloud.attach': (args, user) => cloud.attach(args, user),
     'user.remove': ({ id }, user) => {
       ownerOnly(user);
       if (id === user.id) throw new UserError("You can't remove yourself.");
       accounts.remove(id);
+      cloud.check();
       hub.services.forgetPerson(id).catch((e) => log('Removing calendars failed:', e));
       for (const c of socketsOf((u) => u === id)) c.close();
     },
@@ -138,6 +145,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     'user.unlink': (args, user) => {
       ownerOnly(user);
       homes.unlink(args);
+      cloud.check();
       for (const c of socketsOf((u) => u === args.id)) c.close();
     },
     'user.password': async ({ id, current, password }, user) => {
@@ -186,7 +194,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       ownerOnly(user);
       const { sessions, ...rest } = store.data;
       // What people said to the voice stays here, and goes after 30 days. A backup would keep it.
-      return { app: 'porchlight', savedAt: new Date().toISOString(), data: { ...rest, voiceGuide: { ...rest.voiceGuide, missed: [] }, invites: [] } };
+      return { app: 'porchlight', savedAt: new Date().toISOString(), data: { ...rest, voiceGuide: { ...rest.voiceGuide, missed: [] }, invites: [], cloud: null } };
     },
     /** Browsers only let a page use the microphone on a secure address. Says where that is for whoever asks. */
     'secure.prepare': (args, user, req) => secure.prepare(req.headers.host ?? ''),
@@ -199,11 +207,13 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       }
       await hub.stop();
       const base = emptyData();
-      store.data = { ...base, ...Object.fromEntries(Object.keys(base).filter((k) => k in d).map((k) => [k, d[k]])), home: { ...base.home, ...d.home, photo: 0 }, homeId: d.homeId || homes.id, sessions: [] };
+      const own = store.data.cloud; // belongs to this computer, not to the backup
+      store.data = { ...base, ...Object.fromEntries(Object.keys(base).filter((k) => k in d).map((k) => [k, d[k]])), home: { ...base.home, ...d.home, photo: 0 }, homeId: d.homeId || homes.id, sessions: [], cloud: own };
       hub.states.clear();
       hub.online.clear();
       store.flush();
       hub.start();
+      cloud.check();
       for (const c of [...sockets.clients, ...cameras.clients]) c.close();
       return { signInAgain: true };
     },
@@ -229,7 +239,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       return { user };
     },
     'invite.accept': async (args) => ({ user: await invites.accept(args) }),
-    'home.link': (args, req) => homes.link(args, address(req)),
+    'home.link': async (args, req) => { const r = await homes.link(args, address(req)); cloud.check(); return r; },
     'home.arrive': (args) => homes.arrive(args),
   };
 
@@ -253,7 +263,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     const user = who(req);
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
     if (user.role === 'owner') resets.remember(originOf(req));
-    if (name === 'snapshot') return { ...hub.snapshot(), ...hub.services.view(user), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
+    if (name === 'snapshot') return { ...hub.snapshot(), ...hub.services.view(user), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), cloud: cloud.view(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
     if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
   }
@@ -339,12 +349,14 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   });
 
   hub.start();
+  cloud.connect();
   const stopWatching = integrations.watch(applyIntegrations, checkEvery);
   return {
     server, hub, store, accounts, secure,
     listenSecurely: (port) => secure.listen(port, onRequest, onUpgrade),
     async close() {
       stopWatching();
+      cloud.close();
       builder.close();
       secure.close();
       clearInterval(beat);

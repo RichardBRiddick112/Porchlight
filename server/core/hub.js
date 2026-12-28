@@ -30,6 +30,7 @@ export const emptyData = () => ({
   customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   esphome: {}, // where ESPHome's builder is, and the rooms for devices that aren't connected yet, see esphome.js
   favorites: [], // on the home page, for everyone. Someone's own are in user.pages.home
+  cloud: null, // the key this home has at Porchlight Cloud, see server/cloud.js
   mail: null, // the mail server automations send through, with its password, see mail.js
   voice: null, // the AI that people talk to, with its key, see voice.js
   voiceGuide: { notes: '', keep: false, missed: [] }, // what the owner told that AI, and what it couldn't do

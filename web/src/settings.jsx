@@ -215,7 +215,7 @@ const SECTIONS = {
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this home', Users, PeopleSection, false],
-  homes: ['Homes', 'Your other homes, with one account', Building2, HomesSection, false],
+  homes: ['Homes', 'Open them from anywhere, with one account', Building2, HomesSection, false],
   voice: ['Voice', 'Talk to your home, and which AI listens', Mic, VoiceSection, true],
   online: ['Weather and calendars', 'On your home page, and for automations', CloudSun, OnlineSection, false],
   email: ['Email', 'For invitations, new passwords and automations', Mail, EmailSection, true],
