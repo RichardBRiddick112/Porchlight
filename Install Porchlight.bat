@@ -26,6 +26,8 @@ rem ---- Docker ----
 call :find_docker
 if not errorlevel 1 goto have_docker
 
+call :virtualization
+if errorlevel 1 goto no_virtualization
 echo  Porchlight runs in Docker Desktop, a free program for homes and small companies.
 echo  It isn't on this computer yet.
 echo.
@@ -64,6 +66,8 @@ if errorlevel 1 goto restart
 :have_docker
 call :docker_ready
 if not errorlevel 1 goto docker_runs
+call :virtualization
+if errorlevel 1 goto no_virtualization
 echo  Starting Docker Desktop. This can take a few minutes.
 echo  If it shows its terms, accept them. You can skip signing in.
 echo.
@@ -189,6 +193,11 @@ if exist "%ProgramFiles%\Docker\Docker\resources\bin\docker.exe" set "PATH=%PATH
 where docker >nul 2>&1
 exit /b
 
+:virtualization
+rem Gives 1 only when Windows is sure that it's off. With a hypervisor running, Windows always reports the setting as off.
+powershell -NoProfile -Command "try { $c = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop; $p = @(Get-CimInstance Win32_Processor -ErrorAction Stop)[0]; if ($c.HypervisorPresent -eq $false -and $p.VirtualizationFirmwareEnabled -eq $false) { exit 1 } } catch { }; exit 0"
+exit /b
+
 :docker_ready
 set "ENGINE="
 docker version --format "{{.Server.Os}}" >"%WORK%\engine.txt" 2>nul
@@ -200,6 +209,19 @@ exit /b 0
 rem ---- What to do when something doesn't work ----
 :old_windows
 echo  This version of Windows is too old for Docker Desktop. Update Windows, then open this file again.
+goto stop
+:no_virtualization
+echo.
+echo  A setting called virtualization is off on this computer, and Docker Desktop can't run without it.
+echo  It's not in Windows itself, but in the computer's own settings (UEFI or BIOS):
+echo.
+echo  1. If Windows encrypts your drive, have your recovery key ready: https://aka.ms/myrecoverykey
+echo  2. In Windows, open Settings, System, Recovery. Next to Advanced startup, choose Restart now.
+echo  3. Choose Troubleshoot, Advanced options, UEFI Firmware Settings, Restart.
+echo  4. Turn on "Intel Virtualization Technology", "VT-x" or "SVM Mode". It's often under Advanced or CPU.
+echo  5. Save, let Windows start, then open this file again.
+echo.
+echo  Take a photo of these steps, because this window closes when the computer restarts.
 goto stop
 :no_docker
 echo.

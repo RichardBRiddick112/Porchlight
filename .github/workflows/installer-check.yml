@@ -1,0 +1,27 @@
+name: Installer check
+on: { push: { branches: ['claude/project-thread-8dwbg7'] } }
+permissions: { contents: read }
+jobs:
+  virtualization:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          mkdir C:\t | Out-Null
+          Get-CimInstance Win32_ComputerSystem | % HypervisorPresent; Get-CimInstance Win32_Processor | % VirtualizationFirmwareEnabled
+          $s=[IO.File]::ReadAllText("$PWD\Install Porchlight.bat")
+          $i=$s.IndexOf("`r`n:virtualization`r`n"); $e=$s.IndexOf("`r`n:docker_ready",$i); $h=$s.Substring($i,$e-$i)
+          $real="@echo off`r`ncall :virtualization`r`necho real gives %errorlevel%`r`nexit /b 0`r`n$h"
+          [IO.File]::WriteAllText('C:\t\a.bat',$real); cmd /c C:\t\a.bat
+          # The two values as a computer with the setting off reports them
+          $off={param($t) $t.Replace('$c.HypervisorPresent','$false').Replace('$p.VirtualizationFirmwareEnabled','$false')}
+          [IO.File]::WriteAllText('C:\t\b.bat',(& $off $real)); cmd /c C:\t\b.bat
+          [IO.File]::WriteAllText('C:\t\d.bat',$real.Replace('Win32_ComputerSystem','Win32_Nope')); cmd /c C:\t\d.bat
+          # Whole file: no Docker, and Docker that isn't running
+          $full=& $off $s
+          [IO.File]::WriteAllText('C:\t\none.bat',$full.Replace('where docker','where nodocker').Replace('\resources\bin\docker.exe','\nope.exe'))
+          "=== no docker"; cmd /c "C:\t\none.bat <nul 2>&1"; "exit $LASTEXITCODE"
+          [IO.File]::WriteAllText('C:\t\asleep.bat',$full.Replace('docker version','docker -H tcp://127.0.0.1:1 version'))
+          "=== docker asleep"; cmd /c "C:\t\asleep.bat <nul 2>&1"; "exit $LASTEXITCODE"
+          exit 0
