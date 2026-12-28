@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { BookOpen, Check, ChevronRight, Copy, Download, ExternalLink, MessageCircleQuestion, Search } from 'lucide-preact';
 import { MODELS } from '../../server/core/voice.js';
 import { attempt, rpc, toast } from './client.js';
+import { saveFile } from './native.js';
 import { copy } from './notes.jsx';
 import { Button, Choice, Confirm, Field, Sheet } from './ui.jsx';
 
@@ -37,13 +38,7 @@ function HomeSteps() {
   </div>;
 }
 
-const download = (name, text) => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-};
+const download = (name, text) => saveFile(name, 'text/markdown', text);
 
 /** What the AI reads before it hears anything. The owner adds to it, and Porchlight writes the rest. */
 function GuideSheet({ about, onClose }) {

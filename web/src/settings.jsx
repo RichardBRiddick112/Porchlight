@@ -8,6 +8,7 @@ import { AddonsSection } from './addons.jsx';
 import { EsphomePage, EsphomeSection } from './esphome.jsx';
 import { EmailSection } from './email.jsx';
 import { HomesSection } from './homes.jsx';
+import { saveFile } from './native.js';
 import { PeopleSection } from './people.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NetworkButton } from './network.jsx';
@@ -189,11 +190,7 @@ function BackupSection() {
   const save = async () => {
     const backup = await attempt('backup.save');
     if (!backup) return;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' }));
-    a.download = `porchlight-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    saveFile(`porchlight-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json', JSON.stringify(backup, null, 1));
   };
   const read = async (e) => {
     const f = e.currentTarget.files[0];

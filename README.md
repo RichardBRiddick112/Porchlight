@@ -14,7 +14,7 @@ Then open <http://localhost:8300>. Setup asks for a name and password, your town
 
 No smart devices handy? Choose **Demo home** at the bottom of the device list.
 
-**On your phone:** connect to the same Wi-Fi and open the "On phones" address that the start window shows. In the browser menu choose *Add to Home Screen* to get an icon.
+**On your phone:** connect to the same Wi-Fi and open the "On phones" address that the start window shows. In the browser menu choose *Add to Home Screen* to get an icon. For Android there's also [an app](#the-android-app).
 
 It starts again by itself whenever Docker does. On Windows, `Start Porchlight.bat` in its folder starts it by hand. To stop it, run `docker compose down` in this folder. Your settings are kept.
 
@@ -239,6 +239,17 @@ Next to it, *Configuration* has what's needed to reach the device: its address, 
 
 Tap a device in Settings, Devices for its own settings: name, room and how it behaves, and *Connection* for how it’s reached. *Commands and variables* there lists everything the device can be told, each with a button to try it, and everything it reports, with what it says right now.
 
+## The Android app
+
+The app finds Porchlight on your Wi-Fi by itself: open it, tap your home and sign in. It has the same screens as the browser, and a few things work better:
+
+- **The microphone works right away**, for talking to your home and at the door. In a browser that takes extra steps. The phone asks once whether Porchlight may use it.
+- **It knows your home.** It remembers the certificate your home made, and never signs you in to anything else that has the same address on another Wi-Fi. When your home gets another address, the app finds it again and you stay signed in.
+- **Several homes.** The list has every home on this phone. *Find homes on this Wi-Fi* in Settings, Homes opens it, and so does holding the app's icon.
+- **Invitations:** copy the link from the email and paste it in *Address or invitation link*.
+
+Like the browser, it only reaches your home on its Wi-Fi or through a VPN, and it doesn't tell you that someone rings while it's closed. It needs Android 8 or newer, with an up-to-date Android System WebView, which phones update by themselves. How to build it is in [the android folder](android/README.md).
+
 ## Add your own integrations
 
 Every brand is one JavaScript file in the `integrations` folder. Drop in a new file, or edit one, and the running app picks it up within seconds. Settings, Integrations lists them and points out mistakes. Start from `_template.js`, ideally in VS Code; the folder has [a short guide](integrations/README.md).
@@ -285,5 +296,6 @@ Only add files you trust: they run as part of the app.
 - `integrations` has one file per brand. They load and reload while the app runs. See [its guide](integrations/README.md).
 - `web/src` holds the screens (Preact).
 - `test/fakes.js` holds the simulated devices.
+- `android` has the Android app. See [its guide](android/README.md).
 
 Town data comes from [GeoNames](https://www.geonames.org/), CC BY 4.0.
