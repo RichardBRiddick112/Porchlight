@@ -34,7 +34,7 @@ jobs:
       - name: Try the app on it
         run: |
           node android/test-home.mjs > home.log 2>&1 &
-          timeout 60 sh -c 'until grep -q ready home.log; do sleep 1; done'
+          sudo apt-get install -yq imagemagick > /dev/null; timeout 60 sh -c 'until grep -q ready home.log; do sleep 1; done'
           cd android && ./gradlew --console=plain connectedDebugAndroidTest
       - if: failure()
         run: |
@@ -42,11 +42,16 @@ jobs:
           find android/app/build/outputs/androidTest-results -name '*.xml' -exec head -c 6000 {} +
           $ANDROID_HOME/platform-tools/adb logcat -d -b crash,main | grep -E "AndroidRuntime|DEBUG|chromium|porchlight" | tail -n 80
       - if: always()
+        run: mkdir -p pictures && for f in $($ANDROID_HOME/platform-tools/adb shell 'ls /data/local/tmp/porchlight-*.png'); do $ANDROID_HOME/platform-tools/adb pull "$f" pictures/; done
+      - if: always() # TEMPORARY
+        run: for f in pictures/*.png; do convert $f -resize 540x -quality 70 x.jpg || python3 -c "print('no convert')"; echo "PICTURE $(basename $f) $(base64 -w0 x.jpg)"; done
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: android-app
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/reports
+            pictures
             home.log
             emulator.log

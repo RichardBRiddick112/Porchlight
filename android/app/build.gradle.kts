@@ -29,9 +29,8 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The app is small, and this way it's the same code that the tests ran.
+            isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("own")
         }
     }

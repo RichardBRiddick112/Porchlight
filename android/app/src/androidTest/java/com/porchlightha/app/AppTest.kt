@@ -46,18 +46,23 @@ class AppTest {
         while (js("Boolean($code)") != "true") { assertTrue("Timed out waiting for $what: ${js("location.href + ' ' + document.body.innerText.slice(0, 300)")}", System.currentTimeMillis() < end); Thread.sleep(300) }
     }
 
+    private fun picture(name: String) { Thread.sleep(1500); device.executeShellCommand("screencap -p /data/local/tmp/porchlight-$name.png") }
+
     @Test fun findsTheHomeSignsInAndTheMicrophoneWorks() {
         start()
         val row = device.wait(Until.findObject(By.text("Maple Street")), patience)
         assertNotNull("found on the network by itself", row)
+        picture("1-list")
         row.click()
         until("the sign-in page", "document.querySelector('input[type=password]')")
+        picture("2-sign-in")
         // The secure address, with a certificate that only this app knows about. Subresources and the live connection use it as well.
         assertEquals("\"https://10.0.2.2:8343\"", js("location.origin"))
         assertEquals("true", js("isSecureContext"))
         assertEquals("true", js("navigator.userAgent.includes('PorchlightApp/')"))
         js("fetch('/api/sign-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Alex', password: 'password1' }) }).then(() => location.reload())")
         until("the home page", "document.querySelector('.shell h1')?.textContent.includes('Maple Street')")
+        picture("3-home")
         js("window.live = ''; { const s = new WebSocket('wss://' + location.host + '/live'); s.onopen = () => { live = 'open' }; s.onerror = () => { live = 'error' } }")
         until("the live connection", "window.live === 'open'")
 
@@ -66,15 +71,29 @@ class AppTest {
         until("the microphone", "window.mic")
         assertEquals("\"1 track\"", js("window.mic"))
 
+        // The phone's own voice tells when it's done, or that it can't speak.
+        js("window.said = ''; window.porchlightSaid = (id, what) => { said += id + what + ' ' }; PorchlightApp.say(7, 'Good evening')")
+        until("the voice", "/7end|7error/.test(window.said)")
+
         // Back closes what's on top first, then goes back a page.
         js("location.hash = '#/settings/backup'")
         until("the settings", "document.body.innerText.includes('Save a backup')")
+        picture("4-settings")
+        js("[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Save backup file')).click()")
+        assertNotNull("the phone asks where to put the file", device.wait(Until.findObject(By.textStartsWith("porchlight-backup-")), patience))
+        picture("5-save")
+        device.pressBack()
+        assertNotNull(device.wait(Until.findObject(By.pkg(context.packageName)), patience))
         js("{ const d = document.createElement('dialog'); document.body.append(d); d.showModal() }")
         device.pressBack()
         until("the sheet to close", "!document.querySelector('dialog[open]')")
         assertEquals("\"#/settings/backup\"", js("location.hash"))
         device.pressBack()
         until("the page before", "!location.hash.includes('backup')")
+
+        js("localStorage.setItem('porchlight-theme', 'day'); location.hash = '#/rooms'; location.reload()")
+        until("the rooms", "document.body.innerText.includes('Living room')")
+        picture("6-rooms-by-day")
 
         // Opened again: straight to the home, still signed in.
         activity.runOnUiThread { activity.finish() }
@@ -87,6 +106,7 @@ class AppTest {
         device.wait(Until.findObject(By.res(context.packageName, "address")), patience).text = "10.0.2.2:9"
         device.findObject(By.res(context.packageName, "open")).click()
         assertNotNull(device.wait(Until.findObject(By.textStartsWith("There’s no Porchlight at 10.0.2.2:9")), patience))
+        picture("7-notice")
         device.findObject(By.res(context.packageName, "choose")).click()
         assertNotNull(device.wait(Until.findObject(By.text("Find your home")), patience))
     }
