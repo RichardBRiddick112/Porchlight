@@ -246,7 +246,7 @@ class MainActivity : Activity() {
             val known = homes.all
             val result = runCatching {
                 // The secure address only shows a certificate the phone doesn't know yet, so ask at the plain one of the same home.
-                val url = known.find { it.origin == address.origin }?.url ?: address.origin
+                val url = known.find { it.origin == address.origin }?.url ?: address.origin.replace(Regex("^https://([^:]+):8343$"), "http://$1:${Finder.PORT}")
                 try {
                     val (met, way) = networks.anyWay { way -> Finder.meet(way, url) }
                     val old = known.find { it.id == met.id }

@@ -9,7 +9,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,16 +25,19 @@ jobs:
       - name: Start a simulated phone
         run: |
           sudo chmod 666 /dev/kvm
+          mkdir -p $ANDROID_AVD_HOME
           B=$ANDROID_HOME/cmdline-tools/latest/bin
           yes | $B/sdkmanager --install emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
           echo no | $B/avdmanager create avd -n phone -k "system-images;android-36;google_apis;x86_64" -d pixel_6
           nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 600 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
       - name: Try the app on it
         run: |
           node android/test-home.mjs > home.log 2>&1 &
           timeout 60 sh -c 'until grep -q ready home.log; do sleep 1; done'
           cd android && ./gradlew --console=plain connectedDebugAndroidTest
+      - if: failure()
+        run: tail -n 40 emulator.log home.log
       - if: always()
         uses: actions/upload-artifact@v7
         with:
