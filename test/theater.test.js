@@ -206,7 +206,7 @@ test('one broken step is reported and the rest still happens', async () => {
   await t.call('activity.start', { id: t.watch.id });
   await t.done();
   const by = Object.groupBy(t.run().steps, (s) => s.status);
-  assert.match(by.failed[0].message, /blocking remote control/);
+  assert.match(by.failed[0].message, /blocking this app/);
   assert.equal(by.failed.at(-1).message, "That didn't work.");
   assert.equal(sent[0].method, 'POST');
   assert.equal(t.avr.state.source, 'MPLAY');

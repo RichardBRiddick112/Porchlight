@@ -1,8 +1,9 @@
 // What someone can add, in the words they'd use, and which brands go with it.
 /** The kinds people choose from. `words` finds brands that do this too, though it isn't what they're listed under. `remote` also works by infrared. */
 export const KINDS = [
-  { id: 'tv', name: 'TV', category: 'tv', words: /TVs with/, remote: true, find: 'television screen' },
-  { id: 'media', name: 'Music and streaming', category: 'media', words: /speaker|streaming/i, find: 'soundbar player' },
+  { id: 'tv', name: 'TV', category: 'tv', words: /\bTVs with/, remote: true, find: 'television screen' },
+  { id: 'streamers', name: 'Video streamer', category: 'streamers', words: /\bstreaming (box|stick)/i, remote: true, find: 'video media player streaming box stick' },
+  { id: 'media', name: 'Music and speakers', category: 'media', words: /speaker/i, find: 'soundbar player' },
   { id: 'receiver', name: 'Receiver or HDMI switch', category: 'receiver', remote: true, find: 'amplifier avr matrix' },
   { id: 'lights', name: 'Lights', category: 'lights', words: /\b(lights?|bulbs?|dimmers?)\b/i, network: true, find: 'lamp dimmer' },
   { id: 'switches', name: 'Plugs and switches', category: 'switches', words: /\b(plugs?|relays?)\b/i, network: true, find: 'outlet' },
@@ -14,7 +15,7 @@ export const KINDS = [
   { id: 'sensors', name: 'Locks and sensors', words: /\b(locks?|sensors?)\b|Z-Wave/i, network: true, find: 'motion door leak alarm' },
   { id: 'energy', name: 'Energy and batteries', category: 'energy', words: /\bsolar\b|\benergy use\b/i, find: 'solar panels inverter meter electricity gas water ups power outage' },
   { id: 'hubs', name: 'Smart home hub', category: 'hubs', network: true, find: 'bridge adapter zigbee z-wave' },
-  { id: 'else', name: 'Something else', categories: ['garden', 'office'], find: 'sprinklers irrigation watering lawn printer ink toner tablet wall screen' },
+  { id: 'else', name: 'Something else', categories: ['garden', 'office'], remote: true, find: 'sprinklers irrigation watering lawn printer ink toner tablet wall screen' },
 ];
 const holds = (kind, t) => (kind.categories ?? [kind.category]).includes(t.category);
 const about = (t) => `${t.name} ${t.blurb}`;

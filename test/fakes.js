@@ -30,7 +30,7 @@ async function web(port, handler) {
       const json = (data, status = 200, headers = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(data)); };
       const send = (data, status = 200, headers = {}) => { res.writeHead(status, headers); res.end(data); };
       const parsed = () => JSON.parse(body.toString() || '{}');
-      if (handler({ req, url, path: url.pathname, q: url.searchParams, body, parsed, json, send }) === undefined && !res.writableEnded) send('Not found', 404);
+      if (handler({ req, res, url, path: url.pathname, q: url.searchParams, body, parsed, json, send }) === undefined && !res.writableEnded) send('Not found', 404);
     });
   });
   return { server, port: await listen(server, port), close: () => { server.closeAllConnections(); server.close(); } };
@@ -215,15 +215,18 @@ export async function bond(port = 0) {
   return { ...w, state: s };
 }
 
-export async function roku(port = 0) {
-  const s = { on: true, app: '12', playing: 'pause', keys: [], limited: false };
-  const w = await web(port, ({ req, path, send }) => {
+export async function roku(port = 0, { box = false } = {}) {
+  const s = { on: true, app: '12', playing: 'pause', keys: [], limited: false, blocked: false };
+  const w = await web(port, ({ req, res, path, send }) => {
+    res.setHeader('Server', 'Roku/15.0.4 UPnP/1.0 Roku/15.0.4');
+    if (s.blocked) return send('', 403) ?? true;
+    if (s.limited && path !== '/query/device-info') return send('ECP command not allowed in Limited mode.', 403) ?? true;
+    if (box && path === '/query/device-info') return send('<device-info><udn>u</udn><serial-number>ULTRA1</serial-number><device-id>D1</device-id><model-name>Roku Ultra</model-name><user-device-name>Living room Roku</user-device-name><is-tv>false</is-tv><power-mode>PowerOn</power-mode></device-info>') ?? true;
     if (path === '/query/device-info') return send(`<device-info><serial-number>ROKU01</serial-number><model-name>TCL</model-name><user-device-name>Den &amp; Office TV</user-device-name><is-tv>true</is-tv><power-mode>${s.on ? 'PowerOn' : 'Ready'}</power-mode></device-info>`) ?? true;
     if (path === '/query/apps') return send('<apps><app id="12" type="appl" version="1">Netflix</app><app id="tvinput.hdmi1" type="tvin">HDMI 1</app></apps>') ?? true;
     if (path === '/query/active-app') return send(`<active-app><app id="${s.app}">x</app></active-app>`) ?? true;
     if (path === '/query/media-player') return send(`<player error="false" state="${s.playing}"></player>`) ?? true;
     if (req.method !== 'POST') return undefined;
-    if (s.limited) return send('', 403) ?? true;
     const [, kind, what] = path.split('/');
     if (kind === 'launch') s.app = what;
     if (kind === 'keypress') { s.keys.push(what); if (what === 'PowerOff') s.on = false; if (what === 'PowerOn') s.on = true; if (what === 'Play') s.playing = s.playing === 'play' ? 'pause' : 'play'; }

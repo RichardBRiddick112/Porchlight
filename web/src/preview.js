@@ -192,14 +192,15 @@ const api = createApi(hub, {
   homeHost: async (v) => v,
   searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),
   timeZone: (lat) => CITIES.find((c) => c[1] === lat)?.[3] ?? 'UTC',
-  discover: async () => {
+  discover: async ({ network } = {}) => {
     await new Promise((r) => { setTimeout(r, 1800); });
     const known = (f) => hub.data.connections.some((c) => c.config.fresh && c.type === f.type);
     return { networks: ['192.168.1'], found: [
       { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Upstairs Hue Bridge', config: { host: '192.168.1.18' }, ask: [], added: false },
       { type: 'roku', brand: 'Roku', category: 'tv', name: 'Den TV', config: { host: '192.168.1.40' }, ask: [], added: false },
       { type: 'sonos', brand: 'Sonos', category: 'media', name: 'Patio speaker', config: { host: '192.168.1.51' }, ask: [], added: false },
-    ].map((f) => ({ ...f, added: known(f) })) };
+      ...(network === '192.168.1.62' ? [{ type: 'roku', brand: 'Roku', category: 'streamers', name: 'Roku Ultra', config: { host: '192.168.1.62' }, ask: [], added: false }] : []),
+    ].map((f) => ({ ...f, added: known(f) })), ...(network ? { device: { host: network, state: network === '192.168.1.62' ? 'found' : 'silent' } } : {}) };
   },
 });
 hub.start();

@@ -23,6 +23,14 @@ test('a brand is offered for everything it does, after the ones that are mostly 
   for (const k of KINDS) { const list = brandsFor(k, types); assert.equal(new Set(list).size, list.length); }
 });
 
+test('streamers have a kind of their own, and those that are also something else stay there too', () => {
+  for (const type of ['roku', 'appletv', 'cast', 'kodi', 'androidtv']) assert.ok(typesFor('streamers').includes(type), type);
+  assert.ok(typesFor('tv').indexOf('roku') > typesFor('tv').indexOf('samsung'), 'TVs with Roku built in');
+  for (const type of ['appletv', 'kodi']) assert.ok(!typesFor('tv').includes(type) && !typesFor('media').includes(type), type);
+  assert.ok(typesFor('media').includes('cast'), 'Nest speakers');
+  assert.ok(searchBrands('video streaming', types).some((t) => t.type === 'roku'));
+});
+
 test('search finds a brand by its name or by what it is', () => {
   const find = (q) => searchBrands(q, types).map((t) => t.type);
   assert.equal(find('samsung')[0], 'samsung');

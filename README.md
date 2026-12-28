@@ -30,7 +30,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Dyson, VeSync (Levoit), Dreo | Fans, air purifiers and heaters | Dyson: the sticker with its Wi-Fi name. The others: your account and the internet |
 | Motionblinds, Hunter Douglas PowerView, Somfy TaHoma | Blinds, shades, curtains and shutters | Motionblinds: the key from its app. Somfy: a token from its app |
 | OpenGarage, Tailwind, iSmartGate and Gogogate2 | Garage doors and gates | The opener's key or login |
-| Roku | Power, apps, remote buttons | "Control by mobile apps" set to Enabled |
+| Roku streaming boxes, sticks and TVs | Power on TVs, apps, remote buttons | "Control by mobile apps", "Network access" set to Enabled on the Roku |
 | Lutron RadioRA 2 | Dimmers, switches, fans, shades | The address of the main repeater, and its login if you changed it |
 | Lutron RadioRA 3 | Dimmers, switches, fans, shades | Three key files, made once by pairing. The app has the steps |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
@@ -307,7 +307,8 @@ Only add files you trust: they run as part of the app.
 
 ## If something goes wrong
 
-- **The search finds nothing:** open *Something missing?* under the search and type your phone's Wi-Fi address.
+- **The search doesn't find a device:** open *Something missing?* under the search and type the device's address. The app then looks at that address first, and says whether anything answers there. For a search that finds nothing at all, your phone's Wi-Fi address works too.
+- **Nothing answers, also at the right address:** the device is on a guest network or another part of your network, or a firewall on the computer keeps Docker off it. If a web page of the device, such as `http://192.168.1.20:8060` for a Roku, opens in the browser of that computer, but the app can't reach it, it's the firewall or Docker.
 - **A device says "Not responding":** Settings, Devices shows why and has a *Try again* button.
 - **Forgot the password:** in this folder run
   `docker compose exec porchlight node server/reset-password.js "Your name" "new password"`, then `docker compose restart`.

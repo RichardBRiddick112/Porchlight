@@ -50,7 +50,7 @@ const integration = {
 
   type: 'my-device', // CHANGE: different from every other file. Never change it once devices are added.
   name: 'My device', // CHANGE: the brand, as people know it
-  category: 'lights', // CHANGE: lights, switches, fans, tv, receiver, media, climate, hubs or other
+  category: 'lights', // CHANGE: lights, switches, fans, tv, streamers, receiver, media, climate, hubs or other
   blurb: 'Dimmable lights made by My Brand.', // CHANGE
   // note: 'Turn on “Local control” in the brand’s app first.',
   // pairing: { title: 'Press the button on the hub', text: 'Then choose Connect within 30 seconds.' },

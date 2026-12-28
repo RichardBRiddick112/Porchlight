@@ -1,6 +1,6 @@
 /*
 Kodi
-Version 1.0.0
+Version 1.0.1
 
 For Kodi on a computer, a Raspberry Pi, LibreELEC, OSMC, CoreELEC or a box with Android.
 
@@ -17,6 +17,7 @@ For Kodi on a computer, a Raspberry Pi, LibreELEC, OSMC, CoreELEC or a box with 
 - This was tested against a simulated Kodi, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-28): Listed under Video streamer.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';
@@ -34,7 +35,7 @@ async function ask({ host, port = 8080, user, password }, method, params = {}) {
 }
 
 export default {
-  type: 'kodi', name: 'Kodi', category: 'media',
+  type: 'kodi', name: 'Kodi', category: 'streamers',
   blurb: 'Kodi, LibreELEC, OSMC and CoreELEC media players.',
   note: 'Turn on “Allow remote control via HTTP” in Kodi first, under Settings, Services, Control.',
   fields: [

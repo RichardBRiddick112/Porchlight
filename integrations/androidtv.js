@@ -1,13 +1,13 @@
 /*
 Android TV and Google TV
-Version 1.0.0
+Version 1.1.0
 
 For TVs and boxes with Android TV or Google TV: Sony, TCL, Hisense, Philips and Xiaomi TVs, Chromecast with Google TV, Google TV Streamer, Nvidia Shield, onn. boxes and many more. It works the way Google’s own remote app does.
 
 ## How to connect
 1. Turn the TV on and make sure it’s on your home network.
-2. Find its address on the TV, under Settings, Network, or in your router’s list of devices.
-3. Type the address here and choose Connect. The TV shows a code of six letters and numbers.
+2. Choose it if it was found, or type its address. It’s on the TV, under Settings, Network, or in your router’s list of devices.
+3. Choose Connect. The TV shows a code of six letters and numbers.
 4. Type that code here.
 
 ## Good to know
@@ -20,10 +20,11 @@ For TVs and boxes with Android TV or Google TV: Sony, TCL, Hisense, Philips and 
 - This was tested against a simulated TV, not a real one.
 
 ## Version history
+- 1.1.0 (2026-12-28): Turns up in the search, and is also listed under Video streamer.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';
-import { WrongCode, openRemote, startPairing } from '../server/lib/android-tv.js';
+import { PAIRING, WrongCode, openRemote, startPairing, whoIs } from '../server/lib/android-tv.js';
 import { makeOwn } from '../server/lib/certificate.js';
 import { keepLink } from '../server/lib/link.js';
 import { homeHost } from '../server/lib/net.js';
@@ -36,12 +37,18 @@ const CODES = { ...KEY, ...Object.fromEntries(EXTRA.map(([code, id]) => [id, cod
 const APPS = [['com.google.android.youtube.tv', 'YouTube'], ['com.netflix.ninja', 'Netflix'], ['com.disney.disneyplus', 'Disney+'], ['com.amazon.amazonvideo.livingroom', 'Prime Video'], ['com.apple.atve.androidtv.appletv', 'Apple TV'], ['com.hulu.livingroomplus', 'Hulu'], ['com.wbd.stream', 'HBO Max'], ['com.cbs.ott', 'Paramount+'], ['com.peacocktv.peacockandroid', 'Peacock'], ['com.google.android.youtube.tvunplugged', 'YouTube TV'], ['com.google.android.youtube.tvmusic', 'YouTube Music'], ['com.spotify.tv.android', 'Spotify'], ['com.plexapp.android', 'Plex'], ['org.jellyfin.androidtv', 'Jellyfin'], ['org.xbmc.kodi', 'Kodi'], ['tv.twitch.android.app', 'Twitch'], ['org.videolan.vlc', 'VLC']].map(([id, name]) => ({ id, name }));
 
 const asking = pairings();
+let own; // only for asking who's there
 
 export default {
-  type: 'androidtv', name: 'Android TV and Google TV', category: 'tv',
+  type: 'androidtv', name: 'Android TV and Google TV', category: 'tv', ports: [PAIRING],
   blurb: 'TVs and streaming boxes with Android TV or Google TV: Sony, TCL, Hisense, Philips, Nvidia Shield, Chromecast with Google TV.',
   fields: [{ key: 'host', label: 'TV address', type: 'address', required: true }],
   pairing: { title: 'Turn on your TV', text: 'Make sure you can see the TV, then choose Connect. It will show a code of six letters and numbers.' },
+
+  async probe({ host, port }) {
+    const tv = await whoIs({ host, pairingPort: port, ...(own ??= makeOwn('Porchlight')) });
+    return tv && { ...tv, config: { host } };
+  },
 
   async setup(input) {
     const host = await homeHost(input.host);
@@ -61,9 +68,10 @@ export default {
       if (code.length !== 6) throw new WrongCode();
       await waiting.pairing.finish(code);
       const config = { host, port: input.port, pairingPort: input.pairingPort, ...waiting.own };
+      const who = await whoIs(config).catch(() => null);
       const tv = await openRemote(config, () => {}).catch(() => null);
       tv?.close();
-      return { uid: '', name: 'Android TV', config: { ...config, model: tv?.model } };
+      return { uid: who?.uid ?? '', name: who?.name || 'Android TV', config: { ...config, model: tv?.model } };
     } catch (e) {
       if (e instanceof WrongCode) throw new UserError('That code didn’t match. Choose Connect to get a new one.', 'start-over');
       throw new UserError('The TV stopped answering. Make sure it’s still on, then choose Connect to get a new code.', 'start-over');
