@@ -1,0 +1,2 @@
+# Windows needs its own line ends in these, also when they come straight from GitHub.
+*.bat -text

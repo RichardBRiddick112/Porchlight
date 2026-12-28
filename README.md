@@ -4,15 +4,19 @@ A home control app you run yourself. It works in any web browser, on phones and 
 
 ## Start it
 
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it.
-2. **Windows:** double-click `Start Porchlight.bat`. **Mac or Linux:** run `sh start.sh`.
-3. Open <http://localhost:8300>. Setup asks for a name and password, your town, your rooms, and then looks for devices.
+**Windows:** download [`Install Porchlight.bat`](https://raw.githubusercontent.com/RichardBRiddick112/Porchlight/main/Install%20Porchlight.bat) (right-click the link and choose *Save link as*) and double-click it. That one file is enough. It gets Docker Desktop if you don't have it, downloads Porchlight, puts it in a `Porchlight` folder in your user folder, and starts it. Windows may warn about a file from the internet: choose *More info*, then *Run anyway*. If it asks you to restart the computer, open the file again afterwards.
+
+Open the same file again to update. Your settings are kept, also when an older copy of Porchlight is in another folder, and so are integrations you added yourself.
+
+**Mac or Linux:** install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it, download this repository, and run `sh start.sh` in its folder.
+
+Then open <http://localhost:8300>. Setup asks for a name and password, your town, your rooms, and then looks for devices.
 
 No smart devices handy? Choose **Demo home** at the bottom of the device list.
 
 **On your phone:** connect to the same Wi-Fi and open the "On phones" address that the start window shows. In the browser menu choose *Add to Home Screen* to get an icon.
 
-It starts again by itself whenever Docker does. To stop it, run `docker compose down` in this folder. Your settings are kept.
+It starts again by itself whenever Docker does. On Windows, `Start Porchlight.bat` in its folder starts it by hand. To stop it, run `docker compose down` in this folder. Your settings are kept.
 
 ## What it can control
 

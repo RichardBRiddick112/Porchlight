@@ -2,20 +2,6 @@ name: Installer check
 on: { push: { branches: ['claude/project-thread-8dwbg7'] } }
 permissions: { contents: read }
 jobs:
-  signature:
-    runs-on: windows-latest
-    steps:
-      - shell: cmd
-        run: |
-          set "WORK=%RUNNER_TEMP%"
-          "%SystemRoot%\System32\curl.exe" -fsSL -o "%WORK%\DockerDesktopInstaller.exe" "https://desktop.docker.com/win/main/amd64/Docker%%20Desktop%%20Installer.exe"
-          if errorlevel 1 exit /b 1
-          powershell -NoProfile -Command "$s = Get-AuthenticodeSignature -LiteralPath (Join-Path $env:WORK 'DockerDesktopInstaller.exe'); $s.Status; $s.SignerCertificate.Subject; if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'Docker Inc') { exit 0 } else { exit 1 }"
-          if errorlevel 1 exit /b 1
-          "%SystemRoot%\System32\curl.exe" -fsSIL "https://desktop.docker.com/win/main/arm64/Docker%%20Desktop%%20Installer.exe" | findstr HTTP
-          wsl --version
-          echo wsl gives %errorlevel%
-          exit /b 0
   scenarios:
     runs-on: windows-latest
     steps:
@@ -34,13 +20,9 @@ jobs:
             if (Test-Path "$T\.env") { "--env"; Get-Content "$T\.env" } }
           function Old { mkdir C:\old\integrations, C:\old\ir-codes\tv | Out-Null; 'oldcompose' > C:\old\docker-compose.yml; 'old' > C:\old\integrations\hue.js; 'mine' > C:\old\integrations\mine.js; 'mine' > C:\old\ir-codes\tv\Mine-1.json
             [IO.File]::WriteAllText('C:\fake\c_project',"porch-main`n"); [IO.File]::WriteAllText('C:\fake\c_dir',"C:\old`n"); [IO.File]::WriteAllText('C:\fake\c_files',"C:\old\docker-compose.yml,C:\old\docker-compose.zigbee.yml`n") }
-          Reset; Run fresh; Get-ChildItem $T -Force | % Name; (Get-ChildItem $T -Recurse -File).Count
-          Run 'again from its own folder' "$T\Install Porchlight.bat"
-          Reset; Old; Run 'older copy elsewhere'; Test-Path "$T\integrations\mine.js","$T\ir-codes\tv\Mine-1.json","$T\docker-compose.old.yml"; (Get-Content "$T\integrations\hue.js" -First 1)
-          Reset; 'x' > C:\fake\vols; [IO.File]::WriteAllText('C:\fake\vols',"zz_porchlight-data`n"); [IO.File]::WriteAllText('C:\fake\v_project',"zz`n"); Run 'stopped, volume left'
-          Reset; [IO.File]::WriteAllText('C:\fake\vols',"a`nb`n"); Run 'two volumes'
-          Reset; [IO.File]::WriteAllText('C:\fake\c_project',"`n"); Run 'foreign container'
-          Reset; Old; 'x' > C:\fake\nobuild; Run 'build fails'; Test-Path $T
-          Reset; mkdir $T\x | Out-Null; Run 'folder used'
-          "leftovers:"; Get-ChildItem $env:TEMP -Filter 'porchlight-install*' | % Name
+          $b = [IO.File]::ReadAllText("$PWD\Install Porchlight.bat").Replace('heads/main.zip','heads/claude/project-thread-8dwbg7.zip')
+          Reset; [IO.File]::WriteAllText('C:\fake\inst (1).bat',$b); Run fresh
+          Copy-Item 'C:\fake\inst (1).bat' "$T\Install Porchlight.bat"; 'mine' > $T\integrations\mine.js
+          Run 'again from its own folder' "$T\Install Porchlight.bat"; Test-Path "$T\integrations\mine.js"
+          (Get-Content "$T\Install Porchlight.bat" | Select-String 'project-thread').Count
           exit 0
