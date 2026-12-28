@@ -25,7 +25,7 @@ export async function safeSite(answer) {
 }
 
 export async function androidTv() {
-  const own = makeOwn('atvremote');
+  const own = makeOwn('atvremote/darcy/darcy/Sony BRAVIA 4K/00:04:4B:00:00:01');
   const s = { on: true, app: 'com.netflix.ninja', known: new Set(), code: '', got: [], opened: [], pongs: 0 };
   const lines = new Set();
   const start = (onLine) => tls.createServer({ ...own, requestCert: true, rejectUnauthorized: false }, (socket) => {

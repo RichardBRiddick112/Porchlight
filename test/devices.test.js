@@ -194,6 +194,24 @@ test('Roku: power, apps, play and the blocked-remote message', async () => {
   await assert.rejects(go(name, { key: 'up' }), /Control by mobile apps/);
 });
 
+test('Roku: a streaming box, and what to do when it can’t be added', async () => {
+  const box = await fakes.roku(0, { box: true });
+  const { dev } = await home('roku', box);
+  const ultra = dev('Living room Roku');
+  assert.deepEqual([ultra.model, ultra.meta.box, ultra.caps.includes('on')], ['Roku Ultra', true, false]);
+  const add = (at) => new Hub({ store: { data: emptyData(), save() {} }, drivers }).addConnection('roku', at);
+  box.state.limited = true;
+  await assert.rejects(add({ host, port: box.port }), /blocking this app.*Network access/);
+  box.state.limited = false;
+  box.state.blocked = true;
+  await assert.rejects(add({ host, port: box.port }), /blocking this app/);
+  assert.deepEqual(await drivers.roku.probe({ host, port: box.port }), { uid: '', name: 'Roku', config: { host } }, 'the search still shows it');
+  const other = await fakes.wled();
+  open.push(() => other.close());
+  await assert.rejects(add({ host, port: other.port }), /Roku/);
+  await assert.rejects(add({ host, port: 1 }), /doesn’t answer like a Roku/);
+});
+
 test('Sonos: play, volume and what is playing', async () => {
   const fake = await fakes.sonos();
   const { dev, go } = await home('sonos', fake);

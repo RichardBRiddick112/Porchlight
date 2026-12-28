@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, Plug, Plus, Printer, Radio, RadioReceiver, RefreshCw, RobotVacuum, Router, Search, Shapes, Speaker, Sprout, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse, Zap } from 'lucide-preact';
+import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, MonitorPlay, Plug, Plus, Printer, RadioReceiver, RefreshCw, RobotVacuum, Router, Search, Shapes, Speaker, Sprout, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { KINDS, brandsFor, searchBrands } from './add-kinds.js';
@@ -14,7 +14,7 @@ import { goingBack, goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
 import { Button, Field, KindIcon, PageHead } from './ui.jsx';
 
-const ICONS = { lights: Lightbulb, switches: Plug, fans: Fan, tv: Tv, receiver: RadioReceiver, media: Speaker, climate: Thermometer, cameras: Cctv, energy: Zap, garden: Sprout, office: Printer, hubs: Router, demo: Wand };
+const ICONS = { lights: Lightbulb, switches: Plug, fans: Fan, tv: Tv, streamers: MonitorPlay, receiver: RadioReceiver, media: Speaker, climate: Thermometer, cameras: Cctv, energy: Zap, garden: Sprout, office: Printer, hubs: Router, demo: Wand };
 const KIND_ICON = { ...ICONS, shades: Blinds, vacuums: RobotVacuum, sensors: Lock, else: Shapes };
 const CategoryIcon = ({ category }) => { const I = KIND_ICON[category] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
@@ -163,6 +163,12 @@ function Waiting({ room }) {
   </div>;
 }
 
+// What to say about an address someone typed, when no brand was recognized there.
+const MISSING = {
+  silent: (host) => `Nothing answered at ${host}. If that’s the missing device, check that it’s on, that the address is right, and that it’s on the same network as the computer Porchlight runs on, not on a guest network.`,
+  unknown: (host) => `Something is at ${host}, but I don’t recognize it. Choose its brand below and type that address there. It then says what’s needed.`,
+};
+
 /** @param props.room where someone started from, which is filled in for what they add */
 export function AddDevices({ room, onFinish, finishText = 'Done' }) {
   const { home } = app;
@@ -175,10 +181,15 @@ export function AddDevices({ room, onFinish, finishText = 'Done' }) {
 
   const loadTypes = () => rpc('connection.types').then(setTypes, () => {});
   useEffect(() => { loadTypes(); }, []);
-  const look = async (e) => {
-    e?.preventDefault();
-    setSearch({ state: 'busy' });
-    try { setSearch({ state: 'done', ...await rpc('discover', network ? { network } : {}) }); } catch (x) { setSearch({ state: 'failed', message: x.message }); }
+  const look = async (typed) => {
+    const before = search.found ?? [];
+    setSearch({ state: 'busy', typed });
+    try {
+      const now = await rpc('discover', typed ? { network: typed } : {});
+      // Someone who typed the address of one device still wants to see the others.
+      const others = now.device?.state === 'found' ? before.filter((b) => !now.found.some((f) => f.type === b.type && f.config.host === b.config.host)) : [];
+      setSearch({ state: 'done', ...now, found: [...now.found, ...others] });
+    } catch (x) { setSearch({ state: 'failed', message: x.message, found: before }); }
   };
   useEffect(() => { look(); }, []);
 
@@ -200,21 +211,21 @@ export function AddDevices({ room, onFinish, finishText = 'Done' }) {
   const demo = types.find((t) => t.category === 'demo' && !home.connections.some((c) => c.type === t.type));
   return <div class="add-start">
     <section class="finder">
-      <div class="row-line"><h2>Found in your home</h2>{search.state !== 'busy' && <Button tone="quiet" icon={RefreshCw} onClick={look}>Look again</Button>}</div>
-      {search.state === 'busy' && <p class="looking" role="status"><Search size={20} aria-hidden="true" />Looking around your network. This can take a minute or two.</p>}
+      <div class="row-line"><h2>Found in your home</h2>{search.state !== 'busy' && <Button tone="quiet" icon={RefreshCw} onClick={() => look()}>Look again</Button>}</div>
+      {search.state === 'busy' && <p class="looking" role="status"><Search size={20} aria-hidden="true" />{search.typed ? `Looking at ${search.typed} first, then around it.` : 'Looking around your network.'} This can take a minute or two.</p>}
       {search.state === 'failed' && <p class="notice" role="alert">{search.message}</p>}
       {search.state === 'done' && <>
         {search.found.length > 0 ? <ul class="squares">{search.found.map((f) => <li key={f.type + f.config.host}><button type="button" disabled={f.added || !types.length} onClick={() => pick(types.find((t) => t.type === f.type), f)}>{f.added ? <Check size={22} aria-hidden="true" /> : <CategoryIcon category={f.category} />}<span>{f.name}<span class="muted">{f.added ? 'Added' : f.brand}</span></span></button></li>)}</ul>
-          : <p>{search.networks.length ? 'Nothing new turned up. Make sure your devices are switched on and on the same Wi-Fi.' : 'I couldn’t tell which network your home uses.'}</p>}
-        <details open={!search.networks.length}><summary>Something missing?</summary>
-          <form class="inline-form" onSubmit={look}><Field label="Your phone’s Wi-Fi address" help="On your phone, open Wi-Fi settings and tap your network. The IP address looks like 192.168.1.20." placeholder="192.168.1.20" value={network} onInput={(e) => setNetwork(e.currentTarget.value)} required /><Button type="submit">Search there</Button></form></details>
+          : !search.device && <p>{search.networks.length ? 'Nothing new turned up. Make sure your devices are switched on and on the same Wi-Fi.' : 'I couldn’t tell which network your home uses.'}</p>}
+        {search.device && MISSING[search.device.state] && <p class="notice" role="status">{MISSING[search.device.state](search.device.host)}</p>}
       </>}
+      {(search.state === 'done' || search.state === 'failed') && <details open={search.state === 'failed' || !search.networks.length || Boolean(MISSING[search.device?.state])}><summary>Something missing?</summary>
+        <form class="inline-form" onSubmit={(e) => { e.preventDefault(); look(network.trim()); }}><Field label="The device’s address" help="It’s in the device’s own network settings, and looks like 192.168.1.20. Your phone’s Wi-Fi address works too: then I look at everything near it." placeholder="192.168.1.20" value={network} onInput={(e) => setNetwork(e.currentTarget.value)} required /><Button type="submit">Search there</Button></form></details>}
     </section>
     <section class="brands kinds"><h2>Or choose what it is</h2>
       <div class="music-search"><label><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search for a brand" placeholder="Or search for a brand" value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label></div>
       {typed ? <>{/weather|calendar|google cal|forecast|icloud|outlook/i.test(typed) && <p>The weather and calendars are in <a href="#/settings/online">Settings, Weather and calendars</a>.</p>}{hits.length ? <ul>{hits.map(row)}</ul> : <><p>No brand matches that. If it has an infrared remote, it can still work.</p><ul>{infrared}</ul></>}</>
-        : <><ul class="squares">{KINDS.map((k) => { const I = KIND_ICON[k.id]; return <li key={k.id}><button type="button" disabled={!types.length} onClick={() => setKind(k)}><I size={24} strokeWidth={1.5} aria-hidden="true" />{k.name}</button></li>; })}
-          <li><button type="button" onClick={() => setStep({ name: 'remote' })}><Radio size={24} strokeWidth={1.5} aria-hidden="true" />Has a remote control</button></li></ul>
+        : <><ul class="squares">{KINDS.map((k) => { const I = KIND_ICON[k.id]; return <li key={k.id}><button type="button" disabled={!types.length} onClick={() => setKind(k)}><I size={24} strokeWidth={1.5} aria-hidden="true" />{k.name}</button></li>; })}</ul>
           {demo && <p class="help">Just looking? <button type="button" class="link" onClick={() => pick(demo)}>Add pretend devices</button></p>}</>}
     </section>
     {room && <Waiting room={room} />}
