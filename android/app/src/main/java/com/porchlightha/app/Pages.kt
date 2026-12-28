@@ -15,6 +15,7 @@ import android.util.Base64
 import android.view.View
 import android.view.ViewGroup.LayoutParams
 import android.webkit.CookieManager
+import android.webkit.HttpAuthHandler
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -29,35 +30,47 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.webkit.ProxyConfig
+import androidx.webkit.ProxyController
+import androidx.webkit.WebViewFeature
+import okhttp3.Request
+import org.json.JSONObject
 import java.io.ByteArrayInputStream
-import java.net.URL
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
-import javax.net.ssl.HostnameVerifier
-import javax.net.ssl.HttpsURLConnection
+import java.util.concurrent.Executor
 import kotlin.concurrent.thread
 
-/** Shows the pages of a home, and does for them what a browser would: files, the microphone, a voice and links to elsewhere. */
+/**
+ * Shows the home's own web pages, for everything that isn't a native screen yet, and does for them what a browser would: files, the microphone,
+ * a voice and links to elsewhere. The page stays loaded behind the native screens, so it opens right away.
+ * @param isNative whether a page of the home has a native screen @param toNative someone went to one of those, or back
+ */
 @SuppressLint("SetJavaScriptEnabled")
-class Pages(private val activity: Activity, private val goTo: (Address) -> Unit, private val failed: () -> Unit, private val paint: (Int) -> Unit, private val chooseHome: () -> Unit) {
-    /** The home on the screen. Null for Porchlight Cloud, and before anything is opened. */
-    var home: Home? = null
-        private set
+class Pages(private val activity: Activity, private val networks: Networks, private val isNative: (String) -> Boolean, private val toNative: (String?) -> Unit, private val failed: () -> Unit, private val paint: (Int) -> Unit, private val chooseHome: () -> Unit, private val onTheme: (String) -> Unit) {
+    private var route: Route? = null
     val view = FrameLayout(activity)
     private val web = WebView(activity)
     private val voice = Voice(activity) { id, what -> activity.runOnUiThread { web.evaluateJavascript("window.porchlightSaid?.($id, '$what')", null) } }
     private var color = activity.getColor(R.color.bg)
-    private var forget = false // the pages of the place before this one, so that going back doesn't lead there
     private var enlarged: Pair<View, WebChromeClient.CustomViewCallback>? = null
     private var choosing: ValueCallback<Array<Uri>>? = null
     private var asking: PermissionRequest? = null
     private var keeping: ByteArray? = null
 
-    /** What comes after the #, to come back to. */
-    val page: String get() = web.url?.substringAfter('#', "")?.let { if (it.isEmpty()) "" else "#$it" }.orEmpty()
+    var isShown = false
+        private set
+    private var isLoaded = false
+    private var broken = false
+    private var trail = listOf<String>() // the pages since it came up, to go back through
+    private var held: String? = null // a page that has a native screen as well, but was opened here to change something
+    private var after: String? = null // a script for as soon as the page is there
+    private var watching: Runnable? = null
 
     init {
         view.addView(web, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        view.visibility = View.INVISIBLE
+        view.setBackgroundColor(color)
         web.setBackgroundColor(color)
         web.overScrollMode = View.OVER_SCROLL_NEVER
         web.settings.apply {
@@ -76,26 +89,86 @@ class Pages(private val activity: Activity, private val goTo: (Address) -> Unit,
         web.setDownloadListener { url, _, disposition, type, _ -> download(url, disposition, type) }
     }
 
-    fun open(to: Home, page: String) {
-        val same = home?.id == to.id && home?.origin == to.origin && web.url?.substringBefore('#') == "${to.origin}/"
-        home = to
-        val url = "${to.origin}/${page.ifEmpty { if (same) this.page else "" }}"
-        if (same && url == web.url) web.reload() else { forget = !same; web.loadUrl(url) }
+    /** The way to the home, now or from now on. Pages that are open keep going, unless the home is at another address. */
+    fun take(r: Route) {
+        val moved = route?.origin != r.origin || route?.home?.id != r.home.id
+        route = r
+        networks.use(r.out as? PhoneOut)
+        val then = Runnable { if (route === r && (moved || !isLoaded)) load() }
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) { then.run(); return }
+        val now = Executor { activity.runOnUiThread(it) }
+        if (r.tunnel != null) ProxyController.getInstance().setProxyOverride(ProxyConfig.Builder().addProxyRule("http://127.0.0.1:${r.tunnel.port}").build(), now, then)
+        else ProxyController.getInstance().clearProxyOverride(now, then)
     }
-    fun openCloud() { home = null; forget = true; paintPage(activity.getColor(R.color.bg)); web.loadUrl("${MainActivity.CLOUD}/") }
-    fun leave() { home = null; web.loadUrl("about:blank"); forget = true }
-    fun repaint() = paint(color)
-    private fun paintPage(now: Int) { color = now; web.setBackgroundColor(now); if (view.visibility == View.VISIBLE) paint(now) }
+    private fun load() { isLoaded = false; web.loadUrl("${route!!.origin}/#/${trail.lastOrNull().orEmpty()}") }
+
+    /** Brings up a page. @param click something to press there right away @param until goes back by itself when this isn't on the page any more */
+    fun show(page: String, click: String? = null, until: String? = null) {
+        trail = listOf(page)
+        held = page.takeIf(isNative)
+        val press = click?.let { "(() => { let n = 0; const t = setInterval(() => { const b = document.querySelector(${quote(it)}); if (b || ++n > 80) { clearInterval(t); b?.click(); } }, 60); })();" }.orEmpty()
+        val go = "location.hash = ${quote("#/$page")}; scrollTo(0, 0); $press"
+        if (isLoaded) web.evaluateJavascript(go) { web.postDelayed(::reveal, 80) }
+        else { after = go; if (route != null && broken) load(); web.postDelayed(::reveal, 500) }
+        watching = until?.let { Watch(it).also { w -> web.postDelayed(w, 500) } }
+    }
+    private fun quote(text: String) = JSONObject.quote(text)
+    private inner class Watch(private val what: String) : Runnable {
+        private var seen = false
+        private var tries = 0
+        override fun run() {
+            if (watching !== this) return
+            web.evaluateJavascript("Boolean(document.querySelector(${quote(what)}))") { there ->
+                if (watching !== this) return@evaluateJavascript
+                if (there == "true") seen = true
+                if (seen && there != "true") hide(null) else if (seen || ++tries < 30) web.postDelayed(this, 400)
+            }
+        }
+    }
+
+    private fun reveal() {
+        if (isShown || trail.isEmpty()) return
+        isShown = true
+        view.alpha = 0f
+        view.visibility = View.VISIBLE
+        view.animate().alpha(1f).setDuration(220).start()
+        paint(color)
+    }
+    /** Back to the native screens. @param page which one, or null for the one that was there */
+    private fun hide(page: String?) {
+        trail = emptyList(); held = null; watching = null; after = null
+        voice.hush()
+        if (isLoaded) web.evaluateJavascript("(localStorage.getItem('porchlight-theme') ?? 'night') + (localStorage.getItem('porchlight-still') === '1' ? ' still' : '')") { if (it.startsWith("\"")) onTheme(it.trim('"')) }
+        toNative(page)
+        if (!isShown) return
+        isShown = false
+        view.animate().alpha(0f).setDuration(200).withEndAction { if (!isShown) view.visibility = View.INVISIBLE }.start()
+    }
+    fun leave() { hide(null); route = null; isLoaded = false; web.loadUrl("about:blank"); web.clearHistory() }
+
+    private fun moved(url: String) {
+        if (!isShown || !url.startsWith("${route?.origin}/")) return
+        val page = url.substringAfter('#', "").removePrefix("/")
+        if (page == trail.lastOrNull()) return
+        held = null
+        if (isNative(page)) { hide(page); return }
+        trail = if (page in trail) trail.take(trail.indexOf(page) + 1) else trail + page
+    }
+
+    private fun paintPage(now: Int) { color = now; web.setBackgroundColor(now); view.setBackgroundColor(now); if (isShown) paint(now) }
 
     // Not pauseTimers: that stops every page in the app, also the one of a screen that's just opening.
     fun resume() = web.onResume()
     fun pause() { voice.hush(); web.onPause(); CookieManager.getInstance().flush() }
     fun close() { voice.close(); view.removeAllViews(); web.destroy() }
 
-    /** Closes what's open, or goes to the page before this one. `nothing` runs if there's nowhere to go. */
-    fun back(nothing: () -> Unit) {
+    /** Closes what's open, or goes to the page before this one. */
+    fun back() {
         enlarged?.let { it.second.onCustomViewHidden(); shrink(); return }
-        web.evaluateJavascript(CLOSE_SHEET) { closed -> if (closed != "true") { if (web.canGoBack()) web.goBack() else nothing() } }
+        web.evaluateJavascript(CLOSE_SHEET) { closed ->
+            if (closed == "true") return@evaluateJavascript
+            if (trail.size > 1) web.evaluateJavascript("location.replace(${quote("#/${trail[trail.size - 2]}")})", null) else hide(null)
+        }
     }
 
     // ---- where pages may go ----------------------------------------------------
@@ -104,26 +177,39 @@ class Pages(private val activity: Activity, private val goTo: (Address) -> Unit,
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
             if (!request.isForMainFrame) return false
-            val at = home?.origin ?: MainActivity.CLOUD
+            val at = route?.origin ?: return true
             if (url == at || url.startsWith("$at/")) return false
-            val address = Address.mayBeHome(url)
-            if (address != null) goTo(address) else outside(request.url)
+            if (url.startsWith(BuildConfig.CLOUD)) chooseHome() else outside(request.url)
             return true
         }
 
         /** Every home has a certificate of its own, which no phone knows. See Trust. */
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-            val at = home
-            if (at?.trust != null && error.url.startsWith(at.origin) && at.trust!!.accepts(certificateOf(error))) handler.proceed()
-            else { handler.cancel(); if (error.url.substringBefore('#') == view.url?.substringBefore('#')) failed() }
+            val at = route
+            if (at?.trust != null && error.url.startsWith(at.origin) && at.trust.accepts(certificateOf(error))) handler.proceed()
+            else { handler.cancel(); if (error.url.substringBefore('#') == view.url?.substringBefore('#')) lost() }
         }
 
-        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) { if (request.isForMainFrame) failed() }
-        override fun onPageStarted(view: WebView, url: String, icon: Bitmap?) { voice.hush() }
-        override fun onPageFinished(view: WebView, url: String) { if (forget) { forget = false; view.clearHistory() } }
+        /** The door to the tunnel only opens for this app. */
+        override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+            val t = route?.tunnel
+            if (t != null && host.substringAfter("//").startsWith("127.0.0.1")) handler.proceed(t.user, t.password) else handler.cancel()
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) { if (request.isForMainFrame) lost() }
+        override fun onPageStarted(view: WebView, url: String, icon: Bitmap?) { broken = false; voice.hush() }
+        override fun onPageFinished(view: WebView, url: String) {
+            if (isLoaded || broken || !url.startsWith("${route?.origin}/")) return
+            isLoaded = true
+            view.clearHistory()
+            after?.let { view.evaluateJavascript(it, null) }
+            after = null
+        }
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = moved(url)
         // Android stopped the page, usually because it needed the memory. Starting over is better than an empty screen.
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { activity.recreate(); return true }
     }
+    private fun lost() { broken = true; isLoaded = false; if (trail.isNotEmpty()) { hide(null); failed() } }
 
     private fun certificateOf(error: SslError): X509Certificate? {
         if (Build.VERSION.SDK_INT >= 29) return error.certificate.x509Certificate
@@ -141,7 +227,7 @@ class Pages(private val activity: Activity, private val goTo: (Address) -> Unit,
 
     private inner class Chrome : WebChromeClient() {
         override fun onPermissionRequest(request: PermissionRequest) {
-            val at = home
+            val at = route
             if (at == null || request.origin.toString().trimEnd('/') != at.origin || request.resources.toList() != listOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) { request.deny(); return }
             voice.prepare() // whoever talks gets an answer
             asking?.deny()
@@ -171,7 +257,7 @@ class Pages(private val activity: Activity, private val goTo: (Address) -> Unit,
         }
         override fun onHideCustomView() = shrink()
     }
-    private fun shrink() { enlarged?.let { view.removeView(it.first); enlarged = null; repaint() } }
+    private fun shrink() { enlarged?.let { view.removeView(it.first); enlarged = null; paint(color) } }
 
     fun microphoneAnswered() {
         val request = asking ?: return
@@ -205,23 +291,18 @@ class Pages(private val activity: Activity, private val goTo: (Address) -> Unit,
 
     /** A file the home sends, such as the software for a board. The phone's own downloads don't know the home's certificate, or who's signed in. */
     private fun download(url: String, disposition: String?, type: String?) {
-        val at = home
+        val at = route
         if (at == null || !url.startsWith("${at.origin}/")) return
         val session = CookieManager.getInstance().getCookie(url)
         thread {
-            val bytes = runCatching {
-                val c = URL(url).openConnection()
-                at.trust?.let { t -> (c as HttpsURLConnection).apply { sslSocketFactory = t.sockets; hostnameVerifier = HostnameVerifier { _, _ -> true } } }
-                c.setRequestProperty("Cookie", session.orEmpty())
-                c.getInputStream().use { it.readBytes() }
-            }.getOrNull()
+            val bytes = runCatching { at.http.newCall(Request.Builder().url(url).header("Cookie", session.orEmpty()).build()).execute().use { if (it.isSuccessful) it.body.bytes() else null } }.getOrNull()
             activity.runOnUiThread { if (bytes == null) say(R.string.not_saved) else keep(URLUtil.guessFileName(url, disposition, type), type.orEmpty(), bytes) }
         }
     }
 
     /** What `web/src/native.js` calls. Only pages of a home get anything done with it. */
     private inner class Bridge {
-        private fun forHome(work: () -> Unit) { activity.runOnUiThread { val at = home; if (at != null && web.url?.startsWith("${at.origin}/") == true) work() } }
+        private fun forHome(work: () -> Unit) { activity.runOnUiThread { val at = route; if (at != null && web.url?.startsWith("${at.origin}/") == true) work() } }
         @JavascriptInterface fun homes() = forHome(chooseHome)
         @JavascriptInterface fun color(value: String) = forHome { runCatching { Color.parseColor(value) }.onSuccess(::paintPage) }
         @JavascriptInterface fun save(name: String, type: String, base64: String) = forHome { runCatching { Base64.decode(base64, Base64.DEFAULT) }.onSuccess { keep(name, type, it) } }

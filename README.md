@@ -276,14 +276,14 @@ Tap a device in Settings, Devices for its own settings: name, room and how it be
 
 ## The Android app
 
-The app finds Porchlight on your Wi-Fi by itself: open it, tap your home and sign in. It has the same screens as the browser, and a few things work better:
+A native app for phones, folding phones and tablets. Sign in with your email address and the code you get, pick your home from the list, and tap *Connect*. There's no address to type: on your home's Wi-Fi the app goes straight to your home, and from anywhere else through Porchlight Cloud, by itself.
 
-- **The microphone works right away**, for talking to your home and at the door. In a browser that takes extra steps. The phone asks once whether Porchlight may use it.
-- **It knows your home.** It remembers the certificate your home made, and never signs you in to anything else that has the same address on another Wi-Fi. When your home gets another address, the app finds it again and you stay signed in.
-- **Several homes.** The list has every home on this phone. *Find homes on this Wi-Fi* in Settings, Homes opens it, and so does holding the app's icon.
-- **Invitations:** copy the link from the email and paste it in *Address or invitation link*.
+1. At home, open Porchlight in your browser, go to Settings, Homes, and choose *Sign in* next to *Porchlight Cloud*.
+2. Put the app on your phone and sign in with the same email address. Your home is in the list.
 
-Like the browser, it only reaches your home on its Wi-Fi or through a VPN, and it doesn't tell you that someone rings while it's closed. It needs Android 8 or newer, with an up-to-date Android System WebView, which phones update by themselves. How to build it is in [the android folder](android/README.md).
+The home page, rooms, lighting, climate, shades, music, security, scenes and all device controls are made for the phone. Activities, cameras, Settings and everything you change about a page open as your home's own pages inside the app.
+
+It doesn't tell you yet that someone rings while it's closed. It needs Android 8 or newer, with an up-to-date Android System WebView, which phones update by themselves. The browser at home keeps working without the app. How to build it is in [the android folder](android/README.md).
 
 ## Add your own integrations
 

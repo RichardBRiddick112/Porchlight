@@ -7,56 +7,45 @@ import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.TRANSPORT_ETHERNET
 import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.net.NetworkRequest
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.Inet4Address
+import okhttp3.Dns
+import java.net.InetAddress
 import java.net.Socket
-import java.net.URL
+import javax.net.SocketFactory
 
 /** `network` is null for the way the phone would choose by itself, which also goes through a VPN. */
-class PhoneWay(val network: Network?) : Way {
-    override fun open(url: URL) = (network?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
-    override fun socket(): Socket = network?.socketFactory?.createSocket() ?: Socket()
-}
+class PhoneOut(val network: Network?, override val sockets: SocketFactory) : Out
 
 class Networks(context: Context) {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
 
     @Suppress("DEPRECATION") // the replacement only tells about changes, and this needs an answer now
     private fun local(): List<Network> = manager.allNetworks.filter { n ->
-        manager.getNetworkCapabilities(n)?.let { it.hasTransport(TRANSPORT_WIFI) || it.hasTransport(TRANSPORT_ETHERNET) } == true && !(manager.getNetworkCapabilities(n)!!.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+        manager.getNetworkCapabilities(n)?.let { (it.hasTransport(TRANSPORT_WIFI) || it.hasTransport(TRANSPORT_ETHERNET)) && !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) } == true
     }
-    private fun ways() = listOf(PhoneWay(null)) + local().map { PhoneWay(it) }
+    fun outs(): List<Out> = listOf(PhoneOut(null, own)) + local().map { PhoneOut(it, it.socketFactory) }
 
-    /** Tries it over each network the phone has. What went wrong is that of the first one, unless a home was found that isn't what it says. */
-    fun <T> anyWay(work: (PhoneWay) -> T): Pair<T, PhoneWay> {
-        var problem: Exception? = null
-        for (way in ways()) {
-            try { return Pair(work(way), way) } catch (e: Exception) { if (problem == null || e is OtherHome) problem = e }
-        }
-        throw problem ?: IOException()
+    /** What the phone would choose itself, also while the pages are told to use the Wi-Fi. Porchlight Cloud needs it: the Wi-Fi may have no internet. */
+    val own = object : SocketFactory() {
+        private fun now() = manager.activeNetwork?.socketFactory ?: getDefault()
+        override fun createSocket(): Socket = now().createSocket()
+        override fun createSocket(host: String?, port: Int): Socket = now().createSocket(host, port)
+        override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket = now().createSocket(host, port, localHost, localPort)
+        override fun createSocket(host: InetAddress?, port: Int): Socket = now().createSocket(host, port)
+        override fun createSocket(host: InetAddress?, port: Int, localHost: InetAddress?, localPort: Int): Socket = now().createSocket(host, port, localHost, localPort)
     }
-
-    val hasLocal: Boolean get() = local().isNotEmpty()
-
-    fun scan(stopped: () -> Boolean, found: (Home, PhoneWay) -> Unit) {
-        for (network in local()) {
-            val own = manager.getLinkProperties(network)?.linkAddresses?.map { it.address }?.filterIsInstance<Inet4Address>()?.firstOrNull { it.isSiteLocalAddress } ?: continue
-            val way = PhoneWay(network)
-            Finder.scan(way, own.hostAddress!!, stopped) { found(it, way) }
-        }
-    }
+    val dns = object : Dns { override fun lookup(hostname: String): List<InetAddress> = manager.activeNetwork?.getAllByName(hostname)?.toList() ?: Dns.SYSTEM.lookup(hostname) }
 
     /** From now on, the pages use this network too. */
-    fun use(way: PhoneWay?) { manager.bindProcessToNetwork(way?.network) }
+    fun use(out: PhoneOut?) { manager.bindProcessToNetwork(out?.network) }
 
-    fun watch(changed: (gone: Network?) -> Unit): () -> Unit {
+    /** Tells when there's another network, or one less. Android also names the ones that are there already, right after asking: those aren't news. */
+    fun watch(changed: () -> Unit): () -> Unit {
+        @Suppress("DEPRECATION") val known = manager.allNetworks.toMutableSet()
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = changed(null)
-            override fun onLost(network: Network) = changed(network)
+            override fun onAvailable(network: Network) { if (known.add(network)) changed() }
+            override fun onLost(network: Network) { known.remove(network); if (manager.boundNetworkForProcess == network) use(null); changed() }
         }
         manager.registerNetworkCallback(NetworkRequest.Builder().removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build(), callback)
         return { manager.unregisterNetworkCallback(callback) }
     }
-    val using: Network? get() = manager.boundNetworkForProcess
 }
