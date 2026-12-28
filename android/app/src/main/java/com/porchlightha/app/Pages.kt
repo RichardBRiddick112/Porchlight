@@ -87,8 +87,9 @@ class Pages(private val activity: Activity, private val goTo: (Address) -> Unit,
     fun repaint() = paint(color)
     private fun paintPage(now: Int) { color = now; web.setBackgroundColor(now); if (view.visibility == View.VISIBLE) paint(now) }
 
-    fun resume() { web.onResume(); web.resumeTimers() }
-    fun pause() { voice.hush(); web.onPause(); web.pauseTimers(); CookieManager.getInstance().flush() }
+    // Not pauseTimers: that stops every page in the app, also the one of a screen that's just opening.
+    fun resume() = web.onResume()
+    fun pause() { voice.hush(); web.onPause(); CookieManager.getInstance().flush() }
     fun close() { voice.close(); view.removeAllViews(); web.destroy() }
 
     /** Closes what's open, or goes to the page before this one. `nothing` runs if there's nowhere to go. */
