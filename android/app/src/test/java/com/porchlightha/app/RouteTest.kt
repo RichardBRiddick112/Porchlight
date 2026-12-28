@@ -60,6 +60,17 @@ class RouteTest {
         assertTrue(line(r).picture("/porchlight.crt").decodeToString().contains("BEGIN CERTIFICATE"))
     }
 
+    /** Android stops an app that reads from the network on the screen's own thread, which only shows with an answer that is large enough. */
+    @Test fun `answers are never read on the thread of the screen`() = runBlocking<Unit> {
+        val r = come(signedIn())
+        val screen = Thread.currentThread()
+        val readOn = Collections.synchronizedList(mutableListOf<Thread>())
+        val watched = r.http.newBuilder().eventListener(object : okhttp3.EventListener() { override fun responseBodyEnd(call: okhttp3.Call, byteCount: Long) { readOn += Thread.currentThread() } }).build()
+        val line = line(Route(r.home, r.host, r.port, r.origin, r.trust, r.out, r.tunnel, watched))
+        line.ask("snapshot", args()); line.picture("/porchlight.crt")
+        assertEquals(2, readOn.size); assertFalse(screen in readOn)
+    }
+
     @Test fun `from elsewhere it goes through the cloud, and everything works the same`() = runBlocking<Unit> {
         pretend("local" to listOf(NOBODY))
         val r = come(signedIn())

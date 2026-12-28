@@ -1,7 +1,9 @@
 package com.porchlightha.app
 
 import com.porchlightha.screens.HomeError
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -30,8 +32,9 @@ suspend fun Call.answer(): Response = suspendCancellableCoroutine { waiting ->
     })
 }
 
-/** A call the way Porchlight and Porchlight Cloud both take them: JSON there and back, and what goes wrong is a sentence for people. */
-suspend fun OkHttpClient.ask(url: String, args: JsonObject, headers: Map<String, String> = emptyMap(), onAnswer: (Response) -> Unit = {}): JsonElement {
+/** A call the way Porchlight and Porchlight Cloud both take them: JSON there and back, and what goes wrong is a sentence for people.
+ * The answer is read away from the screen's own thread: a large one is still arriving, and Android stops an app that waits for it there. */
+suspend fun OkHttpClient.ask(url: String, args: JsonObject, headers: Map<String, String> = emptyMap(), onAnswer: (Response) -> Unit = {}): JsonElement = withContext(Dispatchers.IO) {
     val request = Request.Builder().url(url).post(args.toString().toRequestBody(JSON)).apply { for ((k, v) in headers) header(k, v) }.build()
     newCall(request).answer().use { r ->
         val body = try { r.body.string() } catch (e: IOException) { "" }
@@ -42,7 +45,7 @@ suspend fun OkHttpClient.ask(url: String, args: JsonObject, headers: Map<String,
             throw HomeError(text("error") ?: "Something went wrong. Try again in a moment.", text("code") ?: if (r.code == 401) "sign-in" else "")
         }
         onAnswer(r)
-        return json ?: throw IOException("Not an answer")
+        json ?: throw IOException("Not an answer")
     }
 }
 

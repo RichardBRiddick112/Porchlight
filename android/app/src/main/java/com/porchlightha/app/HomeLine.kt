@@ -16,6 +16,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * What the native screens use to talk to a home. When the way there stops working, such as when someone leaves the house, it finds
@@ -30,12 +31,12 @@ class HomeLine(private var route: Route?, private val sessions: Sessions, privat
     private suspend fun way(): Route = finding.withLock { route ?: find(last).also { route = it; last = it.host; onRoute(it) } }
     private fun lost(r: Route) { if (route === r) { route = null; r.tunnel?.close() } }
     /** The phone is on another network, so there may be a better way, or this one is gone. */
-    fun lookAgain() { val r = route; route = null; live?.cancel(); r?.tunnel?.close(); r?.http?.connectionPool?.evictAll() }
+    fun lookAgain() { val r = route; route = null; live?.cancel(); r?.tunnel?.close(); r?.http?.let { thread(name = "goodbye") { it.connectionPool.evictAll() } } } // saying goodbye is network traffic too
     private fun headers(r: Route) = sessions.get(r)?.let { mapOf("Cookie" to it) } ?: emptyMap()
     private fun away(r: Route) = HomeError("${r.home.name} isn’t answering. It keeps trying.", "network")
 
     override suspend fun ask(name: String, args: JsonObject): JsonElement { val r = way(); return try { r.http.ask("${r.origin}/api/$name", args, headers(r)) } catch (e: IOException) { lost(r); throw away(r) } }
-    override suspend fun picture(path: String): ByteArray { val r = way(); return try { r.http.newCall(Request.Builder().url(r.origin + path).apply { for ((k, v) in headers(r)) header(k, v) }.build()).answer().use { if (!it.isSuccessful) throw HomeError("No picture"); withContext(Dispatchers.IO) { it.body.bytes() } } } catch (e: IOException) { throw away(r) } }
+    override suspend fun picture(path: String): ByteArray { val r = way(); return try { withContext(Dispatchers.IO) { r.http.newCall(Request.Builder().url(r.origin + path).apply { for ((k, v) in headers(r)) header(k, v) }.build()).answer().use { if (!it.isSuccessful) throw HomeError("No picture"); it.body.bytes() } } } catch (e: IOException) { throw away(r) } }
 
     override suspend fun listen(onOpen: suspend () -> Unit, onEvent: suspend (JsonObject) -> Unit) {
         val r = way()
