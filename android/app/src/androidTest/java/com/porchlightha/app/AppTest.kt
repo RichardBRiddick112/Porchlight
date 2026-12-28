@@ -46,6 +46,11 @@ class AppTest {
         while (js("Boolean($code)") != "true") { assertTrue("Timed out waiting for $what: ${js("location.href + ' ' + document.body.innerText.slice(0, 300)")}", System.currentTimeMillis() < end); Thread.sleep(300) }
     }
 
+    private fun tap(text: String) {
+        val it = device.wait(Until.findObject(By.pkg(context.packageName).textStartsWith(text)), patience)
+        assertNotNull("$text is on the screen", it)
+        it.click()
+    }
     private fun picture(name: String) { Thread.sleep(1500); device.executeShellCommand("screencap -p /data/local/tmp/porchlight-$name.png") }
 
     @Test fun findsTheHomeSignsInAndTheMicrophoneWorks() {
@@ -75,21 +80,26 @@ class AppTest {
         js("window.said = ''; window.porchlightSaid = (id, what) => { said += id + what + ' ' }; PorchlightApp.say(7, 'Good evening')")
         until("the voice", "/7end|7error/.test(window.said)")
 
-        // Back closes what's on top first, then goes back a page.
-        js("location.hash = '#/settings/backup'")
-        until("the settings", "document.body.innerText.includes('Save a backup')")
+        // With real taps, because going back skips pages that opened by themselves.
+        tap("Settings")
+        until("the settings", "location.hash === '#/settings'")
+        js("[...document.querySelectorAll('a')].find((a) => a.hash === '#/settings/backup').scrollIntoView({ block: 'center' })")
+        tap("Backup")
+        until("the page about backups", "document.body.innerText.includes('Save a backup')")
         picture("4-settings")
-        js("[...document.querySelectorAll('button')].find((b) => b.textContent.includes('Save backup file')).click()")
+        tap("Save backup file")
         assertNotNull("the phone asks where to put the file", device.wait(Until.findObject(By.textStartsWith("porchlight-backup-")), patience))
         picture("5-save")
         device.pressBack()
-        assertNotNull(device.wait(Until.findObject(By.pkg(context.packageName)), patience))
+        assertNotNull("back in the app", device.wait(Until.findObject(By.pkg(context.packageName).text("Save backup file")), patience))
+
+        // Back closes what's on top first, then goes back a page.
         js("{ const d = document.createElement('dialog'); document.body.append(d); d.showModal() }")
         device.pressBack()
         until("the sheet to close", "!document.querySelector('dialog[open]')")
         assertEquals("\"#/settings/backup\"", js("location.hash"))
         device.pressBack()
-        until("the page before", "!location.hash.includes('backup')")
+        until("the page before", "location.hash === '#/settings'")
 
         js("localStorage.setItem('porchlight-theme', 'day'); location.hash = '#/rooms'; location.reload()")
         until("the rooms", "document.body.innerText.includes('Living room')")
