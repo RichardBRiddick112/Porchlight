@@ -257,13 +257,13 @@ store.data.customPages.push({ id: 'party', name: 'Party', icon: 'party', items: 
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
-  snapshot: () => ({ ...hub.snapshot(), ...hub.services.view(user), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
+  snapshot: () => ({ ...hub.snapshot(), ...hub.services.view(user), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], cloud: { site: 'users.porchlightha.com', email: '', attached: false, connected: false }, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
   'invite.list': () => [{ id: 'inv', email: 'jordan@example.com', role: 'member', expires: Date.now() + 6 * 86_400_000, late: false }],
   'user.email': ({ id: who, email }) => { people.find((p) => p.id === who).email = email && cleanAddress(email); hub.changed(); },
   'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };
-const blocked = ['user.add', 'invite.send', 'invite.remove', 'home.add', 'home.open', 'home.move', 'home.forget', 'user.remove', 'user.unlink', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
+const blocked = ['user.add', 'invite.send', 'invite.remove', 'home.add', 'home.open', 'home.move', 'home.forget', 'cloud.code', 'cloud.attach', 'user.remove', 'user.unlink', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
 export async function rpc(name, args = {}) {
   await new Promise((r) => { setTimeout(r, 40); });
   if (blocked.includes(name)) throw new UserError('This is switched off in the preview.');

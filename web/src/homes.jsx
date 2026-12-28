@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Check, ChevronRight, House, Pencil, Plus, Trash2 } from 'lucide-preact';
 import { app, attempt, leaveFor, rpc, start, toast } from './client.js';
 import { phone } from './native.js';
+import { CloudCard } from './cloud.jsx';
 import { goTo } from './route.js';
 import { Button, Confirm, Field, Mark, PageHead, Sheet } from './ui.jsx';
 
@@ -145,6 +146,8 @@ export function HomesSection({ home }) {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const account = home.homes.find((h) => h.how === 'account');
+  const attached = home.cloud.attached && home.homes.find((h) => h.how === 'account' && h.url.endsWith(`//${home.cloud.site}`)); // has a line of its own
+  const homes = home.homes.filter((h) => h !== attached);
   const guest = !home.user.hasPassword && account; // the account itself is in the other home
   const add = async (e) => {
     e.preventDefault();
@@ -155,13 +158,14 @@ export function HomesSection({ home }) {
   const move = async (e) => { e.preventDefault(); if (await attempt('home.move', { id: moving.id, url }, 'Address saved')) setMoving(null); };
   const says = { open: '', account: 'Your account opens this home', via: `Through ${account?.name}` };
   return <>
-    <p>{guest ? `You come in with your account from ${account.name}. Add more homes there.` : home.homes.length ? 'Tap a home to open it. On the home page, tap the name of the home to switch.' : 'Do you have Porchlight in another home, such as a vacation house? Add it here, and your account opens both.'}</p>
-    {home.homes.length > 0 && <ul class="list home-list">{home.homes.map((h) => <li key={h.id}><button type="button" class="list-main" onClick={() => switchTo(h)}><span class="disc"><House size={22} aria-hidden="true" /></span><span><strong>{h.name}</strong><span class="muted">{[says[h.how], short(h.url)].filter(Boolean).join(', ')}</span></span></button>
+    <CloudCard home={home} account={attached} />
+    <p>{guest ? `You come in with your account from ${account.name}. Add more homes there.` : homes.length ? 'Tap a home to open it. On the home page, tap the name of the home to switch.' : 'Do you have Porchlight in another home, such as a vacation house? Add it here, and your account opens both.'}</p>
+    {homes.length > 0 && <ul class="list home-list">{homes.map((h) => <li key={h.id}><button type="button" class="list-main" onClick={() => switchTo(h)}><span class="disc"><House size={22} aria-hidden="true" /></span><span><strong>{h.name}</strong><span class="muted">{[says[h.how], short(h.url)].filter(Boolean).join(', ')}</span></span></button>
       {h.how === 'open' && <button type="button" class="round" aria-label={`Change the address of ${h.name}`} onClick={() => { setUrl(h.url); setMoving(h); }}><Pencil size={18} aria-hidden="true" /></button>}
       {h.how !== 'via' && !(guest && h === account) && <button type="button" class="round" aria-label={`Remove ${h.name}`} onClick={() => setRemoving(h)}><Trash2 size={18} aria-hidden="true" /></button>}</li>)}</ul>}
     {!guest && <Button tone="primary" icon={Plus} onClick={() => { setUrl(''); setAdding(true); }}>Add a home</Button>}
     {phone && <Button onClick={() => phone.homes()}>Find homes on this Wi-Fi</Button>}
-    <p class="help">Every home runs its own Porchlight, and nothing goes through a company in between. A home only opens when this phone or computer can reach it: on its Wi-Fi, or through a VPN to it.</p>
+    <p class="help">Every home runs its own Porchlight. In a browser, a home only opens when this phone or computer can reach it: on its Wi-Fi, or through a VPN to it.</p>
     {adding && <Sheet title="Add a home" sub="You sign in there one last time. After that, your account from here opens it." onClose={() => setAdding(false)}><form onSubmit={add}>
       <Address value={url} onInput={(e) => setUrl(e.currentTarget.value)} />
       <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Continue</Button></div></form></Sheet>}

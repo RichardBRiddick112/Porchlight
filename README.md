@@ -206,7 +206,13 @@ Do you have Porchlight in more than one home? Open Settings, Homes in one of the
 - A home only opens when your phone can reach it: on its Wi-Fi, or through a VPN to it.
 - The clocks of the two computers can't be more than 5 minutes apart.
 
-*Porchlight Cloud* is a website that does the same for people who'd rather have their account there: it confirms who you are with a code by email, and each home decides who gets in. In Settings, People the owner sees who signs in with it. The bin next to someone's name keeps them out right away, also when the internet is out.
+*Porchlight Cloud* opens your home in the Porchlight app from anywhere, without an address to type or a change to your router. In Settings, Homes choose *Sign in* next to it, type your email address, and then the code you get. Your home connects by itself from then on, also after a restart. Everyone in the home does this once for their own account.
+
+- Nothing goes to Porchlight Cloud until someone signs in. Then it gets their name and email address, and the name and addresses of your home. What passes between the phone and your home is encrypted with your home's own certificate, so it can't be read there.
+- The code by email is enough to come in, also to open doors. So whoever gets into your email, or runs Porchlight Cloud, could sign in as you.
+- To use your own copy of the website, set `PORCHLIGHT_CLOUD` to its address.
+
+The website, [users.porchlightha.com](https://users.porchlightha.com), does the same as another home for people who'd rather have their account there: it confirms who you are with a code by email, and each home decides who gets in. In Settings, People the owner sees who signs in with it. The bin next to someone's name keeps them out right away, also when the internet is out.
 
 Is the internet out at home? Phones that are signed in at the home's own address don't notice. On another phone, turn off Wi-Fi, sign in to Porchlight Cloud on mobile data, turn Wi-Fi back on and tap your home within 15 minutes. A name and password for the home itself always work too.
 

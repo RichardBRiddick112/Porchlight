@@ -10,8 +10,8 @@
 // It only works in that direction. The other home, and whoever owns it, can't use the secret to get into the account's home.
 //
 // user.homes: what this account can open: { id, name, url, link, secret }. `id` is the other home's own id.
-// user.linked: which homes may open this account: { link, secret, id, name, url, homes, email }. `homes` are that account's other homes, to switch to.
-//   `email` is what Porchlight Cloud says the account's address is, for the owner's list of people.
+// user.linked: which homes may open this account: { link, secret, id, name, url, homes, email, cloud }. `homes` are that account's other homes, to switch to.
+//   `email` is what Porchlight Cloud says the account's address is, for the owner's list of people. `cloud` when they signed in to it here, see cloud.js.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { atHome } from './lib/certificate.js';
 import { UserError } from './core/errors.js';
