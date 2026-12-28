@@ -9,6 +9,7 @@ import { UserError } from '../../server/core/errors.js';
 import { createEsphome } from '../../server/core/esphome.js';
 import { pretendBuilder, thingsIn } from './preview-esphome.js';
 import { pretendMusic } from './preview-music.js';
+import { online } from './preview-online.js';
 import { voice } from './preview-voice.js';
 import { zigbee } from './preview-zigbee.js';
 
@@ -69,6 +70,7 @@ const FRESH = {
 };
 let changing = false; // someone is changing a device that's already there, which works here
 const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; if (FRESH[config.host]) return { uid: config.host, name: FRESH[config.host].name, config: { ...config, fresh: true } }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
+online(stubs, store.data);
 stubs.denon.connect = receiver;
 stubs.lutron.connect = lighting;
 stubs.globalcache.connect = adapter;
@@ -179,10 +181,22 @@ const addons = {
     const timer = setInterval(() => { it.percent += 7; if (it.percent > 99) { clearInterval(timer); end(); } }, 400);
   },
 };
+// There's a newer version here, and updating goes through its steps without changing anything.
+const release = { version: '1.69.0', newest: '1.70.0', update: true, reached: true, changes: [{ version: '1.70.0', text: 'An example of what a new version brings' }] };
+let going = '';
+addons.updating = async () => ({ step: going, problem: '', kept: false });
+addons.update = async () => {
+  ['download', 'build', 'save', 'restart', ''].forEach((s, i) => setTimeout(() => {
+    going = s;
+    if (!s) Object.assign(release, { version: release.newest, update: false, changes: [] });
+  }, i * 2500));
+};
+const releases = { look: async () => ({ ...release }) };
 const builderAbout = builder.about;
 builder.about = async () => (addon.state === 'running' ? builderAbout() : { url: '', state: 'missing' });
 const api = createApi(hub, {
   addons,
+  releases,
   codes,
   voice,
   esphome: createEsphome(hub, { builder, find: async () => [...builder.kept.values()].filter((d) => d.version || d.built).map((d) => { if (d.built) Object.assign(d, { on: d.built, built: null, version: '2026.12.2' }); return d; }).map((d) => ({ config: { host: '192.168.1.91', node: d.name } })) }),
@@ -190,14 +204,15 @@ const api = createApi(hub, {
   homeHost: async (v) => v,
   searchCities: (q) => CITIES.filter((c) => c[0].toLowerCase().includes(q.toLowerCase())).map(([label, lat, lon]) => ({ label, lat, lon })),
   timeZone: (lat) => CITIES.find((c) => c[1] === lat)?.[3] ?? 'UTC',
-  discover: async () => {
+  discover: async ({ network } = {}) => {
     await new Promise((r) => { setTimeout(r, 1800); });
     const known = (f) => hub.data.connections.some((c) => c.config.fresh && c.type === f.type);
     return { networks: ['192.168.1'], found: [
       { type: 'hue', brand: 'Philips Hue', category: 'lights', name: 'Upstairs Hue Bridge', config: { host: '192.168.1.18' }, ask: [], added: false },
       { type: 'roku', brand: 'Roku', category: 'tv', name: 'Den TV', config: { host: '192.168.1.40' }, ask: [], added: false },
       { type: 'sonos', brand: 'Sonos', category: 'media', name: 'Patio speaker', config: { host: '192.168.1.51' }, ask: [], added: false },
-    ].map((f) => ({ ...f, added: known(f) })) };
+      ...(network === '192.168.1.62' ? [{ type: 'roku', brand: 'Roku', category: 'streamers', name: 'Roku Ultra', config: { host: '192.168.1.62' }, ask: [], added: false }] : []),
+    ].map((f) => ({ ...f, added: known(f) })), ...(network ? { device: { host: network, state: network === '192.168.1.62' ? 'found' : 'silent' } } : {}) };
   },
 });
 hub.start();
@@ -210,6 +225,7 @@ Object.assign(scene('Arriving home', 'door', [['ceiling', { on: true, brightness
 const rule = (r) => store.data.automations.push({ id: newId(), enabled: true, condition: { type: 'always' }, lastRun: null, ...r });
 rule({ name: 'Lamp on at sunset', trigger: { type: 'sunset', offset: -15, days: [] }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, brightness: 60 } }] });
 rule({ name: 'Hallway light when someone walks by', trigger: { type: 'device', deviceId: id('motion'), prop: 'motion', op: 'is', value: true, minutes: 0 }, condition: { type: 'dark' }, actions: [{ type: 'device', deviceId: id('counter'), set: { on: true } }] });
+rule({ name: 'Bring the plants inside', trigger: { type: 'weather', event: 'below', value: 0 }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, color: { h: 232, s: 90 } } }] });
 rule({ name: 'Weeknight bedtime', enabled: false, trigger: { type: 'time', at: '22:30', days: [0, 1, 2, 3, 4] }, actions: [{ type: 'scene', sceneId: night.id }] });
 
 const on = (d) => ({ type: 'device', deviceId: id(d), set: { on: true } });
@@ -254,13 +270,13 @@ store.data.customPages.push({ id: 'party', name: 'Party', icon: 'party', items: 
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
-  snapshot: () => ({ ...hub.snapshot(), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
+  snapshot: () => ({ ...hub.snapshot(), ...hub.services.view(user), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], cloud: { site: 'users.porchlightha.com', email: '', attached: false, connected: false }, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
   'invite.list': () => [{ id: 'inv', email: 'jordan@example.com', role: 'member', expires: Date.now() + 6 * 86_400_000, late: false }],
   'user.email': ({ id: who, email }) => { people.find((p) => p.id === who).email = email && cleanAddress(email); hub.changed(); },
   'integration.list': () => __DRIVERS__.map((d) => ({ file: `${d.type}.js`, name: d.name, type: d.type, version: d.version, category: d.category, problem: '', stillWorking: false, inUse: store.data.connections.filter((c) => c.type === d.type).length })).sort((a, b) => a.name.localeCompare(b.name)),
 };
-const blocked = ['user.add', 'invite.send', 'invite.remove', 'home.add', 'home.open', 'home.move', 'home.forget', 'user.remove', 'user.unlink', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
+const blocked = ['user.add', 'invite.send', 'invite.remove', 'home.add', 'home.open', 'home.move', 'home.forget', 'cloud.code', 'cloud.attach', 'user.remove', 'user.unlink', 'user.password', 'backup.save', 'backup.restore', 'sign-out', 'photo.save', 'photo.remove'];
 export async function rpc(name, args = {}) {
   await new Promise((r) => { setTimeout(r, 40); });
   if (blocked.includes(name)) throw new UserError('This is switched off in the preview.');

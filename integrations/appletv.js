@@ -1,6 +1,6 @@
 /*
 Apple TV
-Version 1.0.0
+Version 1.0.1
 
 For Apple TV HD and Apple TV 4K.
 
@@ -17,6 +17,7 @@ For Apple TV HD and Apple TV 4K.
 - This was tested against a simulated device, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-28): Listed under Video streamer.
 - 1.0.0 (2026-12-23): First version.
 */
 import { UserError } from '../server/core/errors.js';
@@ -38,7 +39,7 @@ async function find(config, timeout) {
 }
 
 export default {
-  type: 'appletv', name: 'Apple TV', category: 'media', ports: [7000],
+  type: 'appletv', name: 'Apple TV', category: 'streamers', ports: [7000],
   blurb: 'Apple TV HD and 4K. Remote buttons, apps and power.',
   note: 'If no number appears, open Settings on the Apple TV, then AirPlay and HomeKit, and set Allow Access to “Anyone on the Same Network”.',
   fields: [{ key: 'host', label: 'Apple TV address', type: 'address', required: true }],

@@ -18,18 +18,19 @@ export const READINGS = {
   contact: ['Open or closed', yes('Closed', 'Open')],
   leak: ['Water', yes('Water detected', 'Dry')],
   smoke: ['Smoke', yes('Smoke detected', 'All clear')],
+  outage: ['Whether the power is out', yes('Power is out', 'Power is on')],
   power: ['Power use', (v) => `${Math.round(v)} W`],
   battery: ['Battery', (v) => `${Math.round(v)}%`],
   value: ['Reading', (v, home, d) => withUnit(v, d.meta.unit)],
   text: ['What it says', String],
 };
 /** These say what they are by themselves. The others need it next to the name of the device. */
-const PLAIN = ['temperature', 'motion', 'contact', 'person', 'leak', 'smoke', 'value', 'text'];
+const PLAIN = ['temperature', 'motion', 'contact', 'person', 'leak', 'smoke', 'outage', 'value', 'text'];
 
 export function reading(d, key, home) {
   const [name, say] = READINGS[key] ?? ['Reading', String];
   const value = d.state[key];
-  return { value: !d.online ? 'Not responding' : value == null ? 'No reading yet' : say(value, home, d), name: PLAIN.includes(key) ? d.name : `${d.name}, ${name.toLowerCase()}`, alarm: d.online && ['leak', 'smoke', 'visitor'].includes(key) && Boolean(value) };
+  return { value: !d.online ? 'Not responding' : value == null ? 'No reading yet' : say(value, home, d), name: PLAIN.includes(key) ? d.name : `${d.name}, ${name.toLowerCase()}`, alarm: d.online && ['leak', 'smoke', 'outage', 'visitor'].includes(key) && Boolean(value) };
 }
 
 /** @returns [{ show, name, now, wide }], where `now` is what it would say at this moment */

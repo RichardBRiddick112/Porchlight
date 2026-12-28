@@ -10,6 +10,7 @@ import { Mailer } from './mail.js';
 import { activitiesFor, customPagesFor, favoritesFor } from './pages.js';
 import { unshare } from './equipment-zones.js';
 import { newId } from './id.js';
+import { Services } from './services.js';
 import { isDark, sunTimes } from './time.js';
 
 export { newId };
@@ -29,6 +30,7 @@ export const emptyData = () => ({
   customPages: [], icons: {}, // pages of the household's own in the bar, see pages.js, and icons they added
   esphome: {}, // where ESPHome's builder is, and the rooms for devices that aren't connected yet, see esphome.js
   favorites: [], // on the home page, for everyone. Someone's own are in user.pages.home
+  cloud: null, // the key this home has at Porchlight Cloud, see server/cloud.js
   mail: null, // the mail server automations send through, with its password, see mail.js
   voice: null, // the AI that people talk to, with its key, see voice.js
   voiceGuide: { notes: '', keep: false, missed: [] }, // what the owner told that AI, and what it couldn't do
@@ -52,6 +54,7 @@ export class Hub {
     this.reports = new Map(); // device id -> what the device itself last said, by property: { value, at }
     this.runtime = new Map(); // connection id -> { status, message, api }
     this.listeners = new Set();
+    this.services = new Services(this); // the weather and calendars
     this.automations = new Automations(this);
     this.mailer = mail && new Mailer(this, mail);
     this.activities = new Activities(this, { speed });
@@ -85,14 +88,17 @@ export class Hub {
 
   // ---- connections -------------------------------------------------------
 
+  /** Something about a connection for the history. Everyone reads that, so whose calendar came and went isn't in it, and neither is a weather service that was busy for a moment. */
+  noteAbout(conn, text, options) { if (!conn?.service) this.note(text, options); }
+
   setStatus(id, status, message = '') {
     const rt = this.runtime.get(id);
     if (!rt || (rt.status === status && rt.message === message)) return;
     const was = rt.status;
     Object.assign(rt, { status, message, since: Date.now() });
     const conn = this.data.connections.find((c) => c.id === id);
-    if (status === 'error' && was === 'ok') this.note(`${conn?.name ?? 'A device'} stopped responding`, { icon: 'alert' });
-    if (status === 'ok' && was === 'error') this.note(`${conn?.name ?? 'A device'} is back`, { icon: 'check' });
+    if (status === 'error' && was === 'ok') this.noteAbout(conn, `${conn?.name ?? 'A device'} stopped responding`, { icon: 'alert' });
+    if (status === 'ok' && was === 'error') this.noteAbout(conn, `${conn?.name ?? 'A device'} is back`, { icon: 'check' });
     this.emit({ type: 'data' });
   }
 
@@ -101,9 +107,12 @@ export class Hub {
     const rt = { status: 'connecting', message: '', since: Date.now(), api: null, closed: false, lastSearch: 0 };
     this.runtime.set(conn.id, rt);
     if (!driver) return this.setStatus(conn.id, 'error', 'The integration for this device isn’t loaded. See Settings, Integrations.');
+    const hub = this;
     const live = () => !rt.closed && this.runtime.get(conn.id) === rt;
     const ctx = {
       config: conn.config,
+      /** Where the home is: its town, time zone and units, for online services. */
+      get home() { return hub.data.home; },
       get parts() { return structuredClone(conn.parts ?? []); },
       log: (...a) => this.log(`[${conn.type} ${conn.name}]`, ...a),
       setDevices: (list) => live() && this.setDevices(conn, list),
@@ -115,11 +124,12 @@ export class Hub {
         this.setState(id, right);
       },
       setOnline: (nativeId, on) => live() && this.setDeviceOnline(`${conn.id}:${nativeId}`, on),
+      setService: (data) => live() && this.services.set(conn, data),
       ok: () => live() && this.setStatus(conn.id, 'ok'),
       fail: (error) => {
         if (!live()) return;
         ctx.log(error?.message ?? error);
-        this.setStatus(conn.id, 'error', error instanceof UserError ? error.message
+        this.setStatus(conn.id, 'error', error instanceof UserError ? error.message : conn.service ? `${conn.name} didn’t answer in a way this app understands. It tries again by itself.`
           : `Can't reach ${conn.name}. Check that it's plugged in and on the same network as this app.`);
         if (Date.now() - rt.since > RELOCATE_AFTER) this.findAgain(conn, rt);
       },
@@ -172,7 +182,8 @@ export class Hub {
     this.emit({ type: 'data' });
   }
 
-  async addConnection(type, input) {
+  /** @param own what to keep with a service: its kind, and whose it is. See services.js */
+  async addConnection(type, input, own = {}) {
     const driver = this.drivers[type];
     if (!driver) throw new UserError("That kind of device isn't supported.");
     const shared = this.data.shared[type] ?? {};
@@ -182,10 +193,10 @@ export class Hub {
       if (typeof config[f.key] === 'string' && f.type !== 'password') config[f.key] = config[f.key].trim();
       if (f.required && !config[f.key]) throw new UserError(`Please fill in "${f.label}".`);
     }
-    const found = await this.setUp(driver, config);
+    const found = await this.setUp(driver, config, this.isOwner(own.userId));
     // Some devices need a second step, such as typing a number they're showing.
     if (found.ask) return found;
-    const existing = this.data.connections.find((c) => c.type === type && found.uid && c.uid === found.uid);
+    const existing = this.data.connections.find((c) => c.type === type && found.uid && c.uid === found.uid && c.userId === own.userId);
     this.remember(driver, found.config);
     if (existing) {
       // Adding the same thing twice just refreshes it, so nobody ends up with doubles.
@@ -193,21 +204,24 @@ export class Hub {
       await this.reopen(existing.id);
       return existing;
     }
-    const conn = { id: newId(), type, name: found.name || driver.name, uid: found.uid ?? '', config: found.config, shared: Boolean(driver.shared) };
+    const conn = { id: newId(), type, name: found.name || driver.name, uid: found.uid ?? '', config: found.config, shared: Boolean(driver.shared), ...own };
     this.data.connections.push(conn);
     this.open(conn);
-    this.note(`${conn.name} was added`, { icon: 'plus' });
+    this.noteAbout(conn, `${conn.name} was added`, { icon: 'plus' });
     this.changed();
     return conn;
   }
 
-  async setUp(driver, config) {
-    try { return await driver.setup(config); } catch (e) {
+  /** @param owner whether an owner is asking. Anyone can connect a calendar, but only an owner may point the app at things inside the home. */
+  async setUp(driver, config, owner = true) {
+    try { return await driver.setup(config, { home: this.data.home, owner }); } catch (e) {
       if (e instanceof UserError) throw e;
       this.log(`setup failed for ${driver.type}:`, e.message);
-      throw new UserError(`Couldn't connect to ${driver.name}. Check that it's switched on, then try again.`);
+      throw new UserError(driver.service ? `Couldn’t connect to ${driver.name}. Check what you filled in, then try again.` : `Couldn't connect to ${driver.name}. Check that it's switched on, then try again.`);
     }
   }
+
+  isOwner(userId) { return !userId || this.data.users.find((u) => u.id === userId)?.role === 'owner'; }
 
   /** Keeps what the next device of the same brand can use too, such as an account's email and password. */
   remember(driver, config) {
@@ -264,7 +278,7 @@ export class Hub {
       if (result.ask) return result;
       Object.assign(conn, { config: result.config, uid: result.uid });
       this.remember(driver, conn.config);
-      this.note(`The settings of ${name ?? conn.name} were changed`, { icon: 'check' });
+      this.noteAbout(conn, `The settings of ${name ?? conn.name} were changed`, { icon: 'check' });
     }
     if (name !== undefined) {
       if (devices.length === 1 && devices[0].name !== name) Object.assign(devices[0], { name, renamed: true });
@@ -292,14 +306,14 @@ export class Hub {
     let done = false;
     try {
       let found;
-      try { found = await this.setUp(driver, config); } catch (e) {
+      try { found = await this.setUp(driver, config, this.isOwner(conn.userId)); } catch (e) {
         if (!moved) throw e;
         if (!anyway) throw new UserError(e.message, 'anyway');
         found = { config, uid: conn.uid };
       }
       if (found.ask) return found;
       const uid = found.uid ?? '';
-      const twin = uid && this.data.connections.find((c) => c !== conn && c.type === conn.type && c.uid === uid);
+      const twin = uid && this.data.connections.find((c) => c !== conn && c.type === conn.type && c.uid === uid && c.userId === conn.userId);
       if (twin) throw new UserError(`That's ${twin.name}, which is already connected.`);
       // Without a serial number, the address is what tells devices apart, so then a new one says nothing.
       const known = conn.uid && uid && !conn.uid.includes(conn.config.host);
@@ -316,11 +330,12 @@ export class Hub {
     const conn = this.data.connections.find((c) => c.id === id);
     if (!conn) return;
     await this.close(id);
+    this.services.forget(id);
     // Some devices only accept one owner at a time, so tell them they're free again. It's fine if they don't hear it.
     Promise.resolve(this.drivers[conn.type]?.forget?.(conn.config)).catch((e) => this.log('forget failed', e.message));
     this.data.connections = this.data.connections.filter((c) => c.id !== id);
     for (const d of Object.values(this.data.devices)) if (d.connId === id) this.dropDevice(d.id);
-    this.note(`${conn.name} was removed`, { icon: 'minus' });
+    this.noteAbout(conn, `${conn.name} was removed`, { icon: 'minus' });
     this.changed();
   }
 
@@ -618,7 +633,7 @@ export class Hub {
       people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email), local: Boolean(u.local) })),
       voice: this.data.voice && { ai: this.data.voice.ai, problem: Boolean(this.data.voice.problem), keep: Boolean(this.data.voiceGuide?.keep) },
       mail: this.data.mail && { problem: Boolean(this.data.mail.problem) },
-      connections: this.data.connections.map((c) => {
+      connections: this.data.connections.filter((c) => !c.service).map((c) => {
         const rt = this.runtime.get(c.id);
         return { id: c.id, type: c.type, name: c.name, host: c.config.host ?? '', status: rt?.status ?? 'connecting', message: rt?.message ?? '',
           shared: Boolean(c.shared), zoneId: c.zoneId ?? null, parts: this.drivers[c.type]?.parts ?? null, network: this.drivers[c.type]?.network ?? null, added: (c.parts ?? []).map(({ id, kind, link, output, relay, buttons }) => ({ id, kind, ...(link ? { link, uses: [output, relay?.close, relay?.stop].filter(Boolean), buttons: buttons?.length } : {}) })) };

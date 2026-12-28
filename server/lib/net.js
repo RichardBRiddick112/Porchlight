@@ -80,15 +80,20 @@ export function request(url, { method = 'GET', headers = {}, body, timeout = 500
  */
 export const getJson = async (url, options) => JSON.parse(await request(url, options));
 
-export function portOpen(host, port, timeout = 700) {
+/**
+ * Knocks on one port. `closed` means something is at that address, but doesn't listen there; `silent` that nothing answered at all.
+ * @returns {Promise<'open' | 'closed' | 'silent'>}
+ */
+export function knock(host, port, timeout = 700) {
   return new Promise((resolve) => {
     const s = net.connect({ host, port });
-    const done = (ok) => { s.destroy(); resolve(ok); };
-    s.setTimeout(timeout, () => done(false));
-    s.once('connect', () => done(true));
-    s.once('error', () => done(false));
+    const done = (what) => { s.destroy(); resolve(what); };
+    s.setTimeout(timeout, () => done('silent'));
+    s.once('connect', () => done('open'));
+    s.once('error', (e) => done(/** @type {any} */ (e).code === 'ECONNREFUSED' ? 'closed' : 'silent'));
   });
 }
+export const portOpen = async (host, port, timeout) => await knock(host, port, timeout) === 'open';
 
 /**
  * Wakes a sleeping device by its hardware (MAC) address.

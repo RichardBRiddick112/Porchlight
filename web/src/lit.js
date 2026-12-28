@@ -10,7 +10,7 @@ export function busy(d) {
   if (d.kind === 'lock') return [s.locked === false, 'is unlocked'];
   if (d.kind === 'vacuum') return [isOn(d), 'is cleaning'];
   if (d.caps.includes('on') || d.caps.includes('playback')) return [isOn(d), d.caps.includes('on') ? 'is on' : 'is playing'];
-  for (const [key, on, words] of [['contact', false, 'is open'], ['leak', true, 'detects water'], ['smoke', true, 'detects smoke'], ['visitor', true, 'rings'], ['motion', true, 'sees movement']]) if (s[key] !== undefined) return [s[key] === on, words];
+  for (const [key, on, words] of [['contact', false, 'is open'], ['leak', true, 'detects water'], ['smoke', true, 'detects smoke'], ['outage', true, 'sees that the power is out'], ['visitor', true, 'rings'], ['motion', true, 'sees movement']]) if (s[key] !== undefined) return [s[key] === on, words];
   return null;
 }
 

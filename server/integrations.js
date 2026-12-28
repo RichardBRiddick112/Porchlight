@@ -5,6 +5,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readNotes } from './core/notes.js';
+import { SERVICE_KINDS } from './core/services.js';
 
 export const FOLDER = fileURLToPath(new URL('../integrations', import.meta.url));
 const LOAD_LIMIT = 10_000;
@@ -19,6 +20,7 @@ function problemWith(d) {
   if (d.ports !== undefined && !(Array.isArray(d.ports) && d.ports.every((p) => Number.isInteger(p) && p > 0 && p < 65536))) return '“ports” must be a list of numbers.';
   if (d.ports?.length && typeof d.probe !== 'function') return 'It lists “ports”, so it also needs a “probe” function.';
   if (d.parts !== undefined && typeof d.parts?.word !== 'string') return '“parts” needs a “word”: what one of them is called, such as “zone”.';
+  if (d.service !== undefined && !SERVICE_KINDS.includes(d.service)) return `“service” must be one of these: ${SERVICE_KINDS.join(', ')}.`;
   return '';
 }
 

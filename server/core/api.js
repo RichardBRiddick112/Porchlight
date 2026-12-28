@@ -11,8 +11,10 @@ import { cleanAddress, cleanEmailStep, cleanMail, publicMail } from './mail.js';
 import { musicApi } from './music.js';
 import { buttonOn, isShared, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
+import { Services } from './services.js';
 import { parseClock } from './time.js';
 import { Voice } from './voice.js';
+import { WEATHER_EVENTS } from './weather.js';
 
 const text = (value, what, max = 60) => {
   const t = String(value ?? '').trim();
@@ -24,6 +26,8 @@ const number = (value, min, max, what) => {
   if (!Number.isFinite(n) || n < min || n > max) throw new UserError(`${what} should be between ${min} and ${max}.`);
   return n;
 };
+/** What someone filled in on a form: text, or the text of files. */
+const strings = (values) => Object.fromEntries(Object.entries(values ?? {}).filter(([, v]) => typeof v === 'string' || Array.isArray(v)));
 const upsert = (list, item) => {
   const at = list.findIndex((x) => x.id === item.id);
   if (at < 0) list.push(item); else list[at] = item;
@@ -43,11 +47,17 @@ function cleanTrigger(hub, t = {}) {
   }
   if (t.type === 'device') {
     const d = hub.device(t.deviceId);
-    if (!['on', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'locked', 'cleaning', 'temperature', 'humidity', 'value', 'playback'].includes(t.prop)) throw new UserError('Please choose what should happen.');
+    if (!['on', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'outage', 'locked', 'cleaning', 'temperature', 'humidity', 'power', 'value', 'playback'].includes(t.prop)) throw new UserError('Please choose what should happen.');
     if (!['is', 'above', 'below'].includes(t.op)) throw new UserError('Please choose what should happen.');
-    const value = t.op === 'is' ? t.value : number(t.value, ...(t.prop === 'value' ? [-1e9, 1e9] : [-50, 150]), 'The number');
+    const value = t.op === 'is' ? t.value : number(t.value, ...(['value', 'power'].includes(t.prop) ? [-1e9, 1e9] : [-50, 150]), 'The number');
     return { type: 'device', deviceId: d.id, prop: t.prop, op: t.op, value, minutes: number(t.minutes ?? 0, 0, 1440, 'Minutes') };
   }
+  if (t.type === 'weather') {
+    const event = Object.hasOwn(WEATHER_EVENTS, String(t.event)) && WEATHER_EVENTS[t.event];
+    if (!event) throw new UserError('Please choose what the weather should do.');
+    return { type: 'weather', event: t.event, ...(event.number && { value: number(t.value, ...event.number) }) };
+  }
+  if (t.type === 'event') return { type: 'event', edge: t.edge === 'end' ? 'end' : 'start', before: number(t.before ?? 0, 0, 2880, 'Minutes'), words: String(t.words ?? '').trim().slice(0, 60) };
   throw new UserError('Please choose when this should happen.');
 }
 
@@ -56,6 +66,7 @@ function cleanCondition(c = { type: 'always' }) {
     if (parseClock(c.from) === null || parseClock(c.to) === null) throw new UserError('Please pick both times.');
     return { type: 'between', from: c.from, to: c.to };
   }
+  if (c.type === 'dry') return { type: 'dry', hours: number(c.hours ?? 12, 1, 24, 'The number of hours') };
   return { type: ['dark', 'light'].includes(c.type) ? c.type : 'always' };
 }
 
@@ -210,6 +221,7 @@ const usesActivity = (hub, test) => hub.data.automations.find((a) => a.actions.s
 
 export const publicDriver = (d) => ({
   type: d.type, name: d.name, category: d.category ?? 'other', blurb: d.blurb ?? '', steps: d.steps ?? [], fields: d.fields ?? [], pairing: d.pairing ?? null, note: d.note ?? '', shared: Boolean(d.shared), parts: d.parts ?? null, network: d.network ?? null, version: d.version ?? '', notes: d.notes ?? '',
+  ...(d.service && { service: d.service, order: d.order ?? 9, source: d.source ?? null }),
 });
 
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
@@ -237,9 +249,25 @@ export function createApi(hub, services) {
     /** Someone said something. The answer is meant to be heard. */
     'voice.say': (args, user) => voice.say(args, user),
     'history.list': () => hub.data.activity,
+    // The weather and calendars, in services.js. A calendar belongs to whoever connects it, so everyone can.
+    'service.types': (_, user) => Object.values(hub.drivers).filter((d) => d.service && Services.may(user, d.service)).map(publicDriver).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
+    'service.add': async ({ type, config }, user) => { const { id, name } = await hub.services.add(type, config ?? {}, user); return { id, name }; },
+    'service.config': ({ id }, user) => hub.configuration(hub.services.own(id, user).id),
+    'service.configure': ({ id, name, values }, user) => hub.configure(hub.services.own(id, user).id, { name: name === undefined ? undefined : text(name, 'name'), values: strings(values), homeHost: services.homeHost }),
+    'service.show': ({ id, calendar, who }, user) => hub.services.show(id, calendar, who, user),
+    'calendar.events': (range, user) => hub.services.look(user, range),
+    'service.retry': ({ id }, user) => hub.reopen(hub.services.own(id, user).id),
+    'service.remove': ({ id }, user) => hub.removeConnection(hub.services.own(id, user).id),
+    /** What the comment at the top of an integration file says: how to connect it, and what changed. */
+    'integration.notes': ({ type }, user) => {
+      const d = Object.hasOwn(hub.drivers, String(type)) ? hub.drivers[type] : null;
+      if (user.role !== 'owner' && d?.service !== 'calendar') throw new UserError('Only the owner of this home can change that.', 'forbidden');
+      if (!d) throw new UserError('The integration for this device isn’t loaded. See Settings, Integrations.', 'missing');
+      return { name: d.name, version: d.version ?? '', notes: d.notes ?? '' };
+    },
   };
   const owner = {
-    'home.update': (args) => {
+    'home.update': async (args) => {
       const { home } = hub.data;
       if (args.name !== undefined) home.name = text(args.name, 'name');
       if (args.units !== undefined) home.units = args.units === 'C' ? 'C' : 'F';
@@ -251,6 +279,7 @@ export function createApi(hub, services) {
         Object.assign(home, { city: text(args.city.label, 'town'), lat, lon, tz: services.timeZone(lat, lon) });
       }
       hub.changed();
+      if (args.city) await hub.services.moved();
     },
     /** The bar along the bottom: the order of its buttons, and whether the last one used moves to the front. */
     'home.bar': ({ order, recent }) => {
@@ -478,21 +507,15 @@ export function createApi(hub, services) {
       hub.changed();
     },
 
-    'connection.types': () => Object.values(hub.drivers).map((d) => ({ ...publicDriver(d), remembered: Object.keys(hub.data.shared[d.type] ?? {}) })),
-    /** What the comment at the top of an integration file says: how to connect it, and what changed. */
-    'integration.notes': ({ type }) => {
-      const d = Object.hasOwn(hub.drivers, String(type)) ? hub.drivers[type] : null;
-      if (!d) throw new UserError('The integration for this device isn’t loaded. See Settings, Integrations.', 'missing');
-      return { name: d.name, version: d.version ?? '', notes: d.notes ?? '' };
-    },
+    'connection.types': () => Object.values(hub.drivers).filter((d) => !d.service).map((d) => ({ ...publicDriver(d), remembered: Object.keys(hub.data.shared[d.type] ?? {}) })),
     'connection.add': async ({ type, config }) => {
+      if (hub.drivers[type]?.service) throw new UserError('Add this in Settings, Weather and calendars.');
       const conn = await hub.addConnection(type, config ?? {});
       return conn.ask ? { ask: conn.ask } : { id: conn.id, name: conn.name };
     },
     'connection.config': ({ id }) => hub.configuration(id),
     'connection.configure': ({ id, name, values, pair, anyway }) => {
-      const given = Object.fromEntries(Object.entries(values ?? {}).filter(([, v]) => typeof v === 'string' || Array.isArray(v)));
-      return hub.configure(id, { name: name === undefined ? undefined : text(name, 'name'), values: given, pair: Boolean(pair), anyway: Boolean(anyway), homeHost: services.homeHost });
+      return hub.configure(id, { name: name === undefined ? undefined : text(name, 'name'), values: strings(values), pair: Boolean(pair), anyway: Boolean(anyway), homeHost: services.homeHost });
     },
     'connection.retry': ({ id }) => hub.reopen(id),
     'connection.rename': ({ id, name }) => { find(hub.data.connections, id, 'connection').name = text(name, 'name'); hub.changed(); },
@@ -598,6 +621,12 @@ export function createApi(hub, services) {
     // Programs that run in a container of their own, next to the app.
     'addon.list': () => services.addons.list(),
     'addon.act': (args) => services.addons.act(args),
+    // A newer version of Porchlight itself.
+    'update.about': async ({ fresh }) => {
+      const [release, going] = await Promise.all([services.releases.look({ fresh: fresh === true }), services.addons.updating()]);
+      return { ...release, helper: Boolean(going), step: going?.step ?? '', problem: going?.problem ?? '', kept: Boolean(going?.kept) };
+    },
+    'update.start': () => services.addons.update(),
     // Making and changing ESPHome devices, in core/esphome.js.
     ...Object.fromEntries(['list', 'where', 'boards', 'board', 'create', 'device', 'addPart', 'check', 'save', 'rename', 'wifi', 'build', 'updateAll', 'job', 'stop', 'join', 'remove'].map((k) => [`esphome.${k}`, (args) => services.esphome[k](args)])),
     'discover': (args, user, request) => services.discover(args ?? {}, request),
@@ -608,6 +637,8 @@ export function createApi(hub, services) {
       const op = member[name] ?? (Object.hasOwn(owner, name) ? owner[name] : null);
       if (!op || !(Object.hasOwn(member, name) || Object.hasOwn(owner, name))) throw new UserError('Unknown action.', 'missing');
       if (!Object.hasOwn(member, name) && user.role !== 'owner') throw new UserError('Only the owner of this home can change that.', 'forbidden');
+      // Someone's calendar isn't one of the home's devices, so nothing meant for those reaches it, whoever asks.
+      if (/^(connection|part|network)\./.test(name) && hub.data.connections.some((c) => c.service && c.id === args?.id)) throw new UserError('That connection was already removed.', 'missing');
       return (await op(args ?? {}, user, request)) ?? null;
     },
   };

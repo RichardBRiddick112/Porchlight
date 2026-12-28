@@ -180,7 +180,7 @@ echo.
 echo  Porchlight is in this folder: %TARGET%
 if defined OLD echo  Your older copy isn't used any more, so don't start it again: %OLD%
 if defined CHANGED echo  Did you ever change docker-compose.yml yourself? Your old one is there as docker-compose.old.yml.
-echo  To update later, open this file again.
+echo  To update later, open Settings, Update in Porchlight.
 call "%TARGET%\Start Porchlight.bat"
 exit /b
 

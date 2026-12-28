@@ -51,6 +51,9 @@ export class Secure {
     });
   }
 
+  /** Someone who comes in through Porchlight Cloud, see cloud.js. The stream has no address of its own, so near.js never takes it for one at home. */
+  take(stream) { this.server?.emit('connection', stream); }
+
   /** Gets it ready for the address in someone's browser, and says where to go. */
   prepare(host) {
     let name;

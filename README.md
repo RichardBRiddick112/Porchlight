@@ -6,7 +6,7 @@ A home control app you run yourself. It works in any web browser, on phones and 
 
 **Windows:** download [`Install Porchlight.bat`](https://raw.githubusercontent.com/RichardBRiddick112/Porchlight/main/Install%20Porchlight.bat) (right-click the link and choose *Save link as*) and double-click it. That one file is enough. It gets Docker Desktop if you don't have it, downloads Porchlight, puts it in a `Porchlight` folder in your user folder, and starts it. Windows may warn about a file from the internet: choose *More info*, then *Run anyway*. If it asks you to restart the computer, open the file again afterwards.
 
-Open the same file again to update. Your settings are kept, also when an older copy of Porchlight is in another folder, and so are integrations you added yourself.
+Do you already have Porchlight, also in another folder? Then the same file updates it. Your settings are kept, and so are integrations you added yourself. After that, [update in Settings](#updates).
 
 **Mac or Linux:** install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it, download this repository, and run `sh start.sh` in its folder.
 
@@ -34,7 +34,7 @@ It starts again by itself whenever Docker does. On Windows, `Start Porchlight.ba
 | Dyson, VeSync (Levoit), Dreo | Fans, air purifiers and heaters | Dyson: the sticker with its Wi-Fi name. The others: your account and the internet |
 | Motionblinds, Hunter Douglas PowerView, Somfy TaHoma | Blinds, shades, curtains and shutters | Motionblinds: the key from its app. Somfy: a token from its app |
 | OpenGarage, Tailwind, iSmartGate and Gogogate2 | Garage doors and gates | The opener's key or login |
-| Roku | Power, apps, remote buttons | "Control by mobile apps" set to Enabled |
+| Roku streaming boxes, sticks and TVs | Power on TVs, apps, remote buttons | "Control by mobile apps", "Network access" set to Enabled on the Roku |
 | Lutron RadioRA 2 | Dimmers, switches, fans, shades | The address of the main repeater, and its login if you changed it |
 | Lutron RadioRA 3 | Dimmers, switches, fans, shades | Three key files, made once by pairing. The app has the steps |
 | LG and Samsung TVs | Power, volume, apps, inputs, remote buttons | Say yes on the TV |
@@ -73,7 +73,15 @@ It starts again by itself whenever Docker does. On Windows, `Start Porchlight.ba
 | Google Nest | Thermostats, and doorbells and cameras: live picture with sound, and automations when someone rings. Through the internet. No talking | A Google Device Access project, which costs $5 once. The app goes through it step by step |
 | Eufy Security | Doorbells and cameras: live picture, and automations when someone rings. No talking | The Eufy add-on, and a second Eufy account that the doorbell is shared with |
 | Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
+| HomeWizard | Electricity, gas and water meters, and energy plugs, directly and without an account | "Local API" switched on in the HomeWizard Energy app |
+| Fronius | Solar panels, home use, the grid and the home battery | On a Gen24: "Solar API" switched on, on the inverter's own page |
+| Backup batteries (UPS) from APC, CyberPower, Eaton and others | How full it is, how long it lasts, and automations when the power goes out | A NAS or computer that shares it with Network UPS Tools |
+| Printers from HP, Canon, Epson, Brother and others | Whether it's ready, what's wrong, and the ink that's left | Nothing, for printers with AirPrint or Mopria |
+| Fully Kiosk Browser | The screen of a tablet on the wall: on, off or dimmed | "Remote Administration" switched on, and its password |
+| Rachio | Watering a zone, starting a schedule, skipping a day, through your account and the internet | A free key from your Rachio account |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
+
+Weather and calendars aren't devices, so they have [a place of their own](#weather-and-calendars).
 
 ## Add a device
 
@@ -144,6 +152,20 @@ Choose *Edit*, then *Add*:
 
 Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
 
+## Weather and calendars
+
+Open Settings, Weather and calendars. The owner chooses where the weather comes from, for everyone:
+
+- *Open-Meteo* works worldwide and needs no account. It's free for homes, not for businesses.
+- *National Weather Service* is for the United States, needs no account, and has official warnings.
+- *OpenWeatherMap* needs a free key.
+
+Only the place of your town is sent, rounded to about a kilometer.
+
+Everyone can connect their own calendars: iCloud, Fastmail, Nextcloud and other CalDAV calendars with an app password, or any calendar that has a private link, such as Google Calendar and Outlook. You're the only one who sees them, until you choose *Everyone* for one of them. Porchlight only reads calendars and never changes them. The calendar's page is a list of the next two weeks, a week or a month, and each screen remembers which one you chose there. You can look back to last month and a year ahead.
+
+Put the weather or what's next on your home page with *Add favorites*. An automation can start when rain is expected, when it gets colder or warmer outside, or some time before an event, and can be skipped when it's going to rain. For events, it only goes by calendars that everyone sees. You can ask for the weather out loud, but never for someone's calendar.
+
 ## Garage doors
 
 A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Activities, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
@@ -166,11 +188,22 @@ An automation or a scene can unlock or open a door too, once the owner allows it
 
 Building takes minutes the first time, and longer on a small computer. Only the owner can use this section. Its configurations are in a Docker volume of their own (`porchlight-esphome`) and aren't part of the app's backup.
 
+## Updates
+
+*Settings, Update* shows the version you have and what's new, and *Update* gets it. The list of settings says when there's a new version. Only the owner sees it, and nothing is ever updated by itself.
+
+- **What happens:** the new version is downloaded and prepared while everything keeps working. Then Porchlight restarts, which takes about a minute, and open screens load the new pages. If the new version doesn't start, the old one comes back.
+- **Your settings** aren't touched. Integrations and infrared codes you added stay. Of the ones that came with Porchlight, the new version is used. The old file is kept in the folder `replaced`, under the version you had, in case you changed something in it.
+- **Your own `docker-compose.yml`:** what you changed in it goes along into the new one. When that doesn't fit together, yours stays in use and the new one is put next to it as `docker-compose.new.yml`.
+- **By hand:** on Windows, open `Install Porchlight.bat` again. On a Mac or Linux, download Porchlight again over the same folder and start it as you did the first time. That's also what to do once if your version is older than 1.69.0, or if you removed the helper from `docker-compose.yml`. A copy made with Git is updated with `git pull`.
+
+The helper from *Add-ons* below does the work. It always gets Porchlight from [this repository](https://github.com/RichardBRiddick112/Porchlight), and the app can only ask it to start. To show the newest version, Porchlight asks GitHub when the owner opens Settings. Nothing about your home goes along.
+
 ## Add-ons
 
 *Settings, Add-ons* installs, updates, stops and removes programs that run next to Porchlight. *ESPHome* makes your own devices, and removing it keeps what you made with it. *Eufy Security* reaches Eufy doorbells ([eufy-security-ws](https://github.com/bropat/eufy-security-ws), made by volunteers), and keeps your Eufy account in a Docker volume of its own (`porchlight-eufy`).
 
-A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
+A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list, or to update Porchlight. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
 
 ## People, and more than one home
 
@@ -188,7 +221,13 @@ Do you have Porchlight in more than one home? Open Settings, Homes in one of the
 - A home only opens when your phone can reach it: on its Wi-Fi, or through a VPN to it.
 - The clocks of the two computers can't be more than 5 minutes apart.
 
-*Porchlight Cloud* is a website that does the same for people who'd rather have their account there: it confirms who you are with a code by email, and each home decides who gets in. In Settings, People the owner sees who signs in with it. The bin next to someone's name keeps them out right away, also when the internet is out.
+*Porchlight Cloud* opens your home in the Porchlight app from anywhere, without an address to type or a change to your router. In Settings, Homes choose *Sign in* next to it, type your email address, and then the code you get. Your home connects by itself from then on, also after a restart. Everyone in the home does this once for their own account.
+
+- Nothing goes to Porchlight Cloud until someone signs in. Then it gets their name and email address, and the name and addresses of your home. What passes between the phone and your home is encrypted with your home's own certificate, so it can't be read there.
+- The code by email is enough to come in, also to open doors. So whoever gets into your email, or runs Porchlight Cloud, could sign in as you.
+- To use your own copy of the website, set `PORCHLIGHT_CLOUD` to its address.
+
+The website, [users.porchlightha.com](https://users.porchlightha.com), does the same as another home for people who'd rather have their account there: it confirms who you are with a code by email, and each home decides who gets in. In Settings, People the owner sees who signs in with it. The bin next to someone's name keeps them out right away, also when the internet is out.
 
 Is the internet out at home? Phones that are signed in at the home's own address don't notice. On another phone, turn off Wi-Fi, sign in to Porchlight Cloud on mobile data, turn Wi-Fi back on and tap your home within 15 minutes. A name and password for the home itself always work too.
 
@@ -241,14 +280,14 @@ Tap a device in Settings, Devices for its own settings: name, room and how it be
 
 ## The Android app
 
-The app finds Porchlight on your Wi-Fi by itself: open it, tap your home and sign in. It has the same screens as the browser, and a few things work better:
+A native app for phones, folding phones and tablets. Sign in with your email address and the code you get, pick your home from the list, and tap *Connect*. There's no address to type: on your home's Wi-Fi the app goes straight to your home, and from anywhere else through Porchlight Cloud, by itself.
 
-- **The microphone works right away**, for talking to your home and at the door. In a browser that takes extra steps. The phone asks once whether Porchlight may use it.
-- **It knows your home.** It remembers the certificate your home made, and never signs you in to anything else that has the same address on another Wi-Fi. When your home gets another address, the app finds it again and you stay signed in.
-- **Several homes.** The list has every home on this phone. *Find homes on this Wi-Fi* in Settings, Homes opens it, and so does holding the app's icon.
-- **Invitations:** copy the link from the email and paste it in *Address or invitation link*.
+1. At home, open Porchlight in your browser, go to Settings, Homes, and choose *Sign in* next to *Porchlight Cloud*.
+2. Put the app on your phone and sign in with the same email address. Your home is in the list.
 
-Like the browser, it only reaches your home on its Wi-Fi or through a VPN, and it doesn't tell you that someone rings while it's closed. It needs Android 8 or newer, with an up-to-date Android System WebView, which phones update by themselves. How to build it is in [the android folder](android/README.md).
+The home page, rooms, lighting, climate, shades, music, security, scenes and all device controls are made for the phone. Activities, cameras, Settings and everything you change about a page open as your home's own pages inside the app.
+
+It doesn't tell you yet that someone rings while it's closed. It needs Android 8 or newer, with an up-to-date Android System WebView, which phones update by themselves. The browser at home keeps working without the app. How to build it is in [the android folder](android/README.md).
 
 ## Add your own integrations
 
@@ -259,7 +298,7 @@ Only add files you trust: they run as part of the app.
 ### Known limits
 
 - Each connection was tested against a simulated device, not the real hardware. Expect to find quirks in particular models.
-- Govee Cloud, ecobee Cloud, Ring, Google Nest, Eufy Security, tado°, Netatmo, Honeywell Home, Sensibo, VeSync, Dreo, Schlage, SwitchBot, Roborock and Ecovacs need the internet. Everything else stays inside your home. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
+- Govee Cloud, ecobee Cloud, Ring, Google Nest, Eufy Security, tado°, Netatmo, Honeywell Home, Sensibo, VeSync, Dreo, Schlage, SwitchBot, Roborock, Ecovacs, Rachio, the weather and calendars need the internet. Everything else stays inside your home. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Makers such as VeSync, Dreo, Honeywell, Schlage, Roborock and Ecovacs don't offer their connection officially, so it can stop working when they change something.
 - Some recent LG TVs may refuse to pair.
@@ -275,6 +314,7 @@ Only add files you trust: they run as part of the app.
 - Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
 - Email was tested with a simulated mail server, not with real Google, Apple or Yahoo accounts. An automation that runs often, such as on every movement, sends an email each time, and most providers limit how many you can send in a day.
+- The weather and calendars were tested with simulated services, not with real accounts. They're checked every so often, so a change in a calendar can take 15 minutes to show.
 - Voice assistants and Matter aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.
 - August and Yale only let apps they approve sign in, so their locks can't be connected through their account. Those with a Z-Wave or Zigbee module can come in that way.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
@@ -282,7 +322,8 @@ Only add files you trust: they run as part of the app.
 
 ## If something goes wrong
 
-- **The search finds nothing:** open *Something missing?* under the search and type your phone's Wi-Fi address.
+- **The search doesn't find a device:** open *Something missing?* under the search and type the device's address. The app then looks at that address first, and says whether anything answers there. For a search that finds nothing at all, your phone's Wi-Fi address works too.
+- **Nothing answers, also at the right address:** the device is on a guest network or another part of your network, or a firewall on the computer keeps Docker off it. If a web page of the device, such as `http://192.168.1.20:8060` for a Roku, opens in the browser of that computer, but the app can't reach it, it's the firewall or Docker.
 - **A device says "Not responding":** Settings, Devices shows why and has a *Try again* button.
 - **Forgot the password:** in this folder run
   `docker compose exec porchlight node server/reset-password.js "Your name" "new password"`, then `docker compose restart`.

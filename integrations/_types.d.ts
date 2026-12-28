@@ -1,6 +1,6 @@
 // Describes what an integration looks like, so VS Code can suggest names and underline mistakes. The app itself doesn't read this file.
 
-export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'receiver' | 'media' | 'climate' | 'hubs' | 'cameras' | 'other';
+export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'streamers' | 'receiver' | 'media' | 'climate' | 'hubs' | 'cameras' | 'energy' | 'garden' | 'office' | 'online' | 'other';
 export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'vacuum' | 'sensor' | 'camera';
 
 /** What a device can do. Each one allows certain values in `command` (see `Command`). Sensors have none. */
@@ -72,6 +72,10 @@ export interface Meta {
   wakeOnly?: boolean;
   /** For a sensor with a `value`: its unit, such as "ppm". */
   unit?: string;
+  /** The battery can be charged, so nobody has to change it. */
+  charges?: boolean;
+  /** What a sensor or switch looks like, when its kind doesn't say it. */
+  icon?: 'printer' | 'ink' | 'meter' | 'solar' | 'tablet' | 'sprinkler';
   [more: string]: unknown;
 }
 
@@ -147,6 +151,8 @@ export interface State {
   tamper?: boolean;
   leak?: boolean;
   smoke?: boolean;
+  /** The power of the home is out, for something with a battery that notices. */
+  outage?: boolean;
   /** Watts */
   power?: number;
   /** Any other number, in `meta.unit`. */
@@ -196,6 +202,26 @@ export interface Field {
   value?: string;
   /** For a key typed as ordinary text: once saved, it isn't shown again. Passwords and files are never shown. */
   secret?: boolean;
+  /** Only shown when other fields have these values, such as { server: 'other' }. */
+  when?: Record<string, string>;
+}
+
+export type Condition = 'clear' | 'partly' | 'cloudy' | 'fog' | 'wind' | 'rain' | 'pouring' | 'sleet' | 'snow' | 'thunder';
+type Known = number | null | undefined;
+/** Temperatures in Celsius, wind in km/h, rain in millimeters, `chance` of rain or snow from 0 to 100. Leave out what the service doesn't know. */
+export interface Weather {
+  now: { temperature: Known; feels?: Known; humidity?: Known; wind?: Known; gust?: Known; condition: Condition };
+  /** `at` is when it starts, in milliseconds. */
+  hours: { at: number; temperature: Known; condition: Condition; chance?: Known; rain?: Known }[];
+  /** `day` is a date at home, such as "2026-12-28". */
+  days: { day: string; high: Known; low: Known; condition: Condition; chance?: Known; rain?: Known; wind?: Known }[];
+  /** Official ones only. */
+  warnings?: { id: string; title: string; text?: string; until?: number | null }[];
+}
+/** Times in milliseconds. A whole day runs from midnight to midnight in the time zone of the home. */
+export interface Calendar {
+  calendars: Named[];
+  events: { id: string; calendar: string; title: string; start: number; end: number; allDay: boolean; place?: string }[];
 }
 
 /** A zone or load that someone added to shared equipment. */
@@ -225,6 +251,10 @@ export interface Context {
   /** The complete list every time: a device you leave out is removed from the app. */
   setDevices(devices: Device[]): void;
   setState(nativeId: string, state: State): void;
+  /** For an online service instead of `setDevices`: everything it knows, every time. See `service` in `Integration`. */
+  setService(data: Weather | Calendar): void;
+  /** Where the home is. `placeOf` in server/core/weather.js rounds it, and says so when no town is set. */
+  readonly home: { lat: number | null; lon: number | null; tz: string; units: 'F' | 'C' };
   /** For one device behind a hub that doesn't answer. */
   setOnline(nativeId: string, online: boolean): void;
   /** The connection works. `poller` and `keepLink` call this for you. */
@@ -304,6 +334,13 @@ export interface Integration {
   category: Category | 'demo';
   /** One sentence about what it's for. */
   blurb?: string;
+  /**
+   * An online service instead of a device. It has no `setDevices`: it calls `setService` with everything it knows, in the shape of its kind.
+   * It's then in Settings, Weather and calendars. `order` puts the easiest choice first, and `source` names where the data is from, if the service asks for that.
+   */
+  service?: 'weather' | 'calendar';
+  order?: number;
+  source?: { text: string; url: string };
   /** Something to set up on the device first. */
   note?: string;
   /** Shown before connecting, when something has to be pressed or accepted on the device. */
@@ -314,7 +351,7 @@ export interface Integration {
   /** Ports to look for when searching the home. Needs `probe`. */
   ports?: number[];
   /** Is the device at this address one of ours? Must be quick, and must not change anything on the device. */
-  probe?(where: { host: string; port: number }): Promise<(Found & { ask?: string[] }) | null>;
+  probe?(where: { host: string; port: number }): Promise<(Found & { ask?: string[]; /** When this one belongs somewhere else than the brand, such as a TV among streamers. */ category?: Category }) | null>;
   /** Always treat it as shared equipment: one box for several rooms. */
   shared?: boolean;
   /**
@@ -331,6 +368,7 @@ export interface Integration {
   /** The connection was removed. For devices that only accept one owner at a time, so they can be paired again. */
   forget?(config: Config): Promise<void> | void;
   /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
-  setup(input: Config): Promise<Found | { ask: { title: string; text: string; fields: Field[]; /** A page to open first. */ link?: { url: string; name: string }; /** A picture to look at, as a data: address. */ picture?: string } }>;
+  /** `about.owner` says whether an owner is asking: anyone can connect a calendar, but only an owner may point the app at things inside the home. */
+  setup(input: Config, about: { home: Context['home']; owner: boolean }): Promise<Found | { ask: { title: string; text: string; fields: Field[]; /** A page to open first. */ link?: { url: string; name: string }; /** A picture to look at, as a data: address. */ picture?: string } }>;
   connect(ctx: Context): Connection;
 }

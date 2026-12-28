@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, Building2, ChevronRight, Blocks, CircleAlert, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, Building2, ChevronRight, Blocks, CircleAlert, CloudSun, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
 import { offeredIn } from '../../server/core/pages.js';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
@@ -7,6 +7,7 @@ import { DevicePage, devicePage } from './device-page.jsx';
 import { AddonsSection } from './addons.jsx';
 import { EsphomePage, EsphomeSection } from './esphome.jsx';
 import { EmailSection } from './email.jsx';
+import { OnlineSection } from './online.jsx';
 import { HomesSection } from './homes.jsx';
 import { saveFile } from './native.js';
 import { PeopleSection } from './people.jsx';
@@ -16,6 +17,7 @@ import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentGroup, EquipmentList, EquipmentPage, groupsOf, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, listedAs, looseName, placeName, status } from './words.js';
+import { UpdateSection, UpdateTag } from './update.jsx';
 import { VoiceSection } from './voice-settings.jsx';
 import { ZonesSection } from './zones.jsx';
 import { theme, setTheme, motion, setMotion } from './theme.js';
@@ -30,7 +32,7 @@ export function TownPicker({ value, onPick }) {
     return () => { live = false; clearTimeout(t); };
   }, [query]);
   return <div class="town">
-    <Field label="Your town or nearest city" help={value ? `Set to ${value}. Used for sunrise, sunset and the right time.` : 'Used for sunrise, sunset and the right time. It stays on this app and is never sent anywhere.'} value={query} placeholder={value || 'Start typing, like Portland'} autoComplete="off" onInput={(e) => setQuery(e.currentTarget.value)} />
+    <Field label="Your town or nearest city" help={value ? `Set to ${value}. Used for sunrise, sunset and the right time.` : 'Used for sunrise, sunset and the right time. It stays in this app, unless you choose a weather service in Settings.'} value={query} placeholder={value || 'Start typing, like Portland'} autoComplete="off" onInput={(e) => setQuery(e.currentTarget.value)} />
     {results && <ul class="results">{results.length ? results.map((c) => <li key={c.label + c.lat}><button type="button" onClick={() => { setQuery(''); onPick(c); }}>{c.label}</button></li>) : <li class="muted">No match. Try a bigger town nearby.</li>}</ul>}
   </div>;
 }
@@ -199,7 +201,7 @@ function BackupSection() {
     try { setPending(JSON.parse(await f.text())); } catch { toast("That file isn't a Porchlight backup.", 'bad'); }
   };
   return <div class="card stack">
-    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, activities, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices, your AI and your other homes, and the password of your email account.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
+    <div><h2>Save a backup</h2><p>Keeps your rooms, devices, activities, scenes, automations and people in one file.</p><p class="help">Keep the file private. It holds the keys to your devices, your AI and your other homes, the password of your email account, and what people filled in to connect their calendars.</p><Button tone="primary" icon={DatabaseBackup} onClick={save}>Save backup file</Button></div>
     <div><h2>Bring back a backup</h2><p>Use this after moving to a new computer, or if something went wrong.</p><Button onClick={() => file.current.click()}>Choose a backup file</Button><input ref={file} type="file" accept="application/json,.json" hidden onChange={read} /></div>
     {pending && <Confirm title="Replace everything with this backup?" text="Your current rooms, devices, scenes, automations and people are replaced. You’ll sign in again with the name and password from the backup." yes="Replace everything" onYes={async () => { if (await attempt('backup.restore', { backup: pending }, 'Backup restored. Please sign in.')) start(); }} onClose={() => setPending(null)} />}
   </div>;
@@ -214,12 +216,14 @@ const SECTIONS = {
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
   home: ['Home', 'Name, town, temperature and clock', House, HomeSection, true],
   people: ['People', 'Who can use this home', Users, PeopleSection, false],
-  homes: ['Homes', 'Your other homes, with one account', Building2, HomesSection, false],
+  homes: ['Homes', 'Open them from anywhere, with one account', Building2, HomesSection, false],
   voice: ['Voice', 'Talk to your home, and which AI listens', Mic, VoiceSection, true],
+  online: ['Weather and calendars', 'On your home page, and for automations', CloudSun, OnlineSection, false],
   email: ['Email', 'For invitations, new passwords and automations', Mail, EmailSection, true],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
   history: ['History', 'What happened and when', History, HistorySection, false],
   integrations: ['Integrations', 'The brands this app knows, and your own', Puzzle, IntegrationsSection, true],
+  update: ['Update', 'Get what’s new', RefreshCw, UpdateSection, true],
   backup: ['Backup', 'Save or bring back your setup', DatabaseBackup, BackupSection, true],
 };
 
@@ -233,7 +237,9 @@ export function SettingsPage({ section }) {
   if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} /></div></>; }
   const broken = home.connections.filter((c) => c.status === 'error').length;
   return <><PageHead title="Settings" /><ul class="menu">{mine.map(([k, [title, text, I]]) => <li key={k}><a href={`#/settings/${k}`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{title}</strong><span class="muted">{text}</span></span>
+    {k === 'online' && [...home.calendar.mine, ...(home.user.role === 'owner' && home.weather ? [home.weather] : [])].some((c) => c.status === 'error') && <span class="tag tag-bad">Not working</span>}
     {k === 'email' && home.mail?.problem && <span class="tag tag-bad">Not working</span>}
     {k === 'voice' && home.voice?.problem && <span class="tag tag-bad">Not working</span>}
+    {k === 'update' && <UpdateTag />}
     {k === 'devices' && broken > 0 && <span class="tag tag-bad">{broken} not working</span>}<ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul></>;
 }

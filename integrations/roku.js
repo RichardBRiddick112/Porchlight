@@ -1,11 +1,11 @@
 /*
 Roku
-Version 1.0.0
+Version 1.1.0
 
-For Roku TVs, streaming sticks and boxes.
+For Roku streaming boxes and sticks, such as the Ultra, Express and Streaming Stick, and for TVs with Roku built in.
 
 ## How to connect
-1. On the Roku, open Settings, System, Advanced system settings, Control by mobile apps, and choose Enabled.
+1. On the Roku, open Settings, System, Advanced system settings, Control by mobile apps, Network access, and choose Enabled. Newer Rokus start with Limited, which blocks the remote buttons and the list of apps.
 2. Choose the Roku if it was found, or type its address. On the Roku, it’s in Settings, Network, About.
 3. Choose Connect.
 
@@ -14,10 +14,11 @@ For Roku TVs, streaming sticks and boxes.
 - This was tested against a simulated device, not a real one.
 
 ## Version history
+- 1.1.0 (2026-12-28): Listed under Video streamer. Says what’s wrong when a Roku can’t be added: blocked in its settings, or not reachable. Also turns up in the search when it blocks other apps.
 - 1.0.0 (2026-12-23): First version.
 */
 import { UserError } from '../server/core/errors.js';
-import { homeHost, request, unescapeXml, xmlValue } from '../server/lib/net.js';
+import { homeHost, knock, request, unescapeXml, xmlValue } from '../server/lib/net.js';
 import { poller } from '../server/lib/poll.js';
 
 const PORT = 8060;
@@ -25,28 +26,48 @@ const at = (c) => `http://${c.host}:${c.port ?? PORT}`;
 const KEY = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'Select', back: 'Back', home: 'Home', volumeUp: 'VolumeUp', volumeDown: 'VolumeDown', mute: 'VolumeMute', channelUp: 'ChannelUp', channelDown: 'ChannelDown' };
 const EXTRA = [['InstantReplay', 'Instant replay'], ['Info', 'Options (star button)'], ['Rev', 'Rewind'], ['Fwd', 'Fast forward'], ['Search', 'Search'], ['Enter', 'Enter'], ['FindRemote', 'Find the remote'], ['InputTuner', 'Antenna TV'], ['InputHDMI1', 'HDMI 1'], ['InputHDMI2', 'HDMI 2'], ['InputHDMI3', 'HDMI 3'], ['InputHDMI4', 'HDMI 4'], ['InputAV1', 'AV input']].map(([id, name]) => ({ id, name }));
 
+const BLOCKED = 'The Roku is blocking this app. On the Roku, open Settings, System, Advanced system settings, Control by mobile apps, Network access, and choose Enabled. Then try again.';
+const isBlocked = (e) => e.status === 401 || e.status === 403;
+
 const info = async (config, timeout) => {
   const xml = await request(`${at(config)}/query/device-info`, { timeout });
   const v = (tag) => xmlValue(xml, tag);
-  if (!v('serial-number')) return null;
-  return { uid: v('serial-number'), name: v('user-device-name') || v('friendly-device-name') || 'Roku', model: v('model-name') ?? 'Roku', tv: v('is-tv') === 'true', on: v('power-mode') === 'PowerOn' };
+  const uid = v('serial-number') || v('device-id') || v('udn');
+  if (!uid || !/<device-info[\s>]/.test(xml)) return null;
+  return { uid, name: v('user-device-name') || v('friendly-device-name') || 'Roku', model: v('model-name') ?? 'Roku', tv: v('is-tv') === 'true', on: v('power-mode') === 'PowerOn' };
 };
 
 export default {
-  type: 'roku', name: 'Roku', category: 'tv', ports: [PORT],
-  blurb: 'Roku TVs, streaming sticks and boxes.',
-  note: 'If the buttons don’t work, open Settings on the Roku, then System, Advanced system settings, Control by mobile apps, and choose Enabled.',
+  type: 'roku', name: 'Roku', category: 'streamers', ports: [PORT],
+  blurb: 'Roku Ultra, Express, Streaming Stick and other streaming boxes, and TVs with Roku built in.',
+  note: 'On the Roku, first open Settings, System, Advanced system settings, Control by mobile apps, Network access, and choose Enabled.',
   fields: [{ key: 'host', label: 'Roku address', type: 'address', required: true }],
 
   async probe({ host, port }) {
-    const i = await info({ host, port }, 2500);
-    return i && { uid: i.uid, name: i.name, config: { host } };
+    try {
+      const i = await info({ host, port }, 2500);
+      return i && { uid: i.uid, name: i.name, config: { host }, category: i.tv ? 'tv' : 'streamers' };
+    } catch (e) {
+      // One that blocks other apps is still a Roku. Connecting then says which setting to change.
+      if (isBlocked(e) && /roku/i.test(e.headers?.server ?? '')) return { uid: '', name: 'Roku', config: { host } };
+      throw e;
+    }
   },
 
   async setup(input) {
     const config = { host: await homeHost(input.host), port: input.port };
-    const i = await info(config).catch(() => null);
-    if (!i) throw new UserError('There is no Roku at that address. Make sure the TV is on.');
+    let i;
+    try {
+      i = await info(config).catch((e) => { if (isBlocked(e)) throw e; return info(config, 8000); }); // one that was asleep can miss the first question
+      // Limited lets apps see the Roku, but not use it.
+      if (i) await request(`${at(config)}/query/apps`).catch((e) => { if (isBlocked(e)) throw e; });
+    } catch (e) {
+      if (isBlocked(e)) throw new UserError(BLOCKED);
+      const there = await knock(config.host, config.port ?? PORT, 3000);
+      if (there === 'silent') throw new UserError(`Nothing answered at ${config.host}. Check the address on the Roku, under Settings, Network, About, and that the Roku is on the same network as the computer Porchlight runs on, not on a guest network.`);
+      throw new UserError(`Something is at ${config.host}, but it doesn’t answer like a Roku. Check the address on the Roku, under Settings, Network, About. If it’s right, check under Settings, System, Advanced system settings, Control by mobile apps, that Network access is Enabled.`);
+    }
+    if (!i) throw new UserError(`The device at ${config.host} isn’t a Roku. Its address is on the Roku under Settings, Network, About.`);
     return { uid: i.uid, name: i.name, config };
   },
 
@@ -56,12 +77,12 @@ export default {
     let tv = false;
     const post = async (path) => {
       try { await request(at(ctx.config) + path, { method: 'POST', body: '' }); } catch (e) {
-        if (e.status === 401 || e.status === 403) throw new UserError('The Roku is blocking remote control. On the Roku, open Settings, System, Advanced system settings, Control by mobile apps, and choose Enabled.');
+        if (isBlocked(e)) throw new UserError(BLOCKED);
         throw e;
       }
     };
     const poll = poller(ctx, async () => {
-      const i = await info(ctx.config);
+      const i = await info(ctx.config).catch((e) => { throw isBlocked(e) ? new UserError(BLOCKED) : e; });
       if (!i) throw new Error('Not a Roku reply');
       tv = i.tv;
       if (Date.now() - appsAt > 10 * 60_000) {
