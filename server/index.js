@@ -14,6 +14,7 @@ import { pagesFor } from './core/pages.js';
 import { emptyData, Hub } from './core/hub.js';
 import { cleanNetwork, createDiscovery } from './discovery.js';
 import { createAddons } from './lib/addons.js';
+import { createReleases } from './lib/releases.js';
 import { createBuilder } from './lib/esphome-builder.js';
 import { homeHost, request } from './lib/net.js';
 import { deliver } from './lib/smtp.js';
@@ -78,8 +79,9 @@ async function web({ method, url, body }) {
  * @param options.esphomeAt { url, user, password } of ESPHome's Device Builder, for whoever starts it by themselves
  * @param options.cloudAt { site, retry } of another Porchlight Cloud, for tests
  * @param options.addons installs add-ons, from lib/addons.js
+ * @param options.releases knows the newest version, from lib/releases.js
  */
-export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons(), cloudAt = {} }) {
+export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons(), releases = createReleases(), cloudAt = {} }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   const secure = new Secure(dataDir);
@@ -110,7 +112,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   const builder = createBuilder({ saved: () => store.data.esphome, given: async () => esphomeAt ?? { url: await addons.url('esphome') } });
   const esphome = createEsphome(hub, { builder, find: () => discovery.only('esphome') });
   const api = createApi(hub, {
-    codes, esphome, addons, voice: voiceAi,
+    codes, esphome, addons, releases, voice: voiceAi,
     cleanNetwork, searchCities, homeHost, timeZone: (lat, lon) => tzLookup(lat, lon),
     discover: (args, req) => discovery.discover(args, [address(req), (req.headers.host ?? '').replace(/:\d+$/, '')]),
   });
@@ -263,7 +265,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     const user = who(req);
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
     if (user.role === 'owner') resets.remember(originOf(req));
-    if (name === 'snapshot') return { ...hub.snapshot(), ...hub.services.view(user), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), cloud: cloud.view(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
+    if (name === 'snapshot') return { ...hub.snapshot(), ...hub.services.view(user), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), cloud: cloud.view(user), setupDone: store.data.setupDone, version: releases.version, problem: store.problem ?? '' };
     if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
   }

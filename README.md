@@ -184,11 +184,22 @@ An automation or a scene can unlock or open a door too, once the owner allows it
 
 Building takes minutes the first time, and longer on a small computer. Only the owner can use this section. Its configurations are in a Docker volume of their own (`porchlight-esphome`) and aren't part of the app's backup.
 
+## Updates
+
+*Settings, Update* shows the version you have and what's new, and *Update* gets it. The list of settings says when there's a new version. Only the owner sees it, and nothing is ever updated by itself.
+
+- **What happens:** the new version is downloaded and prepared while everything keeps working. Then Porchlight restarts, which takes about a minute, and open screens load the new pages. If the new version doesn't start, the old one comes back.
+- **Your settings** aren't touched. Integrations and infrared codes you added stay. Of the ones that came with Porchlight, the new version is used. The old file is kept in the folder `replaced`, under the version you had, in case you changed something in it.
+- **Your own `docker-compose.yml`:** what you changed in it goes along into the new one. When that doesn't fit together, yours stays in use and the new one is put next to it as `docker-compose.new.yml`.
+- **By hand:** download Porchlight again over the same folder and start it as you did the first time. That's also what to do once if your version is older than 1.69.0, or if you removed the helper from `docker-compose.yml`. A copy made with Git is updated with `git pull`.
+
+The helper from *Add-ons* below does the work. It always gets Porchlight from [this repository](https://github.com/RichardBRiddick112/Porchlight), and the app can only ask it to start. To show the newest version, Porchlight asks GitHub when the owner opens Settings. Nothing about your home goes along.
+
 ## Add-ons
 
 *Settings, Add-ons* installs, updates, stops and removes programs that run next to Porchlight. *ESPHome* makes your own devices, and removing it keeps what you made with it. *Eufy Security* reaches Eufy doorbells ([eufy-security-ws](https://github.com/bropat/eufy-security-ws), made by volunteers), and keeps your Eufy account in a Docker volume of its own (`porchlight-eufy`).
 
-A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
+A small helper container (`porchlight-addons`) does the work, because whoever can use Docker can do anything on your computer. The app itself can't use Docker: it can only ask the helper for one of the add-ons in its list, or to update Porchlight. The helper has no network of its own. If you don't want it, remove the `addons` part from `docker-compose.yml` and start ESPHome yourself.
 
 ## People, and more than one home
 

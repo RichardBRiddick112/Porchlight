@@ -58,7 +58,12 @@ export async function attempt(name, args, done) {
 }
 
 export async function refresh() {
-  try { update({ home: await rpc('snapshot') }); } catch (e) { if (e.code !== 'network' && e.code !== 'sign-in') toast(e.message, 'bad'); }
+  try {
+    const home = await rpc('snapshot');
+    // Porchlight was updated while this screen was open, so it needs the new pages.
+    if (app.home && app.home.version !== home.version) { location.reload(); return; }
+    update({ home });
+  } catch (e) { if (e.code !== 'network' && e.code !== 'sign-in') toast(e.message, 'bad'); }
 }
 
 /** Sends a change to a device and shows it at once, before the device confirms. */

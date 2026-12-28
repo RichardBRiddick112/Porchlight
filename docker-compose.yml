@@ -29,9 +29,11 @@ services:
 
     # For a Zigbee USB stick, see docker-compose.zigbee.yml.
 
-  # Installs add-ons, such as ESPHome, when you choose that in Settings. Each one gets a container of its own.
+  # Updates Porchlight and installs add-ons, such as ESPHome, when you choose that in Settings. Each add-on gets a
+  # container of its own.
   # It can use Docker on this computer, which the app itself can't. That's why it's separate, has no network, and only
   # does what's in its list. If you'd rather start other containers yourself, you can remove this part.
+  # Without it, updating is done by hand.
   addons:
     build: .
     image: porchlight-addons:latest
