@@ -114,6 +114,9 @@ class AppTest {
     @Test fun fitsTheScreenWithLargerText() {
         device.executeShellCommand("settings put system font_scale 1.5")
         try {
+            // The phone tells apps about it a moment later.
+            val end = System.currentTimeMillis() + patience
+            while (context.resources.configuration.fontScale < 1.4f) { assertTrue("Timed out waiting for the larger text", System.currentTimeMillis() < end); Thread.sleep(200) }
             start()
             tap("Maple Street")
             until("the home", "location.protocol === 'https:' && document.querySelector('input[type=password], .shell h1')")
