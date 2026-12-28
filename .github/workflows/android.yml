@@ -37,7 +37,10 @@ jobs:
           timeout 60 sh -c 'until grep -q ready home.log; do sleep 1; done'
           cd android && ./gradlew --console=plain connectedDebugAndroidTest
       - if: failure()
-        run: tail -n 40 emulator.log home.log
+        run: |
+          tail -n 20 emulator.log home.log
+          find android/app/build/outputs/androidTest-results -name '*.xml' -exec head -c 6000 {} +
+          $ANDROID_HOME/platform-tools/adb logcat -d -b crash,main | grep -E "AndroidRuntime|DEBUG|chromium|porchlight" | tail -n 80
       - if: always()
         uses: actions/upload-artifact@v7
         with:
