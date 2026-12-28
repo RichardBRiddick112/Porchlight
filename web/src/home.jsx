@@ -36,16 +36,17 @@ function headline(home) {
 }
 
 const LOOSE = { id: 'none', name: 'Not in a room yet', icon: 'home' };
-const lightLine = (lights) => { const on = lights.filter((d) => d.online && isOn(d)).length; return !lights.some((d) => d.online) ? 'Not responding' : !on ? 'All off' : on === lights.length ? (['', 'On', 'Both on'][on] ?? `All ${on} on`) : `${on} of ${lights.length} on`; };
+const bulbs = (devices) => devices.filter((d) => listedAs(d) === 'light');
+const lightLine = (devices) => { const lights = bulbs(devices); if (!lights.length && devices.some((d) => d.online)) return 'Scenes'; const on = lights.filter((d) => d.online && isOn(d)).length; return !lights.some((d) => d.online) ? 'Not responding' : !on ? 'All off' : on === lights.length ? (['', 'On', 'Both on'][on] ?? `All ${on} on`) : `${on} of ${lights.length} on`; };
 function setLights(room, lights, on) {
   if (room.id !== 'none') return group({ target: 'lights', roomId: room.id, on });
-  return Promise.all(lights.filter((d) => d.online).map((d) => command(d, { on })));
+  return Promise.all(bulbs(lights).filter((d) => d.online).map((d) => command(d, { on })));
 }
-const RoomSwitch = ({ room, lights }) => lights.some((d) => d.online) && <Switch on={lights.some((d) => d.online && isOn(d))} label={`All lights, ${room.name}`} onChange={(on) => setLights(room, lights, on)} />;
+const RoomSwitch = ({ room, lights }) => bulbs(lights).some((d) => d.online) && <Switch on={lights.some((d) => d.online && isOn(d))} label={`All lights, ${room.name}`} onChange={(on) => setLights(room, lights, on)} />;
 
-/** The rooms that have lights, each with its lights. Lights without a room come last. */
+/** The rooms that have lights or scenes for them, each with its own. Those without a room come last. */
 function litRooms(home) {
-  const lights = visible(home).filter((d) => listedAs(d) === 'light');
+  const lights = visible(home).filter(SERVICES.lights.has);
   return [...home.rooms.map((r) => [r, lights.filter((d) => d.roomId === r.id)]), [LOOSE, lights.filter((d) => !home.rooms.some((r) => r.id === d.roomId))]].filter(([, ds]) => ds.length);
 }
 
@@ -59,7 +60,7 @@ export function LightRoomPage({ id }) {
   const [room, lights] = litRooms(home).find(([r]) => r.id === id) ?? [];
   if (!room) return <ServicePage name="lights" />;
   return <>
-    <PageHead title={room.name} text={lightLine(lights)} back={['#/see/lights', 'Lighting']} icons>{lights.length > 1 && <RoomSwitch room={room} lights={lights} />}</PageHead>
+    <PageHead title={room.name} text={lightLine(lights)} back={['#/see/lights', 'Lighting']} icons>{bulbs(lights).length > 1 && <RoomSwitch room={room} lights={lights} />}</PageHead>
     <ul class="light-rooms">{lights.map((d) => <QuickRow key={d.id} device={d} />)}</ul>
   </>;
 }
@@ -135,7 +136,7 @@ function ByRoom({ home, devices, onOpen }) {
 
 /** The rows on a room's page. Every kind of device belongs to exactly one. */
 const TYPES = {
-  lights: ['Lights', Lightbulb, ['light']], fans: ['Fans', Fan, ['fan']], media: ['Media players', Tv, ['tv', 'receiver', 'media']], climate: ['Climate', Thermometer, ['climate']],
+  lights: ['Lights', Lightbulb, ['light', 'scenes']], fans: ['Fans', Fan, ['fan']], media: ['Media players', Tv, ['tv', 'receiver', 'media']], climate: ['Climate', Thermometer, ['climate']],
   shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], vacuums: ['Robot vacuums', RobotVacuum, ['vacuum']], garage: ['Garage doors', Warehouse, ['garage']], cameras: ['Cameras', Cctv, ['camera']], sensors: ['Sensors', Radar, ['sensor']],
 };
 /** What a row is called. Not everything that switches is a plug: a tablet or a sprinkler isn't. */
@@ -177,7 +178,7 @@ function ArrangeRows({ home, room, rows, all, onDone }) {
 
 function serviceActions(key, devices) {
   const live = devices.filter((d) => d.online);
-  if (key === 'lights') return <><Button icon={LightbulbOff} disabled={!live.some(isOn)} onClick={() => group({ target: 'lights', on: false })}>All off</Button><Button icon={Lightbulb} disabled={live.every(isOn)} onClick={() => group({ target: 'lights', on: true })}>All on</Button></>;
+  if (key === 'lights') return live.length > 0 && <><Button icon={LightbulbOff} disabled={!live.some(isOn)} onClick={() => group({ target: 'lights', on: false })}>All off</Button><Button icon={Lightbulb} disabled={live.every(isOn)} onClick={() => group({ target: 'lights', on: true })}>All on</Button></>;
   if (key === 'shades') return <><Button onClick={() => group({ target: 'shades', on: true })}>Open all</Button><Button onClick={() => group({ target: 'shades', on: false })}>Close all</Button></>;
   if (key === 'security' && live.some((d) => d.kind === 'lock')) return <Button icon={Lock} disabled={!live.some((d) => d.state.locked === false)} onClick={() => group({ target: 'locks', on: true })}>Lock all doors</Button>;
   if (key === 'music') return <Button icon={Pause} disabled={!live.some(isOn)} onClick={() => group({ target: 'music', on: false })}>Pause all</Button>;
@@ -191,10 +192,12 @@ export function ServicePage({ name }) {
   const all = visible(home).filter(s.has);
   // Cameras are pictures at the top, so they aren't in the list too.
   const [eyes, devices] = [all.filter((d) => d.kind === 'camera'), all.filter((d) => d.kind !== 'camera')];
-  const on = devices.filter((d) => d.online && s.active(d)).length;
-  const line = { security: on ? 'Something is open or unlocked.' : devices.some(unseen) ? 'Everything the app can check is closed and locked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${devices.length} on` : 'All off');
+  // Scenes are listed with the lights, but can't be on.
+  const counted = devices.filter((d) => listedAs(d) !== 'scenes');
+  const on = counted.filter((d) => d.online && s.active(d)).length;
+  const line = { security: on ? 'Something is open or unlocked.' : devices.some(unseen) ? 'Everything the app can check is closed and locked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${counted.length} on` : counted.length ? 'All off' : '');
   return <>
-    <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, devices)}</PageHead>
+    <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, counted)}</PageHead>
     {eyes.length > 0 && <CameraWall home={home} cameras={eyes} onOpen={setOpen} />}
     {eyes.length && !devices.length ? null : devices.length ? (name === 'lights' ? <LightRooms home={home} /> : <ByRoom home={home} devices={devices} onOpen={setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}

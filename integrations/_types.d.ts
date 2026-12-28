@@ -27,6 +27,8 @@ export interface Meta {
   partners?: Named[];
   /** More buttons than the usual ones. The id arrives as `set.key`. */
   extraKeys?: ExtraKey[];
+  /** A `switch` without caps whose `extraKeys` are looks for the lights, such as the scenes of a room. It's listed with the lights, but isn't counted or switched as one. */
+  scenes?: boolean;
   /** For the `raw` cap: one line that says what kind of code to type. */
   rawHelp?: string;
   /** Highest volume, when it isn't 100. */

@@ -113,15 +113,16 @@ class Home(val json: JsonObject) {
     fun room(id: String?) = rooms.find { it.id == id }
     fun withState(id: String, state: JsonObject, online: Boolean): Home = Home(JsonObject(json + ("devices" to JsonArray(json.objects("devices").map { if (it.text("id") == id) JsonObject(it + mapOf("state" to state, "online" to JsonPrimitive(online))) else it }))))
 
-    private companion object { val KINDS = listOf("light", "fan", "switch", "tv", "receiver", "media", "climate", "cover", "garage", "lock", "vacuum", "camera", "sensor") }
+    private companion object { val KINDS = listOf("light", "scenes", "fan", "switch", "tv", "receiver", "media", "climate", "cover", "garage", "lock", "vacuum", "camera", "sensor") }
 }
 
 // ---- what a device is -------------------------------------------------------
 
 val Device.isGarage get() = meta.has("garage") || (kind == "cover" && section == "garage")
-/** The light on a ceiling fan can sit with the fans instead of the lights. */
-val Device.listedAs get() = if (isGarage) "garage" else if (kind == "light" && section == "fans") "fan" else kind
+/** The light on a ceiling fan can sit with the fans instead of the lights. Scenes made for the lights are next to them, but aren't lights. */
+val Device.listedAs get() = if (isGarage) "garage" else if (isScenes) "scenes" else if (kind == "light" && section == "fans") "fan" else kind
 val Device.isOn get() = when { kind == "vacuum" -> state.text("cleaning") == "cleaning"; kind == "media" && !can("on") -> state.text("playback") == "playing"; else -> state.has("on") }
+val Device.isScenes get() = meta.has("scenes")
 val Device.isBox get() = meta.has("box")
 val Device.isMusic get() = kind == "media" && !isBox
 val Device.isScreen get() = kind == "tv" || kind == "receiver" || isBox

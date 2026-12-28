@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
 class Service(val name: String, val icon: String, val has: (Device) -> Boolean, val active: (Device) -> Boolean)
 val SERVICES: Map<String, Service> = linkedMapOf(
     "music" to Service("Music", "Music", { it.isMusic }, { it.isOn }),
-    "lights" to Service("Lighting", "Lightbulb", { it.listedAs == "light" }, { it.isOn }),
+    "lights" to Service("Lighting", "Lightbulb", { it.listedAs in listOf("light", "scenes") }, { it.isOn }),
     "shades" to Service("Shades", "Blinds", { it.listedAs == "cover" }, { (it.state.number("position") ?: 0.0) > 0 }),
     "security" to Service("Security", "ShieldCheck", { it.isSafety || it.isCamera }, { it.isOpenGarage || it.state.flag("locked") == false || it.state.flag("contact") == false || it.state.has("leak") || it.state.has("smoke") }),
     "climate" to Service("Climate", "Thermometer", { it.kind == "climate" || (it.kind == "sensor" && "temperature" in it.state) }, { it.kind == "climate" && it.state.text("mode") != "off" }),
@@ -133,9 +133,9 @@ private val drawn = HashMap<String, androidx.compose.ui.graphics.vector.ImageVec
     val size = 30.dp
     val devices = x.service?.let { s -> home.visible.filter { it.online && SERVICES.getValue(s).has(it) } } ?: x.group.flatMap { it.first.deviceIds }.mapNotNull { home.device(it) }.filter { it.online }
     when {
-        x.service == "lights" -> { val on = devices.count { it.isOn }; val lit by animateColorAsState(if (on > 0) look.lamp else color)
+        x.service == "lights" -> { val lights = devices.filter { it.listedAs == "light" }; val on = lights.count { it.isOn }; val lit by animateColorAsState(if (on > 0) look.lamp else color)
             // The more of them are on, the brighter the bulb.
-            val strong by androidx.compose.animation.core.animateFloatAsState(if (on == 0) 0f else .35f + .65f * on / devices.size)
+            val strong by androidx.compose.animation.core.animateFloatAsState(if (on == 0) 0f else .35f + .65f * on / lights.size)
             Box(contentAlignment = Alignment.Center) {
                 val lamp = look.lamp
                 androidx.compose.foundation.Canvas(Modifier.size(size)) { if (strong > 0) { drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(lamp.copy(.4f * strong), lamp.copy(0f)), center, this.size.width * .75f), this.size.width * .75f); drawCircle(lamp.copy(.75f * strong), this.size.width * .235f, androidx.compose.ui.geometry.Offset(center.x, this.size.height * 8 / 24)) } }

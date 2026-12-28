@@ -21,7 +21,7 @@ const SAYS = {
   contact: ['closed', 'open'], locked: ['locked', 'unlocked'], motion: ['movement', 'no movement'], leak: ['water found', 'dry'], smoke: ['smoke found', 'no smoke'], outage: ['the power is out', 'the power is on'], person: ['person seen'], vehicle: ['vehicle seen'], muted: ['muted'],
 };
 
-const kindOf = (d) => (isGarage(d) ? 'garage door' : d.kind === 'cover' ? 'shade' : d.section === 'fans' ? 'fan' : d.kind);
+const kindOf = (d) => (isGarage(d) ? 'garage door' : d.kind === 'cover' ? 'shade' : d.section === 'fans' ? 'fan' : d.meta.scenes ? 'looks for the lights' : d.kind);
 
 function howItIs(d, home) {
   const s = d.state;

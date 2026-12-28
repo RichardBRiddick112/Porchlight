@@ -4,6 +4,7 @@ import { after, test } from 'node:test';
 
 const fakes = await import('./fakes.js');
 const { Hub, emptyData } = await import('../server/core/hub.js');
+const { listedAs } = await import('../web/src/words.js');
 const { drivers } = await (await import('../server/integrations.js')).Integrations.open();
 const host = '127.0.0.1';
 const open = [];
@@ -85,6 +86,9 @@ test('Hue API v2: lights, sensors, rooms and scenes, with changes right away', a
   await go('Den scenes', { key: 's1' });
   await go('Den scenes', { key: 's3' });
   assert.deepEqual(dev('Den scenes').meta.extraKeys.map((k) => k.name), ['Energize', 'Natural light', 'Relax']);
+  // They're listed with the lights, also for someone who had said that they control something else, but nothing switches or counts them as a light.
+  hub.data.devices[dev('Den scenes').id].kindChoice = 'light';
+  assert.deepEqual(['Den scenes', 'Hue bulb', 'Hue plug'].map((n) => [dev(n).kind, listedAs(dev(n))]), [['switch', 'scenes'], ['light', 'light'], ['switch', 'switch']]);
   assert.deepEqual(s.puts, [['l1', { on: { on: true }, dimming: { brightness: 30 } }], ['l1', { on: { on: true }, color: { xy: { x: 0.1724, y: 0.7468 } } }], ['l1', { on: { on: true }, color_temperature: { mirek: 500 } }], ['l1', { on: { on: false } }],
     ['s1', { recall: { action: 'active' } }], ['s3', { recall: { action: 'activate' } }]]);
 
