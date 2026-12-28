@@ -18,6 +18,7 @@ import { SettingsPage } from './settings.jsx';
 import { PlayPage, WatchPage, ZonePage } from './zones.jsx';
 import { Mark } from './ui.jsx';
 import { applyTheme } from './theme.js';
+import { keepFitting } from './fit.js';
 import { VoiceButton, VoiceStage } from './voice.jsx';
 import { ResetPage, SignIn, Welcome, Wizard } from './welcome.jsx';
 
@@ -95,4 +96,5 @@ if (Math.min(screen.width, screen.height) < 500 && matchMedia('(pointer: coarse)
 }
 
 applyTheme();
+keepFitting();
 render(<App />, document.getElementById('app'));
