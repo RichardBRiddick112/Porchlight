@@ -182,6 +182,9 @@ class MainActivity : Activity() {
         list.findViewById<View>(R.id.homes_busy).visibility = if (looking) View.VISIBLE else View.GONE
         list.findViewById<View>(R.id.look_again).visibility = if (looking) View.GONE else View.VISIBLE
         val rows = list.findViewById<LinearLayout>(R.id.homes_list)
+        // Only when something changed, or a tap at that very moment gets lost.
+        if (rows.childCount == all.size && rows.tag == all) return
+        rows.tag = all
         rows.removeAllViews()
         for (home in all) {
             val row = layoutInflater.inflate(R.layout.home_row, rows, false)
