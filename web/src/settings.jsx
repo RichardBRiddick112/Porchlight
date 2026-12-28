@@ -17,6 +17,7 @@ import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentGroup, EquipmentList, EquipmentPage, groupsOf, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { ago, listedAs, looseName, placeName, status } from './words.js';
+import { UpdateSection, UpdateTag } from './update.jsx';
 import { VoiceSection } from './voice-settings.jsx';
 import { ZonesSection } from './zones.jsx';
 import { theme, setTheme, motion, setMotion } from './theme.js';
@@ -222,6 +223,7 @@ const SECTIONS = {
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
   history: ['History', 'What happened and when', History, HistorySection, false],
   integrations: ['Integrations', 'The brands this app knows, and your own', Puzzle, IntegrationsSection, true],
+  update: ['Update', 'Get what’s new', RefreshCw, UpdateSection, true],
   backup: ['Backup', 'Save or bring back your setup', DatabaseBackup, BackupSection, true],
 };
 
@@ -238,5 +240,6 @@ export function SettingsPage({ section }) {
     {k === 'online' && [...home.calendar.mine, ...(home.user.role === 'owner' && home.weather ? [home.weather] : [])].some((c) => c.status === 'error') && <span class="tag tag-bad">Not working</span>}
     {k === 'email' && home.mail?.problem && <span class="tag tag-bad">Not working</span>}
     {k === 'voice' && home.voice?.problem && <span class="tag tag-bad">Not working</span>}
+    {k === 'update' && <UpdateTag />}
     {k === 'devices' && broken > 0 && <span class="tag tag-bad">{broken} not working</span>}<ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul></>;
 }

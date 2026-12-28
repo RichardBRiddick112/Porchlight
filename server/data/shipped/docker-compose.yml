@@ -1,0 +1,60 @@
+services:
+  porchlight:
+    build: .
+    image: porchlight:latest
+    container_name: porchlight
+    restart: unless-stopped
+    ports:
+      - "8300:8300"
+      # The secure address, which browsers require for the microphone: talking at the door.
+      - "8343:8343"
+      # Where Govee lights with "LAN Control" send their answers. If another program on this computer, such as
+      # Home Assistant, already uses it, remove this line.
+      - "4002:4002/udp"
+    volumes:
+      - porchlight-data:/data
+      # One file per brand. Files you add or change here take effect within seconds.
+      - ./integrations:/app/integrations:ro
+      # Infrared codes, one file per model.
+      - ./ir-codes:/app/ir-codes:ro
+      # Where the app asks its helper to install an add-on.
+      - addons-link:/run/porchlight
+    # If the device search can't work out your network, put any address from your Wi-Fi here:
+    # environment:
+    #   HOME_NETWORK: 192.168.1.20
+
+    # On a Linux computer (such as a Raspberry Pi), using the home network directly lets the app
+    # wake sleeping TVs. To do that, remove the "ports" lines above and uncomment this:
+    # network_mode: host
+
+    # For a Zigbee USB stick, see docker-compose.zigbee.yml.
+
+  # Updates Porchlight and installs add-ons, such as ESPHome, when you choose that in Settings. Each add-on gets a
+  # container of its own.
+  # It can use Docker on this computer, which the app itself can't. That's why it's separate, has no network, and only
+  # does what's in its list. If you'd rather start other containers yourself, you can remove this part.
+  # Without it, updating is done by hand.
+  addons:
+    build: .
+    image: porchlight-addons:latest
+    container_name: porchlight-addons
+    restart: unless-stopped
+    command: node server/addon-helper.js
+    user: root
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      disable: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - addons-link:/run/porchlight
+    # To install ESPHome on a board with a USB cable on this computer (Linux only): plug it in, uncomment this, start
+    # Porchlight again, and then install or update the add-on. The board can also be at another place, such as /dev/ttyACM0.
+    # environment:
+    #   ESPHOME_USB: /dev/ttyUSB0
+
+volumes:
+  addons-link:
+  porchlight-data:

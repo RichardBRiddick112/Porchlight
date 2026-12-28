@@ -621,6 +621,12 @@ export function createApi(hub, services) {
     // Programs that run in a container of their own, next to the app.
     'addon.list': () => services.addons.list(),
     'addon.act': (args) => services.addons.act(args),
+    // A newer version of Porchlight itself.
+    'update.about': async ({ fresh }) => {
+      const [release, going] = await Promise.all([services.releases.look({ fresh: fresh === true }), services.addons.updating()]);
+      return { ...release, helper: Boolean(going), step: going?.step ?? '', problem: going?.problem ?? '', kept: Boolean(going?.kept) };
+    },
+    'update.start': () => services.addons.update(),
     // Making and changing ESPHome devices, in core/esphome.js.
     ...Object.fromEntries(['list', 'where', 'boards', 'board', 'create', 'device', 'addPart', 'check', 'save', 'rename', 'wifi', 'build', 'updateAll', 'job', 'stop', 'join', 'remove'].map((k) => [`esphome.${k}`, (args) => services.esphome[k](args)])),
     'discover': (args, user, request) => services.discover(args ?? {}, request),
