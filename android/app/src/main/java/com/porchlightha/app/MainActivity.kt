@@ -37,7 +37,7 @@ class MainActivity : Activity() {
     private lateinit var list: View
     private lateinit var notice: View
     private val work = Executors.newCachedThreadPool()
-    private var job = 0 // goes up with everything new, so an answer that comes too late is ignored
+    @Volatile private var job = 0 // goes up with everything new, so an answer that comes too late is ignored
     private var again: (() -> Unit)? = null // what "Try again" does, and a change of network too
     private var unwatch: (() -> Unit)? = null
     private var leftAt = 0L
@@ -85,7 +85,7 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() { super.onStop(); leftAt = SystemClock.elapsedRealtime(); unwatch?.invoke(); unwatch = null; pages.pause() }
-    override fun onDestroy() { job++; pages.close(); work.shutdownNow(); super.onDestroy() }
+    override fun onDestroy() { job++; pages.close(); work.shutdown(); super.onDestroy() }
 
     // ---- what's on the screen ------------------------------------------------
 
@@ -166,7 +166,7 @@ class MainActivity : Activity() {
         drawList(looking = local)
         if (!local) return
         work.execute {
-            networks.scan({ job != mine }) { home, _ -> runOnUiThread { if (job == mine) { found[home.id] = home; drawList(looking = true) } } }
+            runCatching { networks.scan({ job != mine }) { home, _ -> runOnUiThread { if (job == mine) { found[home.id] = home; drawList(looking = true) } } } }
             runOnUiThread { if (job == mine) drawList(looking = false) }
         }
     }
