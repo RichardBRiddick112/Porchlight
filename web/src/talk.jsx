@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Download, Ear, Lock, Mic, MicOff, PhoneOff } from 'lucide-preact';
 import { app, pretendCamera, rpc } from './client.js';
+import { phone } from './native.js';
 import { joinCall } from './live-call.js';
 import { NotesButton } from './notes.jsx';
 import { Button, Sheet } from './ui.jsx';
@@ -115,6 +116,7 @@ export function SecureAddress({ onClose }) {
   const [wrong, setWrong] = useState('');
   useEffect(() => { rpc('secure.prepare').then(setTo, (e) => setWrong(e.message)); }, []);
   const open = to && <a class="btn btn-primary" href={to.url + location.hash}><Lock size={20} aria-hidden="true" />Open the secure address</a>;
+  if (phone) return <Sheet title="The microphone can’t be used yet" onClose={onClose}><p>Phones only allow it on Porchlight’s secure address, and the app couldn’t reach that. Update Porchlight in your home, and check that nothing blocks port 8343 on its computer. Then close this app and open it again.</p></Sheet>;
   return <Sheet title="One more step for the microphone" sub="Once for each phone or computer" onClose={onClose}>
     {wrong && <p class="notice" role="alert">{wrong}</p>}
     {to && <><p>Browsers only let a page use the microphone on a secure address. Porchlight has one, with a certificate it made itself.</p>

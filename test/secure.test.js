@@ -34,6 +34,14 @@ test('the secure address: same app, with a certificate phones can trust', async 
   await assert.rejects(ask({ port, path: '/health', ca, servername: 'www.example.com' }), /altnames/i, 'no use outside the home');
   assert.equal((await ask({ port, path: '/health', ca })).text, 'ok', 'and it does no harm to the rest');
 
+  // The phone app uses the secure address, but what it hands out, such as in an invitation, has to open in any browser.
+  const hello = (at) => new Promise((resolve, reject) => { https.request({ host: '127.0.0.1', port, ca, agent: false, method: 'POST', path: '/api/hello', headers: { 'Content-Type': 'application/json', Host: at } }, (r) => { let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => resolve(JSON.parse(t))); }).on('error', reject).end('{}'); });
+  const said = await hello(`127.0.0.1:${port}`);
+  assert.deepEqual([said.secure, said.address], [port, `http://127.0.0.1:${plain}`]);
+  a.store.data.addresses = ['https://192.168.1.20:8343', 'http://192.168.1.20:9000'];
+  assert.equal((await hello('192.168.1.20:8343')).address, 'http://192.168.1.20:9000', 'the port that the owner really uses');
+  assert.equal((await a.call('hello')).address, `http://127.0.0.1:${plain}`);
+
   const ws = new WebSocket(`wss://127.0.0.1:${port}/live`, { ca, headers: a.signedIn() });
   await new Promise((resolve, reject) => { ws.on('open', resolve); ws.on('error', reject); });
   ws.close();

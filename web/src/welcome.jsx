@@ -3,6 +3,7 @@ import { Check, Plus } from 'lucide-preact';
 import { AddDevices } from './add.jsx';
 import { accountHome, app, attempt, leaveFor, refresh, rpc, start, toast, update } from './client.js';
 import { TownPicker } from './settings.jsx';
+import { phone } from './native.js';
 import { goTo } from './route.js';
 import { Button, Choice, Field, Mark, ROOM_ICONS } from './ui.jsx';
 
@@ -89,7 +90,8 @@ export function SignIn() {
   if (forgot) return <Forgot onBack={() => setForgot(false)} />;
   return <Entry title={app.hello?.homeName || 'Welcome back'} text="Sign in to control this home." button="Sign in" problem={app.hello?.problem} onSubmit={async (f) => { await rpc('sign-in', f); await start(); }}>
     {from && <Button class="btn-wide" onClick={() => leaveFor(`${from.url}/#/homes/open/${app.hello.homeId}`)}>{`Continue with ${from.name}`}</Button>}
-    <Button tone="quiet" onClick={() => setForgot(true)}>Forgot your password?</Button></Entry>;
+    <Button tone="quiet" onClick={() => setForgot(true)}>Forgot your password?</Button>
+    {phone && <Button tone="quiet" onClick={() => phone.homes()}>Choose another home</Button>}</Entry>;
 }
 
 const ROOMS = [['Living room', 'sofa'], ['Kitchen', 'utensils'], ['Bedroom', 'bed'], ['Bathroom', 'bath'], ['Hallway', 'door'], ['Dining room', 'armchair'], ['Kids’ room', 'baby'], ['Office', 'briefcase'], ['Laundry', 'washer'], ['Garage', 'car'], ['Garden', 'trees']];

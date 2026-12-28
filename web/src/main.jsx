@@ -11,6 +11,7 @@ import { PagePicture } from './backdrop.jsx';
 import { BottomBar, SERVICES } from './bar.jsx';
 import { HomePage, LightRoomPage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
 import { DoorCalls } from './door-call.jsx';
+import { matchPhone } from './native.js';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { CustomPage } from './custom-page.jsx';
@@ -41,6 +42,7 @@ function Page({ page, sub, part, owner }) {
 
 function Main({ home, connected }) {
   const [page, sub, part] = useRoute();
+  useEffect(matchPhone);
   const known = [...NAV.map(([k]) => k), 'see', 'add', 'homes', 'zone', 'watch', 'page', 'play'].includes(page);
   const room = ['rooms', 'zone'].includes(page) ? sub : page === 'watch' ? home.activities.find((a) => a.id === sub)?.roomId : page === 'see' && sub === 'lights' ? part : '';
   return <div class={`shell ${known ? '' : 'on-front'} ${home.voice ? 'has-voice' : ''}`}>
@@ -65,6 +67,7 @@ function App() {
   const { phase, value, home, toasts, connected } = useApp();
   useEffect(() => { start(); }, []);
   useEffect(() => { applyTheme(home?.dark); }, [home?.dark]);
+  useEffect(matchPhone);
   return <>
     <div class="entry upright"><div><RotateCcwSquare size={44} strokeWidth={1.5} aria-hidden="true" /><h1>Turn your phone upright</h1></div></div>
     {phase === 'loading' && <main class="entry"><Mark /></main>}

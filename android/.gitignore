@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+# The key that signs the app. Whoever has it can publish an update that phones accept, so it never goes in here.
+*.jks
+*.keystore
+keystore.properties
