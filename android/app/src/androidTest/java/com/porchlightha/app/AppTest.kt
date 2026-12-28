@@ -111,6 +111,23 @@ class AppTest {
         until("the home page again", "document.querySelector('.shell h1')?.textContent.includes('Maple Street')")
     }
 
+    @Test fun fitsTheScreenWithLargerText() {
+        device.executeShellCommand("settings put system font_scale 1.5")
+        try {
+            start()
+            tap("Maple Street")
+            until("the home", "location.protocol === 'https:' && document.querySelector('input[type=password], .shell h1')")
+            js("fetch('/api/sign-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Alex', password: 'password1' }) }).then(() => { location.hash = '#/'; location.reload() })")
+            until("the home page", "document.querySelector('.shell h1')?.textContent.includes('Maple Street')")
+            picture("8-larger-text")
+            var zoom = 0
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { zoom = web().settings.textZoom }
+            assertTrue("the page follows the size of the phone's text: $zoom", zoom > 100)
+            assertEquals("the page is as wide as the screen", "0", js("document.documentElement.scrollWidth - document.documentElement.clientWidth"))
+            assertEquals("the whole menu is on the screen", "true", js("[...document.querySelectorAll('.top nav a')].every((a) => a.getBoundingClientRect().right <= innerWidth + 1)"))
+        } finally { device.executeShellCommand("settings put system font_scale 1.0") }
+    }
+
     @Test fun saysWhatToDoWhenThereIsNoPorchlight() {
         start()
         device.wait(Until.findObject(By.res(context.packageName, "address")), patience).text = "10.0.2.2:9"
