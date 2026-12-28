@@ -40,3 +40,24 @@ export function isDark(date, home) {
 
 /** True when `minutes` is inside a window that may run past midnight. */
 export const inWindow = (minutes, from, to) => (from <= to ? minutes >= from && minutes < to : minutes >= from || minutes < to);
+
+const clocks = new Map(); // making one of these is slow, and a calendar needs the same one thousands of times
+/** How far a time zone is ahead of UTC at a moment, in milliseconds. */
+function ahead(at, tz) {
+  let clock = clocks.get(tz);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+    clocks.set(tz, clock);
+  }
+  const p = Object.fromEntries(clock.formatToParts(at).map((x) => [x.type, Number(x.value)]));
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(at / 1000) * 1000;
+}
+/** The moment a clock in this time zone shows a date and time, where `wall` is that date and time read as if it were UTC. */
+export function wallTime(wall, tz) {
+  const first = wall - ahead(wall, tz);
+  const second = wall - ahead(first, tz);
+  // An hour that's skipped in spring has no exact answer. Counting from before the change is what calendars do.
+  return ahead(second, tz) === wall - second ? second : Math.max(first, second);
+}
+/** The start of a day such as "2026-12-28" in this time zone. */
+export const dayStart = (day, tz) => wallTime(Date.parse(`${day}T00:00:00Z`), tz);

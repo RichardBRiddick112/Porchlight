@@ -23,7 +23,9 @@ function FilesField({ field, value, onChange }) {
 const ADDRESS_HELP = 'Looks like 192.168.1.20. You can find it in the brand’s own app, or in your router’s list of devices.';
 
 export function DeviceFields({ fields, values, onChange }) {
-  return fields.map((f) => {
+  // A field can depend on what was chosen in another one, such as the address of "Another service".
+  const chosen = (key) => values[key] ?? fields.find((f) => f.key === key)?.value ?? '';
+  return fields.filter((f) => Object.entries(f.when ?? {}).every(([key, v]) => chosen(key) === v)).map((f) => {
     const set = (v) => onChange((old) => ({ ...old, [f.key]: v }));
     const field = f.saved ? { ...f, label: f.type === 'files' ? `New files: ${f.label.toLowerCase()}` : f.label, help: f.type === 'files' ? `Only if you paired again. Leave this empty to keep the saved ones. ${f.help ?? ''}` : 'Saved, but not shown. Leave this empty to keep it.' } : f;
     if (f.type === 'files') return <FilesField key={f.key} field={field} value={values[f.key]} onChange={set} />;

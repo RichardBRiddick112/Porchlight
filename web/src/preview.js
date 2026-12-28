@@ -9,6 +9,7 @@ import { UserError } from '../../server/core/errors.js';
 import { createEsphome } from '../../server/core/esphome.js';
 import { pretendBuilder, thingsIn } from './preview-esphome.js';
 import { pretendMusic } from './preview-music.js';
+import { online } from './preview-online.js';
 import { voice } from './preview-voice.js';
 import { zigbee } from './preview-zigbee.js';
 
@@ -69,6 +70,7 @@ const FRESH = {
 };
 let changing = false; // someone is changing a device that's already there, which works here
 const stubs = Object.fromEntries(__DRIVERS__.filter((d) => d.type !== 'demo').map((d) => [d.type, { ...d, async setup(config) { if (changing) return { uid: '', config }; if (FRESH[config.host]) return { uid: config.host, name: FRESH[config.host].name, config: { ...config, fresh: true } }; throw new UserError("This preview can't reach your home. Run the real app to connect your devices."); } }]));
+online(stubs, store.data);
 stubs.denon.connect = receiver;
 stubs.lutron.connect = lighting;
 stubs.globalcache.connect = adapter;
@@ -210,6 +212,7 @@ Object.assign(scene('Arriving home', 'door', [['ceiling', { on: true, brightness
 const rule = (r) => store.data.automations.push({ id: newId(), enabled: true, condition: { type: 'always' }, lastRun: null, ...r });
 rule({ name: 'Lamp on at sunset', trigger: { type: 'sunset', offset: -15, days: [] }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, brightness: 60 } }] });
 rule({ name: 'Hallway light when someone walks by', trigger: { type: 'device', deviceId: id('motion'), prop: 'motion', op: 'is', value: true, minutes: 0 }, condition: { type: 'dark' }, actions: [{ type: 'device', deviceId: id('counter'), set: { on: true } }] });
+rule({ name: 'Bring the plants inside', trigger: { type: 'weather', event: 'below', value: 0 }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, color: { h: 232, s: 90 } } }] });
 rule({ name: 'Weeknight bedtime', enabled: false, trigger: { type: 'time', at: '22:30', days: [0, 1, 2, 3, 4] }, actions: [{ type: 'scene', sceneId: night.id }] });
 
 const on = (d) => ({ type: 'device', deviceId: id(d), set: { on: true } });
@@ -254,7 +257,7 @@ store.data.customPages.push({ id: 'party', name: 'Party', icon: 'party', items: 
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
-  snapshot: () => ({ ...hub.snapshot(), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
+  snapshot: () => ({ ...hub.snapshot(), ...hub.services.view(user), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
   'invite.list': () => [{ id: 'inv', email: 'jordan@example.com', role: 'member', expires: Date.now() + 6 * 86_400_000, late: false }],
   'user.email': ({ id: who, email }) => { people.find((p) => p.id === who).email = email && cleanAddress(email); hub.changed(); },

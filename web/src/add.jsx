@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, Plug, Plus, Radio, RadioReceiver, RefreshCw, RobotVacuum, Router, Search, Speaker, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse, Zap } from 'lucide-preact';
+import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, Plug, Plus, Printer, Radio, RadioReceiver, RefreshCw, RobotVacuum, Router, Search, Shapes, Speaker, Sprout, Tv, Wand, Cctv, DoorOpen, Thermometer, Warehouse, Zap } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { KINDS, brandsFor, searchBrands } from './add-kinds.js';
@@ -14,8 +14,8 @@ import { goingBack, goTo } from './route.js';
 import { RoomSheet } from './settings.jsx';
 import { Button, Field, KindIcon, PageHead } from './ui.jsx';
 
-const ICONS = { lights: Lightbulb, switches: Plug, fans: Fan, tv: Tv, receiver: RadioReceiver, media: Speaker, climate: Thermometer, cameras: Cctv, hubs: Router, demo: Wand };
-const KIND_ICON = { ...ICONS, shades: Blinds, vacuums: RobotVacuum, sensors: Lock };
+const ICONS = { lights: Lightbulb, switches: Plug, fans: Fan, tv: Tv, receiver: RadioReceiver, media: Speaker, climate: Thermometer, cameras: Cctv, energy: Zap, garden: Sprout, office: Printer, hubs: Router, demo: Wand };
+const KIND_ICON = { ...ICONS, shades: Blinds, vacuums: RobotVacuum, sensors: Lock, else: Shapes };
 const CategoryIcon = ({ category }) => { const I = KIND_ICON[category] ?? Plug; return <I size={22} aria-hidden="true" />; };
 
 /** Fills in one brand's details, walks through any button to press, then connects. */
@@ -212,7 +212,7 @@ export function AddDevices({ room, onFinish, finishText = 'Done' }) {
     </section>
     <section class="brands kinds"><h2>Or choose what it is</h2>
       <div class="music-search"><label><Search size={18} aria-hidden="true" /><input type="search" aria-label="Search for a brand" placeholder="Or search for a brand" value={query} onInput={(e) => setQuery(e.currentTarget.value)} /></label></div>
-      {typed ? <>{hits.length ? <ul>{hits.map(row)}</ul> : <><p>No brand matches that. If it has an infrared remote, it can still work.</p><ul>{infrared}</ul></>}</>
+      {typed ? <>{/weather|calendar|google cal|forecast|icloud|outlook/i.test(typed) && <p>The weather and calendars are in <a href="#/settings/online">Settings, Weather and calendars</a>.</p>}{hits.length ? <ul>{hits.map(row)}</ul> : <><p>No brand matches that. If it has an infrared remote, it can still work.</p><ul>{infrared}</ul></>}</>
         : <><ul class="squares">{KINDS.map((k) => { const I = KIND_ICON[k.id]; return <li key={k.id}><button type="button" disabled={!types.length} onClick={() => setKind(k)}><I size={24} strokeWidth={1.5} aria-hidden="true" />{k.name}</button></li>; })}
           <li><button type="button" onClick={() => setStep({ name: 'remote' })}><Radio size={24} strokeWidth={1.5} aria-hidden="true" />Has a remote control</button></li></ul>
           {demo && <p class="help">Just looking? <button type="button" class="link" onClick={() => pick(demo)}>Add pretend devices</button></p>}</>}

@@ -12,13 +12,16 @@ export const KINDS = [
   { id: 'climate', name: 'Thermostat', category: 'climate', words: /\bthermostats?\b/i, network: true, find: 'heating cooling temperature' },
   { id: 'cameras', name: 'Camera or doorbell', category: 'cameras', find: 'intercom entry' },
   { id: 'sensors', name: 'Locks and sensors', words: /\b(locks?|sensors?)\b|Z-Wave/i, network: true, find: 'motion door leak alarm' },
+  { id: 'energy', name: 'Energy and batteries', category: 'energy', words: /\bsolar\b|\benergy use\b/i, find: 'solar panels inverter meter electricity gas water ups power outage' },
   { id: 'hubs', name: 'Smart home hub', category: 'hubs', network: true, find: 'bridge adapter zigbee z-wave' },
+  { id: 'else', name: 'Something else', categories: ['garden', 'office'], find: 'sprinklers irrigation watering lawn printer ink toner tablet wall screen' },
 ];
+const holds = (kind, t) => (kind.categories ?? [kind.category]).includes(t.category);
 const about = (t) => `${t.name} ${t.blurb}`;
 
 /** The brands for one kind, with the ones that are mostly about it first. */
 export function brandsFor(kind, types) {
-  const own = types.filter((t) => t.category === kind.category);
+  const own = types.filter((t) => holds(kind, t));
   return [...own, ...types.filter((t) => !own.includes(t) && t.category !== 'demo' && kind.words?.test(about(t)))];
 }
 
@@ -26,7 +29,7 @@ export function brandsFor(kind, types) {
 export function searchBrands(query, types) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
-  const all = types.map((t) => [t, `${about(t)} ${KINDS.filter((k) => k.category === t.category).map((k) => `${k.name} ${k.find}`).join(' ')}`.toLowerCase()]);
+  const all = types.map((t) => [t, `${about(t)} ${KINDS.filter((k) => holds(k, t)).map((k) => `${k.name} ${k.find}`).join(' ')}`.toLowerCase()]);
   const named = (t) => t.name.toLowerCase().includes(words[0]);
   return all.filter(([, text]) => words.every((w) => text.includes(w))).map(([t]) => t).sort((a, b) => named(b) - named(a));
 }

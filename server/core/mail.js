@@ -2,6 +2,7 @@
 // Whoever runs the hub supplies `deliver`, which talks to the mail server, and `picture`, which takes one from a camera.
 import { UserError } from './errors.js';
 import { localTime } from './time.js';
+import { weatherWords } from './weather.js';
 
 const WAITS = [1, 2, 5, 10, 15, 15, 12].map((m) => m * 60_000); // an hour in total
 const MOST_WAITING = 50;
@@ -121,7 +122,7 @@ export function cleanEmailStep(data, a) {
 const PAST = {
   on: ['turned on', 'turned off'], motion: ['saw movement', 'stopped seeing movement'], person: ['saw a person', 'stopped seeing a person'], vehicle: ['saw a vehicle', 'stopped seeing a vehicle'],
   animal: ['saw an animal', 'stopped seeing an animal'], line: ['saw something cross the line'], area: ['saw something in the area'], visitor: ['rang: someone is at the door'], tamper: ['was covered or moved'],
-  contact: ['closed', 'opened'], locked: ['was locked', 'was unlocked'], leak: ['found water'], smoke: ['found smoke'],
+  contact: ['closed', 'opened'], locked: ['was locked', 'was unlocked'], leak: ['found water'], smoke: ['found smoke'], outage: ['saw the power go out', 'saw the power come back'],
 };
 const timeWords = (at, home) => {
   const { minutes } = localTime(at, home.tz);
@@ -131,18 +132,20 @@ const timeWords = (at, home) => {
 const dayWords = (at, home) => new Intl.DateTimeFormat('en-US', { timeZone: home.tz || 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(at);
 
 /** What set off an automation: "Front door opened at 6:42 PM" */
-export function happened(data, automation, at, { tried = false } = {}) {
+export function happened(data, automation, at, { tried = false, about = null } = {}) {
   const { home } = data;
   const t = automation.trigger;
   const time = timeWords(at, home);
   if (tried) return `You tried this automation at ${time}`;
   if (t.type === 'sunrise' || t.type === 'sunset') return `It’s ${time}, ${t.offset ? `${Math.abs(t.offset)} minutes ${t.offset < 0 ? 'before' : 'after'} ${t.type}` : t.type}`;
+  if (t.type === 'weather') { const said = weatherWords(t, home.units); return t.event === 'warning' && about ? `There’s a weather warning: ${about.title}` : said.replace(/^./, (c) => c.toUpperCase()); }
+  if (t.type === 'event') return `“${about?.title ?? 'An event'}” ${about?.allDay ? `is on ${dayWords(about.start, home)}` : `${t.edge === 'start' ? 'starts' : 'ends'} at ${timeWords(about?.[t.edge] ?? at, home)}`}`;
   if (t.type !== 'device') return `It’s ${time}`;
   const name = data.devices[t.deviceId]?.name ?? 'A device';
   let did = PAST[t.prop]?.[t.value ? 0 : 1] ?? 'changed';
   if (t.prop === 'playback') did = t.value === 'playing' ? 'started playing' : t.value === 'paused' ? 'was paused' : 'changed';
   if (t.op !== 'is') {
-    const value = t.prop === 'temperature' ? `${Math.round(home.units === 'F' ? t.value * 9 / 5 + 32 : t.value)}°${home.units}` : `${t.value}%`;
+    const value = t.prop === 'temperature' ? `${Math.round(home.units === 'F' ? t.value * 9 / 5 + 32 : t.value)}°${home.units}` : `${t.value}${t.prop === 'value' ? ` ${data.devices[t.deviceId]?.meta?.unit ?? ''}`.trimEnd() : t.prop === 'power' ? ' W' : '%'}`;
     did = `went ${t.op} ${value}`;
   }
   return `${name} ${did}${t.minutes ? ` and stayed that way for ${t.minutes} ${t.minutes === 1 ? 'minute' : 'minutes'},` : ''} at ${time}`;

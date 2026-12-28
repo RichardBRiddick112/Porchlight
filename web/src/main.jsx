@@ -11,6 +11,7 @@ import { PagePicture } from './backdrop.jsx';
 import { BottomBar, SERVICES } from './bar.jsx';
 import { HomePage, LightRoomPage, RoomPage, RoomsPage, ServicePage } from './home.jsx';
 import { DoorCalls } from './door-call.jsx';
+import { CalendarPage, WeatherPage } from './online.jsx';
 import { matchPhone } from './native.js';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
@@ -28,6 +29,8 @@ const NAV = [['settings', 'Settings'], ['rooms', 'Rooms'], ['scenes', 'Scenes'],
 function Page({ page, sub, part, owner }) {
   if (page === 'rooms') return sub ? <RoomPage id={sub} /> : <RoomsPage />;
   if (page === 'see' && Object.hasOwn(SERVICES, sub)) return sub === 'lights' && part ? <LightRoomPage id={part} /> : <ServicePage name={sub} />;
+  if (page === 'see' && sub === 'weather') return <WeatherPage />;
+  if (page === 'see' && sub === 'calendar') return <CalendarPage />;
   if (page === 'zone') return <ZonePage roomId={sub} />;
   if (page === 'play') return <PlayPage id={decodeURIComponent(sub)} />;
   if (page === 'watch') return <WatchPage id={sub} />;

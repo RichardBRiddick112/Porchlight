@@ -5,7 +5,7 @@ import { readdirSync } from 'node:fs';
 import { KINDS, brandsFor, searchBrands } from '../web/src/add-kinds.js';
 
 const files = readdirSync(new URL('../integrations', import.meta.url)).filter((f) => f.endsWith('.js') && !f.startsWith('_'));
-const types = (await Promise.all(files.map((f) => import(`../integrations/${f}`)))).map((m) => m.default);
+const types = (await Promise.all(files.map((f) => import(`../integrations/${f}`)))).map((m) => m.default).filter((d) => !d.service); // online services are in Settings
 const kind = (id) => KINDS.find((k) => k.id === id);
 const typesFor = (id) => brandsFor(kind(id), types).map((t) => t.type);
 

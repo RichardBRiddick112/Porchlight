@@ -18,7 +18,7 @@ const glow = (d) => {
   if (colorMode === 'color' && color && color.s > 12) return `hsl(${color.h} ${40 + color.s * 0.55}% 60%)`;
   return ct > 4600 ? '#a9cdf0' : undefined;
 };
-const alarming = (d) => d.state.leak || d.state.smoke;
+const alarming = (d) => d.state.leak || d.state.smoke || d.state.outage;
 
 const AskUnlock = ({ d, onClose }) => <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => command(d, { locked: false })} onClose={onClose} />;
 
@@ -70,7 +70,7 @@ function LightColor({ d, go }) {
     {both && <Choice label="Light type" options={[{ value: 'white', name: 'White' }, { value: 'color', name: 'Color' }]} value={tab} onChange={setTab} />}
     {d.caps.includes('ct') && (!both || tab === 'white') && <WhiteWheel ct={d.state.ct ?? min} min={min} max={max} onChange={(ct) => go({ ct })} />}
     {d.caps.includes('color') && (!both || tab === 'color') && <ColorWheel color={color} onChange={(c) => go({ color: c })} />}
-    {d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>Saved looks</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
+    {d.kind === 'light' && d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>Saved looks</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
   </>;
 }
 
@@ -138,7 +138,7 @@ function MediaControls({ d, go }) {
       <div class="remote-row">{canPress(d, 'back') && key('back', 'Back', Undo2)}{canPress(d, 'home') && key('home', 'Home', House)}{!has('volume') && <>{canPress(d, 'volumeDown') && key('volumeDown', 'Quieter', Volume1)}{canPress(d, 'volumeUp') && key('volumeUp', 'Louder', Volume2)}{canPress(d, 'mute') && (d.meta.keys || !d.meta.box) && key('mute', 'Mute', VolumeX)}</>}</div>
       {d.meta.keys && canPress(d, 'channelUp', 'channelDown') && <div class="remote-row">{canPress(d, 'channelDown') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel down</button>}{canPress(d, 'channelUp') && <button type="button" class="key-pill" onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel up</button>}</div>}
     </div>}
-    {d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>More buttons</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
+    {d.kind === 'light' && d.meta.extraKeys?.length > 0 && <details class="more-keys"><summary>More buttons</summary><div class="chips">{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div></details>}
   </>;
 }
 
@@ -176,7 +176,7 @@ function Controls({ d, home }) {
     {(['tv', 'media', 'receiver'].includes(d.kind) || has('playback')) && <MediaControls d={d} go={go} />}
     {isGarage(d) && <GarageButtons d={d} />}
     {d.kind === 'switch' && !d.caps.length && s.value !== undefined && <p class="reading">{status(d, home.home)}</p>}
-    {d.kind === 'switch' && s.active ? <Choice label={d.name} value={s.active[0]} options={d.meta.extraKeys.map((k) => ({ value: k.id, name: k.name }))} onChange={(key) => go({ key })} /> : d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k) => <Button key={k.id} tone="primary" onClick={() => go({ key: k.id })}>{k.name}</Button>)}
+    {d.kind === 'switch' && s.active ? <Choice label={d.name} value={s.active[0]} options={d.meta.extraKeys.map((k) => ({ value: k.id, name: k.name }))} onChange={(key) => go({ key })} /> : d.kind === 'switch' && !isGarage(d) && d.meta.extraKeys?.map((k, i, all) => <Button key={k.id} tone={all.length > 1 ? 'plain' : 'primary'} onClick={() => go({ key: k.id })}>{k.name}</Button>)}
     {has('coverMove') && !isGarage(d) && <div class="three"><Button icon={ChevronUp} onClick={() => go({ move: 'open' })}>Open</Button><Button icon={Square} onClick={() => go({ move: 'stop' })}>Stop</Button><Button icon={ChevronDown} onClick={() => go({ move: 'close' })}>Close</Button></div>}
     {has('clean') && <><p class="reading">{status(d, home.home)}</p><div class="three"><Button icon={Play} onClick={() => go({ clean: 'start' })}>Clean</Button><Button icon={Pause} disabled={s.cleaning !== 'cleaning'} onClick={() => go({ clean: 'pause' })}>Pause</Button><Button icon={House} onClick={() => go({ clean: 'dock' })}>Dock</Button></div></>}
     {has('position') && !isGarage(d) && <Slider label="How far open" value={s.position ?? 0} onChange={(position) => go({ position })} />}
@@ -187,7 +187,7 @@ function Controls({ d, home }) {
     {has('locked') && <Button tone={s.locked ? 'plain' : 'primary'} icon={s.locked ? LockOpen : Lock} onClick={() => (s.locked ? setAsking(true) : go({ locked: true }))}>{s.locked ? 'Unlock the door' : 'Lock the door'}</Button>}
     {d.kind === 'camera' && d.online && <><CameraView d={d} />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} />{d.meta.deaf && <p class="muted">{d.meta.deaf}</p>}</>}
     {!d.caps.length && d.kind !== 'camera' && <p class="reading">{status(d, home.home)}</p>}
-    {s.battery !== undefined && <p class={`muted ${s.battery < 20 ? 'warn' : ''}`}>Battery {Math.round(s.battery)}%{s.battery < 20 ? '. Time to change it soon.' : ''}</p>}
+    {s.battery !== undefined && <p class={`muted ${s.battery < 20 ? 'warn' : ''}`}>Battery {Math.round(s.battery)}%{s.battery >= 20 ? '' : d.meta.charges || d.kind === 'vacuum' ? '. Time to charge it.' : '. Time to change it soon.'}</p>}
     {asking && <AskUnlock d={d} onClose={() => setAsking(false)} />}
   </div>;
 }

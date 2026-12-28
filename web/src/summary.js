@@ -2,9 +2,10 @@
 import { Lightbulb, LightbulbOff, Music, ShieldAlert, ShieldCheck, Thermometer } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { isMusic, isOpenGarage, safety, visible } from './bar.jsx';
+import { onlineSummaries } from './outside.js';
 import { aim, count, isOn, listedAs, temp } from './words.js';
 
-export const SUMMARY_NAMES = { lights: 'Lights that are on', security: 'Doors and safety', climate: 'Temperature', music: 'Music that’s playing' };
+export const SUMMARY_NAMES = { lights: 'Lights that are on', security: 'Doors and safety', climate: 'Temperature', music: 'Music that’s playing', weather: 'Weather', calendar: 'What’s next on the calendar' };
 export const unseen = (d) => isGarage(d) && d.state.position == null;
 
 /** What the home has to sum up: a tile for each, readable from across the room. Something that isn't there has none. */
@@ -30,5 +31,5 @@ export function summaries(home) {
   const players = live.filter(isMusic);
   const playing = players.find(isOn);
   if (players.length) out.music = playing ? { icon: Music, title: playing.state.title || 'Music playing', text: playing.name } : { icon: Music, title: 'No music', text: 'Nothing is playing' };
-  return out;
+  return { ...out, ...onlineSummaries(home) };
 }

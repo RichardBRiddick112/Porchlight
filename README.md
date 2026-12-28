@@ -69,7 +69,15 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | Google Nest | Thermostats, and doorbells and cameras: live picture with sound, and automations when someone rings. Through the internet. No talking | A Google Device Access project, which costs $5 once. The app goes through it step by step |
 | Eufy Security | Doorbells and cameras: live picture, and automations when someone rings. No talking | The Eufy add-on, and a second Eufy account that the doorbell is shared with |
 | Other cameras (ONVIF) | Live picture, automations when the camera sees something, and turning and zooming, for Axis, TP-Link and other brands | ONVIF switched on in the camera's own app, often with a separate name and password |
+| HomeWizard | Electricity, gas and water meters, and energy plugs, directly and without an account | "Local API" switched on in the HomeWizard Energy app |
+| Fronius | Solar panels, home use, the grid and the home battery | On a Gen24: "Solar API" switched on, on the inverter's own page |
+| Backup batteries (UPS) from APC, CyberPower, Eaton and others | How full it is, how long it lasts, and automations when the power goes out | A NAS or computer that shares it with Network UPS Tools |
+| Printers from HP, Canon, Epson, Brother and others | Whether it's ready, what's wrong, and the ink that's left | Nothing, for printers with AirPrint or Mopria |
+| Fully Kiosk Browser | The screen of a tablet on the wall: on, off or dimmed | "Remote Administration" switched on, and its password |
+| Rachio | Watering a zone, starting a schedule, skipping a day, through your account and the internet | A free key from your Rachio account |
 | Zigbee2MQTT | Lights, sensors, locks, blinds, thermostats | A running Zigbee2MQTT hub |
+
+Weather and calendars aren't devices, so they have [a place of their own](#weather-and-calendars).
 
 ## Add a device
 
@@ -139,6 +147,20 @@ Choose *Edit*, then *Add*:
 - Lights, volume, readings, cameras, headings, a clock and links to other pages work like they do in a widgets bar.
 
 Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
+
+## Weather and calendars
+
+Open Settings, Weather and calendars. The owner chooses where the weather comes from, for everyone:
+
+- *Open-Meteo* works worldwide and needs no account. It's free for homes, not for businesses.
+- *National Weather Service* is for the United States, needs no account, and has official warnings.
+- *OpenWeatherMap* needs a free key.
+
+Only the place of your town is sent, rounded to about a kilometer.
+
+Everyone can connect their own calendars: iCloud, Fastmail, Nextcloud and other CalDAV calendars with an app password, or any calendar that has a private link, such as Google Calendar and Outlook. You're the only one who sees them, until you choose *Everyone* for one of them. Porchlight only reads calendars and never changes them. The calendar's page is a list of the next two weeks, a week or a month, and each screen remembers which one you chose there. You can look back to last month and a year ahead.
+
+Put the weather or what's next on your home page with *Add favorites*. An automation can start when rain is expected, when it gets colder or warmer outside, or some time before an event, and can be skipped when it's going to rain. For events, it only goes by calendars that everyone sees. You can ask for the weather out loud, but never for someone's calendar.
 
 ## Garage doors
 
@@ -255,7 +277,7 @@ Only add files you trust: they run as part of the app.
 ### Known limits
 
 - Each connection was tested against a simulated device, not the real hardware. Expect to find quirks in particular models.
-- Govee Cloud, ecobee Cloud, Ring, Google Nest, Eufy Security, tado°, Netatmo, Honeywell Home, Sensibo, VeSync, Dreo, Schlage, SwitchBot, Roborock and Ecovacs need the internet. Everything else stays inside your home. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
+- Govee Cloud, ecobee Cloud, Ring, Google Nest, Eufy Security, tado°, Netatmo, Honeywell Home, Sensibo, VeSync, Dreo, Schlage, SwitchBot, Roborock, Ecovacs, Rachio, the weather and calendars need the internet. Everything else stays inside your home. Govee allows 10,000 requests a day, so changes made elsewhere take 30 seconds or longer to show.
 - The newest TP-Link updates use an encryption (TPAP) that isn't supported.
 - Makers such as VeSync, Dreo, Honeywell, Schlage, Roborock and Ecovacs don't offer their connection officially, so it can stop working when they change something.
 - Some recent LG TVs may refuse to pair.
@@ -271,6 +293,7 @@ Only add files you trust: they run as part of the app.
 - Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
 - Email was tested with a simulated mail server, not with real Google, Apple or Yahoo accounts. An automation that runs often, such as on every movement, sends an email each time, and most providers limit how many you can send in a day.
+- The weather and calendars were tested with simulated services, not with real accounts. They're checked every so often, so a change in a calendar can take 15 minutes to show.
 - Voice assistants and Matter aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.
 - August and Yale only let apps they approve sign in, so their locks can't be connected through their account. Those with a Z-Wave or Zigbee module can come in that way.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
