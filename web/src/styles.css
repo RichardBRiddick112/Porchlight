@@ -1065,6 +1065,8 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .part-kinds.part-kinds button > span:first-child { flex: 1; display: grid; }
 .part-kinds.part-kinds { grid-template-columns: 1fr; gap: 6px; }
 .esp-install { display: grid; gap: 14px; }
+.changes { display: grid; gap: 8px; margin: 6px 0 0; padding-left: 20px; list-style: disc; }
+.changes li::marker { color: var(--accent); }
 .esp-job { display: grid; gap: 10px; }
 .esp-job progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .esp-steps { display: grid; counter-reset: step; }

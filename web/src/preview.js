@@ -181,10 +181,22 @@ const addons = {
     const timer = setInterval(() => { it.percent += 7; if (it.percent > 99) { clearInterval(timer); end(); } }, 400);
   },
 };
+// There's a newer version here, and updating goes through its steps without changing anything.
+const release = { version: '1.69.0', newest: '1.70.0', update: true, reached: true, changes: [{ version: '1.70.0', text: 'An example of what a new version brings' }] };
+let going = '';
+addons.updating = async () => ({ step: going, problem: '', kept: false });
+addons.update = async () => {
+  ['download', 'build', 'save', 'restart', ''].forEach((s, i) => setTimeout(() => {
+    going = s;
+    if (!s) Object.assign(release, { version: release.newest, update: false, changes: [] });
+  }, i * 2500));
+};
+const releases = { look: async () => ({ ...release }) };
 const builderAbout = builder.about;
 builder.about = async () => (addon.state === 'running' ? builderAbout() : { url: '', state: 'missing' });
 const api = createApi(hub, {
   addons,
+  releases,
   codes,
   voice,
   esphome: createEsphome(hub, { builder, find: async () => [...builder.kept.values()].filter((d) => d.version || d.built).map((d) => { if (d.built) Object.assign(d, { on: d.built, built: null, version: '2026.12.2' }); return d; }).map((d) => ({ config: { host: '192.168.1.91', node: d.name } })) }),

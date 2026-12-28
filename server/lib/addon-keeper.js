@@ -37,7 +37,7 @@ export function meter() {
 }
 
 /** What went wrong, as a sentence that says what to do. */
-function explain(e, a) {
+export function explain(e, a = {}) {
   const m = String(e?.message ?? e);
   if (/no space left/i.test(m)) return `This computer has no room left. Make some space and try again.${a.room ? ` ${a.room}` : ''}`;
   if (/toomanyrequests|rate limit/i.test(m)) return 'Docker’s download site is busy with too many requests from your internet connection. Try again in an hour.';
