@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -59,9 +60,15 @@ class AppTest {
 
     private fun find(by: BySelector, what: String): UiObject2 = device.wait(Until.findObject(by), patience) ?: run { picture("failed"); throw AssertionError("$what isn't on the screen") }
     private fun see(text: String) = find(By.pkg(context.packageName).textStartsWith(text), text)
-    private fun tap(text: String) = see(text).click()
-    private fun press(says: String) = find(By.pkg(context.packageName).descStartsWith(says), says).click()
-    private fun type(text: String) { find(By.pkg(context.packageName).clazz("android.widget.EditText"), "a field to type in").text = text }
+    /** Pages slide in and out, so what was found can be replaced before it's touched. Then it's looked up again. */
+    private fun touch(by: BySelector, what: String, act: (UiObject2) -> Unit) {
+        val end = System.currentTimeMillis() + patience
+        while (true) try { return act(find(by, what)) } catch (e: StaleObjectException) { if (System.currentTimeMillis() > end) throw e }
+    }
+    private fun tap(text: String) = touch(By.pkg(context.packageName).textStartsWith(text), text) { it.click() }
+    private fun press(says: String) = touch(By.pkg(context.packageName).descStartsWith(says), says) { it.click() }
+    private fun type(text: String) = touch(By.pkg(context.packageName).clazz("android.widget.EditText"), "a field to type in") { it.text = text }
+    private fun gone(text: String) = until("$text to go away") { !device.hasObject(By.pkg(context.packageName).textStartsWith(text)) }
     private fun picture(name: String) { Thread.sleep(1500); device.executeShellCommand("screencap -p /data/local/tmp/porchlight-$name.png") }
 
     private fun signIn() {
@@ -70,9 +77,10 @@ class AppTest {
         type("alex@example.com")
         tap("Send me a code")
         see("Check your email")
+        gone("Welcome home") // with its field, which is not the one for the code
         type("123456")
         until("the name or the list") { device.hasObject(By.text("What’s your name?")) || device.hasObject(By.text("Connect")) }
-        if (device.hasObject(By.text("What’s your name?"))) { type("Alex"); tap("Continue") }
+        if (device.hasObject(By.text("What’s your name?"))) { gone("Check your email"); type("Alex"); tap("Continue") }
         see("Ready")
     }
     private fun connect() { signIn(); tap("Connect"); see("3 lights on") }
