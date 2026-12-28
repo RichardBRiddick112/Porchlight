@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { closeAll, emptyHome, home, host, refuses, until } from './helpers.js';
+import { closeAll, drivers, emptyHome, home, host, refuses, until } from './helpers.js';
 import * as fakes from './fake-tvs.js';
 import { site } from './fake-lights.js';
 
@@ -22,6 +22,7 @@ test('Android TV: the code, the buttons, apps, and coming back', async () => {
   await wrong.addConnection('androidtv', { host, port: fake.port, ...extra });
   const other = `${fake.state.code.slice(0, 5)}${fake.state.code[5] === '0' ? '1' : '0'}`;
   await assert.rejects(wrong.addConnection('androidtv', { host, port: fake.port, ...extra, code: other }), /didn’t match/);
+  assert.deepEqual(await drivers.androidtv.probe({ host, port: fake.pairingPort }), { uid: '00:04:4b:00:00:01', name: 'Sony BRAVIA 4K', config: { host } }, 'found without showing a code');
   const { dev, go, conn } = await withCode('androidtv', fake, () => ` ${fake.state.code.toLowerCase()} `, extra);
   assert.equal(conn.config.model, 'Sony BRAVIA 4K');
   await until(() => dev().state.volume === 20 && dev().state.source === 'com.netflix.ninja', 'the news');

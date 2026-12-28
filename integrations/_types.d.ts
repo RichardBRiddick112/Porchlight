@@ -1,6 +1,6 @@
 // Describes what an integration looks like, so VS Code can suggest names and underline mistakes. The app itself doesn't read this file.
 
-export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'receiver' | 'media' | 'climate' | 'hubs' | 'cameras' | 'energy' | 'garden' | 'office' | 'online' | 'other';
+export type Category = 'lights' | 'switches' | 'fans' | 'tv' | 'streamers' | 'receiver' | 'media' | 'climate' | 'hubs' | 'cameras' | 'energy' | 'garden' | 'office' | 'online' | 'other';
 export type Kind = 'light' | 'switch' | 'fan' | 'tv' | 'media' | 'receiver' | 'cover' | 'lock' | 'climate' | 'vacuum' | 'sensor' | 'camera';
 
 /** What a device can do. Each one allows certain values in `command` (see `Command`). Sensors have none. */
@@ -351,7 +351,7 @@ export interface Integration {
   /** Ports to look for when searching the home. Needs `probe`. */
   ports?: number[];
   /** Is the device at this address one of ours? Must be quick, and must not change anything on the device. */
-  probe?(where: { host: string; port: number }): Promise<(Found & { ask?: string[] }) | null>;
+  probe?(where: { host: string; port: number }): Promise<(Found & { ask?: string[]; /** When this one belongs somewhere else than the brand, such as a TV among streamers. */ category?: Category }) | null>;
   /** Always treat it as shared equipment: one box for several rooms. */
   shared?: boolean;
   /**

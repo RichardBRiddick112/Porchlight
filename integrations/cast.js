@@ -1,6 +1,6 @@
 /*
 Google Cast
-Version 1.0.0
+Version 1.0.1
 
 For Chromecast, Google TV, Nest speakers, and TVs with Cast built in.
 
@@ -14,6 +14,7 @@ For Chromecast, Google TV, Nest speakers, and TVs with Cast built in.
 - This was tested against a simulated device, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-28): Listed under Video streamer. Speakers are still under Music and speakers too.
 - 1.0.0 (2026-12-23): First version.
 */
 import { UserError } from '../server/core/errors.js';
@@ -26,7 +27,7 @@ const about = async ({ host, infoPort = 8008 }, timeout) => {
 };
 
 export default {
-  type: 'cast', name: 'Google Cast', category: 'media', ports: [8009],
+  type: 'cast', name: 'Google Cast', category: 'streamers', ports: [8009],
   blurb: 'Chromecast, Google TV, Nest speakers and TVs with Cast built in.',
   fields: [{ key: 'host', label: 'Device address', type: 'address', required: true }],
 
@@ -34,7 +35,7 @@ export default {
     const link = await CastChannel.open({ host, port }, 2500);
     link.close();
     const i = await about({ host }, 2500);
-    return { uid: i.uid, name: i.name, config: { host } };
+    return { uid: i.uid, name: i.name, config: { host }, category: i.screen ? 'streamers' : 'media' };
   },
 
   async setup(input) {
