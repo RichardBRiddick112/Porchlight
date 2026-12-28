@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -44,7 +45,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        if (resources.configuration.smallestScreenWidthDp < 500) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        stayUpright(resources.configuration)
         homes = Homes(this)
         networks = Networks(this)
         root = FrameLayout(this)
@@ -62,6 +63,10 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::back)
         if (!wantsList(intent)) homes.last?.let { open(it, state?.getString("page").orEmpty()) } ?: showHomes() else showHomes()
     }
+
+    /** Phones stay upright, like in web/src/main.jsx. Tablets turn freely, and so does a phone that's folded open. */
+    private fun stayUpright(now: Configuration) { requestedOrientation = if (now.smallestScreenWidthDp < 500) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    override fun onConfigurationChanged(now: Configuration) { super.onConfigurationChanged(now); stayUpright(now) }
 
     private fun wantsList(intent: Intent?) = intent?.action == "com.porchlightha.app.HOMES"
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (wantsList(intent)) showHomes() }
