@@ -45,7 +45,7 @@ const cookie = (req) => new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(req.head
 const address = (req) => (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
 
 /** The address in the browser that sent this. `sameSite` has checked it. */
-const originOf = (req) => req.headers.origin ?? `${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host}`;
+const browserAt = (req) => req.headers.origin ?? `${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host}`;
 
 /** Requests that come from another website's page are refused, so a bad link can't switch things in your home. */
 function sameSite(req) {
@@ -88,6 +88,17 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   discovery = createDiscovery(hub);
   const invites = new Invites({ store, accounts, hub });
   const resets = new Resets({ store, accounts, hub });
+  /**
+   * The address to give to others: in an email, or to another home. The secure address only works without a warning in the phone app and
+   * where someone trusted its certificate, so whoever uses it hands out the plain one of the same computer.
+   */
+  const originOf = (req) => {
+    const at = browserAt(req);
+    if (!req.socket.encrypted) return at;
+    const { hostname } = new URL(at);
+    const plain = [store.data.home.address, ...store.data.addresses].find((a) => a?.startsWith('http:') && new URL(a).hostname === hostname);
+    return plain ?? `http://${hostname}:${server.address()?.port ?? 8300}`;
+  };
   /** Who is signed in on the screen that sent this. A local account counts as signed out anywhere else than at home. */
   const who = (req) => { const user = accounts.bySession(cookie(req)); return user?.local && !isNear(req) ? null : user; };
   const homes = new Homes({ store, accounts, invites, hub });
@@ -228,7 +239,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     const args = await readBody(req);
     if (name === 'hello') {
       const user = who(req);
-      return { needsOwner: !store.data.users.length, user: user && publicUser(user), homeName: store.data.users.length ? store.data.home.name : '', homeId: homes.id, resets: resets.works };
+      return { needsOwner: !store.data.users.length, user: user && publicUser(user), homeName: store.data.users.length ? store.data.home.name : '', homeId: homes.id, resets: resets.works, address: originOf(req), secure: secure.port };
     }
     if (Object.hasOwn(outside, name)) return outside[name](args, req);
     if (Object.hasOwn(signs, name)) {

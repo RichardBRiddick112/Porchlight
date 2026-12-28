@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Check, ChevronRight, House, Pencil, Plus, Trash2 } from 'lucide-preact';
 import { app, attempt, leaveFor, rpc, start, toast } from './client.js';
+import { phone } from './native.js';
 import { goTo } from './route.js';
 import { Button, Confirm, Field, Mark, PageHead, Sheet } from './ui.jsx';
 
@@ -47,8 +48,9 @@ export function JoinPage({ token }) {
     const url = /^https?:\/\//i.test(typed) ? typed : /^[\d.]+$|^[^.]+$|\.(local|lan|home|internal)$/i.test(typed) ? `http://${typed}:8300` : `${/:\d+$/.test(typed) ? 'http' : 'https'}://${typed}`;
     let to;
     try { to = new URL(url).origin; } catch { setError('That address doesn’t look right. It should look like http://192.168.1.20:8300.'); return; }
-    if (to === location.origin) { setError('That’s the address of this home. Type the address of the home where you have an account.'); return; }
-    leaveFor(`${to}/#/homes/add/${pack({ url: location.origin, name: invite.homeName, invite: token })}`);
+    const here = app.hello?.address ?? location.origin;
+    if (to === here || to === location.origin) { setError('That’s the address of this home. Type the address of the home where you have an account.'); return; }
+    leaveFor(`${to}/#/homes/add/${pack({ url: here, name: invite.homeName, invite: token })}`);
   };
   const swap = (value) => { setOther(value); setError(''); };
   if (other !== null) return <main class="entry"><form class="card" onSubmit={elsewhere}><Mark /><h1>Use the account you have</h1>
@@ -158,6 +160,7 @@ export function HomesSection({ home }) {
       {h.how === 'open' && <button type="button" class="round" aria-label={`Change the address of ${h.name}`} onClick={() => { setUrl(h.url); setMoving(h); }}><Pencil size={18} aria-hidden="true" /></button>}
       {h.how !== 'via' && !(guest && h === account) && <button type="button" class="round" aria-label={`Remove ${h.name}`} onClick={() => setRemoving(h)}><Trash2 size={18} aria-hidden="true" /></button>}</li>)}</ul>}
     {!guest && <Button tone="primary" icon={Plus} onClick={() => { setUrl(''); setAdding(true); }}>Add a home</Button>}
+    {phone && <Button onClick={() => phone.homes()}>Find homes on this Wi-Fi</Button>}
     <p class="help">Every home runs its own Porchlight, and nothing goes through a company in between. A home only opens when this phone or computer can reach it: on its Wi-Fi, or through a VPN to it.</p>
     {adding && <Sheet title="Add a home" sub="You sign in there one last time. After that, your account from here opens it." onClose={() => setAdding(false)}><form onSubmit={add}>
       <Address value={url} onInput={(e) => setUrl(e.currentTarget.value)} />

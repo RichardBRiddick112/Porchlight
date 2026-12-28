@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Mic, X } from 'lucide-preact';
 import { pretendVoice, rpc, toast, useApp } from './client.js';
 import { Ear, RATE, wav } from './ear.js';
+import { speech, Words } from './native.js';
 import { micProblem, openMicrophone, SecureAddress } from './talk.jsx';
 
 const SAYS = { listening: 'Listening', thinking: 'One moment', speaking: 'Answering' };
 const screenId = `${Date.now()}-${Math.random().toString(36).slice(2)}`; // one conversation for each open screen
-const speech = globalThis.speechSynthesis;
 
 let turn = null; // the conversation that's going on
 let place = null; // the room that's on the screen
@@ -54,7 +54,7 @@ function speak(mine, text) {
   if (!speech) { toast(text); return Promise.resolve(); }
   return new Promise((resolve) => {
     let began = false;
-    const words = new SpeechSynthesisUtterance(text);
+    const words = new Words(text);
     const end = () => { clearTimeout(late); clearTimeout(stuck); mine.stopSpeaking = null; resolve(); };
     const silent = () => { speech.cancel(); toast(text); end(); };
     const late = setTimeout(() => { if (!began) silent(); }, 4000);
@@ -116,7 +116,7 @@ function begin() {
   if (!pretendVoice && !(window.isSecureContext && navigator.mediaDevices)) { show('address'); return; }
   const mine = { sound: pretendVoice ? null : new (globalThis.AudioContext ?? globalThis.webkitAudioContext)() };
   mine.sound?.resume();
-  speech?.speak(new SpeechSynthesisUtterance('')); // so an iPhone also lets the answer be heard
+  speech?.speak(new Words('')); // so an iPhone also lets the answer be heard
   turn = mine;
   converse(mine);
 }

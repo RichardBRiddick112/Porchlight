@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="homes" android:enabled="true" android:icon="@drawable/house"
+        android:shortcutShortLabel="@string/choose_home" android:shortcutLongLabel="@string/choose_home">
+        <intent android:action="com.porchlightha.app.HOMES" android:targetPackage="com.porchlightha.app" android:targetClass="com.porchlightha.app.MainActivity" />
+    </shortcut>
+</shortcuts>
