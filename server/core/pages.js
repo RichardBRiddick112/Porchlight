@@ -26,9 +26,9 @@ import { isSubsystem } from './subsystems.js';
 const MOST = 40;
 const SHOWS = ['power', 'brightness', 'speed', 'volume', 'playback', 'music', 'source', 'target', 'mode', 'lock', 'garage', 'cover', 'position', 'clean', 'picture'];
 export const TONES = ['plain', 'amber', 'green', 'blue', 'red'];
-const LINKS = ['music', 'lights', 'shades', 'security', 'climate', 'fans', 'plugs'].map((s) => `see/${s}`);
+const LINKS = ['music', 'lights', 'shades', 'security', 'climate', 'fans', 'plugs', 'weather', 'calendar'].map((s) => `see/${s}`);
 
-const SUMMARIES = ['lights', 'security', 'climate', 'music'];
+const SUMMARIES = ['lights', 'security', 'climate', 'music', 'weather', 'calendar'];
 
 /** Whether a device serves several rooms instead of one. Choosing a room for it ends that. */
 export const isShared = (home, d) => !d.roomId && Boolean(d.shared || home.connections.find((c) => c.id === d.connId)?.shared);

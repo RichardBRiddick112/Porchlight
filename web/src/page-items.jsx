@@ -11,6 +11,7 @@ import { Icon } from './icons.jsx';
 import { isLit } from './lit.js';
 import { TextForm } from './live-text.jsx';
 import { MusicBox } from './music.jsx';
+import { ONLINE } from './outside.js';
 import { choicesFor, reading } from './page-choices.js';
 import { Panel } from './panel.jsx';
 import { goTo } from './route.js';
@@ -123,7 +124,7 @@ function DeviceItem({ d, show, home, onOpen }) {
   return <div class="item-line"><button type="button" class="item-press" onClick={() => onOpen(d.id)}><strong class="item-value">{show === 'power' ? (isOn(d) ? 'On' : 'Off') : status(d, home.home)}</strong><span class="item-name">{d.name}</span></button><TileControl d={d} /></div>;
 }
 
-const linkName = (home, to) => { const [page, id] = to.split('/'); return page === 'page' ? home.customPages.find((p) => p.id === id)?.name : page === 'see' ? SERVICES[id]?.name : home.rooms.find((r) => r.id === id)?.name; };
+const linkName = (home, to) => { const [page, id] = to.split('/'); return page === 'page' ? home.customPages.find((p) => p.id === id)?.name : page === 'see' ? (SERVICES[id] ?? ONLINE[id])?.name : home.rooms.find((r) => r.id === id)?.name; };
 const Press = ({ label, name, onClick }) => <button type="button" class="item-press" onClick={onClick}><strong class="item-title">{label}</strong><span class="item-name">{name}</span></button>;
 
 function OwnButton({ item, home, page }) {
@@ -135,7 +136,7 @@ function OwnButton({ item, home, page }) {
 /** One thing about the whole home, summed up. */
 function Summary({ of, home }) {
   const s = summaries(home)[of];
-  return <button type="button" class={`item-press item-summary ${s?.alert ? 'is-alert' : ''}`} onClick={() => goTo(`#/see/${of}`)}>{s && <s.icon size={34} strokeWidth={1.3} aria-hidden="true" />}<strong>{s?.title ?? SERVICES[of].name}</strong><span class="item-name">{s?.text ?? 'Nothing connected'}</span></button>;
+  return <button type="button" class={`item-press item-summary ${s?.alert ? 'is-alert' : ''}`} onClick={() => goTo(`#/see/${of}`)}>{s && <s.icon size={34} strokeWidth={1.3} aria-hidden="true" />}<strong>{s?.title ?? (SERVICES[of] ?? ONLINE[of]).name}</strong><span class="item-name">{s?.text ?? 'Nothing connected'}</span></button>;
 }
 
 function Item({ item, home, onOpen, page }) {
@@ -170,7 +171,7 @@ function AddSheet({ home, roomId, page, everyone, buttons, onButton, onText, onA
   if (step === 'heading') return <Sheet title="Heading" onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); add({ type: 'heading', text: text.trim(), wide: true }); }}>
     <Field label="What should it say?" value={text} maxLength={40} placeholder="Lights" onInput={(e) => setText(e.currentTarget.value)} required /><div class="form-end"><Button onClick={() => setStep(null)}>Back</Button><Button type="submit" tone="primary" disabled={!text.trim()}>Add</Button></div></form></Sheet>;
   if (step === 'link') return <Sheet title="Shortcut" sub="Which page should it open?" onClose={onClose}><div class="pick-list">
-    <Group title="Whole home">{Object.entries(SERVICES).filter(([, s]) => home.devices.some((d) => !d.hidden && s.has(d))).map(([key, s]) => <Row key={key} name={s.name} onClick={() => add({ type: 'link', to: `see/${key}` })} />)}</Group>
+    <Group title="Whole home">{Object.entries(SERVICES).filter(([, s]) => home.devices.some((d) => !d.hidden && s.has(d))).map(([key, s]) => <Row key={key} name={s.name} onClick={() => add({ type: 'link', to: `see/${key}` })} />)}{[home.weather && 'weather', home.calendar.any && 'calendar'].filter(Boolean).map((key) => <Row key={key} name={ONLINE[key].name} onClick={() => add({ type: 'link', to: `see/${key}` })} />)}</Group>
     <Group title="Rooms">{home.rooms.map((r) => <Row key={r.id} name={r.name} onClick={() => add({ type: 'link', to: `rooms/${r.id}` })} />)}</Group>
     {home.customPages.some((p) => `custom:${p.id}` !== page) && <Group title="Your own pages">{home.customPages.filter((p) => `custom:${p.id}` !== page).map((p) => <Row key={p.id} name={p.name} onClick={() => add({ type: 'link', to: `page/${p.id}` })} />)}</Group>}</div></Sheet>;
   const d = step && home.devices.find((x) => x.id === step);
@@ -181,6 +182,7 @@ function AddSheet({ home, roomId, page, everyone, buttons, onButton, onText, onA
   return <Sheet title="Add to this page" sub={everyone ? 'Everyone in your home will see it.' : 'Only you will see it.'} onClose={onClose}><div class="pick-list">
     {buttons && <Group title="Make your own"><Row name="Button" now="Any command, or several" onClick={onButton} /></Group>}
     {roomId === ANYWHERE && <Group title="Whole home">{Object.entries(summaries(home)).map(([of, s]) => <Row key={of} name={SUMMARY_NAMES[of]} now={s.title} onClick={() => add({ type: 'summary', of })} />)}</Group>}
+    {roomId === ANYWHERE && !(home.weather && home.calendar.any) && <p class="help">{home.weather || home.user.role !== 'owner' ? 'Your calendar' : home.calendar.any ? 'The weather' : 'The weather and your calendar'} can be here too. Connect {home.weather || home.calendar.any || home.user.role !== 'owner' ? 'it' : 'them'} in <a href="#/settings/online">Settings, Weather and calendars</a>.</p>}
     {here.length > 0 && <Group title={room?.name ?? 'Your devices'}>{here.map(row)}</Group>}
     {Object.entries(Object.groupBy(shared, (x) => (room ? placeName(home, x) : 'Shared or without a room'))).map(([title, list]) => <Group key={title} title={title}>{list.map(row)}</Group>)}
     {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} now={room ? '' : home.rooms.find((r) => r.id === a.roomId)?.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}

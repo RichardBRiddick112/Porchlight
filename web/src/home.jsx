@@ -27,6 +27,7 @@ function playing(home) {
 /** What's playing in one plain sentence, and anything urgent on its own. */
 function headline(home) {
   const urgent = visible(home).filter((d) => d.online && (d.state.leak || d.state.smoke)).map((d) => `${d.state.smoke ? 'Smoke' : 'Water'} detected: ${d.name}`);
+  urgent.push(...visible(home).filter((d) => d.online && d.state.outage).map((d) => `The power is out, and ${d.name} runs on its battery`));
   const { activities, music, screens } = playing(home);
   const names = activities.map((a) => shortActivity(a.name));
   const on = [...new Set([...names, ...(music.length ? ['music'] : []), ...(screens.length ? ['TV'] : [])])];
@@ -137,12 +138,14 @@ const TYPES = {
   lights: ['Lights', Lightbulb, ['light']], fans: ['Fans', Fan, ['fan']], media: ['Media players', Tv, ['tv', 'receiver', 'media']], climate: ['Climate', Thermometer, ['climate']],
   shades: ['Shades', Blinds, ['cover']], plugs: ['Plugs', Plug, ['switch']], locks: ['Locks', Lock, ['lock']], vacuums: ['Robot vacuums', RobotVacuum, ['vacuum']], garage: ['Garage doors', Warehouse, ['garage']], cameras: ['Cameras', Cctv, ['camera']], sensors: ['Sensors', Radar, ['sensor']],
 };
+/** What a row is called. Not everything that switches is a plug: a tablet or a sprinkler isn't. */
+const rowLabel = (key, devices) => (key === 'plugs' && devices.some((d) => d.kind === 'switch' && d.meta.icon) ? ['Switches', Power] : TYPES[key]);
 /** The order this room uses. Kinds that aren't in a saved order go last. */
 const rowOrder = (home, room) => [...new Set([...(room.rows ?? home.home.rows ?? []).filter((k) => TYPES[k]), ...Object.keys(TYPES)])];
 const rowsOf = (home, room, devices) => rowOrder(home, room).map((key) => [key, devices.filter((d) => TYPES[key][2].includes(listedAs(d)))]).filter(([, ds]) => ds.length);
 
 function ByType({ rows, onOpen }) {
-  return <div class="rows">{rows.map(([key, ds]) => { const [name, I] = TYPES[key]; return (
+  return <div class="rows">{rows.map(([key, ds]) => { const [name, I] = rowLabel(key, ds); return (
     <section class="room" key={key}><header><h2><I size={22} aria-hidden="true" />{name}</h2></header><div class="tiles">{ds.map((d) => <Tile key={d.id} device={d} onOpen={onOpen} />)}</div></section>); })}</div>;
 }
 
@@ -164,7 +167,7 @@ function ArrangeRows({ home, room, rows, all, onDone }) {
     {!order && <><p>Tap a device to hide it from this page. Activities can still use it.</p>
     <div class="chips">{all.map((d) => <button type="button" key={d.id} aria-pressed={!d.offRoom} aria-label={`${d.name}, ${d.offRoom ? 'hidden' : 'shown'}`} onClick={() => show([d], Boolean(d.offRoom))}>{d.offRoom ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}{d.name}</button>)}</div>
     {handled.length > 0 && <div><Button icon={EyeOff} onClick={() => show(handled, false)}>Hide what activities handle</Button><p class="help">{handled.map((d) => d.name).join(', ')}</p></div>}</>}
-    {order && <ul class="list">{rows.map(([key, ds], i) => { const [name, I] = TYPES[key]; return <li key={key}>
+    {order && <ul class="list">{rows.map(([key, ds], i) => { const [name, I] = rowLabel(key, ds); return <li key={key}>
       <div class="list-main"><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{name}</strong><span class="muted">{ds.map((d) => d.name).join(', ')}</span></span></div>
       <button type="button" class="round" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={20} aria-hidden="true" /></button>
       <button type="button" class="round" aria-label={`Move ${name} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ArrowDown size={20} aria-hidden="true" /></button></li>; })}</ul>}

@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
-import { Bot, Clock, Moon, PersonStanding, Play, Plus, Sunset, Trash2 } from 'lucide-preact';
+import { Bot, CalendarDays, Clock, CloudSun, Moon, PersonStanding, Play, Plus, Sunset, Trash2 } from 'lucide-preact';
 import { doorNames } from '../../server/core/doors.js';
 import { isGarage } from '../../server/core/garage.js';
 import { app, attempt } from './client.js';
 import { AllowDoors, doorsIn, OpensDoors } from './doors.jsx';
 import { emailReady, EmailStep, newEmail } from './email.jsx';
 import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet, Switch } from './ui.jsx';
-import { ago, DAYS, EVENTS, fromUnit, ruleWords, speedSteps, toUnit } from './words.js';
+import { ago, beforeWords, DAYS, EVENTS, fromUnit, ruleWords, speedSteps, toUnit } from './words.js';
 
 const Select = ({ value, onChange, options, label }) => (
   <select aria-label={label} value={value ?? ''} onChange={(e) => onChange(e.currentTarget.value)}>
@@ -25,10 +25,11 @@ function eventsOf(d) {
   if (d.caps.includes('playback')) props.push('playback');
   if (d.caps.includes('locked')) props.push('locked');
   if (d.caps.includes('clean')) props.push('cleaning');
-  for (const p of ['motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke']) if (d.state[p] !== undefined) props.push(p);
+  for (const p of ['motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'outage']) if (d.state[p] !== undefined) props.push(p);
   const out = props.flatMap((p) => EVENTS[p].map(([name, value]) => ({ key: `${p}:${value}`, name, t: { prop: p, op: 'is', value } })));
   if (d.state.temperature !== undefined) out.push({ key: 'temperature:above', name: 'Gets warmer than', t: { prop: 'temperature', op: 'above', value: 25 } }, { key: 'temperature:below', name: 'Gets colder than', t: { prop: 'temperature', op: 'below', value: 17 } });
   if (d.state.humidity !== undefined) out.push({ key: 'humidity:above', name: 'Humidity goes above', t: { prop: 'humidity', op: 'above', value: 65 } });
+  if (typeof d.state.power === 'number') for (const op of ['above', 'below']) out.push({ key: `power:${op}`, name: `Power goes ${op}`, t: { prop: 'power', op, value: 100 } });
   if (typeof d.state.value === 'number') for (const op of ['above', 'below']) out.push({ key: `value:${op}`, name: `Goes ${op}`, t: { prop: 'value', op, value: d.state.value } });
   return out;
 }
@@ -39,14 +40,40 @@ function Days({ days, onChange }) {
     onClick={() => { const now = days.length ? days : [0, 1, 2, 3, 4, 5, 6]; const next = now.includes(d) ? now.filter((x) => x !== d) : [...now, d]; if (next.length) onChange(next.length === 7 ? [] : next.sort()); }}>{DAYS[d]}</button>)}</div>;
 }
 
+const WEATHER = { rain: ['Rain or snow is expected', 3], below: ['It gets colder outside than', 0], above: ['It gets warmer outside than', 25], wind: ['The wind goes above', 50], warning: ['There’s a new weather warning', null] };
+function Weather({ t, set, home }) {
+  const { units } = home.home;
+  const mph = units === 'F' ? 1.609 : 1;
+  const number = (shown, save, unit) => <span class="number"><input type="number" aria-label="Number" step="any" value={shown} onChange={(e) => save(Number(e.currentTarget.value))} />{unit}</span>;
+  return <>
+    {!home.weather && <p class="notice">There is no weather service now, so this doesn’t run. Choose one in <a href="#/settings/online">Settings, Weather and calendars</a>.</p>}
+    <div class="sentence"><Select label="What happens" value={t.event} options={Object.entries(WEATHER).map(([k, [name]]) => [k, name])} onChange={(event) => set({ type: 'weather', event, ...(WEATHER[event][1] !== null && { value: WEATHER[event][1] }) })} />
+      {t.event === 'rain' && <Select label="How soon" value={String(t.value)} options={[...new Set([1, 2, 3, 6, 12, 24, t.value])].sort((a, b) => a - b).map((n) => [String(n), n === 1 ? 'within an hour' : `within ${n} hours`])} onChange={(v) => set({ ...t, value: Number(v) })} />}
+      {['above', 'below'].includes(t.event) && number(Math.round(toUnit(t.value, units) * 10) / 10, (v) => set({ ...t, value: fromUnit(v, units) }), `°${units}`)}
+      {t.event === 'wind' && number(Math.round(t.value / mph), (v) => set({ ...t, value: v * mph }), units === 'F' ? 'mph' : 'km/h')}</div>
+    {t.event === 'warning' && home.weather && home.weather.type !== 'nws' && <p class="help">{home.weather.name} has no official warnings. In the United States, the National Weather Service does.</p>}
+    <p class="help">It runs once, and again after the weather has been different for an hour.</p></>;
+}
+
+function Event({ t, set, home }) {
+  const shared = home.calendar.events.some((e) => e.everyone) || home.calendar.mine.some((c) => c.calendars.some((x) => x.shows === 'everyone'));
+  return <>
+    {!shared && <p class="notice">Automations only go by a calendar that everyone sees. Choose that in <a href="#/settings/online">Settings, Weather and calendars</a>.</p>}
+    <div class="sentence"><Select label="How long before" value={String(t.before)} options={[...new Set([0, 5, 10, 15, 30, 60, 120, 360, 720, 1440, t.before])].sort((a, b) => a - b).map((n) => [String(n), n ? `${beforeWords(n)} before` : 'When'])} onChange={(v) => set({ ...t, before: Number(v) })} />
+      <Select label="Starts or ends" value={t.edge} options={[['start', 'an event starts'], ['end', 'an event ends']]} onChange={(edge) => set({ ...t, edge })} /></div>
+    <Field label="Only if its name has these words (optional)" value={t.words} maxLength={60} placeholder="Trash" onInput={(e) => set({ ...t, words: e.currentTarget.value })} help="An event for the whole day starts at midnight, so 6 hours before is 6 PM the evening before." /></>;
+}
+
 function When({ t, set, home }) {
   const device = home.devices.find((d) => d.id === t.deviceId);
   const sources = home.devices.filter((d) => eventsOf(d).length);
   const hasTown = home.home.lat !== null;
   const { units } = home.home;
   return <>
-    <Choice label="When" value={t.type === 'sunrise' ? 'sunset' : t.type} options={[{ value: 'time', name: 'A time', icon: Clock }, { value: 'sunset', name: 'Sun', icon: Sunset }, { value: 'device', name: 'A device', icon: PersonStanding }]}
-      onChange={(type) => set(type === 'time' ? { type, at: '18:00', days: [] } : type === 'sunset' ? { type, offset: 0, days: [] } : { type, deviceId: '', minutes: 0 })} />
+    <Choice label="When" value={t.type === 'sunrise' ? 'sunset' : t.type} options={[{ value: 'time', name: 'A time', icon: Clock }, { value: 'sunset', name: 'Sun', icon: Sunset }, { value: 'device', name: 'A device', icon: PersonStanding }, ...(home.weather || t.type === 'weather' ? [{ value: 'weather', name: 'Weather', icon: CloudSun }] : []), ...(home.calendar.any || t.type === 'event' ? [{ value: 'event', name: 'Calendar', icon: CalendarDays }] : [])]}
+      onChange={(type) => set(type === 'time' ? { type, at: '18:00', days: [] } : type === 'sunset' ? { type, offset: 0, days: [] } : type === 'weather' ? { type, event: 'rain', value: 3 } : type === 'event' ? { type, edge: 'start', before: 30, words: '' } : { type, deviceId: '', minutes: 0 })} />
+    {t.type === 'weather' && <Weather t={t} set={set} home={home} />}
+    {t.type === 'event' && <Event t={t} set={set} home={home} />}
     {t.type === 'time' && <><Field label="Time" type="time" value={t.at} onInput={(e) => set({ ...t, at: e.currentTarget.value })} required /><Days days={t.days} onChange={(days) => set({ ...t, days })} /></>}
     {(t.type === 'sunset' || t.type === 'sunrise') && <>
       {!hasTown && <p class="notice">Set your town first, in <a href="#/settings/home">Settings, Home</a>, so the app knows when the sun sets.</p>}
@@ -56,7 +83,7 @@ function When({ t, set, home }) {
     {t.type === 'device' && <div class="sentence">
       <Select label="Choose a device" value={t.deviceId} options={byRoom(home, sources)} onChange={(deviceId) => set({ type: 'device', deviceId, minutes: 0, ...eventsOf(home.devices.find((d) => d.id === deviceId))[0].t })} />
       {device && <Select label="What happens" value={eventKey(t)} options={eventsOf(device).map((e) => [e.key, e.name])} onChange={(k) => set({ type: 'device', deviceId: t.deviceId, minutes: 0, ...eventsOf(device).find((e) => e.key === k).t })} />}
-      {device && t.op !== 'is' && <span class="number"><input type="number" aria-label="Number" step="any" value={t.prop === 'temperature' ? Math.round(toUnit(t.value, units) * 10) / 10 : t.value} onChange={(e) => set({ ...t, value: t.prop === 'temperature' ? fromUnit(Number(e.currentTarget.value), units) : Number(e.currentTarget.value) })} />{t.prop === 'temperature' ? `°${units}` : t.prop === 'value' ? device.meta.unit : '%'}</span>}
+      {device && t.op !== 'is' && <span class="number"><input type="number" aria-label="Number" step="any" value={t.prop === 'temperature' ? Math.round(toUnit(t.value, units) * 10) / 10 : t.value} onChange={(e) => set({ ...t, value: t.prop === 'temperature' ? fromUnit(Number(e.currentTarget.value), units) : Number(e.currentTarget.value) })} />{t.prop === 'temperature' ? `°${units}` : t.prop === 'value' ? device.meta.unit : t.prop === 'power' ? 'W' : '%'}</span>}
       {device && t.op === 'is' && !['leak', 'smoke'].includes(t.prop) && <Select label="How long for" value={String(t.minutes)} onChange={(v) => set({ ...t, minutes: Number(v) })} options={[0, 1, 2, 5, 10, 15, 30, 60].map((n) => [String(n), n ? `and stays that way for ${n} min` : 'right away'])} />}
     </div>}
   </>;
@@ -151,7 +178,8 @@ function Editor({ rule, onClose }) {
     <Sheet wide title={rule.id ? `Change ${rule.name}` : 'New automation'} onClose={onClose}>
       <form onSubmit={save} class="rule">
         <section><h3>When this happens</h3><When t={r.trigger} set={(trigger) => patch({ trigger })} home={home} /></section>
-        <section><h3>But only</h3><Choice label="But only" value={c.type} options={[{ value: 'always', name: 'Always' }, { value: 'dark', name: 'If it’s dark' }, { value: 'light', name: 'If it’s light' }, { value: 'between', name: 'Between times' }]} onChange={(type) => patch({ condition: type === 'between' ? { type, from: '08:00', to: '22:00' } : { type } })} />
+        <section><h3>But only</h3><Choice label="But only" value={c.type} options={[{ value: 'always', name: 'Always' }, { value: 'dark', name: 'If it’s dark' }, { value: 'light', name: 'If it’s light' }, { value: 'between', name: 'Between times' }, ...(home.weather || c.type === 'dry' ? [{ value: 'dry', name: 'If it stays dry' }] : [])]} onChange={(type) => patch({ condition: type === 'between' ? { type, from: '08:00', to: '22:00' } : type === 'dry' ? { type, hours: 12 } : { type } })} />
+          {c.type === 'dry' && <p class="help">It’s skipped when rain or snow is expected in the next 12 hours. If the weather isn’t known, it does run.</p>}
           {c.type === 'between' && <div class="two"><Field label="From" type="time" value={c.from} onInput={(e) => patch({ condition: { ...c, from: e.currentTarget.value } })} required /><Field label="Until" type="time" value={c.to} onInput={(e) => patch({ condition: { ...c, to: e.currentTarget.value } })} required /></div>}</section>
         <section><h3>Do this</h3><ol class="actions">{r.actions.map((a, i) => <Action key={i} a={a} home={home} trigger={r.trigger} only={r.actions.length === 1} set={(x) => patch({ actions: r.actions.map((y, j) => (j === i ? x : y)) })} remove={() => patch({ actions: r.actions.filter((_, j) => j !== i) })} />)}</ol>
           <Button tone="quiet" icon={Plus} onClick={() => patch({ actions: [...r.actions, {}] })}>Add another step</Button></section>

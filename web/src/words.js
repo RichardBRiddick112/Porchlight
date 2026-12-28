@@ -1,5 +1,6 @@
 // Turns states and rules into the plain sentences people read.
 import { isGarage } from '../../server/core/garage.js';
+import { weatherWords } from '../../server/core/weather.js';
 import { zoneOf } from '../../server/core/equipment-zones.js';
 import { isShared } from '../../server/core/pages.js';
 
@@ -77,6 +78,7 @@ export function status(d, home) {
     if (s.contact !== undefined) bits.push(s.contact ? 'Closed' : 'Open');
     if (s.leak !== undefined) bits.push(s.leak ? 'Water detected' : 'Dry');
     if (s.smoke !== undefined) bits.push(s.smoke ? 'Smoke detected' : 'All clear');
+    if (s.outage !== undefined) bits.push(s.outage ? 'Power is out' : 'Power is on');
     if (s.temperature !== undefined) bits.push(temp(s.temperature, home.units));
     if (s.humidity !== undefined) bits.push(`${Math.round(s.humidity)}% humidity`);
     if (s.power !== undefined) bits.push(`${Math.round(s.power)} W`);
@@ -239,8 +241,11 @@ export const EVENTS = {
   line: [['Sees something cross the line', true]], area: [['Sees something in the area', true]], visitor: [['Rings: someone is at the door', true]], tamper: [['Is covered or moved', true]],
   contact: [['Opens', false], ['Closes', true]], locked: [['Is unlocked', false], ['Is locked', true]],
   cleaning: [['Starts cleaning', 'cleaning'], ['Is back on its dock', 'docked'], ['Needs help', 'stuck']],
-  leak: [['Finds water', true]], smoke: [['Finds smoke', true]], playback: [['Starts playing', 'playing'], ['Is paused', 'paused']],
+  leak: [['Finds water', true]], smoke: [['Finds smoke', true]], outage: [['Sees the power go out', true], ['Sees the power come back', false]], playback: [['Starts playing', 'playing'], ['Is paused', 'paused']],
 };
+
+/** 90 minutes, or 6 hours. */
+export const beforeWords = (minutes) => (minutes % 60 || !minutes ? `${minutes} minutes` : minutes === 60 ? 'an hour' : minutes === 1440 ? 'a day' : `${minutes / 60} hours`);
 
 export function triggerWords(t, home) {
   if (t.type === 'time') return `At ${clock(t.at, home.home)} ${daysWords(t.days)}`;
@@ -248,16 +253,18 @@ export function triggerWords(t, home) {
     const o = t.offset ? `${Math.abs(t.offset)} minutes ${t.offset < 0 ? 'before' : 'after'} ${t.type}` : `At ${t.type}`;
     return `${o} ${daysWords(t.days)}`;
   }
+  if (t.type === 'weather') return `When ${weatherWords(t, home.home.units)}`;
+  if (t.type === 'event') return `${t.before ? `${beforeWords(t.before)} before` : 'When'} ${t.words ? `an event with “${t.words}”` : 'an event'} ${t.edge === 'end' ? 'ends' : 'starts'}`.replace(/^./, (c) => c.toUpperCase());
   const d = home.devices.find((x) => x.id === t.deviceId);
   const name = d?.name ?? 'a removed device';
   if (t.prop === 'value') return `When ${name} goes ${t.op} ${withUnit(t.value, d?.meta.unit)}`;
-  if (t.op !== 'is') return `When ${name} ${t.prop} goes ${t.op} ${t.prop === 'temperature' ? temp(t.value, home.home.units) : `${t.value}%`}`;
+  if (t.op !== 'is') return `When ${name} ${t.prop} goes ${t.op} ${t.prop === 'temperature' ? temp(t.value, home.home.units) : t.prop === 'power' ? `${t.value} W` : `${t.value}%`}`;
   const event = EVENTS[t.prop]?.find((e) => e[1] === t.value)?.[0].toLowerCase() ?? 'changes';
   return `When ${name} ${event}${t.minutes ? ` for ${t.minutes} minutes` : ''}`;
 }
 
 export function ruleWords(a, home) {
   const c = a.condition ?? {};
-  const only = { dark: ', if it’s dark', light: ', if it’s light out', between: `, between ${clock(c.from ?? '0:0', home.home)} and ${clock(c.to ?? '0:0', home.home)}` }[c.type] ?? '';
+  const only = { dark: ', if it’s dark', light: ', if it’s light out', between: `, between ${clock(c.from ?? '0:0', home.home)} and ${clock(c.to ?? '0:0', home.home)}`, dry: `, if no rain or snow is expected in the next ${c.hours} hours` }[c.type] ?? '';
   return `${triggerWords(a.trigger, home)}${only}, ${a.actions.map((x) => actionWords(x, home)).join(', then ')}.`;
 }

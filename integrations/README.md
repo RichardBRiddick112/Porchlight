@@ -17,6 +17,8 @@ One JavaScript file per brand. Porchlight checks this folder every few seconds, 
 - **A doorbell people can talk through?** Add `talk: true` to `meta`, and return `talk` from `connect`. The app takes care of the microphone and the buttons. `talk: false` leaves those buttons out. `doorTalk` in `server/lib/door-talk.js` joins the two directions. `2n.js` shows how, for anything that speaks ONVIF's way of sending sound back.
 - **A thermostat with two temperatures?** Add the cap `range`, and report `heatTo` and `coolTo` while the mode is `auto`. Give buttons such as Away a `group`, and list the ones in effect in `state.active`. `ecobee.js` shows how.
 - **Only accepts one owner at a time?** Add `forget`, which runs when someone removes the device. A device that speaks HomeKit can use `server/lib/homekit.js`.
+- **An online service, such as weather or a calendar?** Set `service` to its kind, and call `setService` with everything it knows instead of `setDevices`. `Weather` and `Calendar` in `_types.d.ts` are the shapes. `open-meteo.js` and `calendar-link.js` show how. It then turns up in Settings, Weather and calendars, with the screens that are there already.
+- **A battery that notices when the power goes out?** Report `outage`. A battery that can be charged gets `charges: true` in `meta`, so nobody is told to change it. `icon` gives a sensor or switch a fitting picture.
 - **Something to pick from?** Give a field the type `choice`, with `options`.
 - You can import from `../server/lib`, from Node itself, and the `ws` and `mqtt` packages. Other npm packages aren't available.
 - Keep a copy of files you changed before updating Porchlight. Unzipping a new version replaces the brands that came with it, but not files you added.

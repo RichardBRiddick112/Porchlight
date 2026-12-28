@@ -131,6 +131,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       ownerOnly(user);
       if (id === user.id) throw new UserError("You can't remove yourself.");
       accounts.remove(id);
+      hub.services.forgetPerson(id).catch((e) => log('Removing calendars failed:', e));
       for (const c of socketsOf((u) => u === id)) c.close();
     },
     /** Stops an account from Porchlight Cloud, or from another home. */
@@ -252,7 +253,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     const user = who(req);
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
     if (user.role === 'owner') resets.remember(originOf(req));
-    if (name === 'snapshot') return { ...hub.snapshot(), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
+    if (name === 'snapshot') return { ...hub.snapshot(), ...hub.services.view(user), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), setupDone: store.data.setupDone, problem: store.problem ?? '' };
     if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
   }

@@ -6,6 +6,7 @@
 import { zoneOf } from './equipment-zones.js';
 import { isGarage } from './garage.js';
 import { isSubsystem } from './subsystems.js';
+import { CONDITIONS } from './weather.js';
 
 const MOST_NAMES = 40;
 const toHome = (home, c) => Math.round((home.units === 'C' ? c : c * 1.8 + 32) * 10) / 10;
@@ -17,7 +18,7 @@ const SETS = {
   keys: ['key'], position: ['position'], coverMove: ['move'], locked: ['locked'], target: ['target'], range: ['heatTo', 'coolTo'], mode: ['mode'], clean: ['clean'],
 };
 const SAYS = {
-  contact: ['closed', 'open'], locked: ['locked', 'unlocked'], motion: ['movement', 'no movement'], leak: ['water found', 'dry'], smoke: ['smoke found', 'no smoke'], person: ['person seen'], vehicle: ['vehicle seen'], muted: ['muted'],
+  contact: ['closed', 'open'], locked: ['locked', 'unlocked'], motion: ['movement', 'no movement'], leak: ['water found', 'dry'], smoke: ['smoke found', 'no smoke'], outage: ['the power is out', 'the power is on'], person: ['person seen'], vehicle: ['vehicle seen'], muted: ['muted'],
 };
 
 const kindOf = (d) => (isGarage(d) ? 'garage door' : d.kind === 'cover' ? 'shade' : d.section === 'fans' ? 'fan' : d.kind);
@@ -41,8 +42,25 @@ function howItIs(d, home) {
   add('mode', (v) => `mode ${v}`);
   for (const [key, name] of [['temperature', 'it is'], ['target', 'set to'], ['heatTo', 'heats to'], ['coolTo', 'cools to']]) if (typeof s[key] === 'number') say.push(`${name} ${toHome(home, s[key])}°`);
   add('humidity', (v) => `humidity ${v}%`);
+  add('power', (v) => `${Math.round(v)} W`);
+  add('value', (v) => plain(`${v} ${d.meta.unit ?? ''}`));
   add('battery', (v) => `battery ${v}%`);
   return say.join(', ');
+}
+
+/** The weather, for "Do I need a coat?". Nobody's calendar is in here: whoever hears the answer may not be who it belongs to. */
+function outside(hub) {
+  const w = hub.services.weather();
+  if (!w) return [];
+  const { home } = hub.data;
+  const day = (d) => `${plain(CONDITIONS[d.condition].name).toLowerCase()}, high ${toHome(home, d.high)}°, low ${toHome(home, d.low)}°${d.chance === null ? '' : `, ${d.chance}% chance of rain or snow`}`;
+  const [today, tomorrow] = w.days;
+  const wet = w.hours.find((h) => h.at > Date.now() && h.at < Date.now() + 12 * 3_600_000 && (h.chance ?? 0) >= 50);
+  return [
+    `Outside it is ${w.now.temperature === null ? '' : `${toHome(home, w.now.temperature)}°, `}${CONDITIONS[w.now.condition].name.toLowerCase()}.${today ? ` Today: ${day(today)}.` : ''}${tomorrow ? ` Tomorrow: ${day(tomorrow)}.` : ''}`,
+    ...(wet ? [`Rain or snow is likely from ${new Intl.DateTimeFormat('en-US', { hour: 'numeric', timeZone: home.tz }).format(wet.at)}.`] : []),
+    ...w.warnings.map((x) => `Official weather warning: ${plain(x.title)}.`),
+  ];
 }
 
 /** @returns {{ fixed: string, now: string, ids: Map<string, string> }} */
@@ -90,7 +108,7 @@ export function describeHome(hub) {
 
   const on = rooms.flatMap((r) => { const a = activities.find((x) => x.id === current[r.id]); return a ? [`- ${called('r', r)}: the activity ${codes.has(`a:${a.id}`) ? called('a', a) : plain(a.name)} is on`] : []; });
   const now = [
-    '# Right now', `It is ${new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeStyle: 'short', timeZone: home.tz }).format(new Date())}.`,
+    '# Right now', `It is ${new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeStyle: 'short', timeZone: home.tz }).format(new Date())}.`, ...outside(hub),
     ...on, ...devices.flatMap((d) => { const how = howItIs(d, home); return how ? [`- ${called('d', d)}: ${how}`] : []; }),
   ].join('\n');
   return { fixed, now, ids };
