@@ -103,7 +103,7 @@ export class Automations {
 
   lookAtCalendar(now, from) {
     if (!this.list.some((a) => a.enabled && a.trigger.type === 'event')) return;
-    const events = this.hub.services.shared();
+    const events = this.hub.services.shared(+now);
     for (const a of this.list) if (a.enabled && a.trigger.type === 'event') for (const e of eventsDue(events, a.trigger, from, +now)) this.run(a, now, { about: e });
   }
 

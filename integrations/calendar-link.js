@@ -15,7 +15,7 @@ Shows a calendar that has a private or public link: Google Calendar, Outlook, a 
 - Porchlight only reads the calendar. To add or change an event, use the app you always use.
 - Whoever has a secret link can read your calendar, so treat it like a password. Porchlight keeps it and never shows it again.
 - The app looks for changes every 15 minutes. Google and Outlook can take some hours to put a change behind the link.
-- It shows events from yesterday until two weeks from now.
+- It shows events from last month until a year from now.
 - This was tested against simulated calendars, not the real services.
 
 ## Version history

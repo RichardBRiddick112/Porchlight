@@ -158,7 +158,7 @@ Open Settings, Weather and calendars. The owner chooses where the weather comes 
 
 Only the place of your town is sent, rounded to about a kilometer.
 
-Everyone can connect their own calendars: iCloud, Fastmail, Nextcloud and other CalDAV calendars with an app password, or any calendar that has a private link, such as Google Calendar and Outlook. You're the only one who sees them, until you choose *Everyone* for one of them. Porchlight only reads calendars and never changes them.
+Everyone can connect their own calendars: iCloud, Fastmail, Nextcloud and other CalDAV calendars with an app password, or any calendar that has a private link, such as Google Calendar and Outlook. You're the only one who sees them, until you choose *Everyone* for one of them. Porchlight only reads calendars and never changes them. The calendar's page is a list of the next two weeks, a week or a month, and each screen remembers which one you chose there. You can look back to last month and a year ahead.
 
 Put the weather or what's next on your home page with *Add favorites*. An automation can start when rain is expected, when it gets colder or warmer outside, or some time before an event, and can be skipped when it's going to rain. For events, it only goes by calendars that everyone sees. You can ask for the weather out loud, but never for someone's calendar.
 

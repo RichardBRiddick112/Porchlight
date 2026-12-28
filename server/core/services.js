@@ -13,13 +13,17 @@ import { cleanWeather, STALE } from './weather.js';
 
 export const SERVICE_KINDS = ['weather', 'calendar'];
 const SHOWS = ['me', 'everyone', 'off'];
+const DAY = 86_400_000;
+const MOST_KNOWN = 6000; // events of one connection: last month and a year ahead
 const MOST_EVENTS = 300;
+const MOST_LOOK = 45 * DAY; // a month, with the days around it
 const MOST_CALENDARS = 10; // connections, for each person
 
 export class Services {
   constructor(hub) {
     this.hub = hub;
-    this.known = new Map(); // connection id -> { data, at }
+    this.known = new Map(); // connection id -> { data, at, changed }
+    this.turn = Date.now(); // counts the changes, and never starts over
   }
 
   get list() { return this.hub.data.connections.filter((c) => c.service); }
@@ -29,11 +33,12 @@ export class Services {
     const at = Date.now();
     const clean = conn.service === 'weather' ? cleanWeather(data, this.hub.data.home, at) : {
       calendars: data.calendars.map((c) => ({ id: String(c.id), name: String(c.name || 'Calendar').slice(0, 60) })),
-      events: data.events.toSorted((a, b) => a.start - b.start || b.allDay - a.allDay).slice(0, 2000).map((e) => ({ id: String(e.id), calendar: String(e.calendar), title: String(e.title || 'Busy').slice(0, 200), start: e.start, end: Math.max(e.end, e.start), allDay: Boolean(e.allDay), place: String(e.place ?? '').slice(0, 200) })),
+      events: data.events.toSorted((a, b) => a.start - b.start || b.allDay - a.allDay).slice(0, MOST_KNOWN).map((e) => ({ id: String(e.id), calendar: String(e.calendar), title: String(e.title || 'Busy').slice(0, 200), start: e.start, end: Math.max(e.end, e.start), allDay: Boolean(e.allDay), place: String(e.place ?? '').slice(0, 200) })),
     };
     const old = this.known.get(conn.id);
-    this.known.set(conn.id, { data: clean, at });
-    if (JSON.stringify(old?.data) !== JSON.stringify(clean)) this.hub.emit({ type: 'data' });
+    const same = JSON.stringify(old?.data) === JSON.stringify(clean);
+    this.known.set(conn.id, { data: clean, at, changed: same ? old.changed : ++this.turn });
+    if (!same) this.hub.emit({ type: 'data' });
   }
 
   forget(id) { this.known.delete(id); }
@@ -45,15 +50,28 @@ export class Services {
     return known && now - known.at < STALE ? known.data : null;
   }
 
-  /** Events of the calendars that pass, soonest first. */
-  events(test) {
+  /** Events of the calendars that pass, soonest first, as far as they touch the time between two moments. */
+  events(test, from, to) {
     return this.list.filter((c) => c.service === 'calendar').flatMap((c) => {
       const data = this.known.get(c.id)?.data;
-      return data ? data.events.filter((e) => test(c, c.shows?.[e.calendar] ?? 'me')).map((e) => ({ ...e, id: `${c.id}:${e.id}`, from: data.calendars.find((x) => x.id === e.calendar)?.name ?? c.name, everyone: c.shows?.[e.calendar] === 'everyone' })) : [];
+      return data ? data.events.filter((e) => e.end >= from && e.start < to && test(c, c.shows?.[e.calendar] ?? 'me')).map((e) => ({ ...e, id: `${c.id}:${e.id}`, from: data.calendars.find((x) => x.id === e.calendar)?.name ?? c.name, everyone: c.shows?.[e.calendar] === 'everyone' })) : [];
     }).sort((a, b) => a.start - b.start || b.allDay - a.allDay);
   }
-  /** What automations go by: only what everyone at home may see. */
-  shared() { return this.events((_, shows) => shows === 'everyone'); }
+  /** What automations go by: only what everyone at home may see, from yesterday until as far ahead as one of them can start. */
+  shared(now = Date.now()) { return this.events((_, shows) => shows === 'everyone', now - DAY, now + 4 * DAY); }
+
+  /** What this person may see between two moments. One appointment can be on several calendars, such as an invitation that two people accepted. */
+  seen(user, from, to) {
+    const once = new Map();
+    for (const e of this.events((c, shows) => shows !== 'off' && (shows === 'everyone' || c.userId === user.id), from, to)) { const key = JSON.stringify([e.title, e.start, e.end]); if (!once.has(key)) once.set(key, e); }
+    return [...once.values()];
+  }
+
+  /** For a week or a month on the screen. The snapshot everyone gets only has the next two weeks. */
+  look(user, { from, to } = {}) {
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > MOST_LOOK) throw new UserError('Please choose a week or a month.');
+    return this.seen(user, from, to);
+  }
 
   /** What this person sees. Someone else's calendar isn't even mentioned, also not to the owner. */
   view(user) {
@@ -61,15 +79,15 @@ export class Services {
     const w = this.list.find((c) => c.service === 'weather');
     const known = w && this.known.get(w.id);
     const mine = this.list.filter((c) => c.service === 'calendar' && c.userId === user.id);
-    const today = Date.now() - 86_400_000;
-    // One appointment can be on several calendars, such as an invitation that two people accepted.
-    const once = new Map();
-    for (const e of this.events((c, shows) => shows !== 'off' && (shows === 'everyone' || c.userId === user.id))) { const key = JSON.stringify([e.title, e.start, e.end]); if (e.end >= today && !once.has(key)) once.set(key, e); }
+    const now = Date.now();
+    const visible = this.list.filter((c) => c.service === 'calendar' && (c.userId === user.id || Object.values(c.shows ?? {}).includes('everyone')));
     return {
       weather: w ? { ...status(w), source: this.hub.drivers[w.type]?.source ?? null, at: known?.at ?? null, data: this.weather() } : null,
       calendar: {
-        any: mine.length > 0 || this.list.some((c) => c.service === 'calendar' && Object.values(c.shows ?? {}).includes('everyone')),
-        events: [...once.values()].slice(0, MOST_EVENTS),
+        any: visible.length > 0,
+        events: this.seen(user, now - DAY, now + 15 * DAY).slice(0, MOST_EVENTS),
+        // Something else as soon as a week or month on the screen has to be asked for again.
+        version: visible.map((c) => this.known.get(c.id)?.changed ?? 0).join(),
         mine: mine.map((c) => ({ ...status(c), calendars: (this.known.get(c.id)?.data.calendars ?? []).map((x) => ({ ...x, shows: c.shows?.[x.id] ?? 'me' })) })),
       },
     };
@@ -105,6 +123,8 @@ export class Services {
     const shows = { ...conn.shows };
     if (who === 'me') delete shows[calendar]; else shows[String(calendar).slice(0, 500)] = who;
     conn.shows = shows;
+    const known = this.known.get(id);
+    if (known) known.changed = ++this.turn;
     this.hub.changed();
   }
 

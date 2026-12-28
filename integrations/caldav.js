@@ -15,7 +15,7 @@ Shows your calendars from iCloud, Fastmail, Nextcloud and any other service that
 - Only you see your calendars, until you choose to show one to everyone at home.
 - Porchlight only reads them. To add or change an event, use the app you always use.
 - Google Calendar doesn’t allow this way of signing in. Use “Calendar by link” for Google.
-- The app looks for changes every 10 minutes, and shows events from yesterday until two weeks from now.
+- The app looks for changes every 10 minutes, and shows events from last month until a year from now.
 - This was tested against a simulated server, not the real services.
 
 ## Version history

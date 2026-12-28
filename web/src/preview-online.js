@@ -18,6 +18,10 @@ function weather() {
 function events(tz) {
   const at = (day, hour) => dayStart(localTime(new Date(Date.now() + day * DAY), tz).day, tz) + hour * HOUR;
   const list = [['family', 'Trash and recycling', 1, null], ['family', 'Soccer practice', 1, 17, 1.5, 'Lincoln Park'], ['work', 'Design review', 1, 10, 1], ['family', 'Dinner with Jordan', 0, Math.min(23, (Date.now() - at(0, 0)) / HOUR + 2 | 0), 0.9], ['work', 'Dentist', 2, 8.5, 1, '12 Main Street'], ['family', 'Grandma’s birthday', 4, null], ['work', 'Quarterly planning', 5, 9, 3], ['family', 'Piano lesson', 6, 16, 0.75], ['family', 'Trash and recycling', 8, null], ['family', 'School break', 9, null, 72]];
+  // Things that come back every week, so other weeks and months have something too.
+  const weekly = [['family', 'Trash and recycling', 1, null], ['family', 'Soccer practice', 1, 17, 1.5, 'Lincoln Park'], ['family', 'Piano lesson', 6, 16, 0.75], ['work', 'Team lunch', 3, 12, 1]];
+  for (let w = -9; w < 56; w++) if (w < 0 || w > 1) for (const [calendar, title, day, ...rest] of weekly) list.push([calendar, title, day + w * 7, ...rest]);
+  list.push(['family', 'Ski trip', 19, null, 96], ['work', 'Conference', 24, 9, 32, 'Denver'], ['family', 'Movie night', 12, 19, 2.5]);
   return list.map(([calendar, title, day, hour, long = hour === null ? 24 : 1, place = ''], i) => ({ id: String(i), calendar, title, start: at(day, hour ?? 0), end: at(day, hour ?? 0) + long * HOUR, allDay: hour === null, place }));
 }
 

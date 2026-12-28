@@ -255,6 +255,7 @@ export function createApi(hub, services) {
     'service.config': ({ id }, user) => hub.configuration(hub.services.own(id, user).id),
     'service.configure': ({ id, name, values }, user) => hub.configure(hub.services.own(id, user).id, { name: name === undefined ? undefined : text(name, 'name'), values: strings(values), homeHost: services.homeHost }),
     'service.show': ({ id, calendar, who }, user) => hub.services.show(id, calendar, who, user),
+    'calendar.events': (range, user) => hub.services.look(user, range),
     'service.retry': ({ id }, user) => hub.reopen(hub.services.own(id, user).id),
     'service.remove': ({ id }, user) => hub.removeConnection(hub.services.own(id, user).id),
     /** What the comment at the top of an integration file says: how to connect it, and what changed. */

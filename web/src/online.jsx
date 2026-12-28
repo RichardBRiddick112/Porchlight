@@ -1,10 +1,11 @@
 // The pages of the weather and the calendar, and Settings, Weather and calendars.
-import { useEffect, useState } from 'preact/hooks';
-import { CalendarDays, CalendarPlus, Check, ChevronRight, CloudSun, House, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CloudSun, House, Pencil, RefreshCw, Trash2, TriangleAlert } from 'lucide-preact';
+import { dayStart } from '../../server/core/time.js';
 import { app, attempt, rpc, toast } from './client.js';
 import { DeviceFields } from './fields.jsx';
 import { NotesButton } from './notes.jsx';
-import { agenda, conditionIcon, conditionName, dateName, dayName, dayOf, degrees, eventTime, ONLINE, rain, wind } from './outside.js';
+import { addDays, agenda, conditionIcon, conditionName, dateName, dayName, dayOf, daysOf, degrees, eventsByDay, eventTime, firstWeekday, fullDate, monthStart, ONLINE, periodName, rain, weekday, wind } from './outside.js';
 import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet } from './ui.jsx';
 import { ago, clock } from './words.js';
 
@@ -76,25 +77,101 @@ export function WeatherPage() {
 
 // ---- calendar --------------------------------------------------------------
 
-export function CalendarPage() {
-  const { home } = app;
-  useMinute();
+const VIEWS = [{ value: 'list', name: 'List' }, { value: 'week', name: 'Week' }, { value: 'month', name: 'Month' }];
+const VIEW = 'porchlight-calendar';
+/** Each screen keeps its own view: a tablet on the wall can show the month while a phone has the list. */
+const savedView = () => { try { return VIEWS.find((v) => v.value === localStorage.getItem(VIEW))?.value ?? 'list'; } catch { return 'list'; } };
+const saveView = (v) => { try { localStorage.setItem(VIEW, v); } catch { /* private window */ } };
+
+/** What to say next to an event besides its name and time. */
+function aboutEvents(home) {
+  const { events, mine } = home.calendar;
+  // Whose it is only matters once some of it is for everyone.
+  const mixed = events.some((e) => e.everyone) && (events.some((e) => !e.everyone) || mine.some((c) => c.calendars.some((x) => x.shows === 'me')));
+  const many = new Set([...events.map((e) => e.from), ...mine.flatMap((c) => c.calendars.filter((x) => x.shows !== 'off').map((x) => x.name))]).size > 1;
+  return (e) => [e.place, many && e.from, mixed && !e.everyone && 'only you see this'].filter(Boolean).join(', ');
+}
+
+const DayEvents = ({ events, day, h, about }) => (events.length ? <ul class="card">{events.map((e) => <li key={e.id} class={!e.allDay && e.start <= Date.now() && e.end > Date.now() ? 'is-now' : ''}><span class="agenda-time">{eventTime(e, h, day)}</span><div><strong>{e.title}</strong>
+  <span class="muted">{about(e)}</span></div></li>)}</ul> : <p class="muted">Nothing planned.</p>);
+
+function Agenda({ home }) {
   const { calendar, home: h } = home;
-  if (!calendar.any) return <><PageHead title="Calendar" /><Empty icon={CalendarDays} title="No calendar yet" text="Connect your own calendar, such as Google, iCloud or Outlook. Only you see it, unless you share it with everyone at home."><Settings>Connect a calendar</Settings></Empty></>;
   const today = dayOf(Date.now(), h.tz);
   const days = agenda(calendar.events, h.tz);
   if (days[0]?.day !== today) days.unshift({ day: today, events: [] });
+  const about = aboutEvents(home);
+  return <ol class="agenda">{days.map(({ day, events }) => <li key={day}><header><h2>{dayName(day, h.tz)}</h2>{!/\d/.test(dayName(day, h.tz)) && <span class="muted">{dateName(day)}</span>}</header>
+    <DayEvents events={events} day={day} h={h} about={about} /></li>)}</ol>;
+}
+
+/** An event in one line, for a week or month: "4 PM Piano lesson". */
+const Brief = ({ e, day, h }) => { const starts = !e.allDay && dayOf(e.start, h.tz) === day; return <span class={`brief ${starts ? '' : 'is-long'}`}>{starts && <span>{clock(e.start, h).replace(':00', '')} </span>}{e.title}</span>; };
+const howMany = (n) => (n ? `${n} ${n === 1 ? 'event' : 'events'}` : 'nothing planned');
+/** The first few events of a day, and how many more there are. */
+const Few = ({ events, day, h, most, only }) => { const shown = events.length > most ? events.slice(0, most - 1) : events; return <span class={`few ${only}`}>{shown.map((e) => <Brief key={e.id} e={e} day={day} h={h} />)}{events.length > shown.length && <span class="muted">{`${events.length - shown.length} more`}</span>}</span>; };
+
+/** A week or a month. The home only sends the next two weeks by itself, so this asks for its own days. */
+function Grid({ home, view }) {
+  const { calendar, home: h } = home;
+  const today = dayOf(Date.now(), h.tz);
+  const [day, setDay] = useState(today);
+  const [open, setOpen] = useState(null); // a day of the week, with everything about it
+  const [got, setGot] = useState({ events: [], error: '', key: '' });
+  const [again, setAgain] = useState(0);
+  const touch = useRef(null);
+  const first = firstWeekday();
+  const days = daysOf(view, day, first);
+  const key = `${days[0]} ${days.length} ${h.tz}`;
+  useEffect(() => {
+    let left = false;
+    rpc('calendar.events', { from: dayStart(days[0], h.tz), to: dayStart(addDays(days.at(-1), 1), h.tz) })
+      .then((events) => !left && setGot({ events, error: '', key }), (e) => !left && setGot((g) => ({ ...g, error: e.message, key })));
+    return () => { left = true; };
+  }, [key, calendar.version, again]);
+  const on = eventsByDay(got.events, days, h.tz);
+  const about = aboutEvents(home);
+  const month = view === 'month';
+  const step = (n) => { const to = month ? monthStart(day, n) : addDays(day, n * 7); return month && to.slice(0, 7) === today.slice(0, 7) ? today : to; };
+  // The home keeps last month and a year ahead.
+  const [earliest, latest] = [monthStart(today, -1), addDays(monthStart(today, 13), -1)];
+  const can = (n) => { const to = daysOf(view, step(n), first); return n < 0 ? (month ? step(n) >= earliest : to.at(-1) >= earliest) : (month ? step(n) <= latest : to[0] <= latest); };
+  const go = (n) => { if (can(n)) setDay(step(n)); };
+  const swipe = {
+    onTouchStart: (e) => { touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; },
+    onTouchEnd: (e) => { if (!touch.current) return; const [x, y] = [e.changedTouches[0].clientX - touch.current[0], e.changedTouches[0].clientY - touch.current[1]]; touch.current = null; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) go(x < 0 ? 1 : -1); },
+  };
+  const word = month ? 'month' : 'week';
+  const label = (d) => `${fullDate(d)}, ${howMany(on.get(d).length)}`;
+  return <section class="cal" aria-busy={got.key !== key}>
+    <div class="cal-bar"><button type="button" class="round" aria-label={`Previous ${word}`} disabled={!can(-1)} onClick={() => go(-1)}><ChevronLeft size={24} aria-hidden="true" /></button>
+      <h2 aria-live="polite">{periodName(view, day, days)}</h2>
+      <button type="button" class="round" aria-label={`Next ${word}`} disabled={!can(1)} onClick={() => go(1)}><ChevronRight size={24} aria-hidden="true" /></button>
+      <Button tone="quiet" disabled={month ? day === today : days.includes(today)} onClick={() => setDay(today)}>Today</Button></div>
+    {got.error && <p class="notice" role="alert">{got.error} <button type="button" class="link" onClick={() => setAgain(again + 1)}>Try again</button></p>}
+    {month ? <div class="cal-parts"><div class="card cal-month" {...swipe}>
+      <div class="cal-names" aria-hidden="true">{days.slice(0, 7).map((d) => <span key={d}>{weekday(d)}</span>)}</div>
+      <ol style={{ '--weeks': days.length / 7 }}>{days.map((d) => { const events = on.get(d); return <li key={d}><button type="button" class={`${d.slice(0, 7) === day.slice(0, 7) ? '' : 'is-other'} ${d === today ? 'is-today' : ''}`} aria-label={label(d)} aria-pressed={d === day} aria-current={d === today ? 'date' : undefined} onClick={() => setDay(d)}>
+        <b>{Number(d.slice(8))}</b><span class="dots" aria-hidden="true">{events.slice(0, 3).map((e) => <i key={e.id} />)}</span><Few events={events} day={d} h={h} most={days.length > 35 ? 2 : 3} only="if-roomy" /></button></li>; })}</ol></div>
+      <div class="agenda cal-day"><header><h2>{dayName(day, h.tz).replace(/,.*/, '')}</h2><span class="muted">{dateName(day)}</span></header><DayEvents events={on.get(day)} day={day} h={h} about={about} /></div></div>
+      : <ol class="cal-days" {...swipe}>{days.map((d) => { const events = on.get(d); return <li key={d}><button type="button" class={`card ${d === today ? 'is-today' : ''} ${d < today ? 'is-past' : ''}`} aria-label={label(d)} aria-haspopup="dialog" onClick={() => setOpen(d)}>
+        <span class="cal-date"><span>{weekday(d)}</span><b>{Number(d.slice(8))}</b></span>{events.length ? <><Few events={events} day={d} h={h} most={3} only="if-tight" /><Few events={events} day={d} h={h} most={6} only="if-roomy" /></> : <span class="muted if-tight">Nothing planned</span>}</button></li>; })}</ol>}
+    {open && on.has(open) && <Sheet title={dayName(open, h.tz).replace(/,.*/, '')} sub={dateName(open)} onClose={() => setOpen(null)}><div class="agenda cal-sheet"><DayEvents events={on.get(open)} day={open} h={h} about={about} /></div></Sheet>}
+  </section>;
+}
+
+export function CalendarPage() {
+  const { home } = app;
+  const [view, setView] = useState(savedView);
+  useMinute();
+  const { calendar } = home;
+  if (!calendar.any) return <><PageHead title="Calendar" /><Empty icon={CalendarDays} title="No calendar yet" text="Connect your own calendar, such as Google, iCloud or Outlook. Only you see it, unless you share it with everyone at home."><Settings>Connect a calendar</Settings></Empty></>;
   const broken = calendar.mine.filter((c) => c.status === 'error');
-  // Whose it is only matters once some of it is for everyone.
-  const mixed = calendar.events.some((e) => e.everyone) && calendar.events.some((e) => !e.everyone);
-  const many = new Set(calendar.events.map((e) => e.from)).size > 1;
-  return <>
-    <PageHead title="Calendar" text="The next two weeks" />
+  return <div class="calendar">
+    <PageHead title="Calendar"><Choice label="Show" options={VIEWS} value={view} onChange={(v) => { saveView(v); setView(v); }} /></PageHead>
     {broken.map((c) => <p key={c.id} class="notice calendar-broken">{c.message} <a href="#/settings/online">Settings</a></p>)}
-    <ol class="agenda">{days.map(({ day, events }) => <li key={day}><header><h2>{dayName(day, h.tz)}</h2>{!/\d/.test(dayName(day, h.tz)) && <span class="muted">{dateName(day)}</span>}</header>
-      {events.length ? <ul class="card">{events.map((e) => <li key={e.id} class={!e.allDay && e.start <= Date.now() ? 'is-now' : ''}><span class="agenda-time">{eventTime(e, h, day)}</span><div><strong>{e.title}</strong>
-        <span class="muted">{[e.place, many && e.from, mixed && !e.everyone && 'only you see this'].filter(Boolean).join(', ')}</span></div></li>)}</ul> : <p class="muted">Nothing planned.</p>}</li>)}</ol>
-  </>;
+    {view === 'list' ? <Agenda home={home} /> : <Grid key={view} home={home} view={view} />}
+  </div>;
 }
 
 // ---- settings --------------------------------------------------------------

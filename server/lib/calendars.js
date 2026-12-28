@@ -4,8 +4,8 @@ import { cloud } from './cloud.js';
 import { homeHost, request } from './net.js';
 
 const DAY = 86_400_000;
-/** How much of a calendar the app keeps. */
-export const SPAN = { before: 2 * DAY, after: 15 * DAY };
+/** How much of a calendar the app keeps: enough to look at last month, and a year ahead. */
+export const SPAN = { before: 70 * DAY, after: 405 * DAY };
 const MOST_JUMPS = 5;
 
 /** Whether a password that was meant for one address may also go to another. iCloud sends everyone on to a computer of their own. */

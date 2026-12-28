@@ -285,3 +285,38 @@ test('Reads what real calendars contain', () => {
   read(vevent('UID:f', `X-A;P=${','.repeat(5000)}`, 'DTSTART:19000101T000000Z', 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30'));
   assert.ok(Date.now() - slow < 2000);
 });
+
+test('A week or a month: asked for by itself, with only what this person may see', async () => {
+  const { addDays, daysOf, eventsByDay, firstWeekday, monthStart, periodName } = await import('../web/src/outside.js');
+  const [soon, far] = [hourNow() + 3 * HOUR, hourNow() + 200 * DAY];
+  const link = 'https://calendar.google.com/calendar/ical/secret-9/basic.ics';
+  let title = 'Surprise party';
+  world({ [link]: () => [200, calendar([event({ uid: 'a', title, start: far }), event({ uid: 'b', title: 'Lunch', start: soon })])] });
+  const { hub, call, owner, sam } = makeHome();
+  const { id } = await call('service.add', { type: 'calendar-link', config: { url: link } }, sam);
+  await until(() => hub.services.view(sam).calendar.events.length === 1, 'only the next two weeks');
+  const range = { from: far - DAY, to: far + 20 * DAY };
+  const sees = async (user) => (await call('calendar.events', range, user)).map((e) => e.title);
+  assert.deepEqual([await sees(sam), await sees(owner)], [['Surprise party'], []]);
+  // The screen knows when to ask again, also when only something far away changed.
+  const before = hub.services.view(sam).calendar.version;
+  assert.equal(hub.services.view(owner).calendar.version, '');
+  title = 'Canceled party';
+  await call('service.retry', { id }, sam);
+  await until(() => hub.services.view(sam).calendar.version !== before, 'a new version');
+  assert.deepEqual(await sees(sam), ['Canceled party']);
+  await call('service.show', { id, calendar: 'main', who: 'everyone' }, sam);
+  assert.deepEqual(await sees(owner), ['Canceled party']);
+  for (const bad of [{}, { from: 0, to: 9e12 }, { from: 5, to: 1 }, { from: 'x', to: 'y' }]) await assert.rejects(call('calendar.events', bad), /week or a month/);
+
+  assert.deepEqual([firstWeekday('en-US'), firstWeekday('nl-NL'), firstWeekday('???')], [0, 1, 0]);
+  const month = daysOf('month', '2027-01-17', 0);
+  assert.deepEqual([month[0], month.at(-1), month.length], ['2026-12-27', '2027-02-06', 42]);
+  assert.deepEqual([daysOf('month', '2027-02-10', 1).length, daysOf('week', '2026-12-28', 1)[0], daysOf('week', '2026-12-28', 0)[0]], [28, '2026-12-28', '2026-12-27']);
+  assert.deepEqual([monthStart('2026-12-28', 1), monthStart('2027-01-31', -1), addDays('2028-02-28', 1)], ['2027-01-01', '2026-12-01', '2028-02-29']);
+  assert.deepEqual([periodName('month', '2027-01-17', month), periodName('week', '2026-12-28', daysOf('week', '2026-12-28', 0))], ['January 2027', 'Dec 27 to Jan 2']);
+  // A trip is on each of its days, also when it began before this month. It ends at midnight, so not on the day after.
+  const tz = 'America/Chicago';
+  const on = eventsByDay([{ title: 'Trip', allDay: true, start: Date.parse('2026-12-20T06:00Z'), end: Date.parse('2026-12-29T06:00Z') }, { title: 'Late', allDay: false, start: Date.parse('2026-12-29T05:30Z'), end: Date.parse('2026-12-29T07:00Z') }], month, tz);
+  assert.deepEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30'].map((d) => on.get(d).map((e) => e.title)), [['Trip'], ['Trip', 'Late'], ['Late'], []]);
+});
