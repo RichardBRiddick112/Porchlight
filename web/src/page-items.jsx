@@ -13,6 +13,7 @@ import { TextForm } from './live-text.jsx';
 import { MusicBox } from './music.jsx';
 import { ONLINE } from './outside.js';
 import { choicesFor, reading } from './page-choices.js';
+import { SleepButton } from './natural-light.jsx';
 import { Panel } from './panel.jsx';
 import { goTo } from './route.js';
 import { roomName } from './steps.jsx';
@@ -146,6 +147,7 @@ function Item({ item, home, onOpen, page }) {
   if (item.type === 'heading') return <h2 class="item-heading">{item.text}</h2>;
   if (item.type === 'clock') return <div class="item-press"><Clock home={home} /><span class="item-name">{new Intl.DateTimeFormat('en-US', { timeZone: home.home.tz, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())}</span></div>;
   if (item.type === 'link') return <Press label={linkName(home, item.to)} name="Go to this page" onClick={() => goTo(`#/${item.to}`)} />;
+  if (item.type === 'sleep') return <SleepButton id={item.groupId} home={home} />;
   if (item.type === 'scene') { const scene = home.scenes.find((s) => s.id === item.sceneId); return scene && <Press label={scene.name} name="Scene" onClick={() => runScene(scene)} />; }
   if (item.type === 'activity') { const a = home.activities.find((x) => x.id === item.activityId); return a && <Press label={a.name} name="Activity" onClick={() => openActivity(home, a)} />; }
   const d = home.devices.find((x) => x.id === item.deviceId);
@@ -155,7 +157,7 @@ function Item({ item, home, onOpen, page }) {
 /** What to call an item while arranging, for people who can't see it. */
 function itemName(item, home) {
   if (item.type === 'device') { const d = home.devices.find((x) => x.id === item.deviceId); return d ? `${d.name}, ${choicesFor(d, home.home).find((c) => c.show === item.show)?.name ?? 'reading'}` : 'Removed device'; }
-  return { summary: SUMMARY_NAMES[item.of], button: item.name, text: item.type === 'text' && (say(item.text, home) || 'Text'), heading: item.text, clock: 'Clock', link: item.type === 'link' && linkName(home, item.to), scene: home.scenes.find((s) => s.id === item.sceneId)?.name, activity: home.activities.find((a) => a.id === item.activityId)?.name }[item.type] ?? 'Item';
+  return { summary: SUMMARY_NAMES[item.of], sleep: `Sleep, ${home.naturalLight.groups.find((g) => g.id === item.groupId)?.name ?? ''}`, button: item.name, text: item.type === 'text' && (say(item.text, home) || 'Text'), heading: item.text, clock: 'Clock', link: item.type === 'link' && linkName(home, item.to), scene: home.scenes.find((s) => s.id === item.sceneId)?.name, activity: home.activities.find((a) => a.id === item.activityId)?.name }[item.type] ?? 'Item';
 }
 
 // ---- adding --------------------------------------------------------------
@@ -187,6 +189,7 @@ function AddSheet({ home, roomId, page, everyone, buttons, onButton, onText, onA
     {Object.entries(Object.groupBy(shared, (x) => (room ? placeName(home, x) : 'Shared or without a room'))).map(([title, list]) => <Group key={title} title={title}>{list.map(row)}</Group>)}
     {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} now={room ? '' : home.rooms.find((r) => r.id === a.roomId)?.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}
     {home.scenes.length > 0 && <Group title="Scenes">{home.scenes.map((s) => <Row key={s.id} name={s.name} onClick={() => add({ type: 'scene', sceneId: s.id })} />)}</Group>}
+    {home.naturalLight.on && home.naturalLight.groups.length > 0 && <Group title="Natural light">{home.naturalLight.groups.map((g) => <Row key={g.id} name={`Sleep, ${g.name}`} now="Dim and warm until morning" onClick={() => add({ type: 'sleep', groupId: g.id })} />)}</Group>}
     <Group title="Other"><Row name="Heading" onClick={() => setStep('heading')} /><Row name="Text" now="Your words or live values" onClick={onText} /><Row name="Clock" onClick={() => add({ type: 'clock' })} /><Row name="Shortcut to another page" onClick={() => setStep('link')} /></Group>
     {home.user.role === 'owner' && room && <p class="help">Missing something from another room? Open it under <a href="#/settings/devices">Devices</a>, choose <em>Name and room</em>, and set its room to “Shared by rooms”.</p>}
   </div></Sheet>;

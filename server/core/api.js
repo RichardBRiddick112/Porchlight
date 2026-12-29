@@ -6,7 +6,7 @@ import { cleanCommand } from './commands.js';
 import { askToAllow, refuseDoors } from './doors.js';
 import { isGarage, saysOpen } from './garage.js';
 import { cleanIcon, saveIcon } from './icons.js';
-import { forgetScene, sceneUsedOn } from './item-lists.js';
+import { forgetGroup, forgetScene, groupUsedOn, sceneUsedOn } from './item-lists.js';
 import { cleanAddress, cleanEmailStep, cleanMail, publicMail } from './mail.js';
 import { musicApi } from './music.js';
 import { buttonOn, isShared, saveCustom, saveFavorites, saveItems, savePage } from './pages.js';
@@ -91,6 +91,7 @@ function cleanAction(hub, a = {}, { opens = false } = {}) {
     if (a.activityId) return { type: 'activity', activityId: find(hub.data.activities, a.activityId, 'activity').id };
     return { type: 'activity', activityId: null, roomId: find(hub.data.rooms, a.roomId, 'room').id };
   }
+  if (a.type === 'sleep') return { type: 'sleep', groupId: hub.naturalLight.group(a.groupId).id, on: Boolean(a.on) };
   if (a.type === 'email') return cleanEmailStep(hub.data, a);
   if (a.type === 'wait') return { type: 'wait', minutes: number(a.minutes, 1, 720, 'Minutes') };
   throw new UserError('Please choose what to do.');
@@ -230,7 +231,7 @@ export function createApi(hub, services) {
   const member = {
     'device.command': ({ id, set }, user) => {
       if (set?.raw !== undefined && user.role !== 'owner') throw new UserError('Only the owner of this home can send custom codes.', 'forbidden');
-      return hub.command(id, set, user.name);
+      return hub.command(id, set, user.name, { hand: true });
     },
     ...musicApi(hub),
     'activity.start': ({ id }, user) => { hub.activities.start(id, user.name); },
@@ -244,6 +245,9 @@ export function createApi(hub, services) {
     'icon.get': ({ id }) => ({ image: (Object.hasOwn(hub.data.icons, id) && hub.data.icons[id].image) || '' }),
     'group.command': ({ target, roomId, on }, user) => hub.group({ target, roomId, on: Boolean(on) }, user.name),
     'scene.run': ({ id }, user) => hub.runScene(id, user.name),
+    /** Lights that follow the day: ending a change by hand, and making a group as dim and warm as it goes. */
+    'natural.follow': ({ id }) => { hub.naturalLight.follow(id); },
+    'natural.sleep': ({ id, on }, user) => { hub.naturalLight.sleep(id, Boolean(on), user.name); },
     /** What this person added below the main part of a page, or to their home page. Only their own account changes. */
     'page.save': ({ page, items }, user) => { savePage(hub.data, user, String(page), items, (b) => cleanFavorite(hub, b, user)); hub.changed(); },
     /** Someone said something. The answer is meant to be heard. */
@@ -456,6 +460,21 @@ export function createApi(hub, services) {
       if (user) throw new UserError(`"${user.name}" uses this scene. Change that automation first.`);
       hub.data.scenes = hub.data.scenes.filter((s) => s.id !== id);
       forgetScene(hub.data, id);
+      hub.changed();
+    },
+
+    'natural.enable': ({ on }) => hub.naturalLight.enable(Boolean(on)),
+    'natural.save': (group) => hub.naturalLight.save(group),
+    'natural.delete': ({ id }) => {
+      const uses = (s) => s.groupId === id;
+      const on = groupUsedOn(hub.data, id);
+      if (on) throw new UserError(`A button ${on} uses this group. Change that button first.`);
+      const act = hub.data.activities.find((a) => [...a.steps, ...a.endSteps, ...(a.buttons ?? []).flatMap((b) => b.steps)].some(uses));
+      if (act) throw new UserError(`"${act.name}" uses this group. Change that activity first.`);
+      const rule = hub.data.automations.find((a) => a.actions.some(uses));
+      if (rule) throw new UserError(`"${rule.name}" uses this group. Change that automation first.`);
+      hub.naturalLight.remove(id);
+      forgetGroup(hub.data, id);
       hub.changed();
     },
 

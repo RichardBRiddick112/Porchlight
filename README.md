@@ -162,6 +162,17 @@ Everyone can connect their own calendars: iCloud, Fastmail, Nextcloud and other 
 
 Put the weather or what's next on your home page with *Add favorites*. An automation can start when rain is expected, when it gets colder or warmer outside, or some time before an event, and can be skipped when it's going to rain. For events, it only goes by calendars that everyone sees. You can ask for the weather out loud, but never for someone's calendar.
 
+## Natural light
+
+Lights can follow the day: bright and cool while the sun is up, dimmer and warmer in the evening. Turn it on in Settings, Natural light. It starts with one group with all your lights. Take lights out, or make more groups, for example for a room that needs more light. Choosing a room chooses all its lights. A light that's in no group is never changed.
+
+Each group has a graph of the day. Drag its points, or type the brightness, the white tones and the times; the graph and the numbers always match. *Not before* keeps lights bright on winter afternoons.
+
+- Lights that are off stay off. When one goes on, also with a switch on the wall, it gets the light of that hour right after.
+- Change a light by hand and it stays that way for 10 minutes, or as long as you choose for the group. Its controls say so, and *Follow again* ends it right away.
+- What a scene, an automation or an activity sets stays until the light goes off, or until morning.
+- *Sleep* makes a group as dim and warm as it goes, until you tap it again or until morning. Put it on your home page with *Add favorites*, or start it with an automation.
+
 ## Garage doors
 
 A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Activities, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
@@ -310,6 +321,7 @@ Only add files you trust: they run as part of the app.
 - Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
 - Email was tested with a simulated mail server, not with real Google, Apple or Yahoo accounts. An automation that runs often, such as on every movement, sends an email each time, and most providers limit how many you can send in a day.
+- Natural light was tested with simulated lights, not real ones. It changes lights in small steps as the day moves on, without a fade between them. Lights that only have colors follow the brightness, not the white tone. A scene started in the app of a brand, such as Hue, counts as a change by hand.
 - The weather and calendars were tested with simulated services, not with real accounts. They're checked every so often, so a change in a calendar can take 15 minutes to show.
 - Voice assistants and Matter aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.
 - August and Yale only let apps they approve sign in, so their locks can't be connected through their account. Those with a Z-Wave or Zigbee module can come in that way.

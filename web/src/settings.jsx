@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, Building2, ChevronRight, Blocks, CircleAlert, CloudSun, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Boxes, Building2, ChevronRight, Blocks, CircleAlert, CloudSun, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, SunMoon, Trash2, Users } from 'lucide-preact';
 import { offeredIn } from '../../server/core/pages.js';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
@@ -12,6 +12,7 @@ import { HomesSection } from './homes.jsx';
 import { saveFile } from './native.js';
 import { PeopleSection } from './people.jsx';
 import { ConfigurationButton } from './configuration.jsx';
+import { NaturalPage, NaturalSection } from './natural-light.jsx';
 import { NetworkButton } from './network.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentGroup, EquipmentList, EquipmentPage, groupsOf, isShared, SharedEquipment } from './equipment.jsx';
@@ -211,6 +212,7 @@ const SECTIONS = {
   devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
   rooms: ['Rooms', 'Names, order, and equipment that rooms share', LayoutGrid, RoomsSection, true],
   zones: ['Activities', 'One tap for “Watch Apple TV”, cameras or the garage', MonitorPlay, ZonesSection, true],
+  natural: ['Natural light', 'Lights that are bright by day and warm at night', SunMoon, NaturalSection, true],
   esphome: ['ESPHome', 'Make your own devices, and change or update them', Cpu, EsphomeSection, true],
   addons: ['Add-ons', 'Programs that run next to Porchlight', Blocks, AddonsSection, true],
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
@@ -231,6 +233,7 @@ export function SettingsPage({ section }) {
   const { home } = app;
   if (section?.startsWith('equipment-') && home.user.role === 'owner') return <EquipmentPage id={section.slice(10)} home={home} />;
   if (section?.startsWith('device-') && home.user.role === 'owner') return <DevicePage id={decodeURIComponent(section.slice(7))} home={home} />;
+  if (section?.startsWith('natural-') && home.user.role === 'owner') return <NaturalPage id={section.slice(8)} home={home} />;
   if (section?.startsWith('esphome-') && home.user.role === 'owner') return <EsphomePage what={decodeURIComponent(section.slice(8))} />;
   const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner').filter(([k]) => k !== 'homes' || !home.user.local);
   const picked = mine.find(([k]) => k === section);

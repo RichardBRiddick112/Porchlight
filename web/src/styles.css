@@ -1256,3 +1256,51 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .who-sees { display: grid; }
 .who-sees li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 8px 0; border-top: 1px solid var(--line); }
 .who-sees li > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---- natural light: the graph of a day, and its values ---- */
+.points { display: grid; gap: 8px; padding-left: 20px; list-style: disc; color: var(--muted); }
+.daylight .btn { flex: none; }
+.item-sleep svg { color: var(--muted); }
+.item-sleep.is-on :is(svg, .item-title) { color: var(--accent); }
+.light-room { margin-top: 14px; }
+.light-room li:not(.light-room-all) { padding-left: 14px; }
+.day-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.day-page .page-head { margin-bottom: 4px; }
+.day-picture { border-radius: var(--r); background: var(--bg); overflow: hidden; border: 1px solid var(--line); }
+.day-picture header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px 0; }
+.day-picture p { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.day-picture select { min-height: 44px; padding: 0 10px; border: 0; border-radius: 13px; background: var(--sunk); color: var(--ink); }
+.day-picture i { flex: none; width: 24px; height: 24px; border-radius: 50%; }
+.day-graph { display: block; width: 100%; height: clamp(210px, 100dvh - 550px, 460px); touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.day-graph text { fill: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.day-graph .day-hour { fill: var(--muted); font-size: 13px; }
+.day-sun { fill: var(--ink); fill-opacity: .05; }
+.day-line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.day-base { stroke: var(--muted); stroke-opacity: .6; }
+.day-mark { stroke: var(--ink); stroke-opacity: .6; stroke-dasharray: 5 5; }
+.day-at { stroke: var(--accent); stroke-width: 1.5; }
+.day-dot { stroke: var(--bg); stroke-width: 2; }
+.day-grip { cursor: grab; touch-action: none; outline: none; }
+.day-grip.is-held { cursor: grabbing; }
+.day-knob { fill: var(--accent); }
+.day-ring { fill: none; }
+.day-grip:is(:focus-visible, .is-held) .day-ring { stroke: var(--accent); stroke-width: 3; }
+.day-grip path { fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.day-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 18px; padding: 16px 20px; }
+.day-value label { display: block; font-weight: 500; }
+.day-value .help { line-height: 1.25; }
+.day-step { display: flex; margin: 4px 0 3px; border: 1.5px solid color-mix(in oklab, var(--muted) 60%, var(--surface)); border-radius: 13px; overflow: hidden; }
+.day-step:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+.day-step input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; text-align: center; font-variant-numeric: tabular-nums; }
+.day-step button { flex: none; width: 44px; border: 0; background: none; color: var(--accent); font-size: 1.35rem; }
+.day-earliest { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px 12px; min-height: 52px; }
+.day-earliest > span { flex: 0 1 auto; min-width: 0; line-height: 1.25; }
+.day-earliest .day-value { flex: 0 1 152px; }
+@media (max-width: 760px) {
+  .day-page { gap: 10px; }
+  .day-picture .choice { width: 100%; }
+  .day-picture header { padding: 10px 10px 0; }
+  .day-values { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 14px; }
+  .day-graph { height: clamp(190px, 100dvh - 654px, 300px); }
+}
+@media (max-width: 390px) { .day-step button { width: 34px; } }

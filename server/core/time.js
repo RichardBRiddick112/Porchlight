@@ -31,6 +31,12 @@ export function sunTimes(date, home) {
   return { sunrise, sunset };
 }
 
+/** Sunrise and sunset as minutes of the day, or null like above. */
+export function sunMinutes(date, home) {
+  const sun = sunTimes(date, home);
+  return sun && { rise: localTime(sun.sunrise, home.tz).minutes, set: localTime(sun.sunset, home.tz).minutes };
+}
+
 export function isDark(date, home) {
   const sun = sunTimes(date, home);
   if (sun) return date < sun.sunrise || date >= sun.sunset;

@@ -10,7 +10,7 @@ export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game:
 const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer, camera: Cctv, garage: Warehouse, vacuum: RobotVacuum };
 /** For what its readings don't say (`meta.icon`). */
 const MARKS = { printer: Printer, ink: Droplet, meter: Gauge, solar: SolarPanel, tablet: Tablet, sprinkler: Sprout };
-const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, mail: Mail, out: LogOut };
+const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, mail: Mail, out: LogOut, sun: Sun, moon: Moon };
 
 export function KindIcon({ device, size = 22, ...rest }) {
   const s = device.state;

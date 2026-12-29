@@ -5,6 +5,7 @@ import { isGarage } from '../../server/core/garage.js';
 import { app, attempt } from './client.js';
 import { AllowDoors, doorsIn, OpensDoors } from './doors.jsx';
 import { emailReady, EmailStep, newEmail } from './email.jsx';
+import { SleepChoice, SleepOptions } from './natural-light.jsx';
 import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet, Switch } from './ui.jsx';
 import { ago, beforeWords, DAYS, EVENTS, fromUnit, ruleWords, speedSteps, toUnit } from './words.js';
 
@@ -122,7 +123,7 @@ const canonical = (set) => JSON.stringify(Object.keys(set).sort().map((k) => [k,
 function Action({ a, set, remove, home, only, trigger }) {
   const { units } = home.home;
   const usable = home.devices.filter((d) => choicesFor(d, units).length);
-  const value = a.type === 'device' ? `d:${a.deviceId}` : a.type === 'scene' ? `s:${a.sceneId}` : a.type === 'group' ? `g:${a.target}:${a.roomId ?? ''}` : a.type === 'activity' ? (a.activityId ? `a:${a.activityId}` : `e:${a.roomId}`) : ['wait', 'email'].includes(a.type) ? a.type : '';
+  const value = a.type === 'device' ? `d:${a.deviceId}` : a.type === 'scene' ? `s:${a.sceneId}` : a.type === 'group' ? `g:${a.target}:${a.roomId ?? ''}` : a.type === 'activity' ? (a.activityId ? `a:${a.activityId}` : `e:${a.roomId}`) : a.type === 'sleep' ? `n:${a.groupId}` : ['wait', 'email'].includes(a.type) ? a.type : '';
   const pick = (v) => {
     const [k, ...rest] = v.split(':');
     if (k === 'wait') set({ type: 'wait', minutes: 5 });
@@ -130,6 +131,7 @@ function Action({ a, set, remove, home, only, trigger }) {
     if (k === 'a') set({ type: 'activity', activityId: rest[0] });
     if (k === 'e') set({ type: 'activity', activityId: null, roomId: rest[0] });
     if (k === 's') set({ type: 'scene', sceneId: rest[0] });
+    if (k === 'n') set({ type: 'sleep', groupId: rest[0], on: true });
     if (k === 'g') set({ type: 'group', target: rest[0], roomId: rest[1] || null, on: false });
     if (k === 'd') { const id = rest.join(':'); set({ type: 'device', deviceId: id, set: choicesFor(home.devices.find((d) => d.id === id), units)[0][1] }); }
   };
@@ -145,12 +147,14 @@ function Action({ a, set, remove, home, only, trigger }) {
         {home.scenes.length > 0 && <optgroup label="Scenes">{home.scenes.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup>}
         {home.activities.length > 0 && <optgroup label="Activities">{home.activities.map((x) => <option key={x.id} value={`a:${x.id}`}>Start {x.name}</option>)}{home.rooms.filter((r) => home.activities.some((x) => x.roomId === r.id)).map((r) => <option key={r.id} value={`e:${r.id}`}>End what’s on in {r.name}</option>)}</optgroup>}
         <optgroup label="Lots at once"><option value="g:lights:">All the lights</option><option value="g:everything:">Everything</option>{home.rooms.map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
+        <SleepOptions home={home} />
         <optgroup label="Messages"><option value="email">Send an email</option></optgroup>
         <optgroup label="Timing"><option value="wait">Wait a while</option></optgroup>
       </select>
       {device && <select aria-label="What to do" value={canonical(a.set)} onChange={(e) => set({ ...a, set: options.find(([, s]) => canonical(s) === e.currentTarget.value)[1] })}>
         {!known && <option value={canonical(a.set)}>As set before</option>}{options.map(([n, s]) => <option key={n} value={canonical(s)}>{n}</option>)}</select>}
       {a.type === 'group' && <select aria-label="On or off" value={a.on ? 'on' : 'off'} onChange={(e) => set({ ...a, on: e.currentTarget.value === 'on' })}><option value="off">Off</option><option value="on">On</option></select>}
+      {a.type === 'sleep' && <SleepChoice step={a} set={set} />}
       {a.type === 'wait' && <span class="number"><input type="number" min="1" max="720" aria-label="Minutes" value={a.minutes} onInput={(e) => set({ ...a, minutes: Number(e.currentTarget.value) })} />minutes</span>}
       {!only && <button type="button" class="round" aria-label="Remove this step" onClick={remove}><Trash2 size={18} aria-hidden="true" /></button>}
       {a.type === 'email' && <EmailStep a={a} set={set} home={home} trigger={trigger} />}

@@ -14,6 +14,7 @@
 //   clock
 //   link       to: another page of the app
 //   summary    of: what a tile sums up about the whole home, such as how many lights are on. See web/src/summary.js
+//   sleep      groupId: a group of lights that follow the day, to make it as dim and warm as it goes. See natural-light.js
 //   button     name, icon, tone, steps, and lit: what lights it up. Only on pages the owner fills, and on someone's own home page.
 //              `small` fits three in a row. `text` is a line below the name, or instead of it with `only`
 //   text       text: a list of someone's own words and live values, { deviceId, key }. See web/src/values.js
@@ -47,6 +48,7 @@ function isThere(data, roomId, item) {
   if (item.type === 'button') return item.steps.length > 0;
   if (item.type === 'link') return LINKS.includes(item.to) || data.customPages.some((p) => `page/${p.id}` === item.to) || data.rooms.some((r) => `rooms/${r.id}` === item.to);
   if (item.type === 'summary') return roomId === ANYWHERE && SUMMARIES.includes(item.of);
+  if (item.type === 'sleep') return data.naturalLight.on && data.naturalLight.groups.some((g) => g.id === item.groupId);
   return ['heading', 'clock', 'text'].includes(item.type);
 }
 
@@ -72,6 +74,7 @@ function cleanItem(data, roomId, item, cleanButton) {
   } else if (base.type === 'scene') base.sceneId = String(item.sceneId);
   else if (base.type === 'activity') base.activityId = String(item.activityId);
   else if (base.type === 'link') base.to = String(item.to);
+  else if (base.type === 'sleep') base.groupId = String(item.groupId);
   else if (base.type === 'summary') base.of = String(item.of);
   else if (base.type === 'button') {
     if (!cleanButton) throw new UserError('Only the owner can make buttons, on a page that everyone sees.');

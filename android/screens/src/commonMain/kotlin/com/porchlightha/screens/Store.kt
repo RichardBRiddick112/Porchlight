@@ -103,6 +103,8 @@ class Store(private val line: Line, private val scope: CoroutineScope, private v
     fun group(vararg what: Pair<String, Any?>) { scope.launch { failed(attempt("group.command", args(*what)))?.let { tell("Couldn't reach $it.", bad = true) } } }
     fun run(scene: Scene) { scope.launch { val r = attempt("scene.run", args("id" to scene.id)) ?: return@launch; val lost = failed(r); if (lost != null) tell("${scene.name} is on, but $lost didn't respond.", bad = true) else tell("${scene.name} is on") } }
     fun press(page: String, id: String) { scope.launch { attempt("page.press", args("page" to page, "id" to id)) } }
+    fun followAgain(d: Device) { scope.launch { attempt("natural.follow", args("id" to d.id)) } }
+    fun sleep(group: LightGroup, on: Boolean) { scope.launch { attempt("natural.sleep", args("id" to group.id, "on" to on)) } }
     fun stopRoom(roomId: String) { scope.launch { attempt("activity.stop", args("roomId" to roomId)) } }
     private fun failed(r: JsonElement?) = (r as? JsonObject)?.texts("failed")?.takeIf { it.isNotEmpty() }?.joinToString(", ")
 

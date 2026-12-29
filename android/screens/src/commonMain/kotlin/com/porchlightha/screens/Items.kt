@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -137,6 +139,15 @@ private val TONES = mapOf("amber" to (Color(0xFFE39A35) to Color(0xFFF2B765)), "
         "heading" -> Words(item.text("text").orEmpty(), Modifier.padding(2.dp, 8.dp, 2.dp, 2.dp), size = 21.sp, shadow = true)
         "clock" -> Card { var now by remember { mutableStateOf(clockNow(home)) }; LaunchedEffect(home.tz) { while (true) { now = clockNow(home); delay(5000) } }; Value(now.first, wide); Name(now.second) }
         "link" -> { val to = item.text("to").orEmpty(); val id = to.substringAfter('/'); Card(onClick = { go(to) }) { Title((if (to.startsWith("page/")) home.customPages.find { it.id == id }?.name else if (to.startsWith("see/")) SERVICES[id]?.name ?: id.capital() else home.room(id)?.name).orEmpty()); Name("Go to this page") } }
+        "sleep" -> home.lightGroups.find { it.id == item.text("groupId") }?.let { g ->
+            val on = g.asleep != null
+            Column(Modifier.tap("Sleep, ${g.name}", shape = Corner) { store.sleep(g, !on) }.semantics { selected = on }.background(Color(0xD11D1A17)).heightIn(min = 130.dp).fillMaxSize().padding(16.dp, 14.dp)) {
+                val front = if (on) look.lamp else look.ink
+                Icon("Moon", size = 34.dp, thin = 1.3f, color = front)
+                Words("Sleep", Modifier.padding(top = 10.dp), size = 19.sp, color = front, weight = Medium, tall = 1.22f)
+                Words(if (g.asleep != null) "${g.name}, until ${timeAt(g.asleep, home)}" else g.name, size = 16.sp, color = look.muted, lines = 2, tall = 1.22f)
+            }
+        }
         "scene" -> home.scenes.find { it.id == item.text("sceneId") }.let { s -> Card(onClick = { s?.let(store::run) }) { Title(s?.name ?: "Removed scene"); Name("Scene") } }
         "activity" -> home.activities.find { it.id == item.text("activityId") }.let { a -> Card(onClick = { a?.let { go(store.open(it)) } }) { Title(a?.name ?: "Removed activity"); Name("Activity") } }
         else -> home.device(item.text("deviceId"))?.let { d -> DeviceItem(d, item.text("show").orEmpty(), home, wide) { sheets.device(d.id) } } ?: Card { Name("Removed device") }
@@ -193,3 +204,5 @@ private val TONES = mapOf("amber" to (Color(0xFFE39A35) to Color(0xFFF2B765)), "
 }
 /** The time and the date at home. Phones know those best, so it's up to each kind of phone. */
 expect fun clockNow(home: Home): Pair<String, String>
+/** A moment as the time at home, such as "7:01 PM". */
+expect fun timeAt(moment: Long, home: Home): String
