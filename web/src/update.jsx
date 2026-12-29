@@ -14,9 +14,15 @@ function useUpdate() {
   // back with another version, the page loads again by itself (client.js).
   const look = (fresh = false) => rpc('update.about', { fresh }).then(setAbout, () => setAbout((was) => was ?? { failed: true }));
   const busy = Boolean(about?.step);
-  useEffect(() => { look(true); }, []);
+  // Every time the page opens, and when someone comes back to it, such as on a phone that kept it open.
+  useEffect(() => {
+    look(true);
+    const back = () => { if (!document.hidden) look(true); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
   useEffect(() => { if (!busy && !about?.failed) return undefined; const t = setInterval(look, 2000); return () => clearInterval(t); }, [busy, about?.failed]);
-  const again = async () => { const now = await attempt('update.about', { again: true }); if (now) setAbout(now); return now; };
+  const again = async () => { const now = await attempt('update.about', { fresh: true }); if (now) setAbout(now); return now; };
   return [about, look, again];
 }
 

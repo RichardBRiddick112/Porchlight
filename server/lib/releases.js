@@ -6,7 +6,7 @@ const NEWEST = 'https://raw.githubusercontent.com/RichardBRiddick112/Porchlight/
 const NOW = 'https://api.github.com/repos/RichardBRiddick112/Porchlight/contents/package.json?ref=main';
 const CHANGES = 'https://api.github.com/repos/RichardBRiddick112/Porchlight/commits?sha=main&per_page=50';
 export const VERSION = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
-const HOUR = 3600_000;
+const MINUTE = 60_000;
 
 export function isNewer(a, b) {
   const [x, y] = [a, b].map((v) => String(v).split('.').map(Number));
@@ -19,30 +19,32 @@ export function changesSince(titles, version) {
 }
 
 export function createReleases({ version = VERSION, get = fetch, now = Date.now } = {}) {
-  let known = null; // { newest, changes, at }
+  let known = null; // { newest, changes, at, fresh }
   let asking = null;
   const json = async (url, headers = {}) => {
     const res = await get(url, { headers: { 'User-Agent': 'Porchlight', ...headers }, signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     return res.json();
   };
-  async function ask(again) {
-    const direct = again && await json(NOW, { Accept: 'application/vnd.github.raw+json' }).catch(() => null);
+  async function ask(fresh) {
+    const direct = fresh && await json(NOW, { Accept: 'application/vnd.github.raw+json' }).catch(() => null);
     const newest = (direct || await json(NEWEST)).version;
     if (!/^\d+\.\d+\.\d+$/.test(newest)) throw new Error('No version in the answer');
+    // One address can be behind the other. Never go back to a version from before.
+    if (known && isNewer(known.newest, newest)) { Object.assign(known, { at: now(), fresh }); return; }
     // Nice to have: without it there's still an update.
-    const changes = isNewer(newest, version) ? await json(CHANGES).then((all) => changesSince(all.map((c) => c.commit.message), version)).catch(() => []) : [];
-    known = { newest, changes, at: now() };
+    const changes = isNewer(newest, version) ? await json(CHANGES).then((all) => changesSince(all.map((c) => c.commit.message), version)).catch(() => (known?.newest === newest ? known.changes : [])) : [];
+    known = { newest, changes, at: now(), fresh };
   }
   return {
     version,
-    /** @param fresh someone is looking at the page, so an answer of more than a minute ago is too old
-     * @param again someone asked to check, so ask GitHub whatever is known */
-    async look({ fresh = false, again = false } = {}) {
+    /** @param fresh someone opened the page or asked to check, so what the list of settings got just before isn't good enough */
+    async look({ fresh = false } = {}) {
       let reached = true;
-      if (again || !known || now() - known.at > (fresh ? HOUR / 60 : HOUR)) {
-        asking ??= ask(again).finally(() => { asking = null; });
-        await asking.catch(() => { reached = false; });
+      if (fresh && asking && !asking.fresh) await asking.done.catch(() => {});
+      if (!known || (fresh && !known.fresh) || now() - known.at > (fresh ? 3000 : 5 * MINUTE)) {
+        asking ??= { fresh, done: ask(fresh).finally(() => { asking = null; }) };
+        await asking.done.catch(() => { reached = false; });
       }
       return { version, newest: known?.newest ?? '', update: Boolean(known) && isNewer(known.newest, version), changes: known?.changes ?? [], reached };
     },

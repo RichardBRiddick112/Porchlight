@@ -197,14 +197,14 @@ Building takes minutes the first time, and longer on a small computer. Only the 
 
 ## Updates
 
-*Settings, Update* shows the version you have and what's new, and *Update* gets it. *Check again* looks for a newer one right away. The list of settings says when there's a new version. Only the owner sees it, and nothing is ever updated by itself.
+*Settings, Update* shows the version you have and what's new, and *Update* gets it. It looks for the newest version every time you open that page, and when you choose *Check again*. The list of settings says when there's a new version. Only the owner sees it, and nothing is ever updated by itself.
 
 - **What happens:** the new version is downloaded and prepared while everything keeps working. Then Porchlight restarts, which takes about a minute, and open screens load the new pages. If the new version doesn't start, the old one comes back.
 - **Your settings** aren't touched. Integrations and infrared codes you added stay. Of the ones that came with Porchlight, the new version is used. The old file is kept in the folder `replaced`, under the version you had, in case you changed something in it.
 - **Your own `docker-compose.yml`:** what you changed in it goes along into the new one. When that doesn't fit together, yours stays in use and the new one is put next to it as `docker-compose.new.yml`.
 - **By hand:** download Porchlight again over the same folder and start it as you did the first time. That's also what to do once if your version is older than 1.69.0, or if you removed the helper from `docker-compose.yml`. A copy made with Git is updated with `git pull`.
 
-The helper from *Add-ons* below does the work. It always gets Porchlight from [this repository](https://github.com/RichardBRiddick112/Porchlight), and the app can only ask it to start. To show the newest version, Porchlight asks GitHub when the owner opens Settings or chooses *Check again*. Nothing about your home goes along.
+The helper from *Add-ons* below does the work. It always gets Porchlight from [this repository](https://github.com/RichardBRiddick112/Porchlight), and the app can only ask it to start. To show the newest version, Porchlight asks GitHub when the owner opens Settings or this page, or chooses *Check again*. Nothing about your home goes along.
 
 ## Add-ons
 

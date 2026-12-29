@@ -26,33 +26,35 @@ test('update: a newer version, and what changed since this one', async () => {
 
   let newest = '1.69.0';
   let online = true;
-  let limited = false;
+  let direct = ''; // what GitHub says at the address that's never behind, or '' when it had enough of us
   let time = 0;
   const asked = [];
   const get = async (url) => {
     asked.push(url);
     if (!online) throw new Error('no internet');
-    if (url.includes('/contents/')) return { ok: !limited, status: 403, json: async () => ({ version: '1.73.0' }) };
-    if (url.includes('api.github.com')) return { ok: newest !== '1.72.0', status: 403, json: async () => titles.map((message) => ({ commit: { message } })) };
+    if (url.includes('/contents/')) return { ok: Boolean(direct), status: 403, json: async () => ({ version: direct }) };
+    if (url.includes('api.github.com')) return { ok: newest !== '1.74.0', status: 403, json: async () => titles.map((message) => ({ commit: { message } })) };
     return { ok: true, json: async () => ({ version: newest }) };
   };
   const releases = createReleases({ version: '1.69.0', get, now: () => time });
   assert.deepEqual(await releases.look(), { version: '1.69.0', newest: '1.69.0', update: false, changes: [], reached: true });
   newest = '1.71.0';
   assert.equal((await releases.look()).update, false, 'not asked again right away');
-  time += 2 * 60_000;
-  const found = await releases.look({ fresh: true });
+  time += 6 * 60_000;
+  const found = await releases.look();
   assert.deepEqual([found.update, found.newest, found.changes.length], [true, '1.71.0', 2]);
+  direct = '1.73.0'; // a moment later, as when someone goes from the list of settings to the page
+  assert.equal((await releases.look({ fresh: true })).newest, '1.73.0', 'opening the page finds what came after the one that was waiting');
+  direct = '';
+  time += 10_000;
+  assert.equal((await releases.look({ fresh: true })).newest, '1.73.0', 'the other address is behind, and that doesn’t bring the old one back');
   online = false;
-  time += 2 * 3600_000;
+  time += 6 * 60_000;
   assert.deepEqual([(await releases.look()).reached, (await releases.look()).update], [false, true], 'what it knew stays');
   online = true;
-  newest = '1.72.0';
+  newest = '1.74.0';
   const quiet = await releases.look();
-  assert.deepEqual([quiet.update, quiet.changes], [true, []], 'the list of changes is only nice to have');
-  assert.equal((await releases.look({ again: true })).newest, '1.73.0', 'asked right away, and not at the address that’s behind');
-  limited = true;
-  assert.equal((await releases.look({ again: true })).newest, '1.72.0', 'GitHub had enough, so the other address will do');
+  assert.deepEqual([quiet.newest, quiet.changes], ['1.74.0', []], 'the list of changes is only nice to have');
   assert.ok(asked.every((u) => /^https:\/\/(raw\.githubusercontent|api\.github)\.com\/[^@]*$/.test(u)));
 });
 
