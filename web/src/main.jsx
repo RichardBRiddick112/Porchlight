@@ -1,7 +1,7 @@
 import '@fontsource-variable/figtree';
 import './styles.css';
 import { render } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { CircleAlert, CircleCheck, RotateCcwSquare, WifiOff } from 'lucide-preact';
 import { AddPage } from './add.jsx';
 import { HomesPage, JoinPage, LinkPage } from './homes.jsx';
@@ -20,7 +20,7 @@ import { SettingsPage } from './settings.jsx';
 import { PlayPage, WatchPage, ZonePage } from './zones.jsx';
 import { Mark } from './ui.jsx';
 import { applyTheme } from './theme.js';
-import { fitMenu, keepFitting } from './fit.js';
+import { fitMenu, fitPage, keepFitting } from './fit.js';
 import { VoiceButton, VoiceStage } from './voice.jsx';
 import { ResetPage, SignIn, Welcome, Wizard } from './welcome.jsx';
 
@@ -46,7 +46,9 @@ function Page({ page, sub, part, owner }) {
 function Main({ home, connected }) {
   const [page, sub, part] = useRoute();
   const menu = useRef();
+  const body = useRef();
   useEffect(() => fitMenu(menu.current), []);
+  useLayoutEffect(() => fitPage(body.current), [page, sub, part]);
   useEffect(matchPhone);
   const known = [...NAV.map(([k]) => k), 'see', 'add', 'homes', 'zone', 'watch', 'page', 'play'].includes(page);
   const room = ['rooms', 'zone'].includes(page) ? sub : page === 'watch' ? home.activities.find((a) => a.id === sub)?.roomId : page === 'see' && sub === 'lights' ? part : '';
@@ -56,7 +58,7 @@ function Main({ home, connected }) {
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>
       <nav ref={menu} aria-label="Main">{NAV.map(([k, name]) => <a key={k} href={`#/${k}`} aria-current={page === k ? 'page' : undefined}>{name}</a>)}</nav>
     </header>
-    <main class="page" key={`${page}/${sub ?? ''}/${part ?? ''}`}>
+    <main class="page" ref={body} key={`${page}/${sub ?? ''}/${part ?? ''}`}>
       {!connected && <p class="banner" role="status"><WifiOff size={18} aria-hidden="true" />Lost touch with Porchlight. Trying again…</p>}
       {home.problem && <p class="banner" role="alert"><CircleAlert size={18} aria-hidden="true" />{home.problem}</p>}
       <Page page={page} sub={sub} part={part} owner={home.user.role === 'owner'} />
