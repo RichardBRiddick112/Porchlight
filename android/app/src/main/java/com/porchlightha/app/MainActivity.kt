@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
     private var isStarted = false
     private var leftAt = 0L
     private var allowing: CompletableDeferred<Unit>? = null // the phone is asking whether notifications are fine
-    private var tapped: String? = null // the page of a notification, for as soon as its home is there
+    private var tapped by mutableStateOf<String?>(null) // the page of a notification, for as soon as its home is there
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

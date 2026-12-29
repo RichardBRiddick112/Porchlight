@@ -70,6 +70,8 @@ class AppTest {
     private fun press(says: String) = touch(By.pkg(context.packageName).descStartsWith(says), says) { it.click() }
     private fun type(text: String) = touch(By.pkg(context.packageName).clazz("android.widget.EditText"), "a field to type in") { it.text = text }
     private fun gone(text: String) = until("$text to go away") { !device.hasObject(By.pkg(context.packageName).textStartsWith(text)) }
+    /** They still move while they come in, so a tap can miss. */
+    private fun tapNotification(text: String) = until("$text to open") { try { device.findObject(By.text(text))?.click() } catch (e: StaleObjectException) { /* moved */ }; device.wait(Until.gone(By.text(text)), 3000) }
     private fun picture(name: String) { Thread.sleep(1500); device.executeShellCommand("screencap -p /data/local/tmp/porchlight-$name.png") }
 
     private fun signIn() {
@@ -199,7 +201,11 @@ class AppTest {
         device.openNotification()
         assertNotNull("the first one arrives", device.wait(Until.findObject(By.text("Notifications work on this device.")), patience))
         picture("10-notification")
-        device.pressBack()
+        // It isn't about a page, so it opens the front page of the home. With two of them, Android puts them in one group that opens first.
+        tapNotification("Notifications work on this device.")
+        until("the front page") { !activity.pages.isShown && activity.opened?.way?.page == "" }
+        activity.runOnUiThread { activity.pages.show("settings/notifications") }
+        until("the page to show") { activity.pages.isShown }
 
         // One of their own, about a lamp. The page is closed when it comes.
         js("fetch('/api/snapshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.json()).then(async (h) => { const d = h.devices.find((x) => x.name === 'Corner lamp'); const go = (name, args) => fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); await go('notice.save', { trigger: { type: 'device', deviceId: d.id, prop: 'on', op: 'is', value: !d.state.on, minutes: 0 }, condition: { type: 'always' }, every: 0, step: { type: 'notify', people: [h.user.id], title: 'Lamp in {room}', message: 'It is {value} now', quiet: false } }); setTimeout(() => go('device.command', { id: d.id, set: { on: !d.state.on } }), 1500); window.saved = !d.state.on ? 'on' : 'off' })")
@@ -207,11 +213,10 @@ class AppTest {
         val now = js("window.saved").trim('"')
         device.pressHome()
         device.openNotification()
-        val mine = device.wait(Until.findObject(By.text("Lamp in Living room")), patience)
-        assertNotNull("their own arrives", mine)
+        assertNotNull("their own arrives", device.wait(Until.findObject(By.text("Lamp in Living room")), patience))
         assertNotNull("in their own words", device.findObject(By.text("It is $now now")))
         picture("11-own-notification")
-        mine.click()
+        tapNotification("Lamp in Living room")
         until("the page of the room") { activity.opened?.way?.page?.startsWith("rooms/") == true && !activity.pages.isShown }
         see("Corner lamp")
         press("Corner lamp on or off") // as it was, for the other tests
