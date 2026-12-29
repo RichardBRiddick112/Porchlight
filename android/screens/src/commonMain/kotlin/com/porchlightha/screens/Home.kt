@@ -38,6 +38,8 @@ class Device(val json: JsonObject) {
     val hidden = json.has("hidden")
     val offRoom = json.has("offRoom")
     val inBar = json.has("inBar")
+    /** A camera that the owner left out of the Security page. */
+    val offSecurity = json.has("offSecurity")
     val section = json.text("section")
     val order = json.number("order") ?: 0.0
     val sensor = json.text("sensor")

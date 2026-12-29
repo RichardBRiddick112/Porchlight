@@ -140,6 +140,14 @@ class SheetTest {
         val home = JsonObject((Json.parseToJsonElement(HOME) as JsonObject) + ("voice" to Json.parseToJsonElement("{}")))
         for (text in listOf(1f, 1.3f)) for (page in listOf("music", "lights", "lights/$ROOM", "climate")) at("see/$page", 384, text = text, line = PretendLine(home)) { _, _, _ -> save("voice-${page.take(8).replace('/', '-')}-$text"); assertTrue(shows("Talk to your home")) }
     }
+    @Test fun `security is a page of the app until it has a camera, and one camera always opens on the web`() {
+        fun home(camera: String) = Home(Json.parseToJsonElement("""{"devices":[{"id":"l","kind":"lock"}$camera]}""") as JsonObject)
+        val without = home(""); val shown = home(""",{"id":"c","kind":"camera"}"""); val left = home(""",{"id":"c","kind":"camera","offSecurity":true}""")
+        assertEquals(listOf(true, false, true), listOf(without, shown, left).map { isNative("see/security", it) })
+        assertEquals(false, isNative("see/security/c", left))
+        val onlyCamera = Home(Json.parseToJsonElement("""{"devices":[{"id":"c","kind":"camera","offSecurity":true}]}""") as JsonObject)
+        assertTrue(barItems(onlyCamera, emptyList()).none { it.service == "security" })
+    }
     @Test fun `every address leads to a page here or on the web`() = at("") { way, _, web ->
         tap("Rooms"); assertEquals("rooms", way.page); tap("Kitchen"); assertTrue(way.page.startsWith("rooms/")); tap("Back"); assertEquals("rooms", way.page)
         tap("Menu"); save("side"); tap("Automations"); assertTrue(!shows("What happens by itself")); assertEquals("rooms", way.page); assertEquals(listOf("automations"), web.take(1))

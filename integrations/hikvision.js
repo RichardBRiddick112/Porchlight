@@ -1,6 +1,6 @@
 /*
 Hikvision cameras
-Version 1.1.1
+Version 1.1.2
 
 For Hikvision network cameras, such as the DS-2CD1347G2-LUF. Shows the live picture in the app, on its own page and as an activity, and can start automations when the camera sees something.
 
@@ -12,7 +12,7 @@ For Hikvision network cameras, such as the DS-2CD1347G2-LUF. Shows the live pict
 
 ## A security camera activity
 1. Give the camera a room, such as Front yard.
-2. Choose “Make a camera activity” right after connecting. You can also do it later in Settings, Activities: add an activity to a room and pick the camera.
+2. Tick “Security camera” right after connecting. You can also do it later: open the camera under Settings, Devices, and tick where it shows.
 3. Its button is in the bar at the bottom, and opens the live picture. Give the activity the same name in several rooms, and that one button asks which one you want to see.
 
 ## When the camera sees something
@@ -33,6 +33,7 @@ For Hikvision network cameras, such as the DS-2CD1347G2-LUF. Shows the live pict
 - This was tested against a simulated camera, not a real one.
 
 ## Version history
+- 1.1.2 (2026-12-29): Explains how to choose where the camera shows.
 - 1.1.1 (2026-12-26): The instructions use the new name of the Activities page in Settings.
 - 1.1.0 (2026-12-24): Reports movement, people, vehicles, line crossing, entering an area, and a covered lens.
 - 1.0.0 (2026-12-24): First version.
