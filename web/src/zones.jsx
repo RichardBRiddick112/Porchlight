@@ -189,7 +189,7 @@ export function ZonePage({ roomId }) {
   const { home } = app;
   const room = home.rooms.find((r) => r.id === roomId);
   const list = inRoom(home, roomId);
-  if (!room || !list.length) return <Empty icon={Zap} title="Nothing here yet" text="Activities you set up for this room show up here." />;
+  if (!room || !list.length) return <Empty icon={Zap} title="Nothing here yet" text="Activities you set up for this room show up here."><a class="btn btn-primary" href={goingBack()}>Go back</a></Empty>;
   const activity = list.find((a) => a.id === home.current[roomId]);
   const run = home.runs[roomId];
   if (!activity) return <>
@@ -253,7 +253,7 @@ function LivePage({ home, room, list, activity, run }) {
 export function PlayPage({ id }) {
   const { home } = app;
   const d = home.devices.find((x) => x.id === id);
-  if (!d) return <Empty icon={Music} title="This isn’t here any more" text="It may have been removed." />;
+  if (!d) return <Empty icon={Music} title="This isn’t here any more" text="It may have been removed."><a class="btn btn-primary" href={goingBack()}>Go back</a></Empty>;
   const conn = home.connections.find((c) => c.id === d.connId);
   const room = home.rooms.find((r) => r.id === d.roomId)?.name;
   const loud = d.caps.includes('volume') || canPress(d, 'volumeUp', 'volumeDown');
@@ -280,7 +280,7 @@ function Cameras({ home, cameras, onOpen }) {
 export function WatchPage({ id }) {
   const { home } = app;
   const activity = home.activities.find((a) => a.id === id);
-  if (!activity || !isSubsystem(home, activity)) return <Empty icon={Zap} title="Nothing here any more" text="This activity or its device was removed." />;
+  if (!activity || !isSubsystem(home, activity)) return <Empty icon={Zap} title="Nothing here any more" text="This activity or its device was removed."><a class="btn btn-primary" href={goingBack()}>Go back</a></Empty>;
   return <WatchLive key={id} home={home} activity={activity} />;
 }
 
