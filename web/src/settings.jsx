@@ -210,6 +210,16 @@ function BackupSection() {
   </div>;
 }
 
+/** The categories on the page, and what's in each. Everything stays one tap away. */
+const GROUPS = [
+  ['Devices and rooms', ['devices', 'rooms', 'integrations', 'esphome']],
+  ['Activities and control', ['zones', 'natural', 'voice']],
+  ['On your screens', ['look', 'bar', 'online']],
+  ['Messages', ['notifications', 'reminders', 'email']],
+  ['Home and people', ['home', 'people', 'homes']],
+  ['System', ['update', 'backup', 'history', 'addons']],
+];
+
 const SECTIONS = {
   devices: ['Devices', 'Add, rename, fix or remove', Lightbulb, DevicesSection, true],
   rooms: ['Rooms', 'Names, order, and equipment that rooms share', LayoutGrid, RoomsSection, true],
@@ -244,10 +254,15 @@ export function SettingsPage({ section, detail }) {
   const picked = mine.find(([k]) => k === section);
   if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} answer={detail} /></div></>; }
   const broken = home.connections.filter((c) => c.status === 'error').length;
-  return <><PageHead title="Settings" /><ul class="menu">{mine.map(([k, [title, text, I]]) => <li key={k}><a href={`#/settings/${k}`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{title}</strong><span class="muted">{text}</span></span>
-    {k === 'online' && [...home.calendar.mine, ...(home.user.role === 'owner' && home.weather ? [home.weather] : [])].some((c) => c.status === 'error') && <span class="tag tag-bad">Not working</span>}
-    {k === 'email' && home.mail?.problem && <span class="tag tag-bad">Not working</span>}
-    {k === 'voice' && home.voice?.problem && <span class="tag tag-bad">Not working</span>}
-    {k === 'update' && <UpdateTag />}
-    {k === 'devices' && broken > 0 && <span class="tag tag-bad">{broken} not working</span>}<ChevronRight size={20} aria-hidden="true" /></a></li>)}</ul></>;
+  const wrong = {
+    devices: broken > 0 && `${broken} not working`,
+    online: [...home.calendar.mine, ...(home.user.role === 'owner' && home.weather ? [home.weather] : [])].some((c) => c.status === 'error') && 'Not working',
+    email: home.mail?.problem && 'Not working',
+    voice: home.voice?.problem && 'Not working',
+  };
+  const named = new Set(GROUPS.flatMap(([, keys]) => keys));
+  const groups = GROUPS.map(([name, keys]) => [name, [...keys, ...(name === 'System' ? Object.keys(SECTIONS).filter((k) => !named.has(k)) : [])].map((k) => mine.find(([m]) => m === k)).filter(Boolean)]).filter(([, list]) => list.length);
+  return <><PageHead title="Settings" /><div class="menu">{groups.map(([name, list], n) => <section key={name} aria-labelledby={`settings-${n}`}><h2 id={`settings-${n}`}>{name}</h2><ul>{list.map(([k, [title, text, I]]) => <li key={k}><a href={`#/settings/${k}`}>
+    <span class="disc"><I size={20} aria-hidden="true" /></span><span class="menu-name"><strong>{title}</strong><span class="muted">{text}</span></span>
+    {k === 'update' && <UpdateTag />}{wrong[k] && <span class="tag tag-bad">{wrong[k]}</span>}<ChevronRight size={18} aria-hidden="true" /></a></li>)}</ul></section>)}</div></>;
 }
