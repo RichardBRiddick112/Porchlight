@@ -7,6 +7,7 @@
 // data.notices      made by people: an automation with one step, { type: 'notify', title, message, people, quiet }, plus
 //                   userId (who made it), every (minutes it stays silent afterwards) and muted (people who switched it off for themselves)
 // data.pushDevices  { id, userId, name, kind: 'app' or 'browser', endpoint, p256dh, auth, url, at, problem }. `url` is where a browser opened this home
+// data.pushOff      ids of phones that someone took off the list by hand. The app offers itself again every time it opens, and then hears that it's off
 // data.pushKeys     the key of this home, made when the first device is added
 // user.tells        { alerts, door, upkeep }: false for what someone doesn't want. Missing means on.
 import { UserError } from './errors.js';
@@ -64,19 +65,24 @@ export class Notifications {
   }
 
   /** Adds a phone or browser, or updates where it can be reached. It always belongs to who's signed in on it. */
-  add({ id, name, kind, endpoint, p256dh, auth, url }, user) {
+  add({ id, name, kind, endpoint, p256dh, auth, url, again = false }, user) {
     if (user.local) throw new UserError('This account is for a screen in the home. Sign in with your own account to get notifications.');
     if (!/^[\w-]{16,64}$/.test(id ?? '') || !this.isPushService(endpoint) || String(endpoint).length > 1000 || !this.isDevice({ p256dh, auth })) throw new UserError('This phone or browser gave an answer that Porchlight doesn’t understand. Try again.');
+    if (again && this.data.pushOff.includes(id)) return { off: true };
+    this.data.pushOff = this.data.pushOff.filter((x) => x !== id);
     const { pushDevices } = this.data;
     const old = pushDevices.find((d) => d.id === id);
     if (!old && this.devicesOf(user.id).length >= MOST_DEVICES) throw new UserError('You have notifications on too many phones and computers. Remove one first.');
     const next = { id, userId: user.id, name: oneLine(name, 40) || (kind === 'app' ? 'Phone' : 'Browser'), kind: kind === 'app' ? 'app' : 'browser', endpoint, p256dh, auth, ...(kind !== 'app' && /^https?:\/\/[^/\s]{1,200}$/.test(url ?? '') && { url }), at: Date.now() };
+    if (again && old && ['userId', 'name', 'endpoint', 'p256dh', 'auth'].every((k) => old[k] === next[k])) return { id };
     this.data.pushDevices = [...pushDevices.filter((d) => d.id !== id && d.endpoint !== endpoint), next];
     this.hub.changed();
     return { id };
   }
 
   remove(id, user) {
+    if (!this.data.pushDevices.some((d) => d.id === id && d.userId === user.id)) return;
+    this.data.pushOff = [id, ...this.data.pushOff].slice(0, 100);
     this.data.pushDevices = this.data.pushDevices.filter((d) => d.id !== id || d.userId !== user.id);
     this.hub.changed();
   }

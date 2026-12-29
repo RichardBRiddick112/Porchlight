@@ -38,7 +38,7 @@ export const emptyData = () => ({
   voice: null, // the AI that people talk to, with its key, see voice.js
   voiceGuide: { notes: '', keep: false, missed: [] }, // what the owner told that AI, and what it couldn't do
   naturalLight: emptyNaturalLight(), // lights that follow the day, see natural-light.js
-  notices: [], pushDevices: [], pushKeys: null, // what people want to hear about on their phones, see notifications.js
+  notices: [], pushDevices: [], pushOff: [], pushKeys: null, // what people want to hear about on their phones, see notifications.js
   reminders: emptyReminders(), // leaks, low batteries and upkeep, see reminders.js
   activities: [], current: {}, // current: room id -> the activity that's on there
 });

@@ -19,8 +19,8 @@ android {
         minSdk = 26
         // From 37 on, phones ask people before an app may reach the home network (ACCESS_LOCAL_NETWORK). Add that question before raising this.
         targetSdk = 36
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
         // Someone with their own copy of Porchlight Cloud builds the app with -Pcloud=https://…
         buildConfigField("String", "CLOUD", "\"${providers.gradleProperty("cloud").getOrElse("https://users.porchlightha.com").trimEnd('/')}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -49,6 +49,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.18.0") // sends web pages through the tunnel
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.unifiedpush.android:embedded-fcm-distributor:3.1.0") // asks Google Play services for notifications, without a Google account for Porchlight
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")

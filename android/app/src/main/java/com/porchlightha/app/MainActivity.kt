@@ -35,6 +35,7 @@ import com.porchlightha.screens.Subscription
 import com.porchlightha.screens.Way
 import com.porchlightha.screens.isNative
 import com.porchlightha.screens.someoneAtTheDoor
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var sessions: PhoneSessions
     private lateinit var account: Account
     private lateinit var finding: Finding
+    private lateinit var notices: Notices
     lateinit var pages: Pages
         private set
 
@@ -70,6 +72,8 @@ class MainActivity : ComponentActivity() {
     private var unwatch: (() -> Unit)? = null
     private var isStarted = false
     private var leftAt = 0L
+    private var allowing: CompletableDeferred<Unit>? = null // the phone is asking whether notifications are fine
+    private var tapped: String? = null // the page of a notification, for as soon as its home is there
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +83,7 @@ class MainActivity : ComponentActivity() {
         kept = PhoneKept(this)
         networks = Networks(this)
         sessions = PhoneSessions(this)
+        notices = Notices(this)
         look = kept.get("look") ?: "night"
         val plain = OkHttpClient()
         val base = if (BuildConfig.DEBUG) kept.get("cloud") ?: BuildConfig.CLOUD else BuildConfig.CLOUD // the tests bring their own
@@ -87,7 +92,11 @@ class MainActivity : ComponentActivity() {
         finding = Finding(cloud, plain, networks::outs, kept) { account.token }
 
         val root = FrameLayout(this)
-        pages = Pages(this, networks, { page -> opened?.store?.home?.let { isNative(page, it) } == true }, ::toNative, { opened?.store?.tell("This page didn’t open. Try again in a moment.", bad = true) }, ::paint, { choosing = true }, ::onTheme)
+        pages = Pages(this, networks, { page -> opened?.store?.home?.let { isNative(page, it) } == true }, ::toNative, { opened?.store?.tell("This page didn’t open. Try again in a moment.", bad = true) }, ::paint, { choosing = true }, ::onTheme, object : Pages.ForPages {
+            override fun id(home: String) = notices.idFor(home)
+            override fun on(done: (String) -> Unit) { scope.launch { done(notify()) } }
+            override fun off() { opened?.let { notices.turnOff(it.home.id) } }
+        })
         ViewCompat.setOnApplyWindowInsetsListener(pages.view) { v, insets ->
             val i = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(i.left, i.top, i.right, i.bottom)
@@ -102,6 +111,7 @@ class MainActivity : ComponentActivity() {
         val last = kept.get("last")?.let { id -> account.homes.find { it.id == id } }
         if (account.signedIn && last != null && Subscription.allows(last)) open(last, null, savedInstanceState?.getString("page").orEmpty())
         choosing = wantsList(intent)
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) openTapped(intent)
     }
 
     @Composable private fun Screens() {
@@ -113,6 +123,12 @@ class MainActivity : ComponentActivity() {
             else HomeApp(at.store, at.way, night, at.sheets, motion, { pages.show("", click = ".voice-button", until = ".voice-stage[open]") }) { page, edit -> toWeb(page, edit) }
         }
         LaunchedEffect(o, choosing, night, o?.way?.page) { if (!pages.isShown) light(!night && !choosing && o != null && o.way.page.isNotEmpty()) }
+        LaunchedEffect(account.homes) { notices.keepOnly(account.homes.map { it.id }) }
+        // A notification leads to a page, and which pages are native depends on the home.
+        val there = o?.store?.home != null
+        LaunchedEffect(o, there, tapped) { val page = tapped; if (there && page != null) { tapped = null; goTo(page) } }
+        // Once each time the app opens a home: the phone may have got another address.
+        LaunchedEffect(o, there) { if (there && notices.idFor(o!!.home.id).isNotEmpty()) runCatching { notices.turnOn(o.home.id, o.line, again = true) } }
         // Signed out, here or from somewhere else.
         LaunchedEffect(account.token) { if (account.token == null) { leave(); sessions.forget(); filesDir.listFiles { f -> f.name.startsWith("home-") }?.forEach { it.delete() } } }
         // A door that rings is on the web page, with the picture and the buttons to talk and open.
@@ -185,6 +201,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // ---- notifications ------------------------------------------------------------------
+
+    /** Someone turned them on, on the page of the home that's open. @return what went wrong, or "" */
+    private suspend fun notify(): String {
+        val o = opened ?: return "Open your home first."
+        if (Notices.asksFirst && !notices.allowed) {
+            allowing = CompletableDeferred()
+            requestPermissions(arrayOf(Notices.PERMISSION), NOTIFICATIONS)
+            allowing?.await()
+        }
+        if (!notices.allowed) {
+            // After saying no twice the phone doesn't ask again. Then it's only possible in its settings.
+            if (!Notices.asksFirst || !shouldShowRequestPermissionRationale(Notices.PERMISSION)) runCatching { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)) }
+            return "Your phone doesn’t let Porchlight show notifications. Allow it in the phone’s settings, then turn it on again here."
+        }
+        return try { notices.turnOn(o.home.id, o.line); "" } catch (e: HomeError) { e.message!! }
+    }
+
+    /** Someone tapped a notification: to its home, and to the page about it. */
+    private fun openTapped(intent: Intent?) {
+        if (intent?.action != Notices.OPEN) return
+        val home = account.homes.find { it.id == intent.getStringExtra("home") } ?: return
+        val page = intent.getStringExtra("page").orEmpty().takeIf { PAGE.matches(it) } ?: return
+        if (!Subscription.allows(home)) { choosing = true; return }
+        trying?.cancel(); going.to = null
+        if (opened?.home?.id != home.id) { leave(); open(home, null) }
+        choosing = false
+        tapped = page
+    }
+    private fun goTo(page: String) { val o = opened ?: return; if (isNative(page, o.store.home!!)) { if (pages.isShown) pages.hide(page) else o.way.go(page) } else pages.show(page) }
+
     // ---- the phone ------------------------------------------------------------------------
 
     /** Phones stay upright, like in web/src/main.jsx. Tablets turn freely, and so does a phone that's folded open. */
@@ -192,7 +239,7 @@ class MainActivity : ComponentActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) { super.onConfigurationChanged(newConfig); stayUpright(newConfig) }
 
     private fun wantsList(intent: Intent?) = intent?.action == "com.porchlightha.app.HOMES"
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (wantsList(intent)) choosing = true }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (wantsList(intent)) choosing = true else openTapped(intent) }
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); opened?.let { outState.putString("page", it.way.page) } }
 
     override fun onStart() {
@@ -208,5 +255,10 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { scope.cancel(); opened?.line?.close(); pages.close(); super.onDestroy() }
 
     @Suppress("DEPRECATION") @Deprecated("Deprecated in Java") override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) { super.onActivityResult(requestCode, resultCode, data); pages.answered(requestCode, if (resultCode == RESULT_OK) data else null) }
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) { super.onRequestPermissionsResult(requestCode, permissions, grantResults); pages.microphoneAnswered() }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) { super.onRequestPermissionsResult(requestCode, permissions, grantResults); if (requestCode == NOTIFICATIONS) allowing?.complete(Unit) else pages.microphoneAnswered() }
+
+    private companion object {
+        const val NOTIFICATIONS = 10
+        val PAGE = Regex("[\\w%/-]{0,120}")
+    }
 }

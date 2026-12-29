@@ -40,6 +40,7 @@ class AppTest {
     @Before fun fresh() {
         homeIsAt("10.0.2.2")
         context.getSharedPreferences("account", Context.MODE_PRIVATE).edit().clear().putString("cloud", CLOUD).commit()
+        context.getSharedPreferences("notices", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("sessions", Context.MODE_PRIVATE).edit().clear().commit()
     }
     @After fun usualScreen() { for (c in listOf("wm size reset", "wm density reset", "settings put system font_scale 1.0")) device.executeShellCommand(c) }
@@ -179,6 +180,46 @@ class AppTest {
         activity.runOnUiThread { activity.opened!!.line.lookAgain() }
         until("the way at home") { activity.opened!!.store.connected && js("location.origin") == "\"https://10.0.2.2:8343\"" }
         see("Corner lamp")
+    }
+
+    /** All the way: the home encrypts one, Google brings it to the phone, and it opens the right page. */
+    @Test fun showsNotificationsAlsoWhenTheAppIsClosed() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        connect()
+        tap("Settings")
+        untilPage("the settings", "document.body.innerText.includes('Backup')")
+        js("location.hash = '#/settings/notifications'")
+        val switch = "document.querySelector('.notify-here .switch')"
+        untilPage("the switch", switch)
+        assertEquals("\"\"", js("PorchlightApp.notifyId()"))
+        js("$switch.click()")
+        untilPage("an answer", "$switch.getAttribute('aria-checked') === 'true' || document.querySelector('.toast')")
+        picture("9-notifications")
+        assertEquals("notifications are on: " + js("document.querySelector('.toast')?.innerText"), "\"true\"", js("$switch.getAttribute('aria-checked')"))
+        device.openNotification()
+        assertNotNull("the first one arrives", device.wait(Until.findObject(By.text("Notifications work on this device.")), patience))
+        picture("10-notification")
+        device.pressBack()
+
+        // One of their own, about a lamp. The page is closed when it comes.
+        js("fetch('/api/snapshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.json()).then(async (h) => { const d = h.devices.find((x) => x.name === 'Corner lamp'); const go = (name, args) => fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); await go('notice.save', { trigger: { type: 'device', deviceId: d.id, prop: 'on', op: 'is', value: !d.state.on, minutes: 0 }, condition: { type: 'always' }, every: 0, step: { type: 'notify', people: [h.user.id], title: 'Lamp in {room}', message: 'It is {value} now', quiet: false } }); setTimeout(() => go('device.command', { id: d.id, set: { on: !d.state.on } }), 1500); window.saved = !d.state.on ? 'on' : 'off' })")
+        untilPage("it to be saved", "window.saved")
+        val now = js("window.saved").trim('"')
+        device.pressHome()
+        device.openNotification()
+        val mine = device.wait(Until.findObject(By.text("Lamp in Living room")), patience)
+        assertNotNull("their own arrives", mine)
+        assertNotNull("in their own words", device.findObject(By.text("It is $now now")))
+        picture("11-own-notification")
+        mine.click()
+        until("the page of the room") { activity.opened?.way?.page?.startsWith("rooms/") == true && !activity.pages.isShown }
+        see("Corner lamp")
+        press("Corner lamp on or off") // as it was, for the other tests
+        // Off again, and off the list of the home.
+        activity.runOnUiThread { activity.pages.show("settings/notifications") }
+        untilPage("the switch", "$switch?.getAttribute('aria-checked') === 'true'")
+        js("$switch.click()")
+        untilPage("it to be off", "$switch?.getAttribute('aria-checked') === 'false' && PorchlightApp.notifyId() === ''")
     }
 
     /** A Fold that opens and closes, a tablet, and large text. The app keeps its place. */

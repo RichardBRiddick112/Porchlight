@@ -232,3 +232,17 @@ test('signing out everywhere also ends the notifications there', async (t) => {
   await ask('user.password', { current: 'long enough', password: 'even longer' });
   assert.equal(it.store.data.pushDevices.length, 0);
 });
+
+test('a phone that was taken off the list stays off, until someone turns it on there', async (t) => {
+  const { call, data, phone } = await home(t);
+  const d = await phone('one', alex);
+  assert.deepEqual(await call('push.add', { ...d, again: true }, alex), { id: d.id });
+  await call('push.remove', { id: d.id }, sam); // not theirs
+  assert.equal(data.pushDevices.length, 1);
+  await call('push.remove', { id: d.id }, alex);
+  assert.deepEqual(await call('push.add', { ...d, again: true }, alex), { off: true });
+  assert.equal(data.pushDevices.length, 0);
+  await call('push.add', d, alex);
+  assert.equal(data.pushDevices.length, 1);
+  assert.deepEqual(await call('push.add', { ...d, again: true }, alex), { id: d.id });
+});

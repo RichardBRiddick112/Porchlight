@@ -47,8 +47,10 @@ import kotlin.concurrent.thread
  * @param isNative whether a page of the home has a native screen @param toNative someone went to one of those, or back
  */
 @SuppressLint("SetJavaScriptEnabled")
-class Pages(private val activity: Activity, private val networks: Networks, private val isNative: (String) -> Boolean, private val toNative: (String?) -> Unit, private val failed: () -> Unit, private val paint: (Int) -> Unit, private val chooseHome: () -> Unit, private val onTheme: (String) -> Unit) {
-    private var route: Route? = null
+class Pages(private val activity: Activity, private val networks: Networks, private val isNative: (String) -> Boolean, private val toNative: (String?) -> Unit, private val failed: () -> Unit, private val paint: (Int) -> Unit, private val chooseHome: () -> Unit, private val onTheme: (String) -> Unit, private val notices: ForPages) {
+    /** Notifications of the home that's open. `on` says what went wrong, or "". */
+    interface ForPages { fun id(home: String): String; fun on(done: (String) -> Unit); fun off() }
+    @Volatile private var route: Route? = null
     val view = FrameLayout(activity)
     private val web = WebView(activity)
     private val voice = Voice(activity) { id, what -> activity.runOnUiThread { web.evaluateJavascript("window.porchlightSaid?.($id, '$what')", null) } }
@@ -135,7 +137,7 @@ class Pages(private val activity: Activity, private val networks: Networks, priv
         paint(color)
     }
     /** Back to the native screens. @param page which one, or null for the one that was there */
-    private fun hide(page: String?) {
+    fun hide(page: String?) {
         trail = emptyList(); held = null; watching = null; after = null
         voice.hush()
         if (isLoaded) web.evaluateJavascript("(localStorage.getItem('porchlight-theme') ?? 'night') + (localStorage.getItem('porchlight-still') === '1' ? ' still' : '')") { if (it.startsWith("\"")) onTheme(it.trim('"')) }
@@ -307,6 +309,9 @@ class Pages(private val activity: Activity, private val networks: Networks, priv
         @JavascriptInterface fun color(value: String) = forHome { runCatching { Color.parseColor(value) }.onSuccess(::paintPage) }
         @JavascriptInterface fun save(name: String, type: String, base64: String) = forHome { runCatching { Base64.decode(base64, Base64.DEFAULT) }.onSuccess { keep(name, type, it) } }
         @JavascriptInterface fun say(id: Int, text: String) = forHome { voice.say(id, text) }
+        @JavascriptInterface fun notifyId(): String = route?.let { notices.id(it.home.id) }.orEmpty() // the page waits for this one, and an id is no secret
+        @JavascriptInterface fun notifyOn() = forHome { notices.on { problem -> activity.runOnUiThread { web.evaluateJavascript("window.porchlightNotified?.(${quote(problem)})", null) } } }
+        @JavascriptInterface fun notifyOff() = forHome(notices::off)
         @JavascriptInterface fun hush() = forHome { voice.hush() }
     }
 
