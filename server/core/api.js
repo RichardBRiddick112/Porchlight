@@ -641,8 +641,8 @@ export function createApi(hub, services) {
     'addon.list': () => services.addons.list(),
     'addon.act': (args) => services.addons.act(args),
     // A newer version of Porchlight itself.
-    'update.about': async ({ fresh }) => {
-      const [release, going] = await Promise.all([services.releases.look({ fresh: fresh === true }), services.addons.updating()]);
+    'update.about': async ({ fresh, again }) => {
+      const [release, going] = await Promise.all([services.releases.look({ fresh: fresh === true, again: again === true }), services.addons.updating()]);
       return { ...release, helper: Boolean(going), step: going?.step ?? '', problem: going?.problem ?? '', kept: Boolean(going?.kept) };
     },
     'update.start': () => services.addons.update(),

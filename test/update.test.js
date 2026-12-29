@@ -26,11 +26,13 @@ test('update: a newer version, and what changed since this one', async () => {
 
   let newest = '1.69.0';
   let online = true;
+  let limited = false;
   let time = 0;
   const asked = [];
   const get = async (url) => {
     asked.push(url);
     if (!online) throw new Error('no internet');
+    if (url.includes('/contents/')) return { ok: !limited, status: 403, json: async () => ({ version: '1.73.0' }) };
     if (url.includes('api.github.com')) return { ok: newest !== '1.72.0', status: 403, json: async () => titles.map((message) => ({ commit: { message } })) };
     return { ok: true, json: async () => ({ version: newest }) };
   };
@@ -48,6 +50,9 @@ test('update: a newer version, and what changed since this one', async () => {
   newest = '1.72.0';
   const quiet = await releases.look();
   assert.deepEqual([quiet.update, quiet.changes], [true, []], 'the list of changes is only nice to have');
+  assert.equal((await releases.look({ again: true })).newest, '1.73.0', 'asked right away, and not at the address that’s behind');
+  limited = true;
+  assert.equal((await releases.look({ again: true })).newest, '1.72.0', 'GitHub had enough, so the other address will do');
   assert.ok(asked.every((u) => /^https:\/\/(raw\.githubusercontent|api\.github)\.com\/[^@]*$/.test(u)));
 });
 
