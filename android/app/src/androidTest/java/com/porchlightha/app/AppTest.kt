@@ -170,6 +170,18 @@ class AppTest {
         until("the native scenes") { !activity.pages.isShown }
         see("Movie night")
 
+        // A speaker's page goes back to the screen it was opened from, also when it was opened from somewhere else before.
+        val speaker = activity.opened!!.store.home!!.devices.first { "volume" in it.caps }.id
+        for (from in listOf("see/music", "scenes", "see/music")) {
+            activity.runOnUiThread { activity.opened!!.way.go(from) }
+            until("the screen before the speaker") { activity.opened!!.way.page == from }
+            activity.runOnUiThread { activity.pages.show("play/$speaker", from) }
+            until("the speaker") { activity.pages.isShown }
+            untilPage("the way back", "document.querySelector('.zone-head a')?.hash === '#/$from'")
+            js("document.querySelector('.zone-head a').click()")
+            until("the screen it was opened from") { !activity.pages.isShown && activity.opened!!.way.page == from }
+        }
+
         // Opened again: straight to the home.
         activity.runOnUiThread { activity.finish() }
         launch()
@@ -222,7 +234,7 @@ class AppTest {
         // It isn't about a page, so it opens the front page of the home. With two of them, Android puts them in one group that opens first.
         tapNotification("Notifications work on this device.")
         until("the front page") { !activity.pages.isShown && activity.opened?.way?.page == "" }
-        activity.runOnUiThread { activity.pages.show("settings/notifications") }
+        activity.runOnUiThread { activity.pages.show("settings/notifications", "") }
         until("the page to show") { activity.pages.isShown }
 
         // One of their own, about a lamp. The page is closed when it comes.
@@ -239,7 +251,7 @@ class AppTest {
         see("Corner lamp")
         press("Corner lamp on or off") // as it was, for the other tests
         // Off again, and off the list of the home.
-        activity.runOnUiThread { activity.pages.show("settings/notifications") }
+        activity.runOnUiThread { activity.pages.show("settings/notifications", "") }
         untilPage("the switch", "$switch?.getAttribute('aria-checked') === 'true'")
         js("$switch.click()")
         untilPage("it to be off", "$switch?.getAttribute('aria-checked') === 'false' && PorchlightApp.notifyId() === ''")

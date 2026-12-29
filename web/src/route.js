@@ -23,6 +23,13 @@ let before = '#/';
 let last = '';
 let under = '';
 export const goingBack = () => under || before;
+/** In the Android app someone can come from a native screen, which this page never showed. The app says which one, right after it opens a page here (`show` in Pages.kt). */
+globalThis.porchlightFrom = (page) => {
+  before = `#/${page}`;
+  under = '';
+  last = `#/${read().join('/')}`;
+  for (const fn of listeners) fn(); // also when it's the page that was here last time
+};
 
 export function useRoute() {
   const [route, setRoute] = useState(read());
@@ -33,6 +40,7 @@ export function useRoute() {
   }, []);
   const here = `#/${route.join('/')}`;
   if (here !== last) {
+    if (!last && route[0] === 'play') before = '#/see/music'; // opened or loaded again right here: the page above it
     under = route[0] === 'play' && /^#\/(zone|watch|page)\//.test(last) ? last : '';
     last = here;
   }

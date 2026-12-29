@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
         val night = when { look.startsWith("day") -> false; look.startsWith("auto") -> o?.store?.home?.isDark ?: true; else -> true }
         Crossfade(if (choosing) null else o, animationSpec = tween(if (motion) 350 else 0)) { at ->
             if (at == null) AccountApp(account, going, motion, ::connect)
-            else HomeApp(at.store, at.way, night, at.sheets, motion, { pages.show("", click = ".voice-button", until = ".voice-stage[open]") }) { page, edit -> toWeb(page, edit) }
+            else HomeApp(at.store, at.way, night, at.sheets, motion, { pages.show("", from, click = ".voice-button", until = ".voice-stage[open]") }) { page, edit -> toWeb(page, edit) }
         }
         LaunchedEffect(o, choosing, night, o?.way?.page) { if (!pages.isShown) light(!night && !choosing && o != null && o.way.page.isNotEmpty()) }
         LaunchedEffect(account.homes) { notices.keepOnly(account.homes.map { it.id }) }
@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(account.token) { if (account.token == null) { leave(); sessions.forget(); filesDir.listFiles { f -> f.name.startsWith("home-") }?.forEach { it.delete() } } }
         // A door that rings is on the web page, with the picture and the buttons to talk and open.
         val rings = o?.store?.home?.someoneAtTheDoor == true
-        LaunchedEffect(rings) { if (rings && !choosing && !pages.isShown) pages.show("", until = ".door-call") }
+        LaunchedEffect(rings) { if (rings && !choosing && !pages.isShown) pages.show("", from, until = ".door-call") }
     }
 
     // ---- opening a home -----------------------------------------------------------
@@ -180,8 +180,8 @@ class MainActivity : ComponentActivity() {
 
     private fun toWeb(page: String, edit: Boolean) = when {
         page == "homes" -> choosing = true
-        edit && page.isEmpty() -> pages.show("", click = ".zone-button[aria-label=Edit], .front-add", until = ".is-editing")
-        else -> pages.show(page)
+        edit && page.isEmpty() -> pages.show("", from, click = ".zone-button[aria-label=Edit], .front-add", until = ".is-editing")
+        else -> pages.show(page, from)
     }
     private fun toNative(page: String?) { page?.let { opened?.way?.go(it) } }
     private fun onTheme(now: String) { look = now; kept.put("look", now) }
@@ -230,7 +230,9 @@ class MainActivity : ComponentActivity() {
         choosing = false
         tapped = page
     }
-    private fun goTo(page: String) { val o = opened ?: return; if (isNative(page, o.store.home!!)) { if (pages.isShown) pages.hide(page) else o.way.go(page) } else pages.show(page) }
+    /** The native screen that's there now, for the arrow back on a web page. */
+    private val from get() = opened?.way?.page.orEmpty()
+    private fun goTo(page: String) { val o = opened ?: return; if (isNative(page, o.store.home!!)) { if (pages.isShown) pages.hide(page) else o.way.go(page) } else pages.show(page, from) }
 
     // ---- the phone ------------------------------------------------------------------------
 

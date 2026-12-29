@@ -5,7 +5,7 @@ import { ANYWHERE } from '../../server/core/pages.js';
 import { app, attempt, refresh } from './client.js';
 import { IconChoice } from './icons.jsx';
 import { EditButton, EditHead, EditTools, ItemGrid, useCustom } from './page-items.jsx';
-import { goTo } from './route.js';
+import { goingBack, goTo } from './route.js';
 import { Button, Confirm, Empty, Field, Sheet } from './ui.jsx';
 import { VoiceButton } from './voice.jsx';
 import { Back } from './zones.jsx';
@@ -36,7 +36,7 @@ export function PageForm({ page, onClose }) {
 
 export function CustomPage({ id }) {
   const page = app.home.customPages.find((p) => p.id === id);
-  if (!page) return <Empty icon={Sparkles} title="Nothing here any more" text="This page was deleted." />;
+  if (!page) return <Empty icon={Sparkles} title="Nothing here any more" text="This page was deleted."><a class="btn btn-primary" href={goingBack()}>Go back</a></Empty>;
   return <CustomLive key={id} home={app.home} page={page} />;
 }
 

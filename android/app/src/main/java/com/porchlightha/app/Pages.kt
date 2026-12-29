@@ -104,12 +104,12 @@ class Pages(private val activity: Activity, private val networks: Networks, priv
     }
     private fun load() { isLoaded = false; web.loadUrl("${route!!.origin}/#/${trail.lastOrNull().orEmpty()}") }
 
-    /** Brings up a page. @param click something to press there right away @param until goes back by itself when this isn't on the page any more */
-    fun show(page: String, click: String? = null, until: String? = null) {
+    /** Brings up a page. @param from the native screen it was opened from, where the page's own arrow goes back to @param click something to press there right away @param until goes back by itself when this isn't on the page any more */
+    fun show(page: String, from: String, click: String? = null, until: String? = null) {
         trail = listOf(page)
         held = page.takeIf(isNative)
         val press = click?.let { "(() => { let n = 0; const t = setInterval(() => { const b = document.querySelector(${quote(it)}); if (b || ++n > 80) { clearInterval(t); b?.click(); } }, 60); })();" }.orEmpty()
-        val go = "location.hash = ${quote("#/$page")}; scrollTo(0, 0); $press"
+        val go = "location.hash = ${quote("#/$page")}; globalThis.porchlightFrom?.(${quote(from)}); scrollTo(0, 0); $press"
         if (isLoaded) web.evaluateJavascript(go) { web.postDelayed(::reveal, 80) }
         else { after = go; if (route != null && broken) load(); web.postDelayed(::reveal, 500) }
         watching = until?.let { Watch(it).also { w -> web.postDelayed(w, 500) } }
