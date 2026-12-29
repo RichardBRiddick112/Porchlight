@@ -372,8 +372,19 @@ export async function heos(port = 0) {
         else if (command === 'player/get_now_playing_media') answer(`pid=${q.pid}`, p.now);
         else if (command === 'browse/browse' && q.sid === '1028') { if (s.account) { answer(`command under process&sid=1028`); answer('sid=1028&returned=2&count=2', s.favorites); } else no(8, 'User not logged in'); }
         else if (command === 'browse/browse' && q.sid === '1027') answer('sid=1027&returned=1&count=1', [{ name: 'Den %26 Bar', sid: -22, type: 'heos_service' }]);
-        else if (command === 'browse/get_music_sources') answer('', [{ name: 'Pandora', type: 'music_service', sid: 1, available: String(Boolean(s.account)) }, { name: 'Deezer', type: 'music_service', sid: 5, available: 'false' }, { name: 'TIDAL', type: 'music_service', sid: 10, available: String(Boolean(s.account)) }, { name: 'AUX Input', type: 'heos_service', sid: 1027, available: 'true' }, { name: 'Favorites', type: 'heos_service', sid: 1028, available: 'true' }]);
-        else if (command === 'browse/get_search_criteria') { if (q.sid === '10') answer('sid=10', [{ name: 'Artist', scid: 1 }, { name: 'Track', scid: 3, cid: 'SEARCHED_TRACKS-', playable: 'yes' }]); else no(4, 'unsupported'); }
+        else if (command === 'browse/get_music_sources') answer('', [{ name: 'Pandora', type: 'music_service', sid: 1, available: String(Boolean(s.account)) }, { name: 'Deezer', type: 'music_service', sid: 5, available: 'false' }, ...(s.account ? [{ name: 'TuneIn', type: 'music_service', sid: 3, available: 'true' }] : []), { name: 'TIDAL', type: 'music_service', sid: 10, available: String(Boolean(s.account)) }, { name: 'AUX Input', type: 'heos_service', sid: 1027, available: 'true' }, { name: 'Favorites', type: 'heos_service', sid: 1028, available: 'true' }]);
+        else if (command === 'browse/get_search_criteria') { if (q.sid === '3') answer('sid=3', [{ name: 'Station', scid: 4, wildcard: 'no' }]); else if (q.sid === '10') answer('sid=10', [{ name: 'Artist', scid: 1 }, { name: 'Track', scid: 3, cid: 'SEARCHED_TRACKS-', playable: 'yes' }]); else no(4, 'unsupported'); }
+        // TuneIn as Denon describes it: no parts on the first page, a length of 0 when it isn't known, and stations from a search without a place.
+        else if (q.sid === '3' && command === 'browse/browse' && !q.cid) { if (q.range) no(3, 'Wrong Number of Command Arguments'); else answer('sid=3&returned=1&count=1', [{ container: 'yes', type: 'container', playable: 'no', cid: 'c%3a1%253D', name: 'Local Radio' }]); }
+        else if (q.sid === '3' && command === 'browse/browse') {
+          const [from, to] = q.range.split(',').map(Number);
+          if (!line.includes('cid=c%3a1%253D')) { no(2, 'ID Not Valid'); continue; }
+          const all = Array.from({ length: 70 }, (_, i) => ({ container: 'no', type: 'station', playable: 'yes', mid: `s${i + 1}`, name: `Station ${i + 1}` })).slice(from, to + 1);
+          answer(`command under process&${query}`);
+          answer(`${query}&returned=${all.length}&count=0`, all);
+        } else if (q.sid === '3' && command === 'browse/search') answer(`${query}&returned=1&count=1`, [{ container: 'no', mid: 's900', type: 'station', playable: 'yes', name: 'Jazz FM' }]);
+        else if (q.sid === '3' && command === 'browse/play_stream' && q.mid === 's900' && 'cid' in q) no(2, 'ID Not Valid');
+        else if (q.sid === '3' && command === 'browse/play_stream' && q.mid === 's2') no(14, 'Media Can not be Played');
         else if (command === 'browse/search') { s.searched = q; answer(`command under process&${query}`); answer(`${query}&returned=1&count=1`, [{ container: 'no', mid: '77', type: 'song', artist: 'Audrey', album: 'Films', album_id: '70', playable: 'yes', name: 'Moon %26 River' }]); }
         else if (command === 'browse/browse' && q.sid === '1') answer('sid=1&returned=1&count=1', [{ container: 'no', type: 'station', playable: 'yes', mid: 'p%261', name: 'Miles Radio' }]);
         else if (command === 'browse/browse' && q.sid === '10' && !q.cid) answer('sid=10&returned=1&count=1', [{ container: 'yes', type: 'album', cid: 'LIB%3D9', playable: 'yes', name: 'Blue Hours', artist: 'Audrey' }]);

@@ -1,6 +1,6 @@
 /*
 Denon HEOS
-Version 1.1.0
+Version 1.1.1
 
 For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS built in, such as the Denon Home speakers.
 
@@ -14,6 +14,7 @@ For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS bu
 - Everything under Favorites in the HEOS app shows up under Music here. Add a favorite there, and it’s here right away.
 - Choose “Browse music” to look through the services in your HEOS account, such as Pandora, TuneIn or TIDAL, and to search in them. A song, album or playlist can play right away, play next, or go at the end of the queue. A station can only play right away.
 - “Queue” shows what’s lined up. Tap a song to play or remove it.
+- Some TuneIn stations only play in certain countries, or only in TuneIn’s own app. HEOS then says it can’t play them.
 - You add a service in the HEOS app. Spotify can’t be browsed from here, because it only works from its own app. Play, pause and skip do work with it.
 - The inputs of each speaker are in the same list, such as AUX, HDMI or TV audio.
 - Activities, scenes and automations can start a favorite or an input too.
@@ -32,6 +33,7 @@ For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS bu
 - This was tested against simulated speakers, not real ones.
 
 ## Version history
+- 1.1.1 (2026-12-29): TuneIn: opens the way HEOS wants it, plays stations found by searching, and shows long lists in full. When a service can’t open or play something, the message says why.
 - 1.1.0 (2026-12-26): Browse and search the music services, and see and change the queue.
 - 1.0.0 (2026-12-24): First version.
 */
@@ -49,6 +51,8 @@ const NO_PASSWORD = [6, 8, 10]; // error numbers for a wrong name or password, o
 const quote = (v) => String(v).replace(/[%&=]/g, (c) => ({ '%': '%25', '&': '%26', '=': '%3D' })[c]);
 // The speakers only write these three characters in code, also in names.
 const unquote = (v) => String(v ?? '').replace(/%(25|26|3D)/gi, (_, code) => String.fromCharCode(parseInt(code, 16)));
+// HEOS wants its own codes for places and songs back exactly as it wrote them. Only what could start a new part of the command is still written in code.
+class Exact { constructor(text) { this.text = String(text); } toString() { return this.text.replace(/[&=]/g, quote); } }
 const readMessage = (text) => Object.fromEntries(String(text ?? '').split('&').map((p) => { const [k, ...v] = p.split('='); return [k, unquote(v.join('='))]; }));
 
 /** One lasting connection. Commands go one at a time, and news from the speakers can arrive in between. */
@@ -86,7 +90,7 @@ function open({ host, port }, onEvent, wait = 5000) {
       let slow = setTimeout(late, wait);
       const end = (fn) => (v) => { clearTimeout(slow); waiting = null; fn(v); };
       waiting = { command, good: end(good), fail: end(fail), more() { clearTimeout(slow); slow = setTimeout(late, 20_000); } };
-      const query = Object.entries(set).map(([k, v]) => `${k}=${quote(v)}`).join('&');
+      const query = Object.entries(set).map(([k, v]) => `${k}=${v instanceof Exact ? v : quote(v)}`).join('&');
       socket.write(`heos://${command}${query && `?${query}`}\r\n`);
     });
     socket.once('connect', () => {
@@ -110,6 +114,16 @@ const LOOK_FOR = 2 * 60_000; // how long the connection for browsing stays open 
 const SOURCES = ['music_service', 'heos_service', 'heos_server', 'dlna_server'];
 const KINDS = { song: 'song', station: 'station', artist: 'artist', album: 'album', playlist: 'playlist' };
 const GONE = 'HEOS couldn’t open that. Go back and try again.';
+/** Why a service didn't do it, for the errors where something can be done about it. */
+const why = (eid, otherwise) => ({
+  4: 'The service has nothing there right now. Try something else, or try again later.',
+  5: 'The service isn’t answering HEOS right now. Try again in a few minutes.',
+  8: 'Sign in first: type your HEOS email and password in this speaker’s settings.',
+  12: 'The service isn’t answering HEOS right now. Try again in a few minutes.',
+  13: 'HEOS is still busy with the last thing you chose. Try again in a moment.',
+  14: 'HEOS can’t play this one. Some stations only play in certain countries, or only in the service’s own app. Try another one.',
+  16: 'HEOS is still busy with the last thing you chose. Try again in a moment.',
+}[eid] ?? otherwise);
 const CHANGED = 'The queue has changed in the meantime. Look again and try once more.';
 /** Where an item is, in a text the screen hands back. */
 function readSpot(text) {
@@ -299,7 +313,7 @@ export default {
     const searchBy = async (l, sid) => {
       if (!searchable.has(sid)) {
         const { list } = await l.ask('browse/get_search_criteria', { sid }).catch((e) => { if (e.eid) return { list: [] }; throw e; });
-        searchable.set(sid, (list ?? []).map((c) => ({ id: String(c.scid), name: unquote(c.name), cid: c.cid ? unquote(c.cid) : 'SEARCHED_TRACKS-' })));
+        searchable.set(sid, (list ?? []).map((c) => ({ id: String(c.scid), name: unquote(c.name), cid: c.cid ? String(c.cid) : 'SEARCHED_TRACKS-' })));
       }
       return searchable.get(sid);
     };
@@ -316,8 +330,9 @@ export default {
       const [type, sid] = [x.type, String(x.sid ?? at.sid)];
       const open = x.container === 'yes' || SOURCES.includes(type);
       const play = x.playable === 'yes';
-      // What a song is in is needed to play it. After a search, that's the list of songs that were found.
-      const spot = { sid, cid: x.cid != null ? unquote(x.cid) : open ? undefined : song ?? at.cid, mid: x.mid != null ? unquote(x.mid) : undefined, type, name: unquote(x.name), album: x.album_id != null ? unquote(x.album_id) : undefined, preset: Number(at.sid) === FAVORITES ? n + 1 : undefined };
+      // What something is in is needed to play it. After a search, that's the list of songs that were found, and nothing for a station.
+      const inside = !song ? at.cid : type === 'song' ? song : undefined;
+      const spot = { sid, cid: x.cid != null ? String(x.cid) : open ? undefined : inside, mid: x.mid != null ? String(x.mid) : undefined, type, name: unquote(x.name), album: x.album_id != null ? String(x.album_id) : undefined, preset: Number(at.sid) === FAVORITES ? n + 1 : undefined };
       return { id: JSON.stringify(spot), name: spot.name, about: [unquote(x.artist), type === 'song' ? unquote(x.album) : ''].filter(Boolean).join(', '), kind: KINDS[type] ?? 'folder', open, play, queue: play && type !== 'station' };
     };
     const songAt = async (l, pid, { id, name }) => {
@@ -329,6 +344,7 @@ export default {
       return n;
     };
     const said = (text) => (e) => { throw e.eid ? new UserError(text) : e; };
+    const service = (text) => (e) => { if (e.eid) ctx.log(e.message); throw e.eid ? new UserError(why(e.eid, text)) : e; };
     return {
       async command(id, set) {
         const l = await keep.need();
@@ -357,27 +373,31 @@ export default {
         if (!path) return services(l).catch(said(GONE));
         const at = readSpot(path);
         const by = at.cid === undefined ? await searchBy(l, at.sid) : [];
-        const range = `${from},${from + PAGE - 1}`;
         const kind = search && (by.find((c) => c.id === search.by) ?? by[0]);
         if (search && !kind) throw new UserError('There’s nothing to search here.');
-        const { about, list } = await (kind ? l.ask('browse/search', { sid: at.sid, search: search.text, scid: kind.id, range }) : l.ask('browse/browse', { sid: at.sid, ...(at.cid === undefined ? {} : { cid: at.cid }), range }))
+        // Denon only promises parts for favorites, folders and searches. A service's own first page is asked for as a whole, and in parts only if that wasn't everything.
+        const parts = Boolean(kind) || at.cid !== undefined || Number(at.sid) === FAVORITES;
+        const range = parts || from ? { range: `${from},${from + PAGE - 1}` } : {};
+        const { about, list } = await (kind ? l.ask('browse/search', { sid: at.sid, search: search.text, scid: kind.id, ...range }) : l.ask('browse/browse', { sid: at.sid, ...(at.cid === undefined ? {} : { cid: new Exact(at.cid) }), ...range }))
           .catch((e) => {
-            if (e.eid === 8) throw new UserError('Sign in first: type your HEOS email and password in this speaker’s settings.');
-            return said(kind ? 'HEOS couldn’t search there right now. Try again in a moment.' : GONE)(e);
+            if (from && [2, 4, 9].includes(e.eid)) return { about: {}, list: [] }; // past the end of a list without a known length
+            return service(kind ? 'HEOS couldn’t search there right now. Try again in a moment.' : GONE)(e);
           });
-        const items = (list ?? []).map((x, i) => line(x, at, from + i, kind && `${kind.cid}${search.text}`));
-        // A service that doesn't work with pages sends everything at once.
-        return { items, more: items.length > 0 && from + items.length < Number(about.count), searchBy: by.map(({ id, name }) => ({ id, name })) };
+        const items = (list ?? []).map((x, i) => line(x, at, from + i, kind && `${kind.cid}${quote(search.text)}`));
+        // TuneIn often doesn't know how long a list is. It then says 0, and there can be more after every full page.
+        const count = Number(about.count);
+        return { items, more: items.length > 0 && (count ? from + items.length < count : parts && items.length === PAGE), searchBy: by.map(({ id, name }) => ({ id, name })) };
       },
       async playItem(id, { id: text, how }) {
         const at = readSpot(text);
         const pid = leadOf(id);
         const l = await look();
-        const wrong = said('HEOS couldn’t play that. Try it in the HEOS app, to see what’s wrong.');
+        const wrong = service('HEOS couldn’t play that. Try it in the HEOS app, to see what’s wrong.');
+        const exact = (v) => new Exact(v ?? '');
         if (Number(at.sid) === FAVORITES && at.preset) await l.ask('browse/play_preset', { pid, preset: at.preset }).catch(wrong);
-        else if (at.type === 'station') await l.ask('browse/play_stream', { pid, sid: at.sid, ...(at.cid === undefined ? {} : { cid: at.cid }), mid: at.mid ?? '', name: at.name ?? '' }).catch(wrong);
+        else if (at.type === 'station') await l.ask('browse/play_stream', { pid, sid: at.sid, ...(at.cid === undefined ? {} : { cid: exact(at.cid) }), mid: exact(at.mid), name: at.name ?? '' }).catch(wrong);
         else {
-          const add = (cid) => l.ask('browse/add_to_queue', { pid, sid: at.sid, cid, ...(at.mid === undefined ? {} : { mid: at.mid }), aid: { now: 1, next: 2, add: 3 }[how] });
+          const add = (cid) => l.ask('browse/add_to_queue', { pid, sid: at.sid, cid: exact(cid), ...(at.mid === undefined ? {} : { mid: exact(at.mid) }), aid: { now: 1, next: 2, add: 3 }[how] });
           // Some services only know a song that was searched for by its album.
           await add(at.cid ?? at.album ?? '').catch((e) => { if (e.eid && at.album && at.cid && at.cid !== at.album) return add(at.album); throw e; }).catch(wrong);
         }
