@@ -93,8 +93,8 @@ class SheetTest {
         at("rooms/$ROOM", line = PretendLine(natural("null", "null"))) { _, _, _ -> tap("Corner lamp"); save("daylight"); assertTrue(shows("Follows the day")); assertTrue(!shows("Follow again")) }
     }
     @Test fun `a favorite puts a group to sleep and wakes it up`() {
-        at("", line = PretendLine(natural("null", "null"))) { _, line, _ -> save("sleep-off"); tap("Sleep, Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to true), line.asked.last()) }
-        at("", line = PretendLine(natural("null", "1767229260000"))) { _, line, _ -> save("sleep-on"); assertTrue(shows("until 1:01 AM")); tap("Sleep, Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to false), line.asked.last()) }
+        at("", line = PretendLine(natural("null", "null"))) { _, line, _ -> save("sleep-off"); tap("Sleep Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to true), line.asked.last()) }
+        at("", line = PretendLine(natural("null", "1767229260000"))) { _, line, _ -> save("sleep-on"); assertTrue(shows("until 1:01 AM")); tap("Sleep Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to false), line.asked.last()) }
     }
     @Test fun `scenes for the lights are listed with the lights, but aren't counted as one`() {
         val kitchen = Home(Json.parseToJsonElement(HOME) as JsonObject).rooms.first { it.name == "Kitchen" }.id
