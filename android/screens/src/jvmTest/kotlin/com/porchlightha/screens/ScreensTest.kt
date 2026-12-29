@@ -129,6 +129,17 @@ class SheetTest {
         }
         at("rooms", 762, text = 1.3f) { _, _, _ -> save("side-open-fold"); assertTrue(!shows("Menu") && shows("Automations") && shows("Settings")) }
     }
+    @Test fun `music, the lights and the others have the whole screen`() {
+        for ((width, text) in listOf(384 to 1f, 384 to 1.3f, 762 to 1f)) at("see/music", width, text = text) { way, _, _ ->
+            save("full-music-$width-$text"); assertTrue(!shows("Menu") && !shows("Settings") && !shows("Apple TV")); tap("Back"); assertEquals("", way.page); assertTrue(shows("Apple TV"))
+            way.go("see/lights"); wait(); save("full-lights-$width-$text"); assertTrue(!shows("Apple TV")); way.go("see/lights/$ROOM"); wait(); assertTrue(!shows("Apple TV")); tap("Back"); assertEquals("see/lights", way.page)
+            way.go("see/security"); wait(); save("full-security-$width-$text")
+        }
+    }
+    @Test fun `the button to talk moves to the top when the bar at the bottom is hidden`() {
+        val home = JsonObject((Json.parseToJsonElement(HOME) as JsonObject) + ("voice" to Json.parseToJsonElement("{}")))
+        for (text in listOf(1f, 1.3f)) for (page in listOf("music", "lights", "lights/$ROOM", "climate")) at("see/$page", 384, text = text, line = PretendLine(home)) { _, _, _ -> save("voice-${page.take(8).replace('/', '-')}-$text"); assertTrue(shows("Talk to your home")) }
+    }
     @Test fun `every address leads to a page here or on the web`() = at("") { way, _, web ->
         tap("Rooms"); assertEquals("rooms", way.page); tap("Kitchen"); assertTrue(way.page.startsWith("rooms/")); tap("Back"); assertEquals("rooms", way.page)
         tap("Menu"); save("side"); tap("Automations"); assertTrue(!shows("What happens by itself")); assertEquals("rooms", way.page); assertEquals(listOf("automations"), web.take(1))

@@ -8,6 +8,7 @@ import { NotesButton } from './notes.jsx';
 import { addDays, agenda, conditionIcon, conditionName, dateName, dayName, dayOf, daysOf, degrees, eventsByDay, eventTime, firstWeekday, fullDate, monthStart, ONLINE, periodName, rain, weekday, wind } from './outside.js';
 import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet } from './ui.jsx';
 import { ago, clock } from './words.js';
+import { VoiceButton } from './voice.jsx';
 
 const HOUR = 3_600_000;
 const Settings = ({ children }) => <a class="btn btn-primary" href="#/settings/online">{children}</a>;
@@ -63,11 +64,11 @@ export function WeatherPage() {
   const owner = home.user.role === 'owner';
   const w = weather?.data;
   const town = home.home.city.split(',')[0];
-  if (!w) return <><PageHead title="Weather" text={town} />
+  if (!w) return <><PageHead voice={<VoiceButton head />} title="Weather" text={town} />
     {!weather ? <Empty icon={CloudSun} title="No weather yet" text={owner ? 'Choose where the weather comes from. The easiest choice needs no account.' : 'The owner of this home can switch this on in Settings.'}>{owner && <Settings>Choose a weather service</Settings>}</Empty>
       : weather.status === 'error' || weather.at ? <Empty icon={CloudSun} title="The weather isn’t known right now" text={weather.message || 'The app tries again by itself.'}>{owner && <Settings>See its settings</Settings>}</Empty> : <p class="looking" role="status"><span class="spinner" />Getting the weather…</p>}</>;
   return <div class="weather">
-    <PageHead title={town ? `Weather in ${town}` : 'Weather'} />
+    <PageHead voice={<VoiceButton head />} title={town ? `Weather in ${town}` : 'Weather'} />
     {w.warnings.length > 0 && <ul class="weather-warnings">{w.warnings.map((x) => <li key={x.id}><button type="button" aria-haspopup="dialog" onClick={() => setReading(x)}><TriangleAlert size={22} aria-hidden="true" /><span><strong>{x.title}</strong>{x.until && <span>{`Until ${dayOf(x.until, home.home.tz) === dayOf(Date.now(), home.home.tz) ? '' : `${dayName(dayOf(x.until, home.home.tz), home.home.tz).replace('Tomorrow', 'tomorrow')}, `}${clock(x.until, home.home)}`}</span>}</span><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul>}
     <div class="weather-parts"><Now w={w} units={home.home.units} /><Hours w={w} home={home} /><Days w={w} home={home} /></div>
     <p class="fine">{weather.source && <a href={weather.source.url} target="_blank" rel="noreferrer">{weather.source.text}</a>}{weather.status === 'error' && `, last heard ${ago(weather.at, home.home)}`}</p>
@@ -165,10 +166,10 @@ export function CalendarPage() {
   const [view, setView] = useState(savedView);
   useMinute();
   const { calendar } = home;
-  if (!calendar.any) return <><PageHead title="Calendar" /><Empty icon={CalendarDays} title="No calendar yet" text="Connect your own calendar, such as Google, iCloud or Outlook. Only you see it, unless you share it with everyone at home."><Settings>Connect a calendar</Settings></Empty></>;
+  if (!calendar.any) return <><PageHead voice={<VoiceButton head />} title="Calendar" /><Empty icon={CalendarDays} title="No calendar yet" text="Connect your own calendar, such as Google, iCloud or Outlook. Only you see it, unless you share it with everyone at home."><Settings>Connect a calendar</Settings></Empty></>;
   const broken = calendar.mine.filter((c) => c.status === 'error');
   return <div class="calendar">
-    <PageHead title="Calendar"><Choice label="Show" options={VIEWS} value={view} onChange={(v) => { saveView(v); setView(v); }} /></PageHead>
+    <PageHead voice={<VoiceButton head />} title="Calendar"><Choice label="Show" options={VIEWS} value={view} onChange={(v) => { saveView(v); setView(v); }} /></PageHead>
     {broken.map((c) => <p key={c.id} class="notice calendar-broken">{c.message} <a href="#/settings/online">Settings</a></p>)}
     {view === 'list' ? <Agenda home={home} /> : <Grid key={view} home={home} view={view} />}
   </div>;

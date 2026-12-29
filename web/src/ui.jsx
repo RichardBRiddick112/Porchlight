@@ -137,11 +137,12 @@ export const Empty = ({ icon: I, title, text, children }) => (
 );
 
 /** @param props.icons shows the buttons as icons alone on a phone, for pages with several of them. */
-/** @param back where the arrow goes, and its name. A page of the menu or the bar goes back to the home page. */
-export const PageHead = ({ title, text, back = ['#/', 'Home'], icons, children }) => (
+/** @param back where the arrow goes, and its name. A page of the menu or the bar goes back to the home page. @param voice the button to talk, on a page that hides the one at the bottom */
+export const PageHead = ({ title, text, back = ['#/', 'Home'], icons, voice, children }) => (
   <header class="page-head">
     <a class="round back" href={back[0]} aria-label={`Back to ${back[1]}`}><ChevronLeft size={28} aria-hidden="true" /></a>
     <div class="page-title"><h1>{title}</h1>{text && <p class="muted">{text}</p>}</div>
+    {voice}
     {children && <div class={`page-actions ${icons ? 'just-icons' : ''}`}>{children}</div>}
   </header>
 );

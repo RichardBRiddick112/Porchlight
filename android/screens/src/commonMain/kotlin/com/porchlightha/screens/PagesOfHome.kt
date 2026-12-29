@@ -216,7 +216,7 @@ private val TYPES = linkedMapOf(
     val live = counted.filter { it.online }
     val groups = home.rooms.map { r -> r to devices.filter { it.roomId == r.id } } + (Room.LOOSE to devices.filter { home.room(it.roomId) == null })
     if (name == "lights" && roomId != null) groups.find { it.first.id == roomId && it.second.isNotEmpty() }?.let { (r, ds) ->
-        Page { PageHead(r.name, lightLine(ds), { go("back:see/lights") }) { if (ds.count { it.listedAs == "light" } > 1) RoomSwitch(r, ds) }; Wide { for (d in ds) QuickRow(d) } }
+        Page { PageHead(r.name, lightLine(ds), { go("back:see/lights") }, voice = true) { if (ds.count { it.listedAs == "light" } > 1) RoomSwitch(r, ds) }; Wide { for (d in ds) QuickRow(d) } }
         return
     }
     val on = live.count(s.active)
@@ -230,9 +230,9 @@ private val TYPES = linkedMapOf(
             else -> emptyList()
         }
         // Next to the name when they fit, or else on a line of their own.
-        val fits = isWide || (actions.size < 2 || actions.sumOf { it.second.length } < 15) && LocalWidth.current / androidx.compose.ui.platform.LocalDensity.current.fontScale > 370.dp && s.name.length < 9
+        val fits = isWide || (actions.size < 2 || actions.sumOf { it.second.length } < 15) && LocalWidth.current / androidx.compose.ui.platform.LocalDensity.current.fontScale > (if (actions.sumOf { it.second.length } < 10) 370.dp else 430.dp) && s.name.length < 9
         val shown = if (devices.isEmpty()) emptyList() else actions
-        PageHead(s.name, if (devices.isEmpty()) "" else line) { if (fits) for ((icon, text, press) in shown) Btn(text, icon = icon, onClick = press) }
+        PageHead(s.name, if (devices.isEmpty()) "" else line, voice = true) { if (fits) for ((icon, text, press) in shown) Btn(text, icon = icon, onClick = press) }
         if (shown.isNotEmpty() && !fits) Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(10.dp)) { for ((icon, text, press) in actions) Btn(text, Modifier.weight(1f), icon, onClick = press) }
         if (devices.isEmpty()) Empty(s.icon, "No ${s.name.lowercase()} yet", "Devices you add show up here.")
         else if (name == "lights") Wide { for ((r, ds) in groups) if (ds.isNotEmpty()) Entry(roomIcon(r.icon), r.name, lightLine(ds), ds.any { it.online && it.isOn }, { if (ds.any { it.online && it.listedAs == "light" }) RoomSwitch(r, ds) }) { go("see/lights/${r.id}") } }

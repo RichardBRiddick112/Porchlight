@@ -54,7 +54,7 @@ function Main({ home, connected }) {
   useEffect(matchPhone);
   const known = [...NAV.map(([k]) => k), 'see', 'add', 'homes', 'zone', 'watch', 'page', 'play'].includes(page);
   const room = ['rooms', 'zone'].includes(page) ? sub : page === 'watch' ? home.activities.find((a) => a.id === sub)?.roomId : page === 'see' && sub === 'lights' ? part : '';
-  return <div class={`shell ${known ? '' : 'on-front'} ${home.voice ? 'has-voice' : ''}`}>
+  return <div class={`shell ${known ? '' : 'on-front'} ${home.voice ? 'has-voice' : ''} ${page === 'see' ? 'is-full' : ''}`}>
     {known && !['zone', 'watch', 'page', 'play'].includes(page) && <PagePicture home={home} room={page === 'rooms' && sub} />}
     <header class="top">
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>

@@ -91,6 +91,8 @@ import org.jetbrains.compose.resources.painterResource
     var stack by mutableStateOf(if (first.isEmpty()) listOf("") else listOf("", first))
         private set
     val page get() = stack.last()
+    /** What's behind the buttons at the bottom, such as music and the lights, has the whole screen, like an activity. */
+    val isFull get() = page.startsWith("see/")
     /** Goes to a page; the main pages start over from the front page, so that going back never takes long. */
     fun go(to: String) {
         if (to.startsWith("back:")) { back(to.drop(5)); return }
@@ -104,6 +106,9 @@ import org.jetbrains.compose.resources.painterResource
 private class InSide(val key: String, val name: String, val text: String, val icon: String)
 private val SIDE = listOf(InSide("scenes", "Scenes", "Many things in one tap", "Sparkles"), InSide("automations", "Automations", "What happens by itself", "Workflow"), InSide("settings", "Settings", "How your home works", "Settings"))
 private val MENU = linkedMapOf("settings" to "Settings", "rooms" to "Rooms", "scenes" to "Scenes", "automations" to "Automations")
+
+/** To talk with the home, when it can listen. */
+val LocalVoice = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
 /**
  * A home. "homes" is the list of all of them. What isn't native yet is up to the phone's part of the app: it gets the address, and shows the home's own web page.
@@ -119,7 +124,7 @@ private val MENU = linkedMapOf("settings" to "Settings", "rooms" to "Rooms", "sc
         }
     } }
     // The front page lies over a photo, so it's always dark.
-    Themed(night) { CompositionLocalProvider(LocalStore provides store, LocalGo provides go, LocalSheets provides sheets, LocalMotion provides motion) {
+    Themed(night) { CompositionLocalProvider(LocalStore provides store, LocalGo provides go, LocalSheets provides sheets, LocalMotion provides motion, LocalVoice provides onVoice.takeIf { store.home?.hasVoice == true }) {
         val home = store.home
         BoxWithConstraints(Modifier.fillMaxSize().background(look.bg)) { CompositionLocalProvider(LocalWidth provides maxWidth) {
             if (home == null) { Opening(); return@CompositionLocalProvider }
@@ -129,12 +134,13 @@ private val MENU = linkedMapOf("settings" to "Settings", "rooms" to "Rooms", "sc
                     Pictures(home, way.page)
                     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                         Box(Modifier.windowInsetsPadding(WindowInsets.statusBars))
-                        Menu(way.page)
+                        AnimatedVisibility(!way.isFull) { Menu(way.page) }
                         Banner(if (!store.connected) store.why.ifEmpty { "Lost touch with Porchlight. Trying again…" } else home.problem, !store.connected)
                         // The front page has its own place for these.
                         if (way.page.isNotEmpty()) for (a in home.alerts.orEmpty()) key(a.key) { Notice("${a.title}\n${a.text}", Modifier.padding(16.dp, 8.dp).semantics { liveRegion = LiveRegionMode.Assertive }, "CircleAlert") }
                         Box(Modifier.weight(1f).fillMaxWidth()) { Pages(way) }
-                        Box {
+                        if (way.isFull) Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+                        else Box {
                             Bar(way.page) { Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }
                             if (home.hasVoice) Box(Modifier.matchParentSize()) { Voice(onVoice) }
                         }

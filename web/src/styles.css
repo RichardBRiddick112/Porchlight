@@ -534,6 +534,9 @@ div.list-main { cursor: default; }
 /* While editing, the buttons at the bottom keep clear of the phone's edge themselves. */
 .shell:has(.zone-live):not(:has(.is-editing)) { padding-bottom: env(safe-area-inset-bottom); }
 .shell:has(.is-editing) .services { display: none; }
+/* What's behind the buttons at the bottom, such as Music and Lighting, has the whole screen too, but may be longer than it. */
+.is-full > :is(.top, .services, .voice-button, .voice-fade) { display: none; }
+.shell.is-full > .page { padding-block: calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-bottom)); }
 .zone-picture { position: absolute; z-index: 0; top: 0; left: 50%; width: min(100%, 1100px); height: min(62dvh, 560px); translate: -50% 0; object-fit: cover; object-position: 50% 45%; -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); pointer-events: none; }
 @media (min-width: 1100px) { .zone-picture { -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } }
 .zone-live { flex: 1; min-height: 0; width: 100%; max-width: 640px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
@@ -1161,7 +1164,7 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .voice-fade { position: fixed; z-index: 3; right: 0; bottom: 0; width: 118px; height: calc(92px + env(safe-area-inset-bottom)); background: linear-gradient(90deg, transparent, var(--bg) 38%); pointer-events: none; }
 .shell:not(:has(.services)) .voice-fade { display: none; }
 .shell:has(.zone-live) :is(.voice-button, .voice-fade) { display: none; }
-.zone-live .zone-head .voice-head { color: var(--accent); }
+.voice-head { color: var(--accent); }
 .is-editing .voice-head { display: none; }
 @media (max-width: 860px) { .voice-button { bottom: calc(13px + env(safe-area-inset-bottom)); } .voice-fade { height: calc(84px + env(safe-area-inset-bottom)); } }
 .voice-stage { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }
