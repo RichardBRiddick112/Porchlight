@@ -16,6 +16,8 @@ import { clockWords } from './mail.js';
 import { valueWords } from './triggers.js';
 
 const WAITS = [15_000, 60_000, 5 * 60_000, 15 * 60_000, 40 * 60_000]; // an hour in total
+const SETTLE = [1000, 2000, 4000, 8000]; // Google sometimes says it doesn't know a phone that it has only just added
+const isNew = (device) => Date.now() - device.at < 10 * 60_000;
 const MOST_WAITING = 200;
 const MOST_DEVICES = 20; // for one person
 const MOST_NOTICES = 200;
@@ -46,8 +48,8 @@ export function cleanNotifyStep(data, a) {
 
 export class Notifications {
   /** @param options from server/lib/webpush.js: `deliver`, `makeKeys`, `isPushService` and `isDevice`. */
-  constructor(hub, { deliver, makeKeys, isPushService, isDevice, waits = WAITS }) {
-    Object.assign(this, { hub, deliver, makeKeys, isPushService, isDevice, waits });
+  constructor(hub, { deliver, makeKeys, isPushService, isDevice, waits = WAITS, settle = SETTLE }) {
+    Object.assign(this, { hub, deliver, makeKeys, isPushService, isDevice, waits, settle });
     this.waiting = new Set();
     this.rang = new Map(); // doorbell -> when it last rang
   }
@@ -107,7 +109,15 @@ export class Notifications {
   async test({ id }, user) {
     const device = this.data.pushDevices.find((d) => d.id === id && d.userId === user.id);
     if (!device) throw new UserError('Notifications aren’t on for that phone or computer any more. Turn them on again.', 'missing');
-    try { await this.deliver(this.data.pushKeys, device, { ...this.payload({ title: this.data.home.name, body: 'Notifications work on this device.' }), url: device.url }); } catch (e) {
+    const payload = { ...this.payload({ title: this.data.home.name, body: 'Notifications work on this device.' }), url: device.url };
+    const send = async (tries = 0) => {
+      try { await this.deliver(this.data.pushKeys, device, payload); } catch (e) {
+        if (e.reason !== 'gone' || !isNew(device) || tries >= this.settle.length) throw e;
+        await new Promise((r) => { setTimeout(r, this.settle[tries]); });
+        await send(tries + 1);
+      }
+    };
+    try { await send(); } catch (e) {
       this.hub.log('notification failed:', e.message);
       if (e.reason === 'gone') { this.lose(device); throw new UserError('That phone or computer doesn’t accept notifications from this home any more. Turn them on again there.', 'missing'); }
       throw new UserError(e.reason === 'busy' ? 'The notification couldn’t get out. Check that your home has internet, then try again.' : 'The notification was refused. Turn notifications off and on again on that phone or computer.');
@@ -214,9 +224,10 @@ export class Notifications {
       if (now.problem) { delete now.problem; this.hub.changed(); }
     } catch (e) {
       this.hub.log('notification failed:', e.message);
-      if (e.reason === 'gone') { over(); this.lose(now); return; }
+      const settling = e.reason === 'gone' && isNew(now) && job.tries < this.waits.length;
+      if (e.reason === 'gone' && !settling) { over(); this.lose(now); return; }
       if (!this.waiting.has(job)) return; // stopped
-      if (e.reason === 'busy' && job.tries < this.waits.length) {
+      if ((settling || e.reason === 'busy') && job.tries < this.waits.length) {
         job.timer = setTimeout(() => this.attempt(job), this.waits[job.tries]);
         job.timer.unref?.();
         job.tries += 1;

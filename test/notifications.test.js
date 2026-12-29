@@ -174,6 +174,7 @@ test('it tries again when the internet is out, and forgets a phone that’s gone
   service.status = 201;
   await call('push.test', { id: device.id });
   [...service.devices.values()][0].gone = true;
+  data.pushDevices[0].at -= 3_600_000;
   await assert.rejects(call('push.test', { id: device.id }), /Turn them on again there/);
   assert.equal(data.pushDevices.length, 0);
 });
@@ -245,4 +246,22 @@ test('a phone that was taken off the list stays off, until someone turns it on t
   await call('push.add', d, alex);
   assert.equal(data.pushDevices.length, 1);
   assert.deepEqual(await call('push.add', { ...d, again: true }, alex), { id: d.id });
+});
+
+test('Google may not know a phone yet that it has only just added', async (t) => {
+  const { call, phone, set, service, data } = await home(t, { waits: [20, 20, 20], settle: [20, 20, 20] });
+  const device = await phone('Phone', alex);
+  const [there] = service.devices.values();
+  there.gone = true;
+  setTimeout(() => { there.gone = false; }, 30);
+  await call('push.test', { id: device.id });
+  there.gone = true;
+  setTimeout(() => { there.gone = false; }, 30);
+  await call('notice.save', { trigger: when('tv', 'on', 'is', true), step: { people: ['alex'] } });
+  set('tv', { on: true });
+  await until(() => service.got.length === 2);
+  assert.equal(data.pushDevices.length, 1);
+  there.gone = true;
+  await assert.rejects(call('push.test', { id: device.id }), /Turn them on again there/);
+  assert.equal(data.pushDevices.length, 0);
 });
