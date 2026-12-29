@@ -2,6 +2,7 @@
 import { chooseRooms, fillZone, putInZone, unshare } from './equipment-zones.js';
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
+import { cleanNotifyStep } from './notifications.js';
 import { cleanCommand } from './commands.js';
 import { askToAllow, refuseDoors } from './doors.js';
 import { isGarage, saysOpen } from './garage.js';
@@ -13,6 +14,7 @@ import { buttonOn, isShared, saveCustom, saveFavorites, saveItems, savePage } fr
 import { cleanButton, cleanRemote, contactsOf, libraryButtons, orderToTry, REMOTE_KINDS, TESTS } from './remote.js';
 import { Services } from './services.js';
 import { parseClock } from './time.js';
+import { cleanDeviceTrigger } from './triggers.js';
 import { Voice } from './voice.js';
 import { WEATHER_EVENTS } from './weather.js';
 
@@ -47,10 +49,7 @@ function cleanTrigger(hub, t = {}) {
   }
   if (t.type === 'device') {
     const d = hub.device(t.deviceId);
-    if (!['on', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'visitor', 'tamper', 'contact', 'leak', 'smoke', 'outage', 'locked', 'cleaning', 'temperature', 'humidity', 'power', 'value', 'playback'].includes(t.prop)) throw new UserError('Please choose what should happen.');
-    if (!['is', 'above', 'below'].includes(t.op)) throw new UserError('Please choose what should happen.');
-    const value = t.op === 'is' ? t.value : number(t.value, ...(['value', 'power'].includes(t.prop) ? [-1e9, 1e9] : [-50, 150]), 'The number');
-    return { type: 'device', deviceId: d.id, prop: t.prop, op: t.op, value, minutes: number(t.minutes ?? 0, 0, 1440, 'Minutes') };
+    return cleanDeviceTrigger(d, t);
   }
   if (t.type === 'weather') {
     const event = Object.hasOwn(WEATHER_EVENTS, String(t.event)) && WEATHER_EVENTS[t.event];
@@ -93,6 +92,7 @@ function cleanAction(hub, a = {}, { opens = false } = {}) {
   }
   if (a.type === 'sleep') return { type: 'sleep', groupId: hub.naturalLight.group(a.groupId).id, on: Boolean(a.on) };
   if (a.type === 'email') return cleanEmailStep(hub.data, a);
+  if (a.type === 'notify') return cleanNotifyStep(hub.data, a);
   if (a.type === 'wait') return { type: 'wait', minutes: number(a.minutes, 1, 720, 'Minutes') };
   throw new UserError('Please choose what to do.');
 }
@@ -116,6 +116,7 @@ function cleanStep(hub, a = {}) {
     return { type: 'web', method, url: url.href.slice(0, 1000), body: method === 'GET' ? '' : String(a.body ?? '').slice(0, 4000) };
   }
   if (a.type === 'email') throw new UserError('Only automations can send emails.');
+  if (a.type === 'notify') throw new UserError('Only automations can send notifications.');
   if (a.type === 'activity') throw new UserError("An activity can't start another activity.");
   const step = cleanAction(hub, a);
   if (step.type === 'device' && Number(a.retries) > 0) step.retries = Math.round(number(a.retries, 1, 5, 'The number of extra tries'));
@@ -228,7 +229,17 @@ export const publicDriver = (d) => ({
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
 export function createApi(hub, services) {
   const voice = new Voice(hub, services.voice);
+  const told = () => { if (!hub.notifications) throw new UserError('Notifications don’t work here.'); return hub.notifications; };
   const member = {
+    // Everyone has notifications of their own, see notifications.js.
+    'push.key': () => ({ key: told().key(), home: hub.data.homeId, name: hub.data.home.name }),
+    'push.add': (args, user) => told().add(args, user),
+    'push.remove': ({ id }, user) => told().remove(id, user),
+    'push.test': (args, user) => told().test(args, user),
+    'notice.save': (args, user) => told().save(args, { trigger: cleanTrigger(hub, args.trigger), condition: cleanCondition(args.condition) }, user),
+    'notice.toggle': (args, user) => told().toggle(args, user),
+    'notice.delete': ({ id }, user) => told().delete(id, user),
+    'notice.tells': ({ what, on }, user) => told().setTells(what, on, user),
     'device.command': ({ id, set }, user) => {
       if (set?.raw !== undefined && user.role !== 'owner') throw new UserError('Only the owner of this home can send custom codes.', 'forbidden');
       return hub.command(id, set, user.name, { hand: true });

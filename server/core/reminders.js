@@ -113,6 +113,7 @@ export class Reminders {
     const title = ALERTS[what].title(d.name);
     this.hub.note(title, { icon: ALERTS[what].icon });
     const room = this.hub.data.rooms.find((r) => r.id === d.roomId);
+    this.hub.notifications?.announce('alerts', { title, body: `${room ? `${room.name}, ` : ''}${clockWords(now, this.hub.data.home)}`, kind: 'urgent' });
     this.mail(title, `${title}${room ? `, in the room ${room.name}` : ''}. This started at ${clockWords(now, this.hub.data.home)}.`, now);
   }
 
@@ -135,6 +136,7 @@ export class Reminders {
     for (const r of news) { mailed[r.key] = day; this.hub.note(`Reminder: ${r.title}`, { icon: 'bell' }); }
     this.hub.changed();
     const lines = news.map((r) => `${r.title}. ${r.text}.${r.note ? ` ${r.note}` : ''}`);
+    this.hub.notifications?.announce('upkeep', { title: news.length === 1 ? news[0].title : `${news.length} reminders for your home`, body: news.length === 1 ? `${news[0].text}.` : news.map((r) => r.title).join(', ') });
     this.mail(news.length === 1 ? news[0].title : `${news.length} reminders for your home`, news.length === 1 ? lines[0] : lines.map((l) => `• ${l}`).join('\n'), now);
   }
 

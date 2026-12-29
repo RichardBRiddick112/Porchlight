@@ -18,6 +18,7 @@ import { createReleases } from './lib/releases.js';
 import { createBuilder } from './lib/esphome-builder.js';
 import { homeHost, request } from './lib/net.js';
 import { deliver } from './lib/smtp.js';
+import { deliver as sendPush, isDevice, isPushService, makeKeys } from './lib/webpush.js';
 import { cleanAddress } from './core/mail.js';
 import { Homes } from './homes.js';
 import { Integrations } from './integrations.js';
@@ -78,17 +79,18 @@ async function web({ method, url, body }) {
  * @param options.integrations the brand files, already loaded with Integrations.open().
  * @param options.esphomeAt { url, user, password } of ESPHome's Device Builder, for whoever starts it by themselves
  * @param options.cloudAt { site, retry } of another Porchlight Cloud, for tests
+ * @param options.pushAt replaces parts of lib/webpush.js, for tests
  * @param options.addons installs add-ons, from lib/addons.js
  * @param options.releases knows the newest version, from lib/releases.js
  */
-export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons(), releases = createReleases(), cloudAt = {} }) {
+export function createServer({ dataDir, integrations, checkEvery, esphomeAt = null, addons = createAddons(), releases = createReleases(), cloudAt = {}, pushAt = {} }) {
   const store = new Store(dataDir);
   const accounts = new Accounts(store);
   const secure = new Secure(dataDir);
   accounts.applyReset(join(dataDir, 'password-reset.json'));
   const photo = join(dataDir, 'background.jpg');
   let discovery;
-  const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, relocate: (c) => discovery.relocate(c) });
+  const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, push: { deliver: sendPush, makeKeys, isPushService, isDevice, ...pushAt }, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
   const invites = new Invites({ store, accounts, hub });
   const resets = new Resets({ store, accounts, hub });
@@ -140,6 +142,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       if (id === user.id) throw new UserError("You can't remove yourself.");
       accounts.remove(id);
       cloud.check();
+      hub.notifications.forgetPerson(id);
       hub.services.forgetPerson(id).catch((e) => log('Removing calendars failed:', e));
       for (const c of socketsOf((u) => u === id)) c.close();
     },
@@ -147,6 +150,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     'user.unlink': (args, user) => {
       ownerOnly(user);
       homes.unlink(args);
+      hub.notifications.signedOut(args.id);
       cloud.check();
       for (const c of socketsOf((u) => u === args.id)) c.close();
     },
@@ -158,6 +162,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
       target.password = await accounts.hash(password);
       resets.forget(target.id);
       accounts.signOutEverywhere(target.id);
+      hub.notifications.signedOut(target.id);
       for (const c of socketsOf((u) => u === target.id)) c.close();
       return { signInAgain: target.id === user.id };
     },
@@ -237,6 +242,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     },
     'password.reset': async (args) => {
       const user = await resets.finish(args);
+      hub.notifications.signedOut(user.id);
       for (const c of socketsOf((u) => u === user.id)) c.close();
       return { user };
     },
@@ -265,7 +271,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     const user = who(req);
     if (!user) throw new UserError('Please sign in again.', 'sign-in');
     if (user.role === 'owner') resets.remember(originOf(req));
-    if (name === 'snapshot') return { ...hub.snapshot(), ...hub.services.view(user), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), cloud: cloud.view(user), setupDone: store.data.setupDone, version: releases.version, problem: store.problem ?? '' };
+    if (name === 'snapshot') return { ...hub.snapshot(), ...hub.services.view(user), notifications: hub.notifications.view(user), user: publicUser(user), pages: pagesFor(store.data, user), homes: homes.list(user), cloud: cloud.view(user), setupDone: store.data.setupDone, version: releases.version, problem: store.problem ?? '' };
     if (Object.hasOwn(local, name)) return local[name](args, user, req);
     return api.call(name, args, user, req);
   }

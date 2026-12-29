@@ -17,6 +17,13 @@ export function saveFile(name, type, text) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+/** The notifications of the app itself. Null in a browser, and in an app from before it had them. `on` resolves to what went wrong, or ''. */
+export const notify = phone?.notifyOn ? {
+  id: () => phone.notifyId(),
+  on: () => new Promise((resolve) => { globalThis.porchlightNotified = (problem) => resolve({ problem }); phone.notifyOn(); }),
+  off: () => phone.notifyOff(),
+} : null;
+
 /** The strips behind the clock and the phone's own buttons take the color of the page. */
 let color = '';
 export function matchPhone() {

@@ -164,7 +164,7 @@ stubs.esphome.connect = (ctx) => {
 // The receiver is shared equipment here, so the demo home leaves its own one out.
 const { version, notes } = __DRIVERS__.find((d) => d.type === 'demo');
 const without = { ...demo, version, notes, connect: part((n) => n !== 'receiver' && !PRETEND.some((p) => p[3].includes(n))) };
-const hub = new Hub({ store, drivers: { ...stubs, demo: without }, mail: { deliver: async () => { await new Promise((r) => { setTimeout(r, 800); }); } } });
+const hub = new Hub({ store, drivers: { ...stubs, demo: without }, push: { deliver: async () => {}, makeKeys: () => ({ publicKey: 'preview' }), isPushService: () => true, isDevice: () => true }, mail: { deliver: async () => { await new Promise((r) => { setTimeout(r, 800); }); } } });
 // Only a few brands' infrared codes fit in here. The real app has over 900.
 const FILES = import.meta.glob('../../ir-codes/{tv,receiver,box,player,hdmi}/{Samsung,LG,Sony,Vizio,Denon,Yamaha,Xfinity,Microsoft,Binary}-*.json', { eager: true, import: 'default' });
 const brandOf = (f) => f.split('/').pop().split('-')[0];
@@ -242,6 +242,11 @@ rule({ name: 'Hallway light when someone walks by', trigger: { type: 'device', d
 rule({ name: 'Bring the plants inside', trigger: { type: 'weather', event: 'below', value: 0 }, actions: [{ type: 'device', deviceId: id('corner'), set: { on: true, color: { h: 232, s: 90 } } }] });
 rule({ name: 'Weeknight bedtime', enabled: false, trigger: { type: 'time', at: '22:30', days: [0, 1, 2, 3, 4] }, actions: [{ type: 'scene', sceneId: night.id }] });
 
+const notice = (by, n, step) => store.data.notices.push({ id: newId(), userId: by, name: step.title, enabled: true, condition: { type: 'always' }, every: 0, muted: [], lastRun: null, ...n, actions: [{ type: 'notify', people: ['you'], quiet: false, ...step }] });
+notice('you', { trigger: { type: 'device', deviceId: id('garage'), prop: 'position', op: 'above', value: 0, minutes: 15 }, lastRun: Date.now() - 26 * 3_600_000 }, { title: '', message: 'The {device} has been open for 15 minutes. Did someone forget it?' });
+notice('you', { trigger: { type: 'device', deviceId: id('climate'), prop: 'temperature', op: 'below', value: 15, minutes: 0 }, condition: { type: 'between', from: '08:00', to: '22:00' }, every: 1440 }, { title: 'Chilly at home', message: 'It’s {value} inside.' });
+store.data.pushDevices.push({ id: 'pretend-phone-0001', userId: 'you', name: 'Pixel 9', kind: 'app', at: Date.now() - 50 * 3_600_000 });
+
 const on = (d) => ({ type: 'device', deviceId: id(d), set: { on: true } });
 const input = (d, source) => ({ type: 'device', deviceId: id(d), set: { source } });
 const activity = (a) => store.data.activities.push({ id: newId(), roomId: store.data.rooms[0].id, volumeId: id('receiver'), endSteps: [], ...a });
@@ -284,7 +289,7 @@ store.data.customPages.push({ id: 'party', name: 'Party', icon: 'party', items: 
 
 const local = {
   hello: () => ({ needsOwner: false, user, homeName: store.data.home.name }),
-  snapshot: () => ({ ...hub.snapshot(), ...hub.services.view(user), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], cloud: { site: 'users.porchlightha.com', email: '', attached: false, connected: false }, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
+  snapshot: () => ({ ...hub.snapshot(), ...hub.services.view(user), notifications: hub.notifications.view(user), user, homes: [{ id: 'lake', name: 'Lake House', url: 'http://192.168.7.20:8300', how: 'open' }], cloud: { site: 'users.porchlightha.com', email: '', attached: false, connected: false }, pages: pagesFor(store.data, user), setupDone: true, problem: '' }),
   'user.list': () => people,
   'invite.list': () => [{ id: 'inv', email: 'jordan@example.com', role: 'member', expires: Date.now() + 6 * 86_400_000, late: false }],
   'user.email': ({ id: who, email }) => { people.find((p) => p.id === who).email = email && cleanAddress(email); hub.changed(); },

@@ -10,6 +10,7 @@ import { Mailer } from './mail.js';
 import { activitiesFor, customPagesFor, favoritesFor } from './pages.js';
 import { unshare } from './equipment-zones.js';
 import { newId } from './id.js';
+import { Notifications } from './notifications.js';
 import { emptyNaturalLight, NaturalLight } from './natural-light.js';
 import { emptyReminders, Reminders } from './reminders.js';
 import { Services } from './services.js';
@@ -37,6 +38,7 @@ export const emptyData = () => ({
   voice: null, // the AI that people talk to, with its key, see voice.js
   voiceGuide: { notes: '', keep: false, missed: [] }, // what the owner told that AI, and what it couldn't do
   naturalLight: emptyNaturalLight(), // lights that follow the day, see natural-light.js
+  notices: [], pushDevices: [], pushKeys: null, // what people want to hear about on their phones, see notifications.js
   reminders: emptyReminders(), // leaks, low batteries and upkeep, see reminders.js
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
@@ -46,8 +48,8 @@ const isSecret = (f) => f.type === 'password' || f.type === 'files' || Boolean(f
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Hub {
-  /** @param options.web sends a web request to something in the home. @param options.mail sends emails, see Mailer. Whichever host runs the hub supplies both. */
-  constructor({ store, drivers, relocate = null, web = null, mail = null, speed = 1, log = () => {} }) {
+  /** @param options.web sends a web request to something in the home. @param options.mail sends emails, see Mailer. @param options.push sends notifications, see Notifications. Whichever host runs the hub supplies both. */
+  constructor({ store, drivers, relocate = null, web = null, mail = null, push = null, speed = 1, log = () => {} }) {
     this.store = store;
     this.drivers = drivers;
     this.relocate = relocate;
@@ -55,12 +57,14 @@ export class Hub {
     this.log = log;
     this.states = new Map(); // device id -> live state
     this.online = new Map(); // device id -> boolean
+    this.answering = new Map(); // device id -> whether it responded, as far as automations know
     this.reports = new Map(); // device id -> what the device itself last said, by property: { value, at }
     this.runtime = new Map(); // connection id -> { status, message, api }
     this.listeners = new Set();
     this.services = new Services(this); // the weather and calendars
     this.automations = new Automations(this);
     this.mailer = mail && new Mailer(this, mail);
+    this.notifications = push && new Notifications(this, push);
     this.activities = new Activities(this, { speed });
     this.naturalLight = new NaturalLight(this);
     this.reminders = new Reminders(this);
@@ -80,6 +84,7 @@ export class Hub {
     this.naturalLight.stop();
     this.reminders.stop();
     this.mailer?.stop();
+    this.notifications?.stop();
     this.activities.stopAll();
     await Promise.all([...this.runtime.keys()].map((id) => this.close(id)));
   }
@@ -109,6 +114,7 @@ export class Hub {
     const conn = this.data.connections.find((c) => c.id === id);
     if (status === 'error' && was === 'ok') this.noteAbout(conn, `${conn?.name ?? 'A device'} stopped responding`, { icon: 'alert' });
     if (status === 'ok' && was === 'error') this.noteAbout(conn, `${conn?.name ?? 'A device'} is back`, { icon: 'check' });
+    if (status !== 'connecting') for (const d of Object.values(this.data.devices)) if (d.connId === id) this.answers(d.id);
     this.emit({ type: 'data' });
   }
 
@@ -408,6 +414,7 @@ export class Hub {
     this.states.delete(id);
     this.online.delete(id);
     this.reports.delete(id);
+    this.answering.delete(id);
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
     for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) { delete d.sensor; delete d.reverse; } }
     this.activities.forget(id);
@@ -464,8 +471,20 @@ export class Hub {
   setDeviceOnline(id, on) {
     if (this.online.get(id) === on) return;
     this.online.set(id, on);
+    this.answers(id);
     this.emitState(id);
     this.naturalLight.onOnline(id, on);
+  }
+
+  /** Whether a device responds is something that happens too. Connecting again, such as after a restart, isn't. */
+  answers(id) {
+    const d = this.data.devices[id];
+    const status = this.runtime.get(d?.connId)?.status;
+    if (!d || !status || status === 'connecting') return;
+    const now = status === 'ok' && this.online.get(id) !== false;
+    const was = this.answering.get(id);
+    this.answering.set(id, now);
+    if (was !== undefined && was !== now) this.automations.onState(id, { online: was }, { online: now }, ['online']);
   }
 
   emitState(id) {
@@ -526,9 +545,15 @@ export class Hub {
       changed.push(k);
     }
     if (!changed.length) return;
+    // A garage door with a sensor moves when its sensor says so.
+    const doors = Object.values(this.data.devices).filter((d) => d.sensor === id && isGarage(d));
+    const before = doors.map((d) => this.view(d).state);
     this.states.set(id, next);
     this.emitState(id);
-    this.automations.onState(id, prev, next, changed);
+    const own = this.data.devices[id];
+    this.automations.onState(id, prev, next, isGarage(own) && own.sensor ? changed.filter((k) => k !== 'position') : changed);
+    doors.forEach((d, i) => { const after = this.view(d).state; if (before[i].position != null && before[i].position !== after.position) this.automations.onState(d.id, before[i], after, ['position']); });
+    this.notifications?.onState(id, prev, next, changed);
     this.activities.onState(id, changed);
     this.naturalLight.onState(id, prev, next, changed);
     this.reminders.onState(id, changed);

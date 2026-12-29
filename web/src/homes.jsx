@@ -1,15 +1,13 @@
 // One account for several homes: joining with an invitation, adding a home, and switching between them. How it works is in server/homes.js.
 import { useEffect, useState } from 'preact/hooks';
 import { Check, ChevronRight, House, Pencil, Plus, Trash2 } from 'lucide-preact';
+import { pack, unpack } from './address.js';
 import { app, attempt, leaveFor, rpc, start, toast } from './client.js';
 import { phone } from './native.js';
 import { CloudCard } from './cloud.jsx';
 import { goTo } from './route.js';
 import { Button, Confirm, Field, Mark, PageHead, Sheet } from './ui.jsx';
 
-/** What homes send each other in an address. */
-const pack = (value) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const unpack = (text) => { try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); } catch { return null; } };
 /** Secrets shouldn't stay in the address, or in the browser's history. */
 const tidyAddress = (hash = '#/') => history.replaceState(null, '', hash);
 const short = (url) => String(url).replace(/^https?:\/\//, '');
