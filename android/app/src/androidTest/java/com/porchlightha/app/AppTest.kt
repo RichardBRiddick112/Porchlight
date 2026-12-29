@@ -67,6 +67,11 @@ class AppTest {
         while (true) try { return act(find(by, what)) } catch (e: StaleObjectException) { if (System.currentTimeMillis() > end) throw e }
     }
     private fun tap(text: String) = touch(By.pkg(context.packageName).textStartsWith(text), text) { it.click() }
+    /** For a button that moves up with the keyboard: a tap can land where it was a moment ago. So it's tapped until its page is gone. */
+    private fun tapPast(button: String, page: String) = until("$page to go away") {
+        try { device.findObject(By.pkg(context.packageName).textStartsWith(button))?.click() } catch (e: StaleObjectException) { /* moved */ }
+        device.wait(Until.gone(By.pkg(context.packageName).textStartsWith(page)), 5000)
+    }
     private fun press(says: String) = touch(By.pkg(context.packageName).descStartsWith(says), says) { it.click() }
     private fun type(text: String) = touch(By.pkg(context.packageName).clazz("android.widget.EditText"), "a field to type in") { it.text = text }
     private fun gone(text: String) = until("$text to go away") { !device.hasObject(By.pkg(context.packageName).textStartsWith(text)) }
@@ -78,12 +83,12 @@ class AppTest {
         launch()
         see("Welcome home")
         type("alex@example.com")
-        tap("Send me a code")
+        tapPast("Send me a code", "Welcome home")
         see("Check your email")
         gone("Welcome home") // with its field, which is not the one for the code
         type("123456")
         until("the name or the list") { device.hasObject(By.text("What’s your name?")) || device.hasObject(By.text("Connect")) }
-        if (device.hasObject(By.text("What’s your name?"))) { gone("Check your email"); type("Alex"); tap("Continue") }
+        if (device.hasObject(By.text("What’s your name?"))) { gone("Check your email"); type("Alex"); tapPast("Continue", "What’s your name?") }
         see("Ready")
     }
     private fun connect() { signIn(); tap("Connect"); see("3 lights on") }
