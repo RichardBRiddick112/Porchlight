@@ -28,7 +28,13 @@ const actions = {
   'sign-out': (_, token) => { people.delete(token); return null; },
   'home.connect': () => ({ ticket: inner.ticket(attached), home: home() }),
   // For the tests: what the phone did, and to pretend that something happened.
-  'test.set': (a) => Object.assign(seen, a),
+  'test.set': async (a) => {
+    Object.assign(seen, a);
+    // Every test starts with the lamp on, also when the one before it stopped halfway.
+    const { devices } = await call('snapshot');
+    await call('device.command', { id: devices.find((d) => d.name === 'Corner lamp').id, set: { on: true } });
+    return seen;
+  },
 };
 const server = http.createServer(async (req, res) => {
   let text = '';
@@ -37,7 +43,7 @@ const server = http.createServer(async (req, res) => {
   const name = req.url.slice(5);
   const answer = (status, body) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
   if (['account.name', 'home.connect'].includes(name) && !people.has(token)) { answer(401, { error: 'Please sign in again.' }); return; }
-  try { answer(200, actions[name](JSON.parse(text), token)); } catch (e) { answer(400, { error: e.message }); }
+  try { answer(200, await actions[name](JSON.parse(text), token)); } catch (e) { answer(400, { error: e.message }); }
 });
 const wss = new WebSocketServer({ noServer: true });
 server.on('upgrade', (req, socket, head) => wss.handleUpgrade(req, socket, head, async (ws) => {

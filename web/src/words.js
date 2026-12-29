@@ -1,4 +1,5 @@
 // Turns states and rules into the plain sentences people read.
+import { deviceTriggerWords } from '../../server/core/triggers.js';
 import { isGarage } from '../../server/core/garage.js';
 import { weatherWords } from '../../server/core/weather.js';
 import { zoneOf } from '../../server/core/equipment-zones.js';
@@ -216,6 +217,7 @@ export function actionWords(a, home) {
     const camera = a.cameraId && (home.devices.find((d) => d.id === a.cameraId)?.name ?? 'a removed camera');
     return `email ${names.join(' and ') || 'nobody'}${camera ? ` a picture from ${camera}` : ''}`;
   }
+  if (a.type === 'notify') return `notify ${new Intl.ListFormat('en').format(a.people.map((id) => home.people.find((p) => p.id === id)?.name).filter(Boolean)) || 'nobody'}`;
   if (a.type === 'sleep') { const name = home.naturalLight.groups.find((g) => g.id === a.groupId)?.name ?? 'a removed group'; return a.on ? `start sleep in ${name}` : `end sleep in ${name}`; }
   if (a.type === 'wait') return `wait ${a.minutes} ${a.minutes === 1 ? 'minute' : 'minutes'}`;
   const room = home.rooms.find((r) => r.id === a.roomId)?.name;
@@ -236,15 +238,6 @@ export function daysWords(days) {
   return `on ${days.map((d) => DAYS[d]).join(', ')}`;
 }
 
-export const EVENTS = {
-  on: [['Turns on', true], ['Turns off', false]], motion: [['Sees movement', true], ['Stops seeing movement', false]],
-  person: [['Sees a person', true], ['Stops seeing a person', false]], vehicle: [['Sees a vehicle', true], ['Stops seeing a vehicle', false]], animal: [['Sees an animal', true]],
-  line: [['Sees something cross the line', true]], area: [['Sees something in the area', true]], visitor: [['Rings: someone is at the door', true]], tamper: [['Is covered or moved', true]],
-  contact: [['Opens', false], ['Closes', true]], locked: [['Is unlocked', false], ['Is locked', true]],
-  cleaning: [['Starts cleaning', 'cleaning'], ['Is back on its dock', 'docked'], ['Needs help', 'stuck']],
-  leak: [['Finds water', true]], smoke: [['Finds smoke', true]], outage: [['Sees the power go out', true], ['Sees the power come back', false]], playback: [['Starts playing', 'playing'], ['Is paused', 'paused']],
-};
-
 /** 90 minutes, or 6 hours. */
 export const beforeWords = (minutes) => (minutes % 60 || !minutes ? `${minutes} minutes` : minutes === 60 ? 'an hour' : minutes === 1440 ? 'a day' : `${minutes / 60} hours`);
 
@@ -256,12 +249,7 @@ export function triggerWords(t, home) {
   }
   if (t.type === 'weather') return `When ${weatherWords(t, home.home.units)}`;
   if (t.type === 'event') return `${t.before ? `${beforeWords(t.before)} before` : 'When'} ${t.words ? `an event with “${t.words}”` : 'an event'} ${t.edge === 'end' ? 'ends' : 'starts'}`.replace(/^./, (c) => c.toUpperCase());
-  const d = home.devices.find((x) => x.id === t.deviceId);
-  const name = d?.name ?? 'a removed device';
-  if (t.prop === 'value') return `When ${name} goes ${t.op} ${withUnit(t.value, d?.meta.unit)}`;
-  if (t.op !== 'is') return `When ${name} ${t.prop} goes ${t.op} ${t.prop === 'temperature' ? temp(t.value, home.home.units) : t.prop === 'power' ? `${t.value} W` : `${t.value}%`}`;
-  const event = EVENTS[t.prop]?.find((e) => e[1] === t.value)?.[0].toLowerCase() ?? 'changes';
-  return `When ${name} ${event}${t.minutes ? ` for ${t.minutes} minutes` : ''}`;
+  return deviceTriggerWords(t, home.devices.find((x) => x.id === t.deviceId), home.home);
 }
 
 export function ruleWords(a, home) {

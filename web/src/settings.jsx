@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Bell, Boxes, Building2, ChevronRight, Blocks, CircleAlert, CloudSun, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, SunMoon, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Bell, BellRing, Boxes, Building2, ChevronRight, Blocks, CircleAlert, CloudSun, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, SunMoon, Trash2, Users } from 'lucide-preact';
 import { offeredIn } from '../../server/core/pages.js';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
@@ -14,6 +14,7 @@ import { PeopleSection } from './people.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NaturalPage, NaturalSection } from './natural-light.jsx';
 import { NetworkButton } from './network.jsx';
+import { NotificationsSection } from './notifications.jsx';
 import { RemindersSection } from './reminders.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentGroup, EquipmentList, EquipmentPage, groupsOf, isShared, SharedEquipment } from './equipment.jsx';
@@ -215,6 +216,7 @@ const SECTIONS = {
   zones: ['Activities', 'One tap for “Watch Apple TV”, cameras or the garage', MonitorPlay, ZonesSection, true],
   natural: ['Natural light', 'Lights that are bright by day and warm at night', SunMoon, NaturalSection, true],
   reminders: ['Reminders', 'Leaks, low batteries, and when to replace a filter', Bell, RemindersSection, true],
+  notifications: ['Notifications', 'On your phone, in your own words', BellRing, NotificationsSection, false],
   esphome: ['ESPHome', 'Make your own devices, and change or update them', Cpu, EsphomeSection, true],
   addons: ['Add-ons', 'Programs that run next to Porchlight', Blocks, AddonsSection, true],
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
@@ -231,7 +233,8 @@ const SECTIONS = {
   backup: ['Backup', 'Save or bring back your setup', DatabaseBackup, BackupSection, true],
 };
 
-export function SettingsPage({ section }) {
+/** @param detail what comes after the section in the address */
+export function SettingsPage({ section, detail }) {
   const { home } = app;
   if (section?.startsWith('equipment-') && home.user.role === 'owner') return <EquipmentPage id={section.slice(10)} home={home} />;
   if (section?.startsWith('device-') && home.user.role === 'owner') return <DevicePage id={decodeURIComponent(section.slice(7))} home={home} />;
@@ -239,7 +242,7 @@ export function SettingsPage({ section }) {
   if (section?.startsWith('esphome-') && home.user.role === 'owner') return <EsphomePage what={decodeURIComponent(section.slice(8))} />;
   const mine = Object.entries(SECTIONS).filter(([, s]) => !s[4] || home.user.role === 'owner').filter(([k]) => k !== 'homes' || !home.user.local);
   const picked = mine.find(([k]) => k === section);
-  if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} /></div></>; }
+  if (picked) { const [, [title, text, , Body]] = picked; return <><PageHead title={title} text={text} back={['#/settings', 'Settings']} /><div class="section"><Body home={home} answer={detail} /></div></>; }
   const broken = home.connections.filter((c) => c.status === 'error').length;
   return <><PageHead title="Settings" /><ul class="menu">{mine.map(([k, [title, text, I]]) => <li key={k}><a href={`#/settings/${k}`}><span class="disc"><I size={22} aria-hidden="true" /></span><span><strong>{title}</strong><span class="muted">{text}</span></span>
     {k === 'online' && [...home.calendar.mine, ...(home.user.role === 'owner' && home.weather ? [home.weather] : [])].some((c) => c.status === 'error') && <span class="tag tag-bad">Not working</span>}

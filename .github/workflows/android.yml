@@ -2,7 +2,7 @@
 name: Android app
 on:
   pull_request:
-    paths: ['android/**', '.github/workflows/android.yml', 'server/index.js', 'server/secure.js', 'server/lib/certificate.js', 'server/cloud.js', 'server/homes.js', 'test/fake-cloud.js', 'web/src/native.js', 'web/src/client.js']
+    paths: ['android/**', '.github/workflows/android.yml', 'server/index.js', 'server/secure.js', 'server/lib/certificate.js', 'server/cloud.js', 'server/homes.js', 'test/fake-cloud.js', 'web/src/native.js', 'web/src/notifications.jsx', 'server/core/notifications.js', 'server/lib/webpush.js', 'web/src/client.js']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,6 +47,7 @@ jobs:
         run: |
           tail -n 20 emulator.log home.log
           find android/app/build/outputs/androidTest-results -name '*.xml' -exec head -c 6000 {} +
+          $ANDROID_HOME/platform-tools/adb logcat -d | grep -E "ANR in|isn.t responding|FATAL EXCEPTION|TestRunner: (started|failed)|lowmemorykiller" | tail -n 60 || true
           $ANDROID_HOME/platform-tools/adb logcat -d -b crash,main | grep -E "AndroidRuntime|DEBUG|chromium|porchlight" | tail -n 80
       - if: always()
         run: mkdir -p pictures && for f in $($ANDROID_HOME/platform-tools/adb shell 'ls /data/local/tmp/porchlight-*.png'); do $ANDROID_HOME/platform-tools/adb pull "$f" pictures/; done

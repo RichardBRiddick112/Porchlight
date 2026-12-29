@@ -4,6 +4,7 @@ import { happened } from './mail.js';
 import { eventsDue } from './services.js';
 import { rainComing, WEATHER_EVENTS } from './weather.js';
 import { inWindow, isDark, localTime, parseClock, sunTimes } from './time.js';
+import { matches } from './triggers.js';
 
 const TICK = 10_000;
 const CLEARED = 60 * 60_000; // a forecast goes back and forth, so something is only over after an hour
@@ -20,7 +21,8 @@ export class Automations {
     this.waits = new Set();
   }
 
-  get list() { return this.hub.data.automations; }
+  /** Notifications are rules too, see notifications.js. */
+  get list() { return [...this.hub.data.automations, ...this.hub.data.notices]; }
 
   start() {
     this.stopped = false;
@@ -107,29 +109,23 @@ export class Automations {
     for (const a of this.list) if (a.enabled && a.trigger.type === 'event') for (const e of eventsDue(events, a.trigger, from, +now)) this.run(a, now, { about: e });
   }
 
-  matches(trigger, state) {
-    const value = state[trigger.prop];
-    if (value === undefined || value === null) return false;
-    if (trigger.op === 'above') return value > trigger.value;
-    if (trigger.op === 'below') return value < trigger.value;
-    return typeof trigger.value === 'boolean' ? Boolean(value) === trigger.value : value === trigger.value;
-  }
-
   onState(deviceId, prev, next, changed) {
     if (this.stopped) return;
     for (const a of this.list) {
       const t = a.trigger;
       if (!a.enabled || t.type !== 'device' || t.deviceId !== deviceId || !changed.includes(t.prop)) continue;
-      const now = this.matches(t, next);
+      if (t.op === 'changes') { if (prev[t.prop] !== undefined && next[t.prop] != null) this.run(a, new Date(), { about: { value: next[t.prop] } }); continue; }
+      const now = matches(t, next);
       if (!now) { this.reset(a.id); continue; }
       // The first report after a restart is not news, so it doesn't count as something happening.
-      if (prev[t.prop] === undefined || this.matches(t, prev)) continue;
-      if (!t.minutes) { this.run(a); continue; }
+      if (prev[t.prop] === undefined || matches(t, prev)) continue;
+      if (!t.minutes) { this.run(a, new Date(), { about: { value: next[t.prop] } }); continue; }
       this.reset(a.id);
       const timer = setTimeout(() => {
         this.held.delete(a.id);
-        const current = this.hub.states.get(deviceId) ?? {};
-        if (this.list.includes(a) && a.enabled && this.matches(t, current)) this.run(a);
+        const device = this.hub.data.devices[deviceId] && this.hub.device(deviceId);
+        const current = device ? { ...device.state, online: device.online } : {};
+        if (this.list.includes(a) && a.enabled && matches(t, current)) this.run(a, new Date(), { about: { value: current[t.prop] } });
       }, t.minutes * 60_000);
       timer.unref?.();
       this.held.set(a.id, { timer });
@@ -150,19 +146,23 @@ export class Automations {
   /** @param options.about the event or the weather warning that set it off */
   async run(a, now = new Date(), { force = false, about = null } = {}) {
     if (!force && !this.allowed(a, now)) return;
+    const notice = this.hub.data.notices.includes(a);
+    if (notice && !force && a.every && a.lastRun && +now - a.lastRun < a.every * 60_000) return;
     const runs = (this.recent.get(a.id) ?? []).filter((t) => +now - t < RUNAWAY.within);
     if (!force && runs.length >= RUNAWAY.runs) {
       a.enabled = false;
-      this.hub.note(`"${a.name}" kept triggering itself, so it was switched off`, { icon: 'alert' });
+      // What someone made for themselves isn't in the history that everyone reads.
+      if (notice) a.problem = 'Switched off, because it went off 10 times in a minute.';
+      else this.hub.note(`"${a.name}" kept triggering itself, so it was switched off`, { icon: 'alert' });
       this.hub.changed();
       return;
     }
     this.recent.set(a.id, [...runs, +now]);
     a.lastRun = +now;
-    this.hub.note(`"${a.name}" ran`, { icon: 'automation' });
+    if (!notice) this.hub.note(`"${a.name}" ran`, { icon: 'automation' });
     this.hub.changed();
     const failed = [];
-    const event = { name: a.name, at: now, what: happened(this.hub.data, a, now, { tried: force, about }) };
+    const event = { name: a.name, at: now, value: about?.value, what: happened(this.hub.data, a, now, { tried: force, about }) };
     for (const step of a.actions) {
       if (this.stopped) return;
       try {
@@ -178,10 +178,11 @@ export class Automations {
     if (failed.length) this.hub.note(`"${a.name}" couldn't reach ${[...new Set(failed)].join(', ')}`, { icon: 'alert' });
   }
 
-  /** @param event the automation's name, when it ran and what set it off, for emails. */
+  /** @param event the automation's name, when it ran and what set it off, for emails and notifications. */
   step(step, event, a) {
     // Not waited for, because a mail server can take a while.
     if (step.type === 'email') { this.hub.mailer?.send(step, event).catch((e) => this.hub.log('email failed:', e.message)); return undefined; }
+    if (step.type === 'notify') { this.hub.notifications?.run(step, event, a); return undefined; }
     if (step.type !== 'wait') return this.hub.act(step, event.name, { opensDoors: a.opensDoors });
     return new Promise((resolve) => {
       const done = () => { clearTimeout(timer); this.waits.delete(done); resolve(); };

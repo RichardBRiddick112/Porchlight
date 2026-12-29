@@ -31,6 +31,7 @@ A page that exists here and on the web looks and reads the same: change both.
 | `Networks.kt` | Uses the Wi-Fi for a home, also when the phone prefers mobile data because the Wi-Fi has no internet |
 | `PhoneSessions.kt` | Being signed in goes along when a home gets another address, and never to another home |
 | `Pages.kt` | Shows the web pages, and what a browser would do for them: files, the microphone, full screen, links to elsewhere |
+| `Notices.kt`, `PushKeys.kt` | Notifications, also while the app is closed. The home sends them through Google's service, encrypted for this phone |
 | `Voice.kt` | The phone's own voice, for the answers of the home |
 
 What web pages can ask of the app is in `Bridge` in `Pages.kt`, and `web/src/native.js` is the only place that calls it. Homes and phones aren't updated at the same time, so never remove something from it or change what it means. For the same reason the native screens skip what they don't know, and nothing here fails on something new or missing in the snapshot.

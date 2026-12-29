@@ -40,6 +40,7 @@ class AppTest {
     @Before fun fresh() {
         homeIsAt("10.0.2.2")
         context.getSharedPreferences("account", Context.MODE_PRIVATE).edit().clear().putString("cloud", CLOUD).commit()
+        context.getSharedPreferences("notices", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("sessions", Context.MODE_PRIVATE).edit().clear().commit()
     }
     @After fun usualScreen() { for (c in listOf("wm size reset", "wm density reset", "settings put system font_scale 1.0")) device.executeShellCommand(c) }
@@ -54,11 +55,22 @@ class AppTest {
     }
     private fun until(what: String, check: () -> Boolean) {
         val end = System.currentTimeMillis() + patience
-        while (!check()) { if (System.currentTimeMillis() > end) { picture("failed"); throw AssertionError("Timed out waiting for $what") }; Thread.sleep(300) }
+        while (!check()) { if (System.currentTimeMillis() > end) { throw lost("Timed out waiting for $what") }; Thread.sleep(300) }
+    }
+    /** Says what was on the screen instead, because the pictures aren't always at hand. */
+    private fun lost(what: String): AssertionError {
+        picture("failed")
+        val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it || "mFocusedApp" in it }.joinToString { it.trim() }
+        val seen = runCatching { device.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.joinToString(" | ").take(700) }.getOrElse { it.toString() }
+        var page = "no answer"
+        val done = CountDownLatch(1)
+        activity.runOnUiThread { val o = activity.opened; page = "native page '${o?.way?.page}', connected ${o?.store?.connected}, web shown ${activity.pages.isShown}, at ${web().url}, loaded ${web().progress}%"; done.countDown() }
+        done.await(5, TimeUnit.SECONDS)
+        return AssertionError("$what\n  Focus: $focus\n  On the screen: $seen\n  The app: $page")
     }
     private fun untilPage(what: String, code: String) = until(what) { js("Boolean($code)") == "true" }
 
-    private fun find(by: BySelector, what: String): UiObject2 = device.wait(Until.findObject(by), patience) ?: run { picture("failed"); throw AssertionError("$what isn't on the screen") }
+    private fun find(by: BySelector, what: String): UiObject2 = device.wait(Until.findObject(by), patience) ?: throw lost("$what isn't on the screen")
     private fun see(text: String) = find(By.pkg(context.packageName).textStartsWith(text), text)
     /** Pages slide in and out, so what was found can be replaced before it's touched. Then it's looked up again. */
     private fun touch(by: BySelector, what: String, act: (UiObject2) -> Unit) {
@@ -66,21 +78,28 @@ class AppTest {
         while (true) try { return act(find(by, what)) } catch (e: StaleObjectException) { if (System.currentTimeMillis() > end) throw e }
     }
     private fun tap(text: String) = touch(By.pkg(context.packageName).textStartsWith(text), text) { it.click() }
+    /** For a button that moves up with the keyboard: a tap can land where it was a moment ago. So it's tapped until its page is gone. */
+    private fun tapPast(button: String, page: String) = until("$page to go away") {
+        try { device.findObject(By.pkg(context.packageName).textStartsWith(button))?.click() } catch (e: StaleObjectException) { /* moved */ }
+        device.wait(Until.gone(By.pkg(context.packageName).textStartsWith(page)), 5000)
+    }
     private fun press(says: String) = touch(By.pkg(context.packageName).descStartsWith(says), says) { it.click() }
     private fun type(text: String) = touch(By.pkg(context.packageName).clazz("android.widget.EditText"), "a field to type in") { it.text = text }
     private fun gone(text: String) = until("$text to go away") { !device.hasObject(By.pkg(context.packageName).textStartsWith(text)) }
+    /** They still move while they come in, so a tap can miss. */
+    private fun tapNotification(text: String) = until("$text to open") { try { device.findObject(By.text(text))?.click() } catch (e: StaleObjectException) { /* moved */ }; device.wait(Until.gone(By.text(text)), 3000) }
     private fun picture(name: String) { Thread.sleep(1500); device.executeShellCommand("screencap -p /data/local/tmp/porchlight-$name.png") }
 
     private fun signIn() {
         launch()
         see("Welcome home")
         type("alex@example.com")
-        tap("Send me a code")
+        tapPast("Send me a code", "Welcome home")
         see("Check your email")
         gone("Welcome home") // with its field, which is not the one for the code
         type("123456")
         until("the name or the list") { device.hasObject(By.text("What’s your name?")) || device.hasObject(By.text("Connect")) }
-        if (device.hasObject(By.text("What’s your name?"))) { gone("Check your email"); type("Alex"); tap("Continue") }
+        if (device.hasObject(By.text("What’s your name?"))) { gone("Check your email"); type("Alex"); tapPast("Continue", "What’s your name?") }
         see("Ready")
     }
     private fun connect() { signIn(); tap("Connect"); see("3 lights on") }
@@ -179,6 +198,49 @@ class AppTest {
         activity.runOnUiThread { activity.opened!!.line.lookAgain() }
         until("the way at home") { activity.opened!!.store.connected && js("location.origin") == "\"https://10.0.2.2:8343\"" }
         see("Corner lamp")
+    }
+
+    /** All the way: the home encrypts one, Google brings it to the phone, and it opens the right page. */
+    @Test fun showsNotificationsAlsoWhenTheAppIsClosed() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        connect()
+        tap("Settings")
+        untilPage("the settings", "document.body.innerText.includes('Backup')")
+        js("location.hash = '#/settings/notifications'")
+        val switch = "document.querySelector('.notify-here .switch')"
+        untilPage("the switch", switch)
+        assertEquals("\"\"", js("PorchlightApp.notifyId()"))
+        js("$switch.click()")
+        untilPage("an answer", "$switch.getAttribute('aria-checked') === 'true' || document.querySelector('.toast')")
+        picture("9-notifications")
+        assertEquals("notifications are on: " + js("document.querySelector('.toast')?.innerText"), "\"true\"", js("$switch.getAttribute('aria-checked')"))
+        device.openNotification()
+        assertNotNull("the first one arrives", device.wait(Until.findObject(By.text("Notifications work on this device.")), patience))
+        picture("10-notification")
+        // It isn't about a page, so it opens the front page of the home. With two of them, Android puts them in one group that opens first.
+        tapNotification("Notifications work on this device.")
+        until("the front page") { !activity.pages.isShown && activity.opened?.way?.page == "" }
+        activity.runOnUiThread { activity.pages.show("settings/notifications") }
+        until("the page to show") { activity.pages.isShown }
+
+        // One of their own, about a lamp. The page is closed when it comes.
+        js("fetch('/api/snapshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then((r) => r.json()).then(async (h) => { const d = h.devices.find((x) => x.name === 'Corner lamp'); const go = (name, args) => fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); await go('notice.save', { trigger: { type: 'device', deviceId: d.id, prop: 'on', op: 'is', value: !d.state.on, minutes: 0 }, condition: { type: 'always' }, every: 0, step: { type: 'notify', people: [h.user.id], title: 'Lamp in {room}', message: 'It is {value} now', quiet: false } }); setTimeout(() => go('device.command', { id: d.id, set: { on: !d.state.on } }), 1500); window.saved = !d.state.on ? 'on' : 'off' })")
+        untilPage("it to be saved", "window.saved")
+        val now = js("window.saved").trim('"')
+        device.pressHome()
+        device.openNotification()
+        assertNotNull("their own arrives", device.wait(Until.findObject(By.text("Lamp in Living room")), patience))
+        assertNotNull("in their own words", device.findObject(By.text("It is $now now")))
+        picture("11-own-notification")
+        tapNotification("Lamp in Living room")
+        until("the page of the room") { activity.opened?.way?.page?.startsWith("rooms/") == true && !activity.pages.isShown }
+        see("Corner lamp")
+        press("Corner lamp on or off") // as it was, for the other tests
+        // Off again, and off the list of the home.
+        activity.runOnUiThread { activity.pages.show("settings/notifications") }
+        untilPage("the switch", "$switch?.getAttribute('aria-checked') === 'true'")
+        js("$switch.click()")
+        untilPage("it to be off", "$switch?.getAttribute('aria-checked') === 'false' && PorchlightApp.notifyId() === ''")
     }
 
     /** A Fold that opens and closes, a tablet, and large text. The app keeps its place. */

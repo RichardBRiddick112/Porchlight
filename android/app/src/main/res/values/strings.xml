@@ -6,4 +6,7 @@
     <string name="not_saved">The file couldn’t be saved. Please try again.</string>
     <string name="no_app">No app on this phone can open that link.</string>
     <string name="no_files">No app on this phone can choose a file.</string>
+    <string name="notices_urgent">Water, smoke, power and the doorbell</string>
+    <string name="notices_normal">Notifications</string>
+    <string name="notices_quiet">Without a sound</string>
 </resources>

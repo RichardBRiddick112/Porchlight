@@ -183,8 +183,17 @@ Settings, Reminders has two kinds of things to know about.
 
 Porchlight can also email the people you choose, once an account is set up in Settings, Email. Alerts are sent right away. Reminders come at 9 in the morning, and again every week until they're done.
 
-- The phone app doesn't get notifications while it's closed. Use email for that.
 - Porchlight only passes on what a smoke detector says. It never takes the place of one you can hear.
+
+## Notifications
+
+Settings, Notifications is for everyone at home, in the app and in the browser. Turn them on there on each phone or computer, and they also arrive while Porchlight is closed.
+
+- **Your own.** Choose a device and anything it does or reports, such as a door that stays open for 15 minutes, a freezer that gets too warm, a lock that's unlocked or an input that changes. A time, the sun, the weather or a calendar works too. Write the message yourself, with what the device says filled in, and see how it will look. It can be only at some times, not too often, or without a sound.
+- **From your home.** Water, smoke, a power outage, someone at the door, low batteries and reminders. Everyone chooses which of these they want.
+- The owner can also send them to others at home, and use *Send a notification* as a step in an automation.
+
+Your home encrypts every notification for one phone or browser. It travels through the maker's service (Google, Apple, Mozilla or Microsoft), which can't read it. An Android phone needs Google Play services. A browser asks for permission on Porchlight Cloud's website, because browsers only allow notifications from a website with a trusted certificate; you don't need an account there. iPhones and iPads don't get them yet.
 
 ## Garage doors
 

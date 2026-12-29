@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Link2, LogOut, Mail, Plus, Send, Tablet, Trash2 } from 'lucide-preact';
 import { attempt, rpc, start, toast } from './client.js';
 import { EmailAddress } from './email.jsx';
+import { forgetHere } from './notifications.jsx';
 import { Button, Choice, Confirm, Field, Sheet, Switch } from './ui.jsx';
 
 const ROLES = [{ value: 'member', name: 'Control the home' }, { value: 'owner', name: 'Change settings too' }];
@@ -90,7 +91,7 @@ export function PeopleSection({ home }) {
       {!p.local && <Button onClick={() => setEmailing(p)}>Email</Button>}{(owner || !p.local) && <Button onClick={() => setChanging(p)}>Password</Button>}{p.from?.length > 0 && p.id !== home.user.id && <button type="button" class="round" aria-label={`Other accounts of ${p.name}`} onClick={() => setLinked(p)}><Link2 size={18} aria-hidden="true" /></button>}{owner && p.id !== home.user.id && <button type="button" class="round" aria-label={`Remove ${p.name}`} onClick={() => setRemoving(p)}><Trash2 size={18} /></button>}</li>)}
       {invites.map((i) => <li key={i.id}><span class="list-main"><span class="disc"><Mail size={22} aria-hidden="true" /></span><span><strong class="where">{i.email}</strong><span class="muted">{i.late ? 'The invitation is too old. Send a new one.' : `Invited${i.role === 'owner' ? ' as an owner' : ''}. The link works until ${day(i.expires)}`}</span></span></span>
         <Button onClick={() => attempt('invite.send', { id: i.id }, `A new link is on its way to ${i.email}. The old one stopped working.`)}>Send again</Button><button type="button" class="round" aria-label={`Remove the invitation for ${i.email}`} onClick={() => attempt('invite.remove', { id: i.id }, 'Invitation removed. Its link stopped working.')}><Trash2 size={18} /></button></li>)}</ul>
-    <div class="button-row">{owner && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>Invite someone</Button>}{owner && <Button icon={Tablet} onClick={() => setSharing(true)}>Add a local account</Button>}<Button icon={LogOut} onClick={async () => { if (await attempt('sign-out')) start(); }}>Sign out</Button></div>
+    <div class="button-row">{owner && <Button tone="primary" icon={Plus} onClick={() => setAdding(true)}>Invite someone</Button>}{owner && <Button icon={Tablet} onClick={() => setSharing(true)}>Add a local account</Button>}<Button icon={LogOut} onClick={async () => { await forgetHere(); if (await attempt('sign-out')) start(); }}>Sign out</Button></div>
     {adding && <InviteSheet home={home} onDone={() => { setAdding(false); load(); }} onClose={() => setAdding(false)} />}
     {sharing && <LocalSheet onDone={() => { setSharing(false); load(); }} onClose={() => setSharing(false)} />}
     {emailing && <Sheet title={emailing.id === home.user.id ? 'Your email address' : `Email address of ${emailing.name}`} onClose={() => setEmailing(null)}><EmailAddress person={emailing} onSaved={() => { setEmailing(null); load(); }} /></Sheet>}
