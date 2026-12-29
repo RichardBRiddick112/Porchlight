@@ -200,7 +200,7 @@ export function ServicePage({ name }) {
   return <>
     <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, counted)}</PageHead>
     {eyes.length > 0 && <CameraWall home={home} cameras={eyes} onOpen={setOpen} />}
-    {eyes.length && !devices.length ? null : devices.length ? (name === 'lights' ? <LightRooms home={home} /> : <ByRoom home={home} devices={devices} onOpen={setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
+    {eyes.length && !devices.length ? null : devices.length ? (name === 'lights' ? <LightRooms home={home} /> : <ByRoom home={home} devices={devices} onOpen={name === 'music' ? (id) => goTo(`#/play/${encodeURIComponent(id)}`) : setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}
   </>;
 }

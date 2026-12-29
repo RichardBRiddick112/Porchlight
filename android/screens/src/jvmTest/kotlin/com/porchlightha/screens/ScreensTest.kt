@@ -85,6 +85,7 @@ class SheetTest {
         "devices" to JsonArray(h.objects("devices").map { if (it.text("name") == "Corner lamp") JsonObject(it + mapOf("state" to args("on" to true, "brightness" to 40, "ct" to 2200), "daylight" to Json.parseToJsonElement("""{"groupId":"g1","held":$held,"untilOff":false,"asleep":${asleep != "null"}}"""))) else it }),
         "naturalLight" to Json.parseToJsonElement("""{"on":true,"groups":[{"id":"g1","name":"Living spaces","asleep":$asleep}]}"""),
         "favorites" to JsonArray(listOf(Json.parseToJsonElement("""{"id":"s1","type":"sleep","groupId":"g1"}""")) + h.objects("favorites")))) }
+    @Test fun `a speaker on the Music page opens the page with its music`() = at("see/music") { _, _, web -> tap("Morning Coffee"); assertTrue(web.last().startsWith("play/")) }
     @Test fun `a light says whether it follows the day, and can go back to it`() {
         for (text in listOf(1f, 1.3f)) at("rooms/$ROOM", text = text, line = PretendLine(natural("1767229260000", "null"))) { _, line, _ ->
             tap("Corner lamp"); save("daylight-held-$text"); assertTrue(shows("Set by hand")); assertTrue(shows("Follows the day again at 1:01 AM."))

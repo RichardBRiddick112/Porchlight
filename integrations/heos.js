@@ -1,6 +1,6 @@
 /*
 Denon HEOS
-Version 1.1.1
+Version 1.1.2
 
 For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS built in, such as the Denon Home speakers.
 
@@ -12,7 +12,7 @@ For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS bu
 
 ## Music
 - Everything under Favorites in the HEOS app shows up under Music here. Add a favorite there, and it’s here right away.
-- Choose “Browse music” to look through the services in your HEOS account, such as Pandora, TuneIn or TIDAL, and to search in them. A song, album or playlist can play right away, play next, or go at the end of the queue. A station can only play right away.
+- Open the speaker’s page to look through the services in your HEOS account, such as Pandora, TuneIn or TIDAL, and to search in them. A song, album or playlist can play right away, play next, or go at the end of the queue. A station can only play right away.
 - “Queue” shows what’s lined up. Tap a song to play or remove it.
 - Some TuneIn stations only play in certain countries, or only in TuneIn’s own app. HEOS then says it can’t play them.
 - You add a service in the HEOS app. Spotify can’t be browsed from here, because it only works from its own app. Play, pause and skip do work with it.
@@ -33,6 +33,7 @@ For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS bu
 - This was tested against simulated speakers, not real ones.
 
 ## Version history
+- 1.1.2 (2026-12-29): The steps follow the new music page, where the list is on the page itself.
 - 1.1.1 (2026-12-29): TuneIn: opens the way HEOS wants it, plays stations found by searching, and shows long lists in full. When a service can’t open or play something, the message says why.
 - 1.1.0 (2026-12-26): Browse and search the music services, and see and change the queue.
 - 1.0.0 (2026-12-24): First version.
@@ -322,7 +323,7 @@ export default {
       const { list } = await l.ask('browse/get_music_sources');
       const there = (list ?? []).filter((x) => x.available === 'true' && Number(x.sid) !== INPUTS);
       return {
-        items: there.map((x) => ({ id: JSON.stringify({ sid: String(x.sid) }), name: unquote(x.name), kind: x.type === 'music_service' ? 'service' : 'folder', open: true })), more: false,
+        items: there.map((x) => ({ id: JSON.stringify({ sid: String(x.sid) }), name: unquote(x.name), kind: x.type === 'music_service' ? 'service' : 'folder', open: true, ...(Number(x.sid) === FAVORITES && { favorites: true }) })), more: false,
         note: there.some((x) => x.type === 'music_service') ? '' : 'No music services yet. Add them in the HEOS app, and type your HEOS email and password in this speaker’s settings.',
       };
     };

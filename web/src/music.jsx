@@ -1,11 +1,13 @@
 // Looking through the music a speaker can play, and what's lined up. Everything comes from the speaker while someone looks.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AudioLines, ChevronLeft, ChevronRight, Disc3, Folder, ListEnd, ListMusic, ListStart, Mic, Music, Play, Plus, Radio, Search, Trash2, X } from 'lucide-preact';
+import { AudioLines, ChevronLeft, ChevronRight, Disc3, Folder, Heart, ListEnd, ListMusic, ListStart, Mic, Music, Play, Plus, Radio, Search, Trash2, X } from 'lucide-preact';
 import { attempt, command, rpc, toast } from './client.js';
-import { Button, Choice, Confirm, Sheet } from './ui.jsx';
+import { goTo } from './route.js';
+import { Button, Choice, Confirm } from './ui.jsx';
 
-const ICONS = { service: AudioLines, add: Plus, folder: Folder, artist: Mic, album: Disc3, playlist: ListMusic, song: Music, station: Radio };
-const SAID = { now: 'Playing', next: 'Plays next', add: 'Added to the queue' };
+const ICONS = { service: AudioLines, add: Plus, folder: Folder, artist: Mic, album: Disc3, playlist: ListMusic, song: Music, station: Radio, favorite: Heart };
+const FEW = 6; // favorites at the start; the rest is under Favorites
+const SAID = { next: 'Plays next', add: 'Added to the queue' };
 
 /** A list that grows a page at a time. @param load gets where to start, and `again` changes when everything is different */
 function usePages(load, again) {
@@ -27,10 +29,10 @@ function usePages(load, again) {
   return { got, problem, busy, more: () => read(got.items.length, true), again: (keep) => read(0, keep) };
 }
 
-/** One line. A tap goes into it or shows what can be done with it. */
-function Line({ item, now, open, onTap, children }) {
+/** One line. A tap goes into it, plays it, or shows what can be done with it. */
+function Line({ item, now, busy, open, onTap, children }) {
   const I = ICONS[item.kind] ?? Music;
-  return <li class={now ? 'is-now' : ''}><button type="button" aria-expanded={item.open ? undefined : open} aria-current={now ? 'true' : undefined} onClick={onTap}><I size={22} strokeWidth={1.5} aria-hidden="true" /><span class="music-words"><b>{item.name}</b>{item.about && <small>{item.about}</small>}</span>{item.open ? <ChevronRight size={18} aria-hidden="true" /> : now ? <span class="music-on">On now</span> : null}</button>{open && <div class="music-do">{children}</div>}</li>;
+  return <li class={now ? 'is-now' : ''}><button type="button" aria-expanded={children && !item.open ? Boolean(open) : undefined} aria-current={now ? 'true' : undefined} onClick={onTap}><I size={22} strokeWidth={1.5} aria-hidden="true" /><span class="music-words"><b>{item.name}</b>{item.about && <small>{item.about}</small>}</span>{item.open ? <ChevronRight size={18} aria-hidden="true" /> : busy ? <span class="music-on">Starting…</span> : now ? <span class="music-on">On now</span> : null}</button>{open && <div class="music-do">{children}</div>}</li>;
 }
 
 function PlayButtons({ item, onPlay }) {
@@ -56,18 +58,30 @@ function SignIn({ name, page, onCheck }) {
     <p class="help" role="status">Waiting for you to sign in…</p><p class="help">Also add {name} in the Sonos app if it isn’t there yet. The speakers play it with that account.</p></div>;
 }
 
+const Sources = ({ d, list, kind }) => <ul class="music-list">{list.map((s) => <Line key={s.id} item={{ name: s.name, kind }} now={d.state.source === s.id} onTap={() => command(d, { source: s.id })} />)}</ul>;
+
 /** One folder, service, album or search. */
 function Shelf({ d, at, onOpen, onPlay, onService, onHome }) {
   const pages = usePages((from) => rpc('music.browse', { id: d.id, path: at.id, search: at.search, from }), 0);
   const [open, setOpen] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const playNow = async (item, n) => { setBusy(n); await onPlay(item, 'now'); setBusy(null); };
   const { got } = pages;
   useEffect(() => { if (got?.searchBy) onService(got.searchBy); }, [got?.searchBy]);
   // Its own sockets, such as the TV, are music of a kind too.
-  const sockets = at.id || at.search ? [] : (d.meta.sources ?? []).filter((s) => !s.id.startsWith('fav:'));
+  const start = !at.id && !at.search;
+  const sources = start ? d.meta.sources ?? [] : [];
+  const favorites = sources.filter((s) => s.id.startsWith('fav:')).slice(0, FEW);
+  const sockets = sources.filter((s) => !s.id.startsWith('fav:'));
   if (got?.signIn) return <SignIn name={at.name} page={got.signIn} onCheck={() => pages.again(true)} />;
-  return <>{at.play && <div class="music-do is-all"><PlayButtons item={at} onPlay={onPlay} /></div>}
-    <Pages pages={pages} empty={at.search ? `Nothing found for “${at.search.text}”.` : 'There’s nothing here yet.'}>{(item, n) => <Line key={`${n}${item.id}`} item={item} open={open === n} onTap={() => (item.open ? onOpen(item) : setOpen(open === n ? null : n))}><PlayButtons item={item} onPlay={onPlay} /></Line>}</Pages>
-    {got && sockets.length > 0 && <><h3 class="music-head">On this speaker</h3><ul class="music-list">{sockets.map((s) => <Line key={s.id} item={{ name: s.name, kind: 'service' }} now={d.state.source === s.id} onTap={() => command(d, { source: s.id })} />)}</ul></>}
+  return <>{favorites.length > 0 && <><h3 class="music-head">Favorites</h3><Sources d={d} list={favorites} kind="favorite" /><h3 class="music-head">Browse</h3></>}
+    {at.play && <div class="music-do is-all"><PlayButtons item={at} onPlay={onPlay} /></div>}
+    <Pages pages={pages} empty={at.search ? `Nothing found for “${at.search.text}”.` : 'There’s nothing here yet.'}>{(item, n) => {
+      // A station can't wait its turn, so a tap plays it.
+      const choices = !item.open && item.queue;
+      return <Line key={`${n}${item.id}`} item={!item.favorites || !favorites.length ? item : { ...item, name: 'All favorites' }} busy={busy === n} open={choices && open === n} onTap={() => (item.open ? onOpen(item) : choices ? setOpen(open === n ? null : n) : playNow(item, n))}>{choices && <PlayButtons item={item} onPlay={onPlay} />}</Line>;
+    }}</Pages>
+    {got && sockets.length > 0 && <><h3 class="music-head">On this speaker</h3><Sources d={d} list={sockets} kind="service" /></>}
     {got?.signOut && <Button tone="quiet" onClick={async () => { if (await attempt('music.signOut', { id: d.id, path: at.id }, `Signed out of ${at.name}`) !== undefined) onHome(); }}>Sign out of {at.name}</Button>}
     {got?.note && <p class="help">{got.note}</p>}</>;
 }
@@ -88,11 +102,11 @@ function Browse({ d }) {
   const key = trail.map((t) => `${t.id}${t.search ? `?${t.search.by}:${t.search.text}` : ''}`).join('>');
   return <>
     {trail.length > 1 && <div class="music-at"><button type="button" class="round" aria-label={`Back to ${trail.at(-2).name}`} onClick={back}><ChevronLeft size={22} aria-hidden="true" /></button><h3>{at.name}</h3></div>}
-    {kinds.length > 0 && !at.play && <form class="music-search" role="search" onSubmit={(e) => { e.preventDefault(); search(chosen); }}>
+    {kinds.length > 0 && !at.play && <form class="music-search" role="search" onSubmit={(e) => { e.preventDefault(); e.currentTarget.querySelector('input').blur(); search(chosen); }}>
       <label><Search size={20} aria-hidden="true" /><input type="search" aria-label={`Search ${trail[place].id ? trail[place].name : 'the music library'}`} placeholder={`Search ${trail[place].id ? trail[place].name : 'your library'}`} value={text} maxLength={100} enterkeyhint="search" onInput={(e) => setText(e.currentTarget.value)} /></label>
       {(text.trim() || at.search) && kinds.length > 1 && <Choice small label="What to look for" value={chosen} options={kinds.map((k) => ({ value: k.id, name: k.name }))} onChange={(k) => { setKind(k); search(k); }} />}
     </form>}
-    <Shelf key={key} d={d} at={at} onPlay={play} onHome={() => setTrail(trail.slice(0, 1))} onService={(list) => setBy((old) => ({ ...old, [trail.length - 1]: at.search ? [] : list }))} onOpen={(item) => setTrail([...trail, item])} />
+    <div class="music-scroll" key={key}><Shelf d={d} at={at} onPlay={play} onHome={() => setTrail(trail.slice(0, 1))} onService={(list) => setBy((old) => ({ ...old, [trail.length - 1]: at.search ? [] : list }))} onOpen={(item) => setTrail([...trail, item])} /></div>
   </>;
 }
 
@@ -108,24 +122,22 @@ function Queue({ d }) {
     await attempt('music.change', { id: d.id, item: item?.id, name: item?.name, what });
     pages.again(true);
   };
-  return <><Pages pages={pages} empty="Nothing is lined up. Choose Browse, and add a song or an album.">{(item) => <Line key={item.id} item={item} now={item.id === pages.got.now} open={open === item.id} onTap={() => setOpen(open === item.id ? null : item.id)}><Button tone="primary" icon={Play} onClick={() => change(item, 'play')}>Play now</Button><Button icon={X} onClick={() => change(item, 'remove')}>Remove</Button></Line>}</Pages>
+  return <div class="music-scroll"><Pages pages={pages} empty="Nothing is lined up. Choose Browse, and add a song or an album.">{(item) => <Line key={item.id} item={item} now={item.id === pages.got.now} open={open === item.id} onTap={() => setOpen(open === item.id ? null : item.id)}><Button tone="primary" icon={Play} onClick={() => change(item, 'play')}>Play now</Button><Button icon={X} onClick={() => change(item, 'remove')}>Remove</Button></Line>}</Pages>
     {pages.got?.items.length > 0 && <Button tone="quiet" icon={Trash2} onClick={() => setAsking(true)}>Empty the queue</Button>}
-    {asking && <Confirm title="Empty the queue?" text={`Everything that’s lined up on ${d.name} goes away, and the music stops.`} yes="Empty it" onYes={() => change(null, 'clear')} onClose={() => setAsking(false)} />}</>;
+    {asking && <Confirm title="Empty the queue?" text={`Everything that’s lined up on ${d.name} goes away, and the music stops.`} yes="Empty it" onYes={() => change(null, 'clear')} onClose={() => setAsking(false)} />}</div>;
 }
 
-export function MusicSheet({ d, onClose }) {
+/** What the speaker can play, on its own page. @param children go next to the tabs. */
+export function MusicList({ d, children }) {
   const [tab, setTab] = useState('browse');
-  const on = [d.state.title, d.state.artist].filter(Boolean).join(', ');
-  return <Sheet wide title={d.name} sub={on ? `${d.state.playback === 'playing' ? 'Playing' : 'Paused'}: ${on}` : 'Nothing is playing'} onClose={onClose}><div class="music">
-    <Choice label="Music" value={tab} options={[{ value: 'browse', name: 'Browse' }, { value: 'queue', name: 'Queue' }]} onChange={setTab} />
+  return <div class="music">
+    <div class="music-top"><Choice label="Music" value={tab} options={[{ value: 'browse', name: 'Browse' }, { value: 'queue', name: 'Queue' }]} onChange={setTab} />{children}</div>
     {tab === 'browse' ? <Browse d={d} /> : <Queue d={d} />}
-  </div></Sheet>;
+  </div>;
 }
 
-/** The box that shows what's on. A tap opens the rest. */
+/** The box that shows what's on. A tap goes to the speaker's page, where the rest is. */
 export function MusicBox({ d, name }) {
-  const [open, setOpen] = useState(false);
   const { title, artist } = d.state;
-  return <><button type="button" class="music-box" disabled={!d.online} aria-haspopup="dialog" onClick={() => setOpen(true)}><Music size={22} strokeWidth={1.5} aria-hidden="true" /><span class="music-words"><b>{title || 'Choose music'}</b><small>{[artist, name && d.name].filter(Boolean).join(', ') || 'Browse music and the queue'}</small></span><Search size={20} aria-hidden="true" /></button>
-    {open && <MusicSheet d={d} onClose={() => setOpen(false)} />}</>;
+  return <button type="button" class="music-box" disabled={!d.online} onClick={() => goTo(`#/play/${encodeURIComponent(d.id)}`)}><Music size={22} strokeWidth={1.5} aria-hidden="true" /><span class="music-words"><b>{title || 'Choose music'}</b><small>{[artist, name && d.name].filter(Boolean).join(', ') || 'Browse music and the queue'}</small></span><ChevronRight size={20} aria-hidden="true" /></button>;
 }

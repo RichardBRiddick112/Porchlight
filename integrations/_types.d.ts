@@ -269,8 +269,8 @@ export interface Context {
   log(...message: unknown[]): void;
 }
 
-/** One line in the music browser. `open` goes into it, `play` plays it, and `queue` means it can also wait its turn. */
-export interface MusicItem { id: string; name: string; about?: string; kind?: 'service' | 'folder' | 'artist' | 'album' | 'playlist' | 'song' | 'station'; open?: boolean; play?: boolean; queue?: boolean }
+/** One line in the music browser. `favorites` is the folder with everything that `sources` has as `fav:…`. `open` goes into it, `play` plays it, and `queue` means it can also wait its turn. */
+export interface MusicItem { id: string; name: string; about?: string; kind?: 'service' | 'folder' | 'artist' | 'album' | 'playlist' | 'song' | 'station'; open?: boolean; play?: boolean; queue?: boolean; favorites?: boolean }
 
 export interface Connection {
   /** `device` also holds what it's doing now, as `device.state`. If this throws, the screen goes back to how it was. */

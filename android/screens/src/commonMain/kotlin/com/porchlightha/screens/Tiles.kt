@@ -45,15 +45,16 @@ val Corner = RoundedCornerShape(20.dp)
     layout(limits.maxWidth, high.sum() + g * (rows.size - 1).coerceAtLeast(0)) { var y = 0; placed.forEachIndexed { n, r -> for ((x, p) in r) p.place(x, y); y += high[n] + g } }
 }
 
-/** A device: what it's doing, and the one thing people do with it most. @param slim as narrow as half a phone */
-@Composable fun Tile(d: Device, slim: Boolean, modifier: Modifier = Modifier) {
+/** A device: what it's doing, and the one thing people do with it most. @param slim as narrow as half a phone
+ *  @param opens what a tap does instead of showing the controls */
+@Composable fun Tile(d: Device, slim: Boolean, modifier: Modifier = Modifier, opens: (() -> Unit)? = null) {
     val sheets = LocalSheets.current
     val home = LocalStore.current.home!!
     val on = d.online && d.isOn
     val glow = glowOf(d)
     val back by animateColorAsState(if (d.alarms) look.badBg else if (!d.online) look.surface.mix(look.bg, .45f) else if (on) look.surface.mix(glow, look.tint) else look.surface)
     val level by animateFloatAsState(if (!on) 0f else ((if (d.can("brightness")) d.state.number("brightness") else if (d.can("speed")) d.state.number("speed") else null) ?: 0.0).toFloat() / 100)
-    Box(modifier.tap("Open controls", shape = Corner) { sheets.device(d.id) }.background(back).then(if (d.alarms) Modifier.border(2.dp, look.bad, Corner) else Modifier).heightIn(min = if (slim) 96.dp else 84.dp)) {
+    Box(modifier.tap("Open controls", shape = Corner) { opens?.invoke() ?: sheets.device(d.id) }.background(back).then(if (d.alarms) Modifier.border(2.dp, look.bad, Corner) else Modifier).heightIn(min = if (slim) 96.dp else 84.dp)) {
         val line = @Composable { Words(status(d, home), size = if (slim) 14.5.sp else 15.6.sp, color = if (!d.online) look.bad else if (on) look.ink.copy(.78f) else look.muted, lines = 1) }
         if (slim) Column(Modifier.fillMaxSize().padding(12.dp, 10.dp), Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Disc(kindIcon(d), on, glow, 36.dp, d.alarms); TileControl(d, small = true) }
