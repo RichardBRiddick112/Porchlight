@@ -63,6 +63,22 @@ test('HEOS: looks through the services, searches, and plays now, next or later',
   await assert.rejects(call('play', { item: '{"sid":"1\\r\\nheos://x"}' }), /Go back/);
 });
 
+test('HEOS: TuneIn is in the list whatever HEOS says about it, also without an account', async () => {
+  const fake = await fakes.heos();
+  const { state } = fake;
+  const { call } = await home('heos', fake, 'Kitchen speaker');
+  const list = async () => { const r = await call('browse', {}); return [names(r), r.note]; };
+  let [there, note] = await list();
+  assert.deepEqual(there, ['TuneIn', 'Favorites'], 'marked unavailable, and still there');
+  assert.match(note, /more music services, add them in the HEOS app/);
+  state.old = true;
+  assert.deepEqual((await list())[0], ['TuneIn', 'Favorites'], 'a speaker that doesn’t know “refresh”');
+  state.tuneIn = 'missing';
+  [there] = await list();
+  assert.deepEqual(there, ['TuneIn', 'Favorites'], 'left out, but it opens');
+  await fake.close?.();
+});
+
 test('HEOS: TuneIn opens, shows long lists, plays stations from a list and from a search, and says why one doesn’t play', async () => {
   const fake = await fakes.heos();
   const { state } = fake;
