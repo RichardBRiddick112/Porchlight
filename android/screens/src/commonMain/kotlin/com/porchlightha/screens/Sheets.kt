@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,11 +15,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -48,7 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-class SheetInfo(val title: String, val sub: String = "", val footer: (@Composable (close: () -> Unit) -> Unit)? = null, val body: @Composable ColumnScope.(close: () -> Unit) -> Unit)
+/** @param side slides in from the right, as tall as the screen, and has no header of its own */
+class SheetInfo(val title: String, val sub: String = "", val side: Boolean = false, val footer: (@Composable (close: () -> Unit) -> Unit)? = null, val body: @Composable ColumnScope.(close: () -> Unit) -> Unit)
 
 /** What's open on top of the page. Each comes up from the bottom, and can be pulled down again. */
 @Stable class Sheets {
@@ -68,7 +74,7 @@ class SheetInfo(val title: String, val sub: String = "", val footer: (@Composabl
 }
 val LocalSheets = staticCompositionLocalOf { Sheets() }
 
-@Composable fun SheetHost(sheets: Sheets) { for ((id, what) in sheets.open.toList()) key(id) { what()?.let { OneSheet(it, id in sheets.leaving, { if (id !in sheets.leaving) sheets.leaving.add(id) }) { sheets.gone(id) } } ?: LaunchedEffect(Unit) { sheets.gone(id) } } }
+@Composable fun SheetHost(sheets: Sheets) { for ((id, what) in sheets.open.toList()) key(id) { what()?.let { (if (it.side) ::SideSheet else ::OneSheet)(it, id in sheets.leaving, { if (id !in sheets.leaving) sheets.leaving.add(id) }) { sheets.gone(id) } } ?: LaunchedEffect(Unit) { sheets.gone(id) } } }
 
 @Composable private fun OneSheet(sheet: SheetInfo, leaving: Boolean, close: () -> Unit, gone: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val scope = rememberCoroutineScope()
@@ -101,6 +107,24 @@ val LocalSheets = staticCompositionLocalOf { Sheets() }
         }
         if (!wide) Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
     }
+}
+
+@Composable private fun SideSheet(sheet: SheetInfo, leaving: Boolean, close: () -> Unit, gone: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val scope = rememberCoroutineScope()
+    val motion = LocalMotion.current
+    val out = remember { Animatable(1f) } // 0 is all the way in
+    var wide = remember { 1f }
+    val shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
+    LaunchedEffect(leaving) {
+        if (!leaving) { if (motion) out.animateTo(0f, spring(.9f, Spring.StiffnessMediumLow)) else out.snapTo(0f) }
+        else { if (motion) out.animateTo(1f, tween(220)); gone() }
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out.value.coerceIn(0f, 1f) }.background(Color(0xFF080706).copy(.6f)).pointerInput(Unit) { detectTapGestures { close() } })
+    Column(Modifier.align(Alignment.CenterEnd).widthIn(max = 340.dp).fillMaxWidth(.8f).fillMaxHeight().onSizeChanged { wide = it.width.toFloat() }
+        .graphicsLayer { translationX = out.value.coerceAtLeast(0f) * wide }.clip(shape).background(look.surface).pointerInput(Unit) { detectTapGestures { } }.semantics { paneTitle = sheet.title }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(onDragEnd = { if (out.value > .22f) close() else scope.launch { out.animateTo(0f, spring(.9f)) } }, onDragCancel = { scope.launch { out.animateTo(0f) } }) { _, by -> scope.launch { out.snapTo((out.value + by / wide).coerceIn(0f, 1f)) } }
+        }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)).verticalScroll(rememberScrollState()).padding(12.dp)) { sheet.body(this, close) }
 }
 
 /** Buttons next to each other, each with the same share of the width. */

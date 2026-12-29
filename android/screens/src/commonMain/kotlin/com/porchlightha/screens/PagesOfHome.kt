@@ -133,7 +133,7 @@ private fun loose(home: Home) = home.visible.filter { d -> home.room(d.roomId) =
 @Composable fun RoomsPage() = Page {
     val home = LocalStore.current.home!!
     val go = LocalGo.current
-    PageHead("Rooms") { if (home.isOwner) Btn("Add a device", icon = "Plus", tone = Tone.Primary) { go("add") } }
+    PageHead("Rooms") { if (home.isOwner) Btn(if (LocalWidth.current / androidx.compose.ui.platform.LocalDensity.current.fontScale > 350.dp) "Add a device" else "Add", icon = "Plus", tone = Tone.Primary) { go("add") } }
     val rest = loose(home)
     val rooms = home.rooms.map { r -> r to home.visible.filter { it.roomId == r.id && !it.offRoom } } + if (rest.isEmpty()) emptyList() else listOf(Room.LOOSE to rest)
     if (rooms.isEmpty()) Empty("House", "No rooms yet", "Add rooms in Settings to keep your devices organized.")

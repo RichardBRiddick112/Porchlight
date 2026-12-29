@@ -121,9 +121,17 @@ class SheetTest {
         at("see/lights/none") { _, _, _ -> assertTrue(shows("Gazebo scenes")); assertTrue(!shows("Not responding")); save("scenes-loose") }
         at("see/plugs") { _, _, _ -> assertTrue(shows("Coffee maker")); assertTrue(!shows("Kitchen scenes")) }
     }
+    @Test fun `the side bar has what doesn't fit at the top, and a phone that's open doesn't need it`() {
+        for ((width, text) in listOf(384 to 1.3f, 344 to 1.3f)) at("rooms", width, text = text) { way, _, web ->
+            assertTrue(!shows("Automations")); save("side-closed-$width"); tap("Menu"); save("side-$width"); assertTrue(shows("How your home works"))
+            tap("Close"); assertTrue(!shows("How your home works")); tap("Menu"); tap("Scenes"); assertEquals("scenes", way.page)
+            tap("Menu"); save("side-here-$width"); tap("Settings"); assertEquals("settings", web.last())
+        }
+        at("rooms", 762, text = 1.3f) { _, _, _ -> save("side-open-fold"); assertTrue(!shows("Menu") && shows("Automations") && shows("Settings")) }
+    }
     @Test fun `every address leads to a page here or on the web`() = at("") { way, _, web ->
         tap("Rooms"); assertEquals("rooms", way.page); tap("Kitchen"); assertTrue(way.page.startsWith("rooms/")); tap("Back"); assertEquals("rooms", way.page)
-        tap("Automations"); assertEquals("rooms", way.page); assertEquals(listOf("automations"), web.take(1))
+        tap("Menu"); save("side"); tap("Automations"); assertTrue(!shows("What happens by itself")); assertEquals("rooms", way.page); assertEquals(listOf("automations"), web.take(1))
         way.go(""); wait(); tap("Edit"); assertEquals(" (edit)", web.last())
         tap("Apple TV"); wait(); save("which-room"); assertTrue(shows("Which room?"))
     }

@@ -83,6 +83,8 @@ class AppTest {
         try { device.findObject(By.pkg(context.packageName).textStartsWith(button))?.click() } catch (e: StaleObjectException) { /* moved */ }
         device.wait(Until.gone(By.pkg(context.packageName).textStartsWith(page)), 5000)
     }
+    /** On a phone these are in the side bar. */
+    private fun fromMenu(text: String) { press("Menu"); tap(text) }
     private fun press(says: String) = touch(By.pkg(context.packageName).descStartsWith(says), says) { it.click() }
     private fun type(text: String) = touch(By.pkg(context.packageName).clazz("android.widget.EditText"), "a field to type in") { it.text = text }
     private fun gone(text: String) = until("$text to go away") { !device.hasObject(By.pkg(context.packageName).textStartsWith(text)) }
@@ -131,7 +133,7 @@ class AppTest {
         see("Corner lamp")
 
         // Everything else is the home's own page, at the secure address that only this app trusts, and signed in already.
-        tap("Settings")
+        fromMenu("Settings")
         untilPage("the settings", "location.hash === '#/settings' && document.body.innerText.includes('Backup')")
         until("the page to show") { activity.pages.isShown }
         assertEquals("\"https://10.0.2.2:8343\"", js("location.origin"))
@@ -162,7 +164,7 @@ class AppTest {
         until("the native screen") { !activity.pages.isShown }
         see("Corner lamp")
         // The menu of a web page leads to native screens too.
-        tap("Automations")
+        fromMenu("Automations")
         until("the automations") { activity.pages.isShown }
         js("location.hash = '#/scenes'")
         until("the native scenes") { !activity.pages.isShown }
@@ -185,7 +187,7 @@ class AppTest {
         press("Corner lamp on or off")
         see("2 lights on")
         // The web pages take the same way.
-        tap("Settings")
+        fromMenu("Settings")
         untilPage("the settings", "location.hash === '#/settings' && document.body.innerText.includes('Backup')")
         assertEquals("\"https://10.255.255.1:8343\"", js("location.origin"))
         js("window.live = ''; { const s = new WebSocket('wss://' + location.host + '/live'); s.onopen = () => { live = 'open' }; s.onerror = () => { live = 'error' } }")
@@ -204,7 +206,7 @@ class AppTest {
     @Test fun showsNotificationsAlsoWhenTheAppIsClosed() {
         InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         connect()
-        tap("Settings")
+        fromMenu("Settings")
         untilPage("the settings", "document.body.innerText.includes('Backup')")
         js("location.hash = '#/settings/notifications'")
         val switch = "document.querySelector('.notify-here .switch')"
@@ -262,8 +264,8 @@ class AppTest {
         launch()
         see("3 lights on")
         picture("8-larger-text")
-        assertTrue("the whole menu is on the screen", see("Automations").visibleBounds.right <= device.displayWidth)
-        tap("Settings")
+        assertTrue("the whole menu is on the screen", find(By.pkg(context.packageName).descStartsWith("Menu"), "Menu").visibleBounds.right <= device.displayWidth)
+        fromMenu("Settings")
         untilPage("the settings", "location.hash === '#/settings' && document.body.innerText.includes('Backup')")
         var zoom = 0
         InstrumentationRegistry.getInstrumentation().runOnMainSync { zoom = web().settings.textZoom }

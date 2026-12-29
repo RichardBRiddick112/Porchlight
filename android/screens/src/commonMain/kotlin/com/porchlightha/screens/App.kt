@@ -100,6 +100,9 @@ import org.jetbrains.compose.resources.painterResource
     /** To the page before this one. @param otherwise where to go when this page was opened directly */
     fun back(otherwise: String = ""): Boolean { if (stack.size < 2) return false; stack = if (otherwise.isNotEmpty() && stack[stack.size - 2] != otherwise) listOf("", otherwise) else stack.dropLast(1); return true }
 }
+/** On a phone only Rooms stays at the top; the rest is in the side bar. The web has the same list (`side.jsx`). */
+private class InSide(val key: String, val name: String, val text: String, val icon: String)
+private val SIDE = listOf(InSide("scenes", "Scenes", "Many things in one tap", "Sparkles"), InSide("automations", "Automations", "What happens by itself", "Workflow"), InSide("settings", "Settings", "How your home works", "Settings"))
 private val MENU = linkedMapOf("settings" to "Settings", "rooms" to "Rooms", "scenes" to "Scenes", "automations" to "Automations")
 
 /**
@@ -182,24 +185,39 @@ private val MENU = linkedMapOf("settings" to "Settings", "rooms" to "Rooms", "sc
 
 @Composable private fun Menu(page: String) = BoxWithConstraints(Modifier.fillMaxWidth(), Alignment.Center) {
     val slim = !isWide
+    val phone = LocalWidth.current <= 600.dp
     val go = LocalGo.current
+    val sheets = LocalSheets.current
     Row(Modifier.widthIn(max = 1280.dp).fillMaxWidth().padding(horizontal = if (slim) 10.dp else edge).padding(top = if (slim) 8.dp else 16.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         Row(Modifier.tap { go("") }.heightIn(min = 48.dp).padding(horizontal = 6.dp).semantics { contentDescription = "Home"; selected = page.isEmpty() }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Mark(); if (!slim) Words("Porchlight", size = 18.7.sp, weight = Medium) }
         if (!slim) Box(Modifier.weight(1f))
         // All four fit next to each other, whatever size someone set for text.
-        val fit = if (slim) fitting(MENU.values.toList(), 16.sp, Medium, this@BoxWithConstraints.maxWidth - (20 + 44 + 4 * 10).dp) else 1f
-        val items: @Composable () -> Unit = { for ((key, name) in MENU) {
+        val fit = if (slim && !phone) fitting(MENU.values.toList(), 16.sp, Medium, this@BoxWithConstraints.maxWidth - (20 + 44 + 4 * 10).dp) else 1f
+        val items: @Composable () -> Unit = { for ((key, name) in MENU) if (!phone || key == "rooms") {
             val here = page.substringBefore('/') == key
             val color by animateColorAsState(if (here || page.isEmpty()) look.ink else look.muted)
             val line by animateFloatAsState(if (here) 1f else 0f, spring(.8f, Spring.StiffnessMediumLow))
             val lamp = look.lamp
-            Box((if (slim) Modifier.widthIn(min = 44.dp) else Modifier.padding(horizontal = 10.dp)).tap { go(key) }.heightIn(min = 48.dp).semantics { selected = here }
+            Box((if (slim && !phone) Modifier.widthIn(min = 44.dp) else Modifier.padding(horizontal = 10.dp)).tap { go(key) }.heightIn(min = 48.dp).semantics { selected = here }
                 .drawBehind { if (line > 0) drawRect(lamp, Offset(size.width * (1 - line) / 2, size.height - 2.dp.toPx()), Size(size.width * line, 2.dp.toPx())) }.padding(horizontal = 2.dp), Alignment.Center) {
-                Words(name, size = if (slim) 16.sp * fit else 17.sp, weight = Medium, color = color, lines = 1)
+                Words(name, size = if (phone) 18.sp else if (slim) 16.sp * fit else 17.sp, weight = Medium, color = color, lines = 1)
             }
         } }
         // Every word gets the width it needs, and what's left goes between them.
-        if (slim) Row(Modifier.weight(1f).padding(start = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { items() } else items()
+        if (phone) { items(); Box(Modifier.weight(1f)); Round("Menu", "Menu", size = 48.dp, strong = true) { sheets.show { if (LocalWidth.current > 600.dp) null else SheetInfo("Menu", side = true) { close -> Side(page, close) } } } }
+        else if (slim) Row(Modifier.weight(1f).padding(start = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { items() } else items()
+    }
+}
+
+@Composable private fun Side(page: String, close: () -> Unit) {
+    val go = LocalGo.current
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Mark(); Words("Porchlight", Modifier.weight(1f), size = 18.7.sp, weight = Medium); Round("X", "Close", onClick = close) }
+    for (s in SIDE) {
+        val here = page.substringBefore('/') == s.key
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).tap(shape = RoundedCornerShape(18.dp)) { close(); go(s.key) }.semantics { selected = here }.background(if (here) look.surface.mix(look.accent, .16f) else Color.Transparent).heightIn(min = 68.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Icon(s.icon, size = 24.dp, color = look.accent)
+            Column(Modifier.weight(1f)) { Words(s.name, size = 18.7.sp, weight = Medium); Words(s.text, size = 15.6.sp, color = look.muted) }
+        }
     }
 }
 
