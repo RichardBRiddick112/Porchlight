@@ -30,9 +30,9 @@ function usePages(load, again) {
 }
 
 /** One line. A tap goes into it, plays it, or shows what can be done with it. */
-function Line({ item, now, busy, open, onTap, children }) {
+function Line({ item, now, idle, busy, open, onTap, children }) {
   const I = ICONS[item.kind] ?? Music;
-  return <li class={now ? 'is-now' : ''}><button type="button" aria-expanded={children && !item.open ? Boolean(open) : undefined} aria-current={now ? 'true' : undefined} onClick={onTap}><I size={22} strokeWidth={1.5} aria-hidden="true" /><span class="music-words"><b>{item.name}</b>{item.about && <small>{item.about}</small>}</span>{item.open ? <ChevronRight size={18} aria-hidden="true" /> : busy ? <span class="music-on">Starting…</span> : now ? <span class="music-on">On now</span> : null}</button>{open && <div class="music-do">{children}</div>}</li>;
+  return <li class={now ? 'is-now' : ''}><button type="button" aria-expanded={children && !item.open ? Boolean(open) : undefined} aria-current={now ? 'true' : undefined} onClick={onTap}><I size={22} strokeWidth={1.5} aria-hidden="true" /><span class="music-words"><b>{item.name}</b>{item.about && <small>{item.about}</small>}</span>{item.open ? <ChevronRight size={18} aria-hidden="true" /> : busy ? <span class="music-on">Starting…</span> : now ? <span class="music-on">{idle ? 'Paused' : 'On now'}</span> : null}</button>{open && <div class="music-do">{children}</div>}</li>;
 }
 
 function PlayButtons({ item, onPlay }) {
@@ -58,7 +58,7 @@ function SignIn({ name, page, onCheck }) {
     <p class="help" role="status">Waiting for you to sign in…</p><p class="help">Also add {name} in the Sonos app if it isn’t there yet. The speakers play it with that account.</p></div>;
 }
 
-const Sources = ({ d, list, kind }) => <ul class="music-list">{list.map((s) => <Line key={s.id} item={{ name: s.name, kind }} now={d.state.source === s.id} onTap={() => command(d, { source: s.id })} />)}</ul>;
+const Sources = ({ d, list, kind }) => <ul class="music-list">{list.map((s) => <Line key={s.id} item={{ name: s.name, kind }} now={d.state.source === s.id} idle={d.state.playback !== 'playing'} onTap={() => command(d, { source: s.id })} />)}</ul>;
 
 /** One folder, service, album or search. */
 function Shelf({ d, at, onOpen, onPlay, onService, onHome }) {

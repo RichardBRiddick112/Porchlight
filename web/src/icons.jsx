@@ -1,11 +1,11 @@
 // Icons for the bar at the bottom and for buttons: the ones that come with the app, and pictures people add themselves.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AlarmClock, Bell, Bike, Building2, CalendarDays, Church, CloudSun, Dog, Dumbbell, Fan, Flame, Flower2, Gift, Headphones, Heart, House, ImagePlus, KeyRound, Lamp, Leaf, Lightbulb, Mic, Monitor, PawPrint, Plug, Power, Projector, Shield, Snowflake, Sparkles, Speaker, Star, Sun, Thermometer, TreePine, Umbrella, Users, Utensils, Waves, Wine, Wrench, Zap } from 'lucide-preact';
+import { AlarmClock, Antenna, Baby, Bath, Bed, Beer, Bell, Bike, Bird, Blinds, BookOpen, Briefcase, BrushCleaning, Building2, Cake, CalendarDays, Camera, Car, Cast, Cat, ChefHat, Church, CloudMoon, CloudSun, Coffee, Dices, Dog, Drama, Drum, Dumbbell, Fan, Fish, Flame, FlameKindling, Flower2, Football, Ghost, Gift, Globe, Goal, GraduationCap, Guitar, Headphones, Heart, HeartPulse, House, ImagePlus, Joystick, KeyRound, Lamp, Laptop, Leaf, Lightbulb, Lock, Luggage, Martini, Mic, Monitor, Newspaper, Palette, PawPrint, Piano, Pizza, Plane, Plug, Podcast, Popcorn, Power, Projector, Puzzle, RobotVacuum, Rocket, Sailboat, SatelliteDish, Shield, Siren, Snowflake, Sparkles, Speaker, Spotlight, Sprout, Star, Sun, Sunrise, Sunset, Thermometer, ToyBrick, TreePalm, TreePine, Trophy, Umbrella, Users, Utensils, Video, Volleyball, WashingMachine, Waves, Wine, Wrench, Zap } from 'lucide-preact';
 import { app, rpc, toast } from './client.js';
-import { ACTIVITY_ICONS, Button, Switch } from './ui.jsx';
+import { ACTIVITY_ICONS, Button, Fireplace, Grill, IconPicker, Switch } from './ui.jsx';
 
-export const ALL_ICONS = { ...ACTIVITY_ICONS, sparkles: Sparkles, star: Star, heart: Heart, home: House, light: Lightbulb, lamp: Lamp, power: Power, plug: Plug, fan: Fan, sun: Sun, weather: CloudSun, temperature: Thermometer, snow: Snowflake, flame: Flame, pool: Waves, garden: Flower2, leaf: Leaf, tree: TreePine, patio: Umbrella, shield: Shield, key: KeyRound, bell: Bell, clock: AlarmClock, calendar: CalendarDays, speaker: Speaker, headphones: Headphones, mic: Mic, projector: Projector, monitor: Monitor, kitchen: Utensils, wine: Wine, gym: Dumbbell, bike: Bike, dog: Dog, pets: PawPrint, people: Users, gift: Gift, office: Building2, church: Church, tools: Wrench };
-const FIRST = 14;
+export const ALL_ICONS = { ...ACTIVITY_ICONS, sparkles: Sparkles, star: Star, heart: Heart, home: House, light: Lightbulb, lamp: Lamp, power: Power, plug: Plug, fan: Fan, sun: Sun, weather: CloudSun, temperature: Thermometer, snow: Snowflake, flame: Flame, pool: Waves, garden: Flower2, leaf: Leaf, tree: TreePine, patio: Umbrella, shield: Shield, key: KeyRound, bell: Bell, clock: AlarmClock, calendar: CalendarDays, speaker: Speaker, headphones: Headphones, mic: Mic, projector: Projector, monitor: Monitor, kitchen: Utensils, wine: Wine, gym: Dumbbell, bike: Bike, dog: Dog, pets: PawPrint, people: Users, gift: Gift, office: Building2, church: Church, tools: Wrench,
+  popcorn: Popcorn, theater: Drama, trophy: Trophy, football: Football, soccer: Goal, volleyball: Volleyball, podcast: Podcast, news: Newspaper, guitar: Guitar, piano: Piano, drum: Drum, cast: Cast, satellite: SatelliteDish, antenna: Antenna, laptop: Laptop, joystick: Joystick, dice: Dices, puzzle: Puzzle, book: BookOpen, study: GraduationCap, work: Briefcase, coffee: Coffee, cooking: ChefHat, pizza: Pizza, beer: Beer, cocktail: Martini, cake: Cake, ghost: Ghost, bed: Bed, bath: Bath, baby: Baby, toys: ToyBrick, sunrise: Sunrise, sunset: Sunset, night: CloudMoon, fireplace: Fireplace, campfire: FlameKindling, grill: Grill, 'palm-tree': TreePalm, plant: Sprout, spotlight: Spotlight, blinds: Blinds, lock: Lock, laundry: WashingMachine, vacuum: RobotVacuum, cleaning: BrushCleaning, car: Car, travel: Luggage, plane: Plane, boat: Sailboat, cat: Cat, fish: Fish, bird: Bird, rocket: Rocket, globe: Globe, photo: Camera, video: Video, art: Palette, health: HeartPulse, siren: Siren };
 const SIZE = 128;
 
 const pictures = new Map(); // icon id -> a promise of its picture. An icon never changes, so each is fetched once.
@@ -63,10 +63,7 @@ async function shrink(file) {
 export function IconChoice({ value, onChange, none }) {
   const file = useRef();
   const [busy, setBusy] = useState(false);
-  const [all, setAll] = useState(false);
   const [, how, id] = /^(own|tint):(.+)$/.exec(value ?? '') ?? [];
-  const names = Object.keys(ALL_ICONS);
-  const shown = all ? names : [...new Set([...(value && !id ? [value] : []), ...names])].slice(0, FIRST);
   const pick = async (e) => {
     const f = e.currentTarget.files[0];
     e.currentTarget.value = '';
@@ -81,12 +78,11 @@ export function IconChoice({ value, onChange, none }) {
     setBusy(false);
   };
   return <div class="icon-choice"><p class="label">Icon</p>
-    <div class="icon-picker" role="group" aria-label="Icon">
+    <IconPicker label="Icon" icons={ALL_ICONS} value={value} onChange={onChange}>
       {none && <button type="button" class="icon-none" aria-pressed={!value} onClick={() => onChange('')}>None</button>}
       {id && <button type="button" aria-label="Your own icon" aria-pressed="true"><Icon name={value} size={26} /></button>}
-      {shown.map((name) => <button type="button" key={name} aria-label={name} aria-pressed={name === value} onClick={() => onChange(name)}><Icon name={name} /></button>)}
-    </div>
-    <div class="button-row">{app.home.user.role === 'owner' && <Button icon={ImagePlus} busy={busy} onClick={() => file.current.click()}>{id ? 'Use another picture' : 'Upload your own'}</Button>}{!all && <Button tone="quiet" onClick={() => setAll(true)}>Show all icons</Button>}</div>
+    </IconPicker>
+    <div class="button-row">{app.home.user.role === 'owner' && <Button icon={ImagePlus} busy={busy} onClick={() => file.current.click()}>{id ? 'Use another picture' : 'Upload your own'}</Button>}</div>
     {id && <div class="row-line"><div><strong>Match the other icons</strong><p class="help">Draws it in one color. Turn this off for a logo or a photo.</p></div><Switch on={how === 'tint'} label="Match the other icons" onChange={(on) => onChange(`${on ? 'tint' : 'own'}:${id}`)} /></div>}
     <input ref={file} type="file" accept="image/*,.svg" hidden onChange={pick} />
   </div>;

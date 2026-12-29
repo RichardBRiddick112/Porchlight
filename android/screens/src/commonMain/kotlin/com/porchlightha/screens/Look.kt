@@ -70,8 +70,14 @@ val Medium = FontWeight.Medium
 @Composable fun fitting(words: List<String>, size: TextUnit, weight: FontWeight, room: androidx.compose.ui.unit.Dp): Float {
     val ruler = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
+    // Android makes small words larger by more than large ones, so it takes a few rounds.
     val style = TextStyle(fontSize = size, fontWeight = weight, fontFamily = LocalFamily.current)
-    return remember(words, room, density, style) { (with(density) { room.toPx() } / words.sumOf { ruler.measure(it, style, maxLines = 1).size.width }.coerceAtLeast(1)).coerceAtMost(1f) }
+    return remember(words, room, density, style) {
+        val most = with(density) { room.toPx() }
+        var fit = 1f
+        repeat(4) { fit *= (most / words.sumOf { ruler.measure(it, style.copy(fontSize = size * fit), maxLines = 1).size.width }.coerceAtLeast(1)).coerceAtMost(1f) }
+        fit
+    }
 }
 
 @Composable fun wordStyle(size: TextUnit, color: Color, apart: TextUnit) = TextStyle(color, size, fontFamily = LocalFamily.current, letterSpacing = apart)

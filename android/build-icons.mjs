@@ -1,8 +1,9 @@
 // Writes the icons that the native screens use, taken from the same set as the web screens. Run after adding one to the list:
 //   node android/build-icons.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
+import { OWN_SHAPES } from '../web/src/own-shapes.js';
 
-const NAMES = `AlarmClock AlarmSmoke BatteryLow Apple ArrowDown ArrowLeft ArrowRight ArrowUp LogOut Mail Undo2 WifiOff CircleAlert CircleCheck Mic Power SkipBack Armchair Baby Bath BatteryCharging Bed Bell BellRing Bike Blinds BookOpen Briefcase Building2 Cable CalendarDays Car Cctv Check ChevronDown ChevronLeft ChevronRight ChevronUp Church CircleAlert CircleCheck Clapperboard Cloud CloudFog CloudHail CloudLightning CloudMoon CloudRain CloudRainWind CloudSnow CloudSun Coffee Disc3 Dog DoorClosed DoorOpen Droplet Droplets Dumbbell EyeOff Fan Film Flame Flower2 Gamepad2 Gauge Gift Headphones Heart House KeyRound Lamp Leaf Lightbulb LightbulbOff Lock LockOpen Mic Minus Monitor MonitorPlay Moon Music PartyPopper Pause PawPrint Pencil PersonStanding Play Plug Plus Power Printer Projector Radar Radio RadioReceiver RobotVacuum Settings2 Shield ShieldAlert ShieldCheck SkipBack SkipForward SlidersHorizontal Snowflake Sofa SolarPanel Sparkles Speaker Sprout Square Star Sun Sunset Tablet Thermometer TreePine Trees TriangleAlert Tv Umbrella Users Utensils Volume1 Volume2 VolumeX Warehouse WashingMachine Waves WifiOff Wind Wine Wrench X Zap`.split(/\s+/);
+const NAMES = `AlarmClock AlarmSmoke Antenna Apple Armchair ArrowDown ArrowLeft ArrowRight ArrowUp Baby Bath BatteryCharging BatteryLow Bed BedDouble BedSingle Beer Bell BellRing Bike Bird Blinds BookOpen Boxes Briefcase BrushCleaning Building2 Cable Cake CalendarDays Camera Car Cast Cat Cctv Check ChefHat ChevronDown ChevronLeft ChevronRight ChevronUp Church CircleAlert CircleCheck Clapperboard Cloud CloudFog CloudHail CloudLightning CloudMoon CloudRain CloudRainWind CloudSnow CloudSun Coffee Dices Disc3 Dog DoorClosed DoorOpen Drama Droplet Droplets Drum Dumbbell EyeOff Fan Fence Film Fireplace Fish Flame FlameKindling Flower2 Football Gamepad2 Gauge Ghost Gift Globe Goal GraduationCap Grill Guitar Hammer Headphones Heart HeartPulse Heater House Joystick KeyRound Lamp LampDesk Laptop Leaf Library Lightbulb LightbulbOff Lock LockOpen LogOut Luggage Mail Mailbox Martini Mic Minus Monitor MonitorPlay Moon Music Newspaper Palette PartyPopper Pause PawPrint Pencil PersonStanding Piano Pizza Plane Play Plug Plus Podcast Popcorn Power Printer Projector Puzzle Radar Radio RadioReceiver Refrigerator RobotVacuum Rocket Sailboat SatelliteDish Server Settings2 Shield ShieldAlert ShieldCheck Shirt ShowerHead Siren SkipBack SkipForward SlidersHorizontal Snowflake Sofa SolarPanel Sparkles Speaker Spotlight Sprout Square Stairs Star Sun Sunrise Sunset Tablet Thermometer Toilet ToyBrick TreePalm TreePine Trees TriangleAlert Trophy Tv Umbrella Undo2 Users Utensils Vault Video Volleyball Volume1 Volume2 VolumeX Warehouse WashingMachine Waves WavesLadder WifiOff Wind Wine Wrench X Zap`.split(/\s+/);
 
 const round = (x, y, rx, ry) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
 const SHAPES = {
@@ -20,11 +21,13 @@ const SHAPES = {
 };
 const index = readFileSync(new URL('../node_modules/lucide-preact/dist/esm/lucide-preact.mjs', import.meta.url), 'utf8');
 const shapes = async (name) => {
+  const drawn = (list) => list.map(([tag, a]) => SHAPES[tag](a)).join('|');
+  if (OWN_SHAPES[name]) return drawn(OWN_SHAPES[name]);
   // Some have been renamed since, so look the file up instead of guessing it.
   const [, file] = new RegExp(`\\bas ${name}\\b[^;]*'\\./icons/([^']+)\\.mjs'`).exec(index) ?? [];
   if (!file) throw new Error(`There's no icon called ${name}`);
   const { __iconData } = await import(new URL(`../node_modules/lucide-preact/dist/esm/icons/${file}.mjs`, import.meta.url));
-  return __iconData.node.map(([tag, a]) => SHAPES[tag](a)).join('|');
+  return drawn(__iconData.node);
 };
 const lines = await Promise.all(NAMES.map(async (n) => `    "${n}" to "${await shapes(n)}",`));
 writeFileSync(new URL('./screens/src/commonMain/kotlin/com/porchlightha/screens/IconShapes.kt', import.meta.url), `package com.porchlightha.screens

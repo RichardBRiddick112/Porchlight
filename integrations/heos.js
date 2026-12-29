@@ -1,6 +1,6 @@
 /*
 Denon HEOS
-Version 1.1.2
+Version 1.1.3
 
 For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS built in, such as the Denon Home speakers.
 
@@ -33,6 +33,7 @@ For Denon and Marantz speakers, soundbars, amplifiers and receivers with HEOS bu
 - This was tested against simulated speakers, not real ones.
 
 ## Version history
+- 1.1.3 (2026-12-29): TuneIn is in the list too when HEOS says it’s unavailable, because it works without an account. Services you add or remove in the HEOS app show up right away.
 - 1.1.2 (2026-12-29): The steps follow the new music page, where the list is on the page itself.
 - 1.1.1 (2026-12-29): TuneIn: opens the way HEOS wants it, plays stations found by searching, and shows long lists in full. When a service can’t open or play something, the message says why.
 - 1.1.0 (2026-12-26): Browse and search the music services, and see and change the queue.
@@ -46,6 +47,7 @@ import { homeHost } from '../server/lib/net.js';
 const PORT = 1255;
 const INPUTS = 1027;
 const FAVORITES = 1028;
+const TUNEIN = 3;
 const FORGET_AFTER = 30 * 24 * 3600_000;
 const NO_PASSWORD = [6, 8, 10]; // error numbers for a wrong name or password, or not being signed in
 
@@ -319,12 +321,22 @@ export default {
       return searchable.get(sid);
     };
     /** Everything someone signed in to, and what's on the speakers themselves. */
+    let tuneIn = false; // whether it opens, for when it isn't on the list
     const services = async (l) => {
-      const { list } = await l.ask('browse/get_music_sources');
-      const there = (list ?? []).filter((x) => x.available === 'true' && Number(x.sid) !== INPUTS);
+      // HEOS remembers this list, so what was changed in its own app only shows up when it's asked to look again.
+      const list = (await l.ask('browse/get_music_sources', { refresh: 'on' }).catch((e) => { if (!e.eid) throw e; return l.ask('browse/get_music_sources'); })).list ?? [];
+      // TuneIn works without an account, and then HEOS can call it unavailable, or leave it out. Whether it opens is what counts.
+      if (!list.some((x) => Number(x.sid) === TUNEIN)) {
+        tuneIn ||= await l.ask('browse/browse', { sid: TUNEIN }).then(() => true, (e) => { if (!e.eid) throw e; return false; });
+        if (tuneIn) list.push({ name: 'TuneIn', type: 'music_service', sid: TUNEIN });
+      }
+      const there = list.filter((x) => (x.available === 'true' || Number(x.sid) === TUNEIN) && Number(x.sid) !== INPUTS);
+      there.sort((a, b) => (a.type !== 'music_service') - (b.type !== 'music_service'));
+      const others = there.some((x) => x.type === 'music_service' && Number(x.sid) !== TUNEIN);
       return {
         items: there.map((x) => ({ id: JSON.stringify({ sid: String(x.sid) }), name: unquote(x.name), kind: x.type === 'music_service' ? 'service' : 'folder', open: true, ...(Number(x.sid) === FAVORITES && { favorites: true }) })), more: false,
-        note: there.some((x) => x.type === 'music_service') ? '' : 'No music services yet. Add them in the HEOS app, and type your HEOS email and password in this speaker’s settings.',
+        note: !others ? 'For more music services, add them in the HEOS app, and type your HEOS email and password in this speaker’s settings.'
+          : there.some((x) => Number(x.sid) === TUNEIN) ? '' : 'HEOS doesn’t offer TuneIn on this speaker right now. Check in the HEOS app whether TuneIn is under Music there.',
       };
     };
     const line = (x, at, n, song) => {

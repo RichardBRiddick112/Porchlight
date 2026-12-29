@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import {
-  Apple, Armchair, Baby, Bath, BatteryCharging, Bed, Bell, Blinds, BookOpen, Bot, Briefcase, Car, Cable, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplet, Droplets, Fan, Film, Flame, Gamepad2, Gauge, House, Info, Lightbulb, Lock, LogOut, Mail, Minus, MonitorPlay, Moon,
-  Music, PartyPopper, PersonStanding, Plug, Play, Plus, Power, Printer, Radio, RadioReceiver, Sofa, SolarPanel, Sparkles, Speaker, Sprout, Sun, Sunset, Tablet, Thermometer, Trees, Tv, Utensils, WashingMachine, X, Zap, Cctv, RobotVacuum, Warehouse } from 'lucide-preact';
+import { Apple, Armchair, Baby, Bath, BatteryCharging, Bed, BedDouble, BedSingle, Bell, Bike, Blinds, BookOpen, Bot, Boxes, Briefcase, Building2, Cable, Car, Cctv, Check, ChefHat, ChevronLeft, CircleAlert, Clapperboard, Coffee, createLucideIcon, Disc3, DoorClosed, DoorOpen, Droplet, Droplets, Dumbbell, Ellipsis, Fan, Fence, Film, Flame, Flower2, Gamepad2, Gauge, GraduationCap, Hammer, Heater, House, Info, Lamp, LampDesk, Library, Lightbulb, Lock, LogOut, Luggage, Mail, Mailbox, Minus, Monitor, MonitorPlay, Moon, Music, Palette, PartyPopper, PawPrint, PersonStanding, Piano, Play, Plug, Plus, Power, Printer, Projector, Radio, RadioReceiver, Refrigerator, RobotVacuum, Search, Server, Shirt, ShowerHead, Sofa, SolarPanel, Sparkles, Speaker, Sprout, Sun, Sunset, Tablet, Thermometer, Toilet, ToyBrick, TreePalm, Trees, Tv, Umbrella, Utensils, Vault, Warehouse, WashingMachine, WavesLadder, Wine, X, Zap } from 'lucide-preact';
+import { OWN_SHAPES } from './own-shapes.js';
 import { isGarage } from '../../server/core/garage.js';
 
-export const ROOM_ICONS = { sofa: Sofa, utensils: Utensils, bed: Bed, door: DoorOpen, bath: Bath, baby: Baby, briefcase: Briefcase, car: Car, trees: Trees, washer: WashingMachine, armchair: Armchair, home: House };
+export const [Stairs, Fireplace, Grill] = ['Stairs', 'Fireplace', 'Grill'].map((name) => createLucideIcon(name, OWN_SHAPES[name]));
+
+export const ROOM_ICONS = { sofa: Sofa, utensils: Utensils, bed: Bed, door: DoorOpen, bath: Bath, baby: Baby, briefcase: Briefcase, car: Car, trees: Trees, washer: WashingMachine, armchair: Armchair, home: House,
+  kitchen: ChefHat, fridge: Refrigerator, 'guest-bed': BedDouble, 'single-bed': BedSingle, shower: ShowerHead, toilet: Toilet, closet: Shirt, storage: Boxes, stairs: Stairs, entrance: DoorClosed, fireplace: Fireplace, tv: Tv, cinema: Projector, games: Gamepad2, music: Music, piano: Piano, gym: Dumbbell, books: Library, desk: LampDesk, computer: Monitor, study: GraduationCap, toys: ToyBrick, art: Palette, coffee: Coffee, bar: Wine, lamp: Lamp, guests: Luggage, pets: PawPrint, plant: Sprout, garden: Flower2, patio: Umbrella, grill: Grill, pool: WavesLadder, 'palm-tree': TreePalm, fence: Fence, 'sun-room': Sun, garage: Warehouse, bike: Bike, workshop: Hammer, server: Server, boiler: Heater, office: Building2, mailbox: Mailbox, safe: Vault };
 export const SCENE_ICONS = { sparkles: Sparkles, sun: Sun, moon: Moon, film: Film, utensils: Utensils, book: BookOpen, party: PartyPopper, coffee: Coffee, music: Music, sunset: Sunset, door: DoorOpen, sofa: Sofa };
 export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game: Gamepad2, disc: Disc3, music: Music, film: Clapperboard, radio: Radio, party: PartyPopper, sofa: Sofa, moon: Moon, camera: Cctv, entry: DoorOpen, garage: Warehouse, zap: Zap };
 const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer, camera: Cctv, garage: Warehouse, vacuum: RobotVacuum };
@@ -78,13 +80,25 @@ export function Choice({ label, options, value, onChange, small }) {
   );
 }
 
-export function IconPicker({ icons, value, onChange, label }) {
-  return (
+/** A few icons to choose from, and the rest behind More, where they can be searched. @param props.children come first */
+export function IconPicker({ icons, value, onChange, label, children }) {
+  const [all, setAll] = useState(false);
+  const [text, setText] = useState('');
+  const names = Object.keys(icons);
+  const find = text.trim().toLowerCase();
+  const shown = all ? names.filter((n) => said(n).includes(find)) : [...new Set([...(icons[value] ? [value] : []), ...names])].slice(0, FIRST);
+  return <>
+    {all && <label class="icon-search"><Search size={20} aria-hidden="true" /><input type="search" aria-label="Search icons" placeholder="Search, such as pool or music" value={text} maxLength={30} enterkeyhint="done" onInput={(e) => setText(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} /></label>}
     <div class="icon-picker" role="group" aria-label={label}>
-      {Object.entries(icons).map(([name, I]) => <button type="button" key={name} aria-label={name} aria-pressed={name === value} onClick={() => onChange(name)}><I size={22} aria-hidden="true" /></button>)}
+      {children}
+      {shown.map((name) => { const I = icons[name]; return <button type="button" key={name} aria-label={said(name)} title={said(name)} aria-pressed={name === value} onClick={() => { onChange(name); setAll(false); setText(''); }}><I size={22} aria-hidden="true" /></button>; })}
+      {!all && names.length > FIRST && <button type="button" aria-label="More icons" title="More icons" onClick={() => setAll(true)}><Ellipsis size={22} aria-hidden="true" /></button>}
     </div>
-  );
+    {all && !shown.length && <p class="muted">No icon with that name. Try another word.</p>}
+  </>;
 }
+const FIRST = 11; // with More it makes two rows on most phones
+const said = (name) => name.replaceAll('-', ' ');
 
 export function Sheet({ title, sub, onClose, children, footer, wide }) {
   const ref = useRef();
