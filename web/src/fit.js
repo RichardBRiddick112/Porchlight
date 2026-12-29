@@ -44,7 +44,7 @@ export function phoneScale(page, screen, touch) {
 function* windowSizes(rules) {
   for (const rule of rules) {
     if (rule.media) yield { get: () => rule.media.mediaText, set: (t) => { rule.media.mediaText = t; }, find: /([\d.]+)px/g, by: (n, k) => `${n * k}px` };
-    if (rule.style && /\d[dsl]?v[hw]\b/.test(rule.style.cssText)) yield { get: () => rule.style.cssText, set: (t) => { rule.style.cssText = t; }, find: /([\d.]+)([dsl]?v[hw])\b/g, by: (n, k, unit) => `${n / k}${unit}` };
+    if (rule.selectorText && /\d[dsl]?v[hw]\b/.test(rule.style.cssText)) yield { get: () => rule.style.cssText, set: (t) => { rule.style.cssText = t; }, find: /([\d.]+)([dsl]?v[hw])\b/g, by: (n, k, unit) => `${n / k}${unit}` };
     if (rule.cssRules) yield* windowSizes(rule.cssRules);
   }
 }
