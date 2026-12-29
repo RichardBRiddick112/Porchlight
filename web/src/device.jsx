@@ -85,6 +85,7 @@ function QuickSetting({ d }) {
   const has = (c) => d.caps.includes(c);
   if (has('volume')) return <Slider name={`Volume, ${d.name}`} label={d.state.muted ? 'Volume, muted' : 'Volume'} max={d.meta.maxVolume} show={d.meta.maxVolume ? (v) => String(Math.round(v)) : undefined} value={d.state.volume ?? 0} onChange={(volume) => go({ volume })} />;
   if ((d.kind === 'tv' && has('keys') && !d.meta.keys) || (d.kind !== 'media' && d.meta.keys && canPress(d, 'volumeUp', 'volumeDown'))) return <div class="quick-keys"><span>Volume</span>{[['volumeDown', 'Quieter', Volume1], ['volumeUp', 'Louder', Volume2], ['mute', 'Mute', VolumeX]].map(([key, name, I]) => <button type="button" key={key} class="round round-fill" aria-label={`${name}, ${d.name}`} disabled={!canPress(d, key)} onClick={() => go({ key })}><I size={20} aria-hidden="true" /></button>)}</div>;
+  if (d.meta.scenes && d.meta.extraKeys.length > 1) return <div class="chips" role="group" aria-label={d.name}>{d.meta.extraKeys.map((k) => <button type="button" key={k.id} onClick={() => go({ key: k.id })}>{k.name}</button>)}</div>;
   if (d.kind === 'light' && has('brightness')) return <Slider name={`Brightness, ${d.name}`} label="Brightness" min={1} value={d.state.on ? d.state.brightness ?? 100 : 1} onChange={(brightness) => go({ brightness })} />;
   if (d.kind === 'fan' && has('speed')) return <Choice small label={`Speed, ${d.name}`} value={d.state.on && d.state.speed ? nearestStep(d.state.speed, d.meta.speeds).value : null} options={speedSteps(d.meta.speeds)} onChange={(speed) => go({ speed })} />;
   return null;
@@ -251,7 +252,7 @@ export function DeviceSettings({ d, home, onDone }) {
     {d.kind === 'cover' && !d.meta.garage && <Field label="What does it open?" help="A garage door is listed under Security, asks before it opens, and stays out of “all shades”.">{(id) => (
       <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="shades">Blinds, shades or a screen</option><option value="garage">A garage door or gate</option></select>)}</Field>}
     {isGarage(d) && <DoorSensor d={d} home={home} />}
-    {d.factoryKind === 'switch' && !d.meta.garage && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
+    {d.factoryKind === 'switch' && !d.meta.garage && !d.meta.scenes && <Field label="What does it control?" help="This picks the right icon and decides which “all lights” buttons include it.">{(id) => (
       <select id={id} value={kind} onChange={(e) => { setKind(e.currentTarget.value); setKeep(e.currentTarget.value === 'switch'); }}><option value="switch">Something else</option><option value="light">A light or lamp</option><option value="fan">A fan</option><option value="media">A speaker or TV</option></select>)}</Field>}
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}
     {kind === 'light' && (d.section === 'fans' || home.devices.some((x) => x.kind === 'fan')) && <Field label="Show this light under" help="For the light on a ceiling fan. Under Fans, it isn’t switched by the “all lights” buttons.">{(id) => (
@@ -274,7 +275,7 @@ export function DeviceSheet({ id, home, plain, onClose }) {
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>
-        <p class="fine">{d.meta.box ? 'Streaming box' : d.meta.hdmi ? 'HDMI switch' : KIND_NAMES[isGarage(d) ? 'garage' : d.kind]}{d.model && `, ${d.model}`}</p>
+        <p class="fine">{d.meta.box ? 'Streaming box' : d.meta.hdmi ? 'HDMI switch' : KIND_NAMES[isGarage(d) ? 'garage' : d.meta.scenes ? 'scenes' : d.kind]}{d.model && `, ${d.model}`}</p>
       </>}
     </Sheet>
   );

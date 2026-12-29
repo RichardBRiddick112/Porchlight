@@ -104,7 +104,9 @@ fun headline(home: Home): Headline {
     return Headline(if (on.isEmpty()) "Nothing is playing" else "${listed(on)} ${if (on.size > 1) "are" else "is"} on".capital(), on.isNotEmpty(), urgent)
 }
 
-fun lightLine(lights: List<Device>): String {
+fun lightLine(devices: List<Device>): String {
+    val lights = devices.filter { it.listedAs == "light" }
+    if (lights.isEmpty() && devices.any { it.online }) return "Scenes"
     val on = lights.count { it.online && it.isOn }
     return when { lights.none { it.online } -> "Not responding"; on == 0 -> "All off"; on < lights.size -> "$on of ${lights.size} on"; on == 1 -> "On"; on == 2 -> "Both on"; else -> "All $on on" }
 }
