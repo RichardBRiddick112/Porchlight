@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -238,6 +239,7 @@ fun lightLook(d: Device): Color? {
     if (d.can("on")) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Words(if (s.has("on")) "On" else "Off", size = 21.sp); Toggle(s.has("on"), "${d.name} on or off") { store.command(d, "on" to it) } }
     if (d.can("brightness")) Slide("Brightness", s.number("brightness") ?: 100.0, min = 1.0) { store.command(d, "brightness" to it) }
     if (d.can("color") || d.can("ct")) LightColor(d)
+    if (s.has("on")) d.daylight?.let { Daylight(d, it, home) }
     if (d.can("speed")) Choose(speedSteps(d.speeds).map { it.value to it.name }, if (s.has("on")) nearestStep(s.number("speed") ?: 0.0, d.speeds).value else null, says = "Fan speed") { store.command(d, "speed" to it) }
     if (d.kind in listOf("tv", "media", "receiver") || d.can("playback")) MediaControls(d)
     if (d.isGarage) { if (oneButton(d)) Btn("Open or close", Modifier.fillMaxWidth(), tone = Tone.Primary) { askGarage(sheets, store, d) } else Three(Triple("ChevronUp", "Open", { askGarage(sheets, store, d) }), Triple("Square", "Stop", { store.command(d, "move" to "stop") }), Triple("ChevronDown", "Close", { store.command(d, "move" to "close") })) }
@@ -256,6 +258,19 @@ fun lightLook(d: Device): Color? {
     if (d.isCamera) Btn("See the camera", Modifier.fillMaxWidth(), "Cctv", Tone.Primary) { go("see/security") }
     if (d.caps.isEmpty() && !d.isCamera && d.keys.isEmpty()) Words(status(d, home), size = 21.sp)
     s.number("battery")?.let { Words("Battery ${it.roundToInt()}%${if (it >= 20) "" else if (d.meta.has("charges") || d.kind == "vacuum") ". Time to charge it." else ". Time to change it soon."}", color = if (it < 20) look.bad else look.muted, size = 15.sp) }
+}
+
+/** Whether a light follows the day now, and the way back when someone changed it: Daylight in web/src/natural-light.jsx. */
+@Composable private fun Daylight(d: Device, now: JsonObject, home: Home) {
+    val store = LocalStore.current
+    val held = now.number("held")?.toLong()
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Words(if (held != null) "Set by hand" else if (now.has("asleep")) "Sleep" else "Follows the day", weight = Medium)
+            Words(if (held != null) (if (now.has("untilOff")) "Until it goes off, or until morning." else "Follows the day again at ${timeAt(held, home)}.") else if (now.has("asleep")) "Dim and warm until morning." else "Bright by day, dim and warm at night.", size = 15.sp, color = look.muted)
+        }
+        if (held != null) Btn("Follow again") { store.followAgain(d) }
+    }
 }
 
 @Composable private fun Three(vararg buttons: Triple<String, String, () -> Unit>) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { for ((icon, name, press) in buttons) Btn(name, Modifier.weight(1f), icon, onClick = press) }

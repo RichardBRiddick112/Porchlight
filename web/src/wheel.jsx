@@ -9,7 +9,7 @@ const PLAIN = [255, 241, 220];
 const COOL = [190, 217, 255];
 const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(' ')})`;
 /** About what a white looks like on a screen. */
-const whiteLook = (ct) => (ct < 4300 ? mix(WARM, PLAIN, clamp((ct - 2200) / 2100, 0, 1)) : mix(PLAIN, COOL, clamp((ct - 4300) / 2200, 0, 1)));
+export const whiteLook = (ct) => (ct < 4300 ? mix(WARM, PLAIN, clamp((ct - 2200) / 2100, 0, 1)) : mix(PLAIN, COOL, clamp((ct - 4300) / 2200, 0, 1)));
 /** The same mix as the wheel: white in the middle, the full color at the edge. */
 const colorLook = ({ h, s }) => `hsl(${h} 100% ${100 - s / 2}%)`;
 

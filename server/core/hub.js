@@ -10,6 +10,7 @@ import { Mailer } from './mail.js';
 import { activitiesFor, customPagesFor, favoritesFor } from './pages.js';
 import { unshare } from './equipment-zones.js';
 import { newId } from './id.js';
+import { emptyNaturalLight, NaturalLight } from './natural-light.js';
 import { Services } from './services.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -34,6 +35,7 @@ export const emptyData = () => ({
   mail: null, // the mail server automations send through, with its password, see mail.js
   voice: null, // the AI that people talk to, with its key, see voice.js
   voiceGuide: { notes: '', keep: false, missed: [] }, // what the owner told that AI, and what it couldn't do
+  naturalLight: emptyNaturalLight(), // lights that follow the day, see natural-light.js
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -58,6 +60,7 @@ export class Hub {
     this.automations = new Automations(this);
     this.mailer = mail && new Mailer(this, mail);
     this.activities = new Activities(this, { speed });
+    this.naturalLight = new NaturalLight(this);
   }
 
   get data() { return this.store.data; }
@@ -65,10 +68,12 @@ export class Hub {
   start() {
     for (const c of this.data.connections) this.open(c);
     this.automations.start();
+    this.naturalLight.start();
   }
 
   async stop() {
     this.automations.stop();
+    this.naturalLight.stop();
     this.mailer?.stop();
     this.activities.stopAll();
     await Promise.all([...this.runtime.keys()].map((id) => this.close(id)));
@@ -120,6 +125,7 @@ export class Hub {
         if (!live()) return;
         const id = `${conn.id}:${nativeId}`;
         const right = this.righted(id, patch);
+        this.naturalLight.said(id, right);
         this.report(id, right);
         this.setState(id, right);
       },
@@ -400,6 +406,7 @@ export class Hub {
     for (const s of this.data.scenes) s.items = s.items.filter((i) => i.deviceId !== id);
     for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) { delete d.sensor; delete d.reverse; } }
     this.activities.forget(id);
+    this.naturalLight.drop(id);
   }
 
   setDevices(conn, list) {
@@ -441,6 +448,7 @@ export class Hub {
     return {
       ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
       online: rt?.status === 'ok' && this.online.get(d.id) !== false,
+      daylight: this.naturalLight.view(d.id),
       state: sensor ? sensedState(state, this.view(sensor), Boolean(d.reverse)) : state,
     };
   }
@@ -451,6 +459,7 @@ export class Hub {
     if (this.online.get(id) === on) return;
     this.online.set(id, on);
     this.emitState(id);
+    this.naturalLight.onOnline(id, on);
   }
 
   emitState(id) {
@@ -515,14 +524,39 @@ export class Hub {
     this.emitState(id);
     this.automations.onState(id, prev, next, changed);
     this.activities.onState(id, changed);
+    this.naturalLight.onState(id, prev, next, changed);
   }
 
-  async command(id, patch, by = '', { quiet = false } = {}) {
+  /** @param options.hand a person did this with the light itself, instead of with a scene or a button. See natural-light.js */
+  async command(id, patch, by = '', { quiet = false, hand = false } = {}) {
     const device = this.device(id);
-    const clean = cleanCommand(device, patch);
+    const asked = cleanCommand(device, patch);
+    this.reach(device);
+    const { clean, undo } = this.naturalLight.before(device, asked, { hand });
+    try { await this.send(device, clean); } catch (e) { undo(); throw e; }
+    const became = clean.on !== undefined && clean.on !== Boolean(device.state.on);
+    if (!quiet && became) this.note(`${device.name} turned ${clean.on ? 'on' : 'off'}`, { icon: device.kind, by });
+    if (!quiet && clean.locked !== undefined) this.note(`${device.name} ${clean.locked ? 'locked' : 'unlocked'}`, { icon: 'lock', by });
+    if (!quiet && isGarage(device)) this.note(clean.key ? `${device.name}: button pressed` : `${device.name} told to ${clean.move ?? 'move'}`, { icon: 'garage', by });
+  }
+
+  /** A small step that isn't anyone's doing: the light has to be on already, and it isn't in the history. */
+  nudge(id, set) {
+    const device = this.device(id);
+    const { on, ...clean } = cleanCommand(device, set);
+    return this.send(device, clean);
+  }
+
+  reach(device) {
     const api = this.runtime.get(device.connId)?.api;
     if (!api || !device.online) throw new UserError(`${device.name} isn't responding right now.`, 'offline');
-    const before = device.state;
+    return api;
+  }
+
+  /** Shows what the command should lead to right away, and takes that back when it fails. */
+  async send(device, clean) {
+    const { id, state: before } = device;
+    const api = this.reach(device);
     const expected = predict(clean);
     // A garage door takes its time and can be stopped by something in the way, so only the door itself says it's closed.
     if (isGarage(device)) delete expected.position;
@@ -537,10 +571,6 @@ export class Hub {
       this.setState(id, undo);
       throw e instanceof UserError ? e : new UserError(`${device.name} didn't respond. Check that it's switched on, then try again.`, 'offline');
     }
-    const became = clean.on !== undefined && clean.on !== Boolean(before.on);
-    if (!quiet && became) this.note(`${device.name} turned ${clean.on ? 'on' : 'off'}`, { icon: device.kind, by });
-    if (!quiet && clean.locked !== undefined) this.note(`${device.name} ${clean.locked ? 'locked' : 'unlocked'}`, { icon: 'lock', by });
-    if (!quiet && isGarage(device)) this.note(clean.key ? `${device.name}: button pressed` : `${device.name} told to ${clean.move ?? 'move'}`, { icon: 'garage', by });
   }
 
   /** Runs one change per device. One device being unplugged never stops the others. */
@@ -605,6 +635,7 @@ export class Hub {
     if (step.type === 'scene') return this.runScene(step.sceneId, by);
     if (step.type === 'group') return this.group({ target: step.target, roomId: step.roomId, on: step.on }, by);
     if (step.type === 'activity') { if (step.activityId) this.activities.start(step.activityId, by); else this.activities.stop(step.roomId, by); return undefined; }
+    if (step.type === 'sleep') return this.naturalLight.sleep(step.groupId, step.on, by)?.then(() => undefined);
     if (step.type === 'web') {
       if (!this.web) throw new UserError("Web requests don't work here.");
       return this.web(step);
@@ -629,7 +660,7 @@ export class Hub {
     return {
       home, rooms: this.data.rooms, equipmentZones: this.data.equipmentZones, scenes: this.data.scenes, automations: this.data.automations,
       customPages: customPagesFor(this.data), favorites: favoritesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
-      devices: this.devices(),
+      devices: this.devices(), naturalLight: this.naturalLight.snapshot(),
       people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email), local: Boolean(u.local) })),
       voice: this.data.voice && { ai: this.data.voice.ai, problem: Boolean(this.data.voice.problem), keep: Boolean(this.data.voiceGuide?.keep) },
       mail: this.data.mail && { problem: Boolean(this.data.mail.problem) },

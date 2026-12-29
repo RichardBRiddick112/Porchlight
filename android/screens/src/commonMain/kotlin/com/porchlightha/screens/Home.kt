@@ -45,6 +45,9 @@ class Device(val json: JsonObject) {
     val keys: List<Named> = meta.objects("extraKeys").map { Named(it.text("id").orEmpty(), it.text("name").orEmpty(), it.text("group")) }
     val sources: List<Named> = meta.objects("sources").map { Named(it.text("id").orEmpty(), it.text("name").orEmpty()) }
 
+    /** How a light follows the day, or null when it doesn't: server/core/natural-light.js. */
+    val daylight = json.child("daylight")
+
     fun can(cap: String) = cap in caps
     fun with(state: JsonObject, online: Boolean) = Device(JsonObject(json + mapOf("state" to state, "online" to JsonPrimitive(online))))
 }
@@ -77,6 +80,9 @@ class Scene(json: JsonObject) {
     val opensDoors = json.has("opensDoors")
 }
 
+/** Lights that follow the day together. [asleep] is until when they're dim and warm, or null. */
+class LightGroup(json: JsonObject) { val id = json.text("id").orEmpty(); val name = json.text("name").orEmpty(); val asleep = json.number("asleep")?.toLong() }
+
 class CustomPage(json: JsonObject) { val id = json.text("id").orEmpty(); val name = json.text("name").orEmpty(); val icon = json.text("icon").orEmpty() }
 
 class Home(val json: JsonObject) {
@@ -96,6 +102,7 @@ class Home(val json: JsonObject) {
     val activities = json.objects("activities").map(::ActivityInfo)
     val scenes = json.objects("scenes").map(::Scene)
     val customPages = json.objects("customPages").map(::CustomPage)
+    val lightGroups = json.child("naturalLight")?.objects("groups").orEmpty().map(::LightGroup)
     val current: Map<String, String> = json.child("current")?.let { c -> c.keys.mapNotNull { k -> c.text(k)?.let { k to it } }.toMap() }.orEmpty()
     val favorites = json.objects("favorites")
     val mine = json.child("pages")?.objects("home").orEmpty()

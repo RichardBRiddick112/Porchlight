@@ -6,6 +6,7 @@ import { cleanAddress } from '../../server/core/mail.js';
 import { createApi } from '../../server/core/api.js';
 import { pagesFor } from '../../server/core/pages.js';
 import { UserError } from '../../server/core/errors.js';
+import { DEFAULTS } from '../../server/core/day-curve.js';
 import { createEsphome } from '../../server/core/esphome.js';
 import { pretendBuilder, thingsIn } from './preview-esphome.js';
 import { pretendMusic } from './preview-music.js';
@@ -218,6 +219,10 @@ const api = createApi(hub, {
 hub.start();
 const id = (n) => (n === 'receiver' ? 'avr:main' : `${PRETEND.find((p) => p[3].includes(n))?.[0] ?? 'demo'}:${n}`);
 const scene = (name, icon, items) => { const s = { id: newId(), name, icon, items: items.map(([d, set]) => ({ deviceId: id(d), set })) }; store.data.scenes.push(s); return s; };
+store.data.naturalLight = { on: true, holds: {}, asleep: {}, groups: [
+  { id: 'nl1', name: 'Living spaces', ...DEFAULTS, min: 10, earliest: 18 * 60, deviceIds: ['ceiling', 'corner', 'counter'].map(id) },
+  { id: 'nl2', name: 'Bedroom', ...DEFAULTS, max: 80, warm: 2200, deviceIds: [id('bedside')] },
+] };
 scene('Good morning', 'sun', [['counter', { on: true, brightness: 100 }], ['blinds', { position: 100 }], ['ceiling', { on: true, brightness: 70 }]]);
 scene('Movie night', 'film', [['ceiling', { on: false }], ['corner', { on: true, brightness: 20, color: { h: 265, s: 70 } }], ['blinds', { position: 0 }], ['tv', { on: true }]]);
 const night = scene('Bedtime', 'moon', [['ceiling', { on: false }], ['corner', { on: false }], ['counter', { on: false }], ['tv', { on: false }], ['bedside', { on: true, brightness: 25 }], ['lock', { locked: true }]]);

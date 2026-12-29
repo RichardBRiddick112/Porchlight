@@ -8,6 +8,7 @@ import { MusicBox } from './music.jsx';
 import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
+import { Daylight } from './natural-light.jsx';
 import { NotesButton } from './notes.jsx';
 import { aim, ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
 import { ColorWheel, lightLook, WhiteWheel } from './wheel.jsx';
@@ -77,6 +78,7 @@ function LightColor({ d, go }) {
 const LightControls = ({ d, go }) => <>
   {d.caps.includes('brightness') && <Slider label="Brightness" min={1} value={d.state.brightness ?? 100} onChange={(brightness) => go({ brightness })} />}
   <LightColor d={d} go={go} />
+  <Daylight d={d} home={app.home} />
 </>;
 
 /** The one setting people change most, without opening the device: volume, brightness or fan speed. */

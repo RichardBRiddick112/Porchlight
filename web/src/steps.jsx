@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Play, Plus, Trash2 } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { ANYWHERE, offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
+import { SleepChoice, SleepOptions } from './natural-light.jsx';
 import { Button } from './ui.jsx';
 import { canPress, colorName, fromUnit, KEY_NAMES, speedSteps, toUnit } from './words.js';
 
@@ -43,12 +44,13 @@ function keyOf(set = {}) {
 function StepRow({ step, home, roomId, set, remove, move, first, last, n }) {
   // A step that already uses something from another room keeps it.
   const usable = home.devices.filter((d) => canDo(d) && (offeredIn(home, roomId, d) || d.id === step.deviceId));
-  const what = step.type === 'device' ? `d:${step.deviceId}` : step.type === 'scene' ? `s:${step.sceneId}` : step.type === 'group' ? `g:${step.target}:${step.roomId ?? ''}` : step.type ?? '';
+  const what = step.type === 'device' ? `d:${step.deviceId}` : step.type === 'scene' ? `s:${step.sceneId}` : step.type === 'group' ? `g:${step.target}:${step.roomId ?? ''}` : step.type === 'sleep' ? `n:${step.groupId}` : step.type ?? '';
   const pick = (v) => {
     const [k, ...rest] = v.split(':');
     if (k === 'wait') set({ type: 'wait', seconds: 5 });
     if (k === 'web') set({ type: 'web', method: 'GET', url: '', body: '' });
     if (k === 's') set({ type: 'scene', sceneId: rest[0] });
+    if (k === 'n') set({ type: 'sleep', groupId: rest[0], on: true });
     if (k === 'g') set({ type: 'group', target: rest[0], roomId: rest[1] || null, on: false });
     if (k === 'd') { const id = rest.join(':'); set({ type: 'device', deviceId: id, set: commandsFor(home.devices.find((d) => d.id === id))[0][1][0].set }); }
   };
@@ -68,6 +70,7 @@ function StepRow({ step, home, roomId, set, remove, move, first, last, n }) {
           <optgroup label="Devices">{usable.map((d) => <option key={d.id} value={`d:${d.id}`}>{roomName(home, d)}</option>)}</optgroup>
           {home.scenes.length > 0 && <optgroup label="Scenes">{home.scenes.map((s) => <option key={s.id} value={`s:${s.id}`}>{s.name}</option>)}</optgroup>}
           <optgroup label="Lots at once"><option value="g:lights:">All the lights</option>{home.rooms.filter((r) => roomId === ANYWHERE || r.id === roomId || r.id === step.roomId).map((r) => <option key={r.id} value={`g:lights:${r.id}`}>All lights in {r.name}</option>)}</optgroup>
+          <SleepOptions home={home} />
           <optgroup label="Other"><option value="wait">Wait a moment</option>{home.user.role === 'owner' && <option value="web">Send a web request</option>}</optgroup>
         </select>
         {device && <select aria-label={`Step ${n}: command`} value={key} onChange={(e) => { const c = groups.flatMap(([, l]) => l).find((x) => x.key === e.currentTarget.value); set({ type: 'device', deviceId: step.deviceId, set: c.set }); }}>
@@ -79,6 +82,7 @@ function StepRow({ step, home, roomId, set, remove, move, first, last, n }) {
         {device && 'raw' in step.set && <label class="wide-input"><input aria-label="Custom code" value={step.set.raw} onInput={(e) => set({ ...step, set: { raw: e.currentTarget.value } })} maxLength={200} spellcheck={false} autoComplete="off" autoCapitalize="off" required /><span class="help">{device.meta.rawHelp}</span></label>}
         {step.retries > 0 && <span class="help">Tries again up to {step.retries} {step.retries === 1 ? 'time' : 'times'} if it doesn’t work</span>}
         {step.type === 'group' && <select aria-label="On or off" value={step.on ? 'on' : 'off'} onChange={(e) => set({ ...step, on: e.currentTarget.value === 'on' })}><option value="off">Off</option><option value="on">On</option></select>}
+        {step.type === 'sleep' && <SleepChoice step={step} set={set} />}
         {step.type === 'wait' && <span class="number"><input type="number" min="0.5" max="600" step="0.5" aria-label="Seconds" value={step.seconds} onInput={(e) => set({ ...step, seconds: Number(e.currentTarget.value) })} required />seconds</span>}
         {step.type === 'web' && <div class="web-step"><select aria-label="Kind of request" value={step.method} onChange={(e) => set({ ...step, method: e.currentTarget.value })}><option>GET</option><option>POST</option><option>PUT</option></select>
           <input type="url" aria-label="Web address" placeholder="http://192.168.1.20/on" value={step.url} onInput={(e) => set({ ...step, url: e.currentTarget.value })} required />

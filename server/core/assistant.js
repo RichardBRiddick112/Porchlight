@@ -84,7 +84,7 @@ async function changeOne(hub, { device: code, set }, by, ids) {
   for (const k of WARMTH) if (typeof wanted[k] === 'number') wanted[k] = fromHome(hub.data.home, wanted[k]);
   const clean = cleanCommand(device, wanted);
   allowed(device, clean);
-  await hub.command(id, clean, by);
+  await hub.command(id, clean, by, { hand: true });
 }
 
 const failures = (result) => (result?.failed?.length ? { failed: result.failed.map((name) => `${name} didn't respond.`) } : { done: true });

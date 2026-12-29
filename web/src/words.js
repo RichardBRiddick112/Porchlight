@@ -216,6 +216,7 @@ export function actionWords(a, home) {
     const camera = a.cameraId && (home.devices.find((d) => d.id === a.cameraId)?.name ?? 'a removed camera');
     return `email ${names.join(' and ') || 'nobody'}${camera ? ` a picture from ${camera}` : ''}`;
   }
+  if (a.type === 'sleep') { const name = home.naturalLight.groups.find((g) => g.id === a.groupId)?.name ?? 'a removed group'; return a.on ? `start sleep in ${name}` : `end sleep in ${name}`; }
   if (a.type === 'wait') return `wait ${a.minutes} ${a.minutes === 1 ? 'minute' : 'minutes'}`;
   const room = home.rooms.find((r) => r.id === a.roomId)?.name;
   return `turn ${a.on ? 'on' : 'off'} ${a.target === 'lights' ? 'all the lights' : 'everything'}${a.roomId ? ` in ${room ?? 'a removed room'}` : ''}`;

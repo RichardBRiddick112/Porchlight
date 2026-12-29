@@ -14,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -78,6 +79,22 @@ class SheetTest {
             nodes().filter { says(it) == "Corner lamp on or off" }.first().config[SemanticsActions.OnClick].action!!(); wait()
             assertEquals("device.command", line.asked.last().first); assertEquals("""{"on":false}""", line.asked.last().second["set"].toString())
         }
+    }
+    /** The home from the file, with lights that follow the day. 1767229260000 is 1:01 AM in UTC. */
+    private fun natural(held: String, asleep: String) = Json.parseToJsonElement(HOME).let { it as JsonObject }.let { h -> JsonObject(h + mapOf(
+        "devices" to JsonArray(h.objects("devices").map { if (it.text("name") == "Corner lamp") JsonObject(it + mapOf("state" to args("on" to true, "brightness" to 40, "ct" to 2200), "daylight" to Json.parseToJsonElement("""{"groupId":"g1","held":$held,"untilOff":false,"asleep":${asleep != "null"}}"""))) else it }),
+        "naturalLight" to Json.parseToJsonElement("""{"on":true,"groups":[{"id":"g1","name":"Living spaces","asleep":$asleep}]}"""),
+        "favorites" to JsonArray(listOf(Json.parseToJsonElement("""{"id":"s1","type":"sleep","groupId":"g1"}""")) + h.objects("favorites")))) }
+    @Test fun `a light says whether it follows the day, and can go back to it`() {
+        for (text in listOf(1f, 1.3f)) at("rooms/$ROOM", text = text, line = PretendLine(natural("1767229260000", "null"))) { _, line, _ ->
+            tap("Corner lamp"); save("daylight-held-$text"); assertTrue(shows("Set by hand")); assertTrue(shows("Follows the day again at 1:01 AM."))
+            tap("Follow again"); wait(); assertEquals("natural.follow", line.asked.last().first)
+        }
+        at("rooms/$ROOM", line = PretendLine(natural("null", "null"))) { _, _, _ -> tap("Corner lamp"); save("daylight"); assertTrue(shows("Follows the day")); assertTrue(!shows("Follow again")) }
+    }
+    @Test fun `a favorite puts a group to sleep and wakes it up`() {
+        at("", line = PretendLine(natural("null", "null"))) { _, line, _ -> save("sleep-off"); tap("Sleep, Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to true), line.asked.last()) }
+        at("", line = PretendLine(natural("null", "1767229260000"))) { _, line, _ -> save("sleep-on"); assertTrue(shows("until 1:01 AM")); tap("Sleep, Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to false), line.asked.last()) }
     }
     @Test fun `every address leads to a page here or on the web`() = at("") { way, _, web ->
         tap("Rooms"); assertEquals("rooms", way.page); tap("Kitchen"); assertTrue(way.page.startsWith("rooms/")); tap("Back"); assertEquals("rooms", way.page)
