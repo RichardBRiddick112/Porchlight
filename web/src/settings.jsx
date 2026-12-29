@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { ArrowDown, ArrowUp, Boxes, Building2, ChevronRight, Blocks, CircleAlert, CloudSun, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, SunMoon, Trash2, Users } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Bell, Boxes, Building2, ChevronRight, Blocks, CircleAlert, CloudSun, Cpu, DatabaseBackup, History, House, ImagePlus, LayoutGrid, Lightbulb, Mail, Mic, MonitorPlay, Palette, PanelBottom, Plus, Puzzle, RefreshCw, SunMoon, Trash2, Users } from 'lucide-preact';
 import { offeredIn } from '../../server/core/pages.js';
 import { app, attempt, onActivity, rpc, start, toast } from './client.js';
 import { BarSection } from './bar.jsx';
@@ -14,6 +14,7 @@ import { PeopleSection } from './people.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { NaturalPage, NaturalSection } from './natural-light.jsx';
 import { NetworkButton } from './network.jsx';
+import { RemindersSection } from './reminders.jsx';
 import { NotesButton, NotesSheet } from './notes.jsx';
 import { EquipmentGroup, EquipmentList, EquipmentPage, groupsOf, isShared, SharedEquipment } from './equipment.jsx';
 import { Button, Choice, Confirm, Empty, Field, IconPicker, KindIcon, NoteIcon, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
@@ -213,6 +214,7 @@ const SECTIONS = {
   rooms: ['Rooms', 'Names, order, and equipment that rooms share', LayoutGrid, RoomsSection, true],
   zones: ['Activities', 'One tap for “Watch Apple TV”, cameras or the garage', MonitorPlay, ZonesSection, true],
   natural: ['Natural light', 'Lights that are bright by day and warm at night', SunMoon, NaturalSection, true],
+  reminders: ['Reminders', 'Leaks, low batteries, and when to replace a filter', Bell, RemindersSection, true],
   esphome: ['ESPHome', 'Make your own devices, and change or update them', Cpu, EsphomeSection, true],
   addons: ['Add-ons', 'Programs that run next to Porchlight', Blocks, AddonsSection, true],
   bar: ['Bottom bar', 'Your own pages, and which button comes first', PanelBottom, BarSection, true],
@@ -221,7 +223,7 @@ const SECTIONS = {
   homes: ['Homes', 'Open them from anywhere, with one account', Building2, HomesSection, false],
   voice: ['Voice', 'Talk to your home, and which AI listens', Mic, VoiceSection, true],
   online: ['Weather and calendars', 'On your home page, and for automations', CloudSun, OnlineSection, false],
-  email: ['Email', 'For invitations, new passwords and automations', Mail, EmailSection, true],
+  email: ['Email', 'For invitations, new passwords, reminders and automations', Mail, EmailSection, true],
   look: ['Look', 'Background photo, light or dark', Palette, LookSection, false],
   history: ['History', 'What happened and when', History, HistorySection, false],
   integrations: ['Integrations', 'The brands this app knows, and your own', Puzzle, IntegrationsSection, true],

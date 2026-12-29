@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -67,10 +68,37 @@ fun isNative(page: String, home: Home): Boolean {
                 if (items.isNotEmpty()) Row(Modifier.tap("Edit favorites") { go("edit:") }.heightIn(min = 48.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("SlidersHorizontal", size = 20.dp); Words("Edit", weight = Medium, shadow = true) }
             }
             for (u in line.urgent) Words(u, Modifier.padding(bottom = 14.dp).background(Color(0xFFB3261E), RoundedCornerShape(14.dp)).padding(18.dp, 12.dp), weight = Medium, color = Color.White)
+            if (home.due.isNotEmpty()) Row(Modifier.padding(bottom = 14.dp).tap(shape = CircleShape) { sheets.reminders() }.background(Color(0xE6533F25)).heightIn(min = 48.dp).padding(start = 16.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Icon("Bell", size = 20.dp, color = look.lamp); Words(home.due.singleOrNull()?.title ?: "${home.due.size} reminders", Modifier.weight(1f, fill = false), weight = Medium); Icon("ChevronRight", size = 20.dp)
+            }
             if (home.visible.isEmpty()) { if (home.isOwner) Btn("Add your first device", icon = "Plus", tone = Tone.Primary) { go("add") } else Words("Ask the owner of this home to add some devices.") }
             else if (items.isEmpty()) Row(Modifier.tap(shape = CircleShape) { go("edit:") }.background(Color(0xD11D1A17)).heightIn(min = 56.dp).padding(start = 18.dp, end = 24.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Icon("Plus"); Words("Add favorites") }
             else Favorites(items, if (wide) 12 else 6)
         }
+    }
+}
+
+/** What there is to do in the home. The same as DueSheet in web/src/reminders.jsx. */
+private fun Sheets.reminders() = show {
+    val store = LocalStore.current
+    val home = store.home ?: return@show null
+    val go = LocalGo.current
+    SheetInfo("Reminders") { close ->
+        if (home.due.isEmpty()) Empty("Check", "All done", "There’s nothing left to do right now.")
+        for ((i, r) in home.due.withIndex()) {
+            if (i > 0) Box(Modifier.padding(vertical = 14.dp).fillMaxWidth().heightIn(1.dp, 1.dp).background(look.line))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(46.dp).background(look.sunk, CircleShape), Alignment.Center) { Icon(reminderIcon(r.icon), color = look.muted) }
+                Column(Modifier.weight(1f)) {
+                    Words(r.title, weight = Medium)
+                    Words(r.text, color = look.muted)
+                    if (r.note.isNotEmpty()) Words(r.note)
+                    if (r.id == null) Words("This goes away by itself once the new battery is in.", size = 15.3.sp, color = look.muted)
+                    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { if (r.id != null) Btn("Done", icon = "Check", tone = Tone.Primary) { store.done(r) }; Btn("In a week") { store.later(r) } }
+                }
+            }
+        }
+        if (home.isOwner) Btn("All reminders", Modifier.padding(top = 10.dp), icon = "Settings2", tone = Tone.Quiet) { close(); go("settings/reminders") }
     }
 }
 

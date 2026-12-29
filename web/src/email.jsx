@@ -48,10 +48,10 @@ export function EmailSection({ home }) {
   if (saved && !editing) return <div class="card stack">
     <div><h2>{PROVIDERS.find((p) => p.id === saved.provider)?.name}</h2><p>Porchlight sends from <strong>{saved.from}</strong>.</p></div>
     {saved.problem && <p class="notice">{`The last email didn’t get out. ${saved.problem}`}</p>}
-    <p class="help">It’s for inviting people in <a href="#/settings/people">Settings, People</a>, for people who forgot their password, and for automations with the step “Send an email”.</p>
+    <p class="help">It’s for inviting people in <a href="#/settings/people">Settings, People</a>, for people who forgot their password, for <a href="#/settings/reminders">reminders</a>, and for automations with the step “Send an email”.</p>
     {Tester}
     <div class="form-end"><Button tone="danger-quiet" onClick={() => setRemoving(true)}>Remove</Button><Button onClick={() => { choose(saved.provider); setEditing(true); }}>Change</Button><Button tone="primary" icon={Send} busy={busy} onClick={again}>Send test</Button></div>
-    {removing && <Confirm title="Stop sending emails?" text="Porchlight forgets this account and its password. Automations keep running, but their emails aren’t sent, and nobody can be invited or get a new password by email." yes="Remove" onYes={() => attempt('mail.remove', {}, 'Email account removed')} onClose={() => setRemoving(false)} />}
+    {removing && <Confirm title="Stop sending emails?" text="Porchlight forgets this account and its password. Automations and reminders keep working, but their emails aren’t sent, and nobody can be invited or get a new password by email." yes="Remove" onYes={() => attempt('mail.remove', {}, 'Email account removed')} onClose={() => setRemoving(false)} />}
   </div>;
 
   return <form class={`card stack mail-form ${provider?.steps.length ? 'has-steps' : ''}`} onSubmit={save}>
@@ -77,8 +77,15 @@ export function EmailAddress({ person, onSaved }) {
   const [email, setEmail] = useState(person.email ?? '');
   const save = async (e) => { e.preventDefault(); if (await attempt('user.email', { id: person.id, email }, email.trim() ? 'Email address saved' : 'Email address removed')) onSaved(); };
   return <form onSubmit={save}>
-    <Field label="Email address" type="email" autoComplete="off" value={email} onInput={(e) => setEmail(e.currentTarget.value)} placeholder="name@example.com" help="To sign in with, to get a new password if you forget it, and for emails from automations. Leave it empty for none." />
+    <Field label="Email address" type="email" autoComplete="off" value={email} onInput={(e) => setEmail(e.currentTarget.value)} placeholder="name@example.com" help="To sign in with, to get a new password if you forget it, and for emails from automations and reminders. Leave it empty for none." />
     <div class="form-end"><Button type="submit" tone="primary">Save</Button></div></form>;
+}
+
+/** Who gets an email: everyone with an address, and what to do about those without. */
+export function PeopleTicks({ home, people, onChange }) {
+  const without = home.people.filter((p) => !p.hasEmail && !p.local);
+  return <><ul class="ticks">{home.people.filter((p) => p.hasEmail).map((p) => <li key={p.id}><label><input type="checkbox" checked={people.includes(p.id)} onChange={() => onChange(people.includes(p.id) ? people.filter((x) => x !== p.id) : [...people, p.id])} /><span>{p.name}</span></label></li>)}</ul>
+    {without.length > 0 && <p class="help">{`${without.map((p) => p.name).join(', ')} ${without.length === 1 ? 'has' : 'have'} no email address yet. `}<a href="#/settings/people">Add it in Settings, People</a></p>}</>;
 }
 
 /** A new email step. The camera that sets off the automation is only suggested, because its picture leaves the home. */
@@ -91,12 +98,9 @@ export function EmailStep({ a, set, home, trigger }) {
   if (!home.mail) return <p class="notice">Set up the account to send from first, in <a href="#/settings/email">Settings, Email</a>.</p>;
   const cameras = home.devices.filter((d) => d.kind === 'camera');
   const suggested = cameras.find((d) => d.id === trigger.deviceId);
-  const without = home.people.filter((p) => !p.hasEmail && !p.local);
-  const toggle = (id) => patch({ people: a.people.includes(id) ? a.people.filter((x) => x !== id) : [...a.people, id] });
   return <div class="email-step">
     <div><p class="label">Who gets it?</p>
-      <ul class="ticks">{home.people.filter((p) => p.hasEmail).map((p) => <li key={p.id}><label><input type="checkbox" checked={a.people.includes(p.id)} onChange={() => toggle(p.id)} /><span>{p.name}</span></label></li>)}</ul>
-      {without.length > 0 && <p class="help">{`${without.map((p) => p.name).join(', ')} ${without.length === 1 ? 'has' : 'have'} no email address yet. `}<a href="#/settings/people">Add it in Settings, People</a></p>}
+      <PeopleTicks home={home} people={a.people} onChange={(people) => patch({ people })} />
     </div>
     {a.others.map((x, i) => <div class="email-other" key={i}><input type="email" aria-label="Another email address" value={x} placeholder="name@example.com" required onInput={(e) => patch({ others: a.others.map((y, j) => (j === i ? e.currentTarget.value : y)) })} /><button type="button" class="round" aria-label="Remove this address" onClick={() => patch({ others: a.others.filter((_, j) => j !== i) })}><Trash2 size={18} aria-hidden="true" /></button></div>)}
     <Button tone="quiet" icon={Plus} onClick={() => patch({ others: [...a.others, ''] })}>Another address</Button>

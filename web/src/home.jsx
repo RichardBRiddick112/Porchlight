@@ -7,6 +7,7 @@ import { DeviceSheet, QuickRow, Tile } from './device.jsx';
 import { EditButton, EditHead, EditTools, ItemGrid, useFavorites, usePage } from './page-items.jsx';
 import { HomeName } from './homes.jsx';
 import { goTo } from './route.js';
+import { DueButton } from './reminders.jsx';
 import { RoomSheet } from './settings.jsx';
 import { SERVICES, isMusic, isScreen, visible } from './bar.jsx';
 import { Backdrop } from './backdrop.jsx';
@@ -26,8 +27,7 @@ function playing(home) {
 
 /** What's playing in one plain sentence, and anything urgent on its own. */
 function headline(home) {
-  const urgent = visible(home).filter((d) => d.online && (d.state.leak || d.state.smoke)).map((d) => `${d.state.smoke ? 'Smoke' : 'Water'} detected: ${d.name}`);
-  urgent.push(...visible(home).filter((d) => d.online && d.state.outage).map((d) => `The power is out, and ${d.name} runs on its battery`));
+  const urgent = home.reminders.alerts;
   const { activities, music, screens } = playing(home);
   const names = activities.map((a) => shortActivity(a.name));
   const on = [...new Set([...names, ...(music.length ? ['music'] : []), ...(screens.length ? ['TV'] : [])])];
@@ -106,7 +106,8 @@ export function HomePage() {
       <HomeName home={home} />
       <div class="front-top">{busy ? <button type="button" class="front-line" aria-haspopup="dialog" onClick={() => setShowing(true)}>{text}<ChevronRight size={22} aria-hidden="true" /></button> : <p class="front-line">{devices.length ? text : 'Nothing connected yet'}</p>}
         {items.length > 0 && <EditButton onClick={() => change(mine)} />}</div>
-      {urgent.map((u) => <p key={u} class="front-alarm" role="alert">{u}</p>)}
+      {urgent.map((u) => <p key={u.key} class="front-alarm" role="alert">{u.title}<span>{u.text}</span></p>)}
+      <DueButton home={home} />
       {!devices.length && (owner ? <a class="btn btn-primary" href="#/add"><Plus size={20} aria-hidden="true" />Add your first device</a> : <p>Ask the owner of this home to add some devices.</p>)}
       {items.length > 0 ? <section class="favorites" aria-label="Favorites"><ItemGrid edit={{ ...mine, items }} home={home} /></section>
         : devices.length > 0 && <button type="button" class="front-add" onClick={() => change(mine)}><Plus size={22} aria-hidden="true" />Add favorites</button>}

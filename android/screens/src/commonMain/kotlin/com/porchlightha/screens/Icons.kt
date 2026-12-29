@@ -37,6 +37,9 @@ private val OWN = mapOf(
 )
 fun ownIcon(name: String) = OWN[name] ?: "Zap"
 
+private val REMINDERS = mapOf("air" to "Wind", "water" to "Droplet", "smoke" to "AlarmSmoke", "battery" to "BatteryLow", "tools" to "Wrench", "washer" to "WashingMachine", "leaf" to "Leaf")
+fun reminderIcon(name: String) = REMINDERS[name] ?: "Bell"
+
 private val KINDS = mapOf("receiver" to "RadioReceiver", "light" to "Lightbulb", "switch" to "Plug", "fan" to "Fan", "tv" to "Tv", "media" to "Speaker", "cover" to "Blinds", "lock" to "Lock", "climate" to "Thermometer", "camera" to "Cctv", "vacuum" to "RobotVacuum")
 private val MARKS = mapOf("printer" to "Printer", "ink" to "Droplet", "meter" to "Gauge", "solar" to "SolarPanel", "tablet" to "Tablet", "sprinkler" to "Sprout")
 fun kindIcon(d: Device): String = when {

@@ -248,6 +248,9 @@ export function createApi(hub, services) {
     /** Lights that follow the day: ending a change by hand, and making a group as dim and warm as it goes. */
     'natural.follow': ({ id }) => { hub.naturalLight.follow(id); },
     'natural.sleep': ({ id, on }, user) => { hub.naturalLight.sleep(id, Boolean(on), user.name); },
+    /** Anyone can do what there is to do, or put it off for a week. */
+    'reminder.done': ({ id }, user) => hub.reminders.done(id, user.name),
+    'reminder.later': ({ key }) => { hub.reminders.later(String(key)); },
     /** What this person added below the main part of a page, or to their home page. Only their own account changes. */
     'page.save': ({ page, items }, user) => { savePage(hub.data, user, String(page), items, (b) => cleanFavorite(hub, b, user)); hub.changed(); },
     /** Someone said something. The answer is meant to be heard. */
@@ -477,6 +480,12 @@ export function createApi(hub, services) {
       forgetGroup(hub.data, id);
       hub.changed();
     },
+
+    'reminder.save': (args) => hub.reminders.save(args),
+    'reminder.delete': ({ id }) => { hub.reminders.remove(id); },
+    /** Which sensors to hear about, and who also gets an email. */
+    'reminder.watch': ({ what, deviceIds }) => { hub.reminders.watch(what, deviceIds); },
+    'reminder.people': ({ people }) => { hub.reminders.setPeople(people); },
 
     'voice.get': () => voice.get(),
     /** The models that AI software in the home has. */

@@ -128,6 +128,8 @@ private val MENU = linkedMapOf("settings" to "Settings", "rooms" to "Rooms", "sc
                         Box(Modifier.windowInsetsPadding(WindowInsets.statusBars))
                         Menu(way.page)
                         Banner(if (!store.connected) store.why.ifEmpty { "Lost touch with Porchlight. Trying again…" } else home.problem, !store.connected)
+                        // The front page has its own place for these.
+                        if (way.page.isNotEmpty()) for (a in home.alerts.orEmpty()) key(a.key) { Notice("${a.title}\n${a.text}", Modifier.padding(16.dp, 8.dp).semantics { liveRegion = LiveRegionMode.Assertive }, "CircleAlert") }
                         Box(Modifier.weight(1f).fillMaxWidth()) { Pages(way) }
                         Box {
                             Bar(way.page) { Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars)) }

@@ -11,6 +11,7 @@ import { activitiesFor, customPagesFor, favoritesFor } from './pages.js';
 import { unshare } from './equipment-zones.js';
 import { newId } from './id.js';
 import { emptyNaturalLight, NaturalLight } from './natural-light.js';
+import { emptyReminders, Reminders } from './reminders.js';
 import { Services } from './services.js';
 import { isDark, sunTimes } from './time.js';
 
@@ -36,6 +37,7 @@ export const emptyData = () => ({
   voice: null, // the AI that people talk to, with its key, see voice.js
   voiceGuide: { notes: '', keep: false, missed: [] }, // what the owner told that AI, and what it couldn't do
   naturalLight: emptyNaturalLight(), // lights that follow the day, see natural-light.js
+  reminders: emptyReminders(), // leaks, low batteries and upkeep, see reminders.js
   activities: [], current: {}, // current: room id -> the activity that's on there
 });
 
@@ -61,6 +63,7 @@ export class Hub {
     this.mailer = mail && new Mailer(this, mail);
     this.activities = new Activities(this, { speed });
     this.naturalLight = new NaturalLight(this);
+    this.reminders = new Reminders(this);
   }
 
   get data() { return this.store.data; }
@@ -69,11 +72,13 @@ export class Hub {
     for (const c of this.data.connections) this.open(c);
     this.automations.start();
     this.naturalLight.start();
+    this.reminders.start();
   }
 
   async stop() {
     this.automations.stop();
     this.naturalLight.stop();
+    this.reminders.stop();
     this.mailer?.stop();
     this.activities.stopAll();
     await Promise.all([...this.runtime.keys()].map((id) => this.close(id)));
@@ -407,6 +412,7 @@ export class Hub {
     for (const d of Object.values(this.data.devices)) { if (d.out?.to === id) delete d.out; if (d.sensor === id) { delete d.sensor; delete d.reverse; } }
     this.activities.forget(id);
     this.naturalLight.drop(id);
+    this.reminders.drop(id);
   }
 
   setDevices(conn, list) {
@@ -525,6 +531,7 @@ export class Hub {
     this.automations.onState(id, prev, next, changed);
     this.activities.onState(id, changed);
     this.naturalLight.onState(id, prev, next, changed);
+    this.reminders.onState(id, changed);
   }
 
   /** @param options.hand a person did this with the light itself, instead of with a scene or a button. See natural-light.js */
@@ -660,7 +667,7 @@ export class Hub {
     return {
       home, rooms: this.data.rooms, equipmentZones: this.data.equipmentZones, scenes: this.data.scenes, automations: this.data.automations,
       customPages: customPagesFor(this.data), favorites: favoritesFor(this.data), activities: activitiesFor(this.data), current: this.data.current, runs: this.activities.view(), test: this.activities.test.view(),
-      devices: this.devices(), naturalLight: this.naturalLight.snapshot(),
+      devices: this.devices(), naturalLight: this.naturalLight.snapshot(), reminders: this.reminders.snapshot(now),
       people: this.data.users.map((u) => ({ id: u.id, name: u.name, hasEmail: Boolean(u.email), local: Boolean(u.local) })),
       voice: this.data.voice && { ai: this.data.voice.ai, problem: Boolean(this.data.voice.problem), keep: Boolean(this.data.voiceGuide?.keep) },
       mail: this.data.mail && { problem: Boolean(this.data.mail.problem) },

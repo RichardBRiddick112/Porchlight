@@ -96,6 +96,21 @@ class SheetTest {
         at("", line = PretendLine(natural("null", "null"))) { _, line, _ -> save("sleep-off"); tap("Sleep Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to true), line.asked.last()) }
         at("", line = PretendLine(natural("null", "1767229260000"))) { _, line, _ -> save("sleep-on"); assertTrue(shows("until 1:01 AM")); tap("Sleep Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to false), line.asked.last()) }
     }
+    private fun reminders(alerts: String) = JsonObject((Json.parseToJsonElement(HOME) as JsonObject) + ("reminders" to Json.parseToJsonElement("""{"alerts":$alerts,"due":[
+        {"key":"upkeep:air","id":"air","icon":"air","title":"Replace the air filter","text":"Due today","note":"Size 20 × 25 × 1. New ones are in the garage."},{"key":"battery:d","id":null,"icon":"battery","title":"Low battery: Front door","text":"9% left","note":""}]}""")))
+    private val water = """[{"key":"leak:d","title":"Water detected: Under the sink","text":"Kitchen, since 3:01 AM"}]"""
+    @Test fun `what there is to do is on the front page, and can be done or put off`() {
+        for ((width, text) in listOf(390 to 1f, 344 to 1.3f)) at("", width, text = text, line = PretendLine(reminders("[]"))) { _, line, web ->
+            save("reminders-home-$width"); tap("2 reminders"); save("reminders-sheet-$width"); assertTrue(shows("9% left") && shows("New ones are in the garage"))
+            tap("Done"); assertEquals("reminder.done" to args("id" to "air"), line.asked.last())
+            tap("In a week"); assertEquals("reminder.later" to args("key" to "battery:d"), line.asked.last())
+            tap("All reminders"); assertEquals("settings/reminders", web.last())
+        }
+    }
+    @Test fun `water is on every page`() {
+        for (page in listOf("", "rooms", "see/lights")) at(page, line = PretendLine(reminders(water))) { _, _, _ -> save("water-${page.replace('/', '-')}"); assertTrue(shows("Water detected: Under the sink")) }
+        assertEquals("March 9, 2027", dayWords("2027-03-09"))
+    }
     @Test fun `scenes for the lights are listed with the lights, but aren't counted as one`() {
         val kitchen = Home(Json.parseToJsonElement(HOME) as JsonObject).rooms.first { it.name == "Kitchen" }.id
         at("see/lights/$kitchen") { _, line, _ ->

@@ -1,4 +1,4 @@
-// Emails that automations send: the mail server they go through, what they say, and trying again when one doesn't get out.
+// Emails that automations and reminders send: the mail server they go through, what they say, and trying again when one doesn't get out.
 // Whoever runs the hub supplies `deliver`, which talks to the mail server, and `picture`, which takes one from a camera.
 import { UserError } from './errors.js';
 import { localTime } from './time.js';
@@ -124,7 +124,8 @@ const PAST = {
   animal: ['saw an animal', 'stopped seeing an animal'], line: ['saw something cross the line'], area: ['saw something in the area'], visitor: ['rang: someone is at the door'], tamper: ['was covered or moved'],
   contact: ['closed', 'opened'], locked: ['was locked', 'was unlocked'], leak: ['found water'], smoke: ['found smoke'], outage: ['saw the power go out', 'saw the power come back'],
 };
-const timeWords = (at, home) => {
+/** A moment on the clock, such as 6:42 PM. */
+export const clockWords = (at, home) => {
   const { minutes } = localTime(at, home.tz);
   const [h, m] = [Math.floor(minutes / 60), String(minutes % 60).padStart(2, '0')];
   return home.clock === '24' ? `${String(h).padStart(2, '0')}:${m}` : `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
@@ -135,11 +136,11 @@ const dayWords = (at, home) => new Intl.DateTimeFormat('en-US', { timeZone: home
 export function happened(data, automation, at, { tried = false, about = null } = {}) {
   const { home } = data;
   const t = automation.trigger;
-  const time = timeWords(at, home);
+  const time = clockWords(at, home);
   if (tried) return `You tried this automation at ${time}`;
   if (t.type === 'sunrise' || t.type === 'sunset') return `It’s ${time}, ${t.offset ? `${Math.abs(t.offset)} minutes ${t.offset < 0 ? 'before' : 'after'} ${t.type}` : t.type}`;
   if (t.type === 'weather') { const said = weatherWords(t, home.units); return t.event === 'warning' && about ? `There’s a weather warning: ${about.title}` : said.replace(/^./, (c) => c.toUpperCase()); }
-  if (t.type === 'event') return `“${about?.title ?? 'An event'}” ${about?.allDay ? `is on ${dayWords(about.start, home)}` : `${t.edge === 'start' ? 'starts' : 'ends'} at ${timeWords(about?.[t.edge] ?? at, home)}`}`;
+  if (t.type === 'event') return `“${about?.title ?? 'An event'}” ${about?.allDay ? `is on ${dayWords(about.start, home)}` : `${t.edge === 'start' ? 'starts' : 'ends'} at ${clockWords(about?.[t.edge] ?? at, home)}`}`;
   if (t.type !== 'device') return `It’s ${time}`;
   const name = data.devices[t.deviceId]?.name ?? 'A device';
   let did = PAST[t.prop]?.[t.value ? 0 : 1] ?? 'changed';
@@ -156,7 +157,7 @@ const html = (s) => s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&'
 /** The email itself, for one or more people. `picture` is a JPEG, or null when there should have been one. */
 export function compose(data, step, event, { picture, late = false } = {}) {
   const facts = `${event.what}, ${dayWords(event.at, data.home)}.`;
-  const small = [step.message && facts, step.cameraId && !picture && 'The camera didn’t give a picture.', late && 'This email is late, because it couldn’t be sent right away.', `Sent by the automation “${event.name}” at ${data.home.name}.`].filter(Boolean);
+  const small = [step.message && facts, step.cameraId && !picture && 'The camera didn’t give a picture.', late && 'This email is late, because it couldn’t be sent right away.', event.from ?? `Sent by the automation “${event.name}” at ${data.home.name}.`].filter(Boolean);
   const main = step.message || facts;
   return {
     subject: step.subject || event.what,
@@ -239,13 +240,13 @@ export class Mailer {
     return this.sendNow(mail, to, { subject: 'Porchlight can send you email', text: `This is a test from ${home.name}. Your automations can now send emails.`, html: `<p>This is a test from ${html(home.name)}. Your automations can now send emails.</p>`, picture: null });
   }
 
-  /** Sends the email of an automation without holding up its other steps. */
+  /** Sends the email of an automation, or of reminders.js, without holding up anything else. @param event `from` says who sends it, when it isn't an automation. */
   async send(step, event) {
     const { data } = this.hub;
     const fail = (why) => this.hub.note(`"${event.name}" couldn’t send its email. ${why}`, { icon: 'alert' });
     if (!data.mail) return fail('Set up a mail server in Settings, Email.');
     const to = new Map([...step.people.map((id) => data.users.find((u) => u.id === id)).filter((u) => u?.email).map((u) => [u.email, u.name]), ...step.others.map((a) => [a, a])]);
-    if (!to.size) return fail('Nobody it goes to has an email address. Change that automation, or add an address in Settings, People.');
+    if (!to.size) return fail('Nobody it goes to has an email address. Add an address in Settings, People.');
     if (this.waiting.size >= MOST_WAITING) return fail('Too many emails are waiting already.');
     const job = { step, event, to, sent: [], refused: [], began: Date.now(), tries: 0 };
     this.waiting.add(job);

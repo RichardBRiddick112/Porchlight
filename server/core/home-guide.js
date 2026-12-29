@@ -109,6 +109,7 @@ export function describeHome(hub) {
   const on = rooms.flatMap((r) => { const a = activities.find((x) => x.id === current[r.id]); return a ? [`- ${called('r', r)}: the activity ${codes.has(`a:${a.id}`) ? called('a', a) : plain(a.name)} is on`] : []; });
   const now = [
     '# Right now', `It is ${new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeStyle: 'short', timeZone: home.tz }).format(new Date())}.`, ...outside(hub),
+    ...hub.reminders.due().map((r) => `To do in the home: ${plain(r.title)}. ${r.text}.`),
     ...on, ...devices.flatMap((d) => { const how = howItIs(d, home); return how ? [`- ${called('d', d)}: ${how}`] : []; }),
   ].join('\n');
   return { fixed, now, ids };
