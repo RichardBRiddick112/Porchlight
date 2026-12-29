@@ -29,7 +29,7 @@ export function pretendMusic(set, brand) {
   const wait = () => new Promise((r) => { setTimeout(r, 250); });
   const find = (path) => (path ? path.split('/') : []).reduce((x, i) => x?.in?.[i], root);
   const every = (x) => [x, ...(x.in ?? []).flatMap(every)];
-  const show = (x, id) => ({ id, name: x.name, about: x.about ?? '', kind: x.kind, open: Boolean(x.in), play: Boolean(x.play || !x.in), queue: Boolean(x.play || x.kind === 'song') });
+  const show = (x, id) => ({ id, name: x.name, about: x.about ?? '', kind: x.kind, open: Boolean(x.in), play: Boolean(x.play || !x.in), queue: Boolean(x.play || x.kind === 'song'), favorites: x.name === 'Favorites' });
   const start = (n) => { now = n; set({ playback: 'playing', title: queue[n].name, artist: queue[n].about ?? '', source: null }); };
   return {
     async browse(_, { path, search }) {

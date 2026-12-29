@@ -1,6 +1,6 @@
 /*
 Sonos
-Version 1.3.0
+Version 1.3.1
 
 For Sonos speakers and soundbars.
 
@@ -11,9 +11,9 @@ For Sonos speakers and soundbars.
 
 ## Music
 - Everything under Favorites in the Sonos app shows up under Music here: stations, playlists and albums. Add a favorite there, and it’s here within a minute.
-- Choose “Browse music” to look through your favorites, your Sonos playlists and the music library on your own computer or network drive. You can search the library. A song, album or playlist can play right away, play next, or go at the end of the queue.
+- Open the speaker’s page to look through your favorites, your Sonos playlists and the music library on your own computer or network drive. You can search the library. A song, album or playlist can play right away, play next, or go at the end of the queue.
 - “Queue” shows what’s lined up. Tap a song to play or remove it.
-- To look inside a music service, such as Pandora, TuneIn or TIDAL: choose “Browse music”, “Add a music service”, and sign in on the service’s own page. Only the owner of the home can do this, and it then works on all your Sonos speakers. Also add the service in the Sonos app, because the speakers play it with that account.
+- To look inside a music service, such as Pandora, TuneIn or TIDAL: open the speaker’s page, choose “Add a music service”, and sign in on the service’s own page. Only the owner of the home can do this, and it then works on all your Sonos speakers. Also add the service in the Sonos app, because the speakers play it with that account.
 - Signing in this way isn’t official, so a service can stop allowing it. Spotify, Apple Music, Amazon Music and Napster don’t allow it. For those, add a station, playlist or album to your Favorites in the Sonos app, and you can play it from here.
 - Choosing a favorite playlist or album under Music replaces the songs that were lined up on that speaker.
 - Soundbars and the Sonos Amp also have “TV”. Speakers with a line-in, such as the Play:5, Five and Amp, have “Line in”.
@@ -31,6 +31,7 @@ For Sonos speakers and soundbars.
 - This was tested against simulated speakers, not real ones.
 
 ## Version history
+- 1.3.1 (2026-12-29): The steps follow the new music page, where the list is on the page itself.
 - 1.3.0 (2026-12-26): Sign in to music services, and browse and search them.
 - 1.2.0 (2026-12-26): Browse playlists and the music library, and see and change the queue.
 - 1.1.0 (2026-12-24): Plays favorites, the TV and line-in. Speakers can play together. Night sound and clearer speech on soundbars. Shows the song on radio stations.
@@ -294,7 +295,7 @@ export default {
       const songs = await list('A:TRACKS', 0, 1).catch((e) => { if (e.status === 500) return ''; throw e; });
       const library = Number(xmlValue(songs, 'TotalMatches')) > 0;
       return {
-        items: [...mine, ...[['FV:2', 'Favorites', 'folder'], ['SQ:', 'Sonos playlists', 'playlist'], ...(library ? LIBRARY : [])].map(([id, name, kind]) => ({ id, name, kind, open: true })), ...add], more: false, searchBy: library ? SEARCH_BY : [],
+        items: [...mine, ...[['FV:2', 'Favorites', 'folder'], ['SQ:', 'Sonos playlists', 'playlist'], ...(library ? LIBRARY : [])].map(([id, name, kind]) => ({ id, name, kind, open: true, ...(id === 'FV:2' && { favorites: true }) })), ...add], more: false, searchBy: library ? SEARCH_BY : [],
         note,
       };
     };

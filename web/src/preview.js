@@ -83,11 +83,12 @@ const connect = (ctx) => {
 for (const [, type] of PRETEND) stubs[type].connect = connect;
 stubs.sonos.connect = (ctx) => Object.assign(connect({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices(list.map((d) => ({ ...d, meta: { ...d.meta, browse: true } }))) }), pretendMusic((s) => ctx.setState('speaker', s), 'sonos'));
 stubs.heos.connect = (ctx) => {
-  ctx.setDevices([{ nativeId: 'main', name: 'Bedroom speaker', kind: 'media', model: 'Denon Home 150', roomHint: 'Bedroom', caps: ['playback', 'skip', 'volume', 'mute'], meta: { music: true, browse: true, sources: [] } }]);
+  const sources = ['Morning Jazz', 'Indie Radio'].map((name, i) => ({ id: `fav:${i + 1}`, name }));
+  ctx.setDevices([{ nativeId: 'main', name: 'Bedroom speaker', kind: 'media', model: 'Denon Home 150', roomHint: 'Bedroom', caps: ['playback', 'skip', 'volume', 'mute', 'source'], meta: { music: true, browse: true, sources } }]);
   ctx.setState('main', { playback: 'idle', volume: 25, muted: false, title: '', artist: '' });
   ctx.ok();
   return {
-    command(_, set) { if (set.playback) ctx.setState('main', { playback: set.playback === 'pause' ? 'paused' : 'playing' }); for (const k of ['volume', 'muted']) if (k in set) ctx.setState('main', { [k]: set[k] }); },
+    command(_, set) { const s = sources.find((x) => x.id === set.source); if (s) ctx.setState('main', { playback: 'playing', title: s.name, artist: '', source: s.id }); if (set.playback) ctx.setState('main', { playback: set.playback === 'pause' ? 'paused' : 'playing' }); for (const k of ['volume', 'muted']) if (k in set) ctx.setState('main', { [k]: set[k] }); },
     close() {}, ...pretendMusic((s) => ctx.setState('main', s), 'heos'),
   };
 };

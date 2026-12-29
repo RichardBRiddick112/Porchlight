@@ -177,15 +177,15 @@ private val TYPES = linkedMapOf(
 }
 
 /** Tiles under a heading. On a phone, two groups of one tile each share a line, so that more fits on the screen. */
-@Composable private fun Groups(groups: List<Triple<String, String, List<Device>>>) = BoxWithConstraints {
+@Composable private fun Groups(groups: List<Triple<String, String, List<Device>>>, opens: ((Device) -> Unit)? = null) = BoxWithConstraints {
     val slim = maxWidth < 640.dp
     // Folded open, the headings go above the tiles, so that two still fit next to each other.
-    if (!slim && maxWidth < 860.dp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for ((name, icon, ds) in groups) { Heading(name, icon); Grid(2) { for (d in ds) Tile(d, false) } } }
+    if (!slim && maxWidth < 860.dp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for ((name, icon, ds) in groups) { Heading(name, icon); Grid(2) { for (d in ds) Tile(d, false, opens = opens?.let { { it(d) } }) } } }
     else if (!slim) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val columns = ((this@BoxWithConstraints.maxWidth - 182.dp) / 285.dp).toInt().coerceAtLeast(1)
         for ((name, icon, ds) in groups) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Heading(name, icon, Modifier.widthIn(170.dp, 170.dp).heightIn(min = 84.dp))
-            Grid(columns, Modifier.weight(1f), 12.dp) { for (d in ds) Tile(d, false) }
+            Grid(columns, Modifier.weight(1f), 12.dp) { for (d in ds) Tile(d, false, opens = opens?.let { { it(d) } }) }
         }
     } else {
         // With large text half a phone is too narrow for a tile.
@@ -194,8 +194,8 @@ private val TYPES = linkedMapOf(
             var i = 0
             while (i < groups.size) {
                 val pair = !single && groups[i].third.size == 1 && groups.getOrNull(i + 1)?.third?.size == 1
-                if (pair) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (g in groups.subList(i, i + 2)) Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Heading(g.first, g.second); Tile(g.third[0], true, Modifier.fillMaxWidth()) } }
-                else { val (name, icon, ds) = groups[i]; Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Heading(name, icon); Grid(if (single) 1 else 2, gap = 8.dp) { for (d in ds) Tile(d, !single) } } }
+                if (pair) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (g in groups.subList(i, i + 2)) Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Heading(g.first, g.second); Tile(g.third[0], true, Modifier.fillMaxWidth(), opens?.let { { it(g.third[0]) } }) } }
+                else { val (name, icon, ds) = groups[i]; Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Heading(name, icon); Grid(if (single) 1 else 2, gap = 8.dp) { for (d in ds) Tile(d, !single, opens = opens?.let { { it(d) } }) } } }
                 i += if (pair) 2 else 1
             }
         }
@@ -236,7 +236,8 @@ private val TYPES = linkedMapOf(
         if (shown.isNotEmpty() && !fits) Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(10.dp)) { for ((icon, text, press) in actions) Btn(text, Modifier.weight(1f), icon, onClick = press) }
         if (devices.isEmpty()) Empty(s.icon, "No ${s.name.lowercase()} yet", "Devices you add show up here.")
         else if (name == "lights") Wide { for ((r, ds) in groups) if (ds.isNotEmpty()) Entry(roomIcon(r.icon), r.name, lightLine(ds), ds.any { it.online && it.isOn }, { if (ds.any { it.online && it.listedAs == "light" }) RoomSwitch(r, ds) }) { go("see/lights/${r.id}") } }
-        else Groups(groups.filter { it.second.isNotEmpty() }.map { (r, ds) -> Triple(if (r === Room.LOOSE) looseName(home, ds) else r.name, roomIcon(r.icon), ds) })
+        // A speaker has a page of its own, with the music on it.
+        else Groups(groups.filter { it.second.isNotEmpty() }.map { (r, ds) -> Triple(if (r === Room.LOOSE) looseName(home, ds) else r.name, roomIcon(r.icon), ds) }, if (name == "music") { d -> go("play/${d.id}") } else null)
     }
 }
 

@@ -5,7 +5,7 @@ import { isGarage } from '../../server/core/garage.js';
 import { AllButtons, ButtonGrid, ButtonRow, ButtonTools, useButtons } from './buttons.jsx';
 import { ActivityEditor, TopSheet } from './activity-editor.jsx';
 import { app, attempt, command } from './client.js';
-import { MusicBox, MusicSheet } from './music.jsx';
+import { MusicList } from './music.jsx';
 import { CameraDoors, CameraMove, CameraView, CameraWall, canMove, lostCamera } from './camera.jsx';
 import { DeviceSheet, Speakers, together } from './device.jsx';
 import { amountsTo, isCamera, isShown, isSubsystem } from './endpoints.js';
@@ -121,6 +121,7 @@ function Remote({ d, activity }) {
   const mates = together(d);
   const inputs = d.meta.music ? 'Music' : d.kind === 'receiver' ? 'Inputs' : 'Apps';
   const arrows = canPress(d, ...ARROWS);
+  const music = d.meta.browse && !arrows; // the music itself fills the page, and the buttons are below it
   const SourceIcon = d.meta.music ? Music : LayoutGrid;
   const back = canPress(d, 'back') && <Key label="Back" icon={Undo2} set={{ key: 'back' }} />;
   const home = canPress(d, 'home') && <Key label="Home" icon={House} set={{ key: 'home' }} />;
@@ -135,14 +136,15 @@ function Remote({ d, activity }) {
   const channels = d.meta.keys && canPress(d, 'channelUp', 'channelDown');
   const pills = [
     !arrows && !d.meta.browse && sources.length > 0 && <button type="button" key="sources" class="key-pill" disabled={off} onClick={() => setPicking('sources')}><SourceIcon size={18} aria-hidden="true" />{inputs}</button>,
-    mates && <button type="button" key="mates" class="key-pill" disabled={off} onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>,
+    !music && mates && <button type="button" key="mates" class="key-pill" disabled={off} onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>,
     channels && canPress(d, 'channelDown') && <button type="button" key="down" class="key-pill" aria-label="Channel down" disabled={off} onClick={() => go({ key: 'channelDown' })}><ChevronDown size={18} aria-hidden="true" />Channel</button>,
     channels && canPress(d, 'channelUp') && <button type="button" key="up" class="key-pill" aria-label="Channel up" disabled={off} onClick={() => go({ key: 'channelUp' })}><ChevronUp size={18} aria-hidden="true" />Channel</button>,
     !arrows && !activity.buttons && extra.length > 0 && <button type="button" key="extra" class="key-pill" disabled={off} onClick={() => setPicking('extra')}><Ellipsis size={18} aria-hidden="true" />More</button>,
   ].filter(Boolean);
   return <>
-    <div class={`remote-fit ${arrows ? 'has-dpad' : ''} ${pad ? 'has-pad' : ''}`}>
-      {d.meta.browse && !arrows ? <MusicBox d={d} /> : (s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
+    <div class={`remote-fit ${arrows ? 'has-dpad' : ''} ${pad ? 'has-pad' : ''} ${music ? 'has-music' : ''}`}>
+      {music && (off ? <div class="music" /> : <MusicList d={d}>{mates && <button type="button" class="key-pill" onClick={() => setPicking('speakers')}><Speaker size={18} aria-hidden="true" />{mates.length ? `${mates.length + 1} speakers` : 'Speakers'}</button>}</MusicList>)}
+      {music ? <p class="now-playing"><strong>{s.title || 'Nothing is playing'}</strong><span>{s.artist}</span></p> : (s.title || s.artist) && <p class="now-playing"><strong>{s.title}</strong><span>{s.artist}</span></p>}
       {/* Without arrows, the row is only there when the owner made one. The rest is behind More. */}
       {(arrows || activity.buttons) && <ButtonRow d={d} activity={activity} />}
       {arrows ? <>
@@ -158,8 +160,7 @@ function Remote({ d, activity }) {
         {(back || home || pills.length > 0) && <div class="remote-row">{back}{home}{pills}</div>}
       </>}
     </div>
-    {picking === 'sources' && d.meta.browse && <MusicSheet d={d} onClose={() => setPicking('')} />}
-    {picking === 'sources' && !d.meta.browse && <PickSheet title={d.kind === 'tv' ? 'Apps and inputs' : inputs} list={sources} current={s.source ?? null} onClose={() => setPicking('')} onPick={(source) => { go({ source }); setPicking(''); }} />}
+    {picking === 'sources' && <PickSheet title={d.kind === 'tv' ? 'Apps and inputs' : inputs} list={sources} current={s.source ?? null} onClose={() => setPicking('')} onPick={(source) => { go({ source }); setPicking(''); }} />}
     {picking === 'speakers' && <Sheet title="Play together" sub={`These play the same as ${d.name}.`} onClose={() => setPicking('')}><Speakers d={d} /></Sheet>}
     {picking === 'extra' && <AllButtons d={d} activity={activity} onClose={() => setPicking('')} />}
   </>;

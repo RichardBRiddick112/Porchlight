@@ -17,9 +17,12 @@ if (__PREVIEW__) {
   });
 } else addEventListener('hashchange', () => { for (const fn of listeners) fn(); });
 
-/** Where an activity's page, or adding a device, goes back to: the last page that wasn't one of those itself. */
+const FULL = ['zone', 'watch', 'page', 'play', 'add'];
+/** Where an activity's page, or adding a device, goes back to: the last page that wasn't one of those itself. A speaker's page opened from an activity goes back to that activity. */
 let before = '#/';
-export const goingBack = () => before;
+let last = '';
+let under = '';
+export const goingBack = () => under || before;
 
 export function useRoute() {
   const [route, setRoute] = useState(read());
@@ -28,6 +31,11 @@ export function useRoute() {
     listeners.add(go);
     return () => listeners.delete(go);
   }, []);
-  if (!['zone', 'watch', 'page', 'play', 'add'].includes(route[0])) before = `#/${route.join('/')}`;
+  const here = `#/${route.join('/')}`;
+  if (here !== last) {
+    under = route[0] === 'play' && /^#\/(zone|watch|page)\//.test(last) ? last : '';
+    last = here;
+  }
+  if (!FULL.includes(route[0])) before = here;
   return route;
 }
