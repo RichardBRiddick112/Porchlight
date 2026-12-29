@@ -17,6 +17,7 @@ import { Alerts } from './reminders.jsx';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { CustomPage } from './custom-page.jsx';
+import { SideBar } from './side.jsx';
 import { SettingsPage } from './settings.jsx';
 import { PlayPage, WatchPage, ZonePage } from './zones.jsx';
 import { Mark } from './ui.jsx';
@@ -53,11 +54,12 @@ function Main({ home, connected }) {
   useEffect(matchPhone);
   const known = [...NAV.map(([k]) => k), 'see', 'add', 'homes', 'zone', 'watch', 'page', 'play'].includes(page);
   const room = ['rooms', 'zone'].includes(page) ? sub : page === 'watch' ? home.activities.find((a) => a.id === sub)?.roomId : page === 'see' && sub === 'lights' ? part : '';
-  return <div class={`shell ${known ? '' : 'on-front'} ${home.voice ? 'has-voice' : ''}`}>
+  return <div class={`shell ${known ? '' : 'on-front'} ${home.voice ? 'has-voice' : ''} ${page === 'see' ? 'is-full' : ''}`}>
     {known && !['zone', 'watch', 'page', 'play'].includes(page) && <PagePicture home={home} room={page === 'rooms' && sub} />}
     <header class="top">
       <a class="brand" href="#/" aria-label="Home" aria-current={known ? undefined : 'page'}><Mark /><span>Porchlight</span></a>
       <nav ref={menu} aria-label="Main">{NAV.map(([k, name]) => <a key={k} href={`#/${k}`} aria-current={page === k ? 'page' : undefined}>{name}</a>)}</nav>
+      <SideBar page={page} />
     </header>
     <main class="page" ref={body} key={`${page}/${sub ?? ''}/${part ?? ''}`}>
       {!connected && <p class="banner" role="status"><WifiOff size={18} aria-hidden="true" />Lost touch with Porchlight. Trying again…</p>}

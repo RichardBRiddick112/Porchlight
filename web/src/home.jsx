@@ -15,6 +15,7 @@ import { openPlaying } from './zones.jsx';
 import { unseen } from './summary.js';
 import { Button, Choice, Empty, PageHead, ROOM_ICONS, Sheet, Switch } from './ui.jsx';
 import { count, isOn, listedAs, looseName, shortActivity, temp } from './words.js';
+import { VoiceButton } from './voice.jsx';
 
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 /** What's being watched or listened to: running activities first, then anything playing outside of one. */
@@ -60,7 +61,7 @@ export function LightRoomPage({ id }) {
   const [room, lights] = litRooms(home).find(([r]) => r.id === id) ?? [];
   if (!room) return <ServicePage name="lights" />;
   return <>
-    <PageHead title={room.name} text={lightLine(lights)} back={['#/see/lights', 'Lighting']} icons>{bulbs(lights).length > 1 && <RoomSwitch room={room} lights={lights} />}</PageHead>
+    <PageHead voice={<VoiceButton head />} title={room.name} text={lightLine(lights)} back={['#/see/lights', 'Lighting']} icons>{bulbs(lights).length > 1 && <RoomSwitch room={room} lights={lights} />}</PageHead>
     <ul class="light-rooms">{lights.map((d) => <QuickRow key={d.id} device={d} />)}</ul>
   </>;
 }
@@ -198,7 +199,7 @@ export function ServicePage({ name }) {
   const on = counted.filter((d) => d.online && s.active(d)).length;
   const line = { security: on ? 'Something is open or unlocked.' : devices.some(unseen) ? 'Everything the app can check is closed and locked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${counted.length} on` : counted.length ? 'All off' : '');
   return <>
-    <PageHead title={s.name} text={devices.length ? line : ''}>{serviceActions(name, counted)}</PageHead>
+    <PageHead voice={<VoiceButton head />} title={s.name} text={devices.length ? line : ''}>{serviceActions(name, counted)}</PageHead>
     {eyes.length > 0 && <CameraWall home={home} cameras={eyes} onOpen={setOpen} />}
     {eyes.length && !devices.length ? null : devices.length ? (name === 'lights' ? <LightRooms home={home} /> : <ByRoom home={home} devices={devices} onOpen={name === 'music' ? (id) => goTo(`#/play/${encodeURIComponent(id)}`) : setOpen} />) : <Empty icon={s.icon} title={`No ${s.name.toLowerCase()} yet`} text="Devices you add show up here." />}
     {openId && <DeviceSheet id={openId} home={home} onClose={() => setOpen(null)} />}

@@ -38,10 +38,10 @@ svg { flex: none; }
 .mark { width: 32px; height: 32px; fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
 .mark-lamp { fill: var(--lamp); stroke: none; }
 .mark-glow { fill: var(--lamp); stroke: none; opacity: .28; }
-.top nav { display: flex; min-width: 0; gap: clamp(2px, 1.4vw, 18px); }
-.top nav a { display: grid; place-items: center; min-height: 48px; padding: 0 10px; color: var(--muted); font-size: calc(1rem * var(--fit, 1)); font-weight: 500; white-space: nowrap; text-decoration: none; }
-.top nav a:hover { color: var(--ink); }
-.top nav a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--lamp); }
+.top > nav { display: flex; min-width: 0; gap: clamp(2px, 1.4vw, 18px); }
+.top > nav a { display: grid; place-items: center; min-height: 48px; padding: 0 10px; color: var(--muted); font-size: calc(1rem * var(--fit, 1)); font-weight: 500; white-space: nowrap; text-decoration: none; }
+.top > nav a:hover { color: var(--ink); }
+.top > nav a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--lamp); }
 /* The page takes what the top and the bar leave, and only scrolls when its content really doesn't fit. */
 .shell { position: relative; display: flex; flex-direction: column; min-height: 100dvh; overflow-x: clip; }
 .top { flex: none; width: 100%; }
@@ -82,7 +82,26 @@ svg { flex: none; }
 
 /* ---- the home screen: always dark glass over a picture ---- */
 .on-front { background: var(--bg); }
-.on-front .top nav a { color: var(--ink); }
+.on-front .top > nav a { color: var(--ink); }
+/* The side bar of a phone, behind the menu button. */
+.round.menu-button { display: none; margin-left: auto; color: var(--ink); }
+.round.menu-button.is-here { color: var(--lamp); }
+.side { --out: 105%; width: min(80vw, 340px); height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 28px 0 0 28px; background: var(--surface); color: var(--ink); box-shadow: 0 0 60px rgb(0 0 0 / .5); overflow-y: auto; transform: translateX(var(--out)); transition: transform .3s cubic-bezier(.2, .8, .2, 1), overlay .3s allow-discrete, display .3s allow-discrete; }
+.side::backdrop { background: rgb(8 7 6 / .6); opacity: 0; transition: opacity .3s, overlay .3s allow-discrete, display .3s allow-discrete; }
+.side[open] { transform: none; }
+.side[open]::backdrop { opacity: 1; }
+@starting-style { .side[open] { transform: translateX(var(--out)); } .side[open]::backdrop { opacity: 0; } }
+.side-in { min-height: 100%; padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); }
+.side header { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 12px; padding-left: 12px; font-size: 1.1rem; }
+.side header strong { flex: 1; font-weight: 500; }
+.side nav { display: grid; gap: 4px; }
+.side nav a { display: flex; align-items: center; gap: 16px; min-height: 68px; padding: 10px 14px; border-radius: 18px; color: inherit; line-height: 1.25; text-decoration: none; }
+.side nav a > svg { flex: none; color: var(--accent); }
+.side nav a > span { display: grid; gap: 2px; }
+.side nav strong { font-size: 1.1rem; font-weight: 500; }
+.side nav .muted { font-size: .92rem; }
+.side nav a:hover { background: var(--sunk); }
+.side nav a[aria-current] { background: color-mix(in oklab, var(--accent) 16%, var(--surface)); }
 .backdrop { position: fixed; z-index: 0; inset: 0; background: var(--bg); }
 .backdrop img { position: absolute; top: 0; right: 0; width: 100%; height: 64dvh; object-fit: cover; object-position: 50% 62%; -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .45), #000 30%, #000 55%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .45), #000 30%, #000 55%, transparent); }
 @media (min-width: 900px) { .backdrop img { width: 72%; height: 92dvh; -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .15), rgb(0 0 0 / .25) 8%, #000 30%, #000 50%, transparent), linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(180deg, rgb(0 0 0 / .15), rgb(0 0 0 / .25) 8%, #000 30%, #000 50%, transparent), linear-gradient(90deg, transparent, #000 45%); -webkit-mask-composite: source-in; mask-composite: intersect; } }
@@ -185,6 +204,7 @@ svg { flex: none; }
 .pill { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--sunk); font-weight: 500; }
 .pill-static { display: grid; place-items: center; background: none; font-size: 1.35rem; padding: 0 4px; font-variant-numeric: tabular-nums; }
 .round { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.round.back { color: var(--ink); }
 .round:hover:not(:disabled) { background: var(--sunk); color: var(--ink); }
 .round-fill, .round[aria-pressed=true] { background: var(--sunk); color: var(--ink); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1.5px solid transparent; background: var(--sunk); color: var(--ink); font-weight: 500; text-decoration: none; }
@@ -514,6 +534,9 @@ div.list-main { cursor: default; }
 /* While editing, the buttons at the bottom keep clear of the phone's edge themselves. */
 .shell:has(.zone-live):not(:has(.is-editing)) { padding-bottom: env(safe-area-inset-bottom); }
 .shell:has(.is-editing) .services { display: none; }
+/* What's behind the buttons at the bottom, such as Music and Lighting, has the whole screen too, but may be longer than it. */
+.is-full > :is(.top, .services, .voice-button, .voice-fade) { display: none; }
+.shell.is-full > .page { padding-block: calc(12px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-bottom)); }
 .zone-picture { position: absolute; z-index: 0; top: 0; left: 50%; width: min(100%, 1100px); height: min(62dvh, 560px); translate: -50% 0; object-fit: cover; object-position: 50% 45%; -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent); pointer-events: none; }
 @media (min-width: 1100px) { .zone-picture { -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); mask-image: linear-gradient(180deg, rgb(0 0 0 / .7), #000 30%, transparent), linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } }
 .zone-live { flex: 1; min-height: 0; width: 100%; max-width: 640px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
@@ -854,8 +877,6 @@ div.list-main { cursor: default; }
   .top { padding: 8px 10px 0; gap: 4px; }
   .brand { padding: 0 6px; }
   .brand span { display: none; }
-  .top nav { flex: 1; justify-content: space-between; }
-  .top nav a { padding: 0 7px; font-size: calc(.95rem * var(--fit, 1)); }
   .services { justify-content: safe space-around; }
   .services :is(a, button) { min-width: 82px; min-height: 68px; font-size: .88rem; }
   .page { padding: 8px 16px 14px; }
@@ -926,10 +947,10 @@ div.list-main { cursor: default; }
   /* Settings all fit at once: a row of icons for each category. What each one does is still read out. */
   .menu { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .menu section { position: relative; padding: 8px 4px 4px; }
-  .menu h2 { margin: 0 10px; font-size: .88rem; }
+  .menu h2 { margin: 0 10px; font-size: min(.88rem, 4.2vw); line-height: 1.25; }
   .menu ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
   .menu ul:has(li:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .menu a { flex-direction: column; justify-content: center; gap: 4px; height: 100%; min-height: 66px; padding: 4px 1px; text-align: center; font-size: .84rem; line-height: 1.15; }
+  .menu a { flex-direction: column; justify-content: center; gap: 4px; height: 100%; min-height: 64px; padding: 4px 1px; text-align: center; font-size: min(.84rem, 3.9vw); line-height: 1.15; }
   .menu-name { flex: none; max-width: 100%; }
   .menu .muted { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .menu-name, .menu .disc { position: relative; }
@@ -941,11 +962,16 @@ div.list-main { cursor: default; }
 }
 @media (max-height: 700px) { .item-press.item-summary { min-height: 96px; } .item-summary svg { width: 26px; height: 26px; } .item-summary strong { margin-top: 4px; } .front h1 { font-size: 2.3rem; } .front-top { margin-bottom: 8px; } }
 /* A tablet, or a folding phone that's open, has room for the name, with the menu beside it. */
-@media (min-width: 600px) and (max-width: 860px) { .top { padding: 10px 16px 0; } .brand { padding: 0; } .brand span { display: inline; } .top nav { flex: 0 1 auto; gap: 14px; } .top nav a { padding: 0 10px; font-size: calc(1rem * var(--fit, 1)); } }
-@media (max-width: 400px) { .top nav a { padding: 0 4px; } }
+@media (max-width: 600px) {
+  /* Rooms stays at the top in full size; the rest is in the side bar. */
+  .brand { margin-right: 0; }
+  .top > nav a { padding: 0 12px; font-size: 1.05rem; }
+  .top > nav a:not([href='#/rooms']) { display: none; }
+  .round.menu-button { display: grid; width: 48px; height: 48px; }
+}
+@media (min-width: 601px) and (max-width: 860px) { .top { padding: 10px 16px 0; } .brand { padding: 0; } .brand span { display: inline; } .top > nav { flex: 0 1 auto; gap: 14px; } .top > nav a { padding: 0 10px; font-size: calc(1rem * var(--fit, 1)); } }
 @media (max-width: 370px) { .rows .room h2 { font-size: .95rem; gap: 6px; } }
-@media (max-width: 380px) { .automation .card-actions { flex-wrap: wrap; } .automation .card-actions > .fine { flex: 1 0 100%; } .top nav a { padding: 0 4px; font-size: calc(.84rem * var(--fit, 1)); } }
-@media (max-width: 345px) { .top nav a { padding: 0 2px; font-size: calc(.78rem * var(--fit, 1)); } }
+@media (max-width: 380px) { .automation .card-actions { flex-wrap: wrap; } .automation .card-actions > .fine { flex: 1 0 100%; } }
 .camera { position: relative; overflow: hidden; border-radius: 16px; background: #07090b; color: #fff; aspect-ratio: 16 / 9; }
 .camera video, .camera img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .camera [hidden] { display: none; }
@@ -1138,7 +1164,7 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
 .voice-fade { position: fixed; z-index: 3; right: 0; bottom: 0; width: 118px; height: calc(92px + env(safe-area-inset-bottom)); background: linear-gradient(90deg, transparent, var(--bg) 38%); pointer-events: none; }
 .shell:not(:has(.services)) .voice-fade { display: none; }
 .shell:has(.zone-live) :is(.voice-button, .voice-fade) { display: none; }
-.zone-live .zone-head .voice-head { color: var(--accent); }
+.voice-head { color: var(--accent); }
 .is-editing .voice-head { display: none; }
 @media (max-width: 860px) { .voice-button { bottom: calc(13px + env(safe-area-inset-bottom)); } .voice-fade { height: calc(84px + env(safe-area-inset-bottom)); } }
 .voice-stage { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }

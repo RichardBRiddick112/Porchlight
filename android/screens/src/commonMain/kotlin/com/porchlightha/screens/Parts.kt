@@ -91,9 +91,9 @@ enum class Tone { Plain, Primary, Danger, Quiet }
     }
 }
 
-@Composable fun Round(icon: String, says: String, modifier: Modifier = Modifier, size: Dp = 44.dp, filled: Boolean = false, main: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) =
+@Composable fun Round(icon: String, says: String, modifier: Modifier = Modifier, size: Dp = 44.dp, filled: Boolean = false, main: Boolean = false, enabled: Boolean = true, strong: Boolean = false, lamp: Boolean = false, onClick: () -> Unit) =
     Box(modifier.size(size).alpha(if (enabled) 1f else .5f).tap(enabled = enabled, shape = CircleShape, sink = .9f, onClick = onClick).background(if (main) look.accent else if (filled) look.sunk else Color.Transparent), Alignment.Center) {
-        Icon(icon, size = if (size > 60.dp) 26.dp else 22.dp, color = if (main) look.onAccent else if (filled) look.ink else look.muted, says = says)
+        Icon(icon, size = if (size > 60.dp || strong) 26.dp else 22.dp, color = if (main) look.onAccent else if (lamp) look.accent else if (filled || strong) look.ink else look.muted, says = says)
     }
 
 @Composable fun Pill(text: String, modifier: Modifier = Modifier, says: String? = null, small: Boolean = false, onClick: () -> Unit) =
@@ -205,13 +205,17 @@ class Pace(private val every: Long = 300) {
 /** A button at the top of a page: with its words when there's room for them. */
 @Composable fun HeadBtn(icon: String, text: String, tone: Tone = Tone.Plain, onClick: () -> Unit) = if (isWide) Btn(text, icon = icon, tone = tone, onClick = onClick) else Round(icon, text, size = 48.dp, filled = tone == Tone.Plain, main = tone == Tone.Primary, onClick = onClick)
 
-/** The name of a page, what's going on there, and its buttons. */
-@Composable fun PageHead(title: String, text: String = "", onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    onBack?.let { Round("ChevronLeft", "Back", Modifier.offset(x = (-10).dp), onClick = it) }
-    Column(Modifier.weight(1f).offset(x = if (onBack == null) 0.dp else (-10).dp)) {
-        Words(title, size = 31.sp, weight = Light, tall = 1.12f, lines = 2)
+/** The name of a page, what's going on there, and its buttons. @param onBack without it, the arrow goes to the front page @param voice whether the button to talk is here, on a page that hides the one at the bottom */
+@Composable fun PageHead(title: String, text: String = "", onBack: (() -> Unit)? = null, voice: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    val go = LocalGo.current
+    Round("ChevronLeft", "Back", Modifier.offset(x = (-10).dp), strong = true) { if (onBack != null) onBack() else go("") }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).offset(x = (-10).dp)) { Column {
+        // A word is never cut in two, also with larger text next to a button.
+        val fit = fitting(listOf(title.split(' ').maxBy { it.length }), 31.sp, Light, this@BoxWithConstraints.maxWidth - 2.dp)
+        Words(title, size = 31.sp * fit, weight = Light, tall = 1.12f, lines = 2)
         if (text.isNotEmpty()) Words(text, Modifier.padding(top = 2.dp), color = look.muted)
-    }
+    } }
+    if (voice) LocalVoice.current?.let { Round("Mic", "Talk to your home", lamp = true, onClick = it) }
     actions()
 }
 
