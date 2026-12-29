@@ -87,6 +87,7 @@ val Corner = RoundedCornerShape(20.dp)
         }
         if (!plain && d.online && (on || !d.can("on"))) when {
             d.can("volume") -> Volume(d, if (d.state.has("muted")) "Volume, muted" else "Volume")
+            d.isScenes && d.keys.size > 1 -> Chips(d.keys) { store.command(d, "key" to it.id) }
             d.kind == "light" && d.can("brightness") -> Slide("Brightness", d.state.number("brightness") ?: 100.0, min = 1.0, says = "Brightness, ${d.name}") { store.command(d, "brightness" to it) }
             d.kind == "fan" && d.can("speed") -> Choose(speedSteps(d.speeds).map { it.value to it.name }, d.state.number("speed")?.let { nearestStep(it, d.speeds).value }, says = "Speed, ${d.name}") { store.command(d, "speed" to it) }
         }

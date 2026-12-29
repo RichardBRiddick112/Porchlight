@@ -1559,6 +1559,108 @@
     "temperature": 20.1,
     "battery": 63
    }
+  },
+  {
+   "name": "Kitchen scenes",
+   "roomId": "40a79a43",
+   "hidden": false,
+   "keepOn": true,
+   "kindChoice": null,
+   "order": 100,
+   "id": "hue:scenes-0",
+   "connId": "hue",
+   "nativeId": "scenes-0",
+   "factoryName": "Kitchen scenes",
+   "kind": "switch",
+   "caps": [],
+   "meta": {
+    "scenes": true,
+    "extraKeys": [
+     {
+      "id": "s0",
+      "name": "Bright"
+     },
+     {
+      "id": "s1",
+      "name": "Concentrate"
+     },
+     {
+      "id": "s2",
+      "name": "Dimmed"
+     },
+     {
+      "id": "s3",
+      "name": "Energize"
+     },
+     {
+      "id": "s4",
+      "name": "Nightlight"
+     },
+     {
+      "id": "s5",
+      "name": "Read"
+     },
+     {
+      "id": "s6",
+      "name": "Relax"
+     }
+    ]
+   },
+   "model": "Hue scenes",
+   "factoryKind": "switch",
+   "online": true,
+   "state": {}
+  },
+  {
+   "name": "Gazebo scenes",
+   "roomId": null,
+   "hidden": false,
+   "keepOn": true,
+   "kindChoice": null,
+   "order": 101,
+   "id": "hue:scenes-1",
+   "connId": "hue",
+   "nativeId": "scenes-1",
+   "factoryName": "Gazebo scenes",
+   "kind": "switch",
+   "caps": [],
+   "meta": {
+    "scenes": true,
+    "extraKeys": [
+     {
+      "id": "s0",
+      "name": "Bright"
+     },
+     {
+      "id": "s1",
+      "name": "Concentrate"
+     },
+     {
+      "id": "s2",
+      "name": "Dimmed"
+     },
+     {
+      "id": "s3",
+      "name": "Energize"
+     },
+     {
+      "id": "s4",
+      "name": "Nightlight"
+     },
+     {
+      "id": "s5",
+      "name": "Read"
+     },
+     {
+      "id": "s6",
+      "name": "Relax"
+     }
+    ]
+   },
+   "model": "Hue scenes",
+   "factoryKind": "switch",
+   "online": true,
+   "state": {}
   }
  ],
  "people": [

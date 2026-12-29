@@ -154,7 +154,7 @@ fun lightLook(d: Device): Color? {
     if (d.kind == "light" && d.keys.isNotEmpty()) More("Saved looks") { Chips(d.keys) { store.command(d, "key" to it.id) } }
 }
 
-@Composable private fun Chips(keys: List<Named>, now: String? = null, onClick: (Named) -> Unit) = FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { for (k in keys) Chip(k.name, k.id == now) { onClick(k) } }
+@Composable fun Chips(keys: List<Named>, now: String? = null, onClick: (Named) -> Unit) = FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) { for (k in keys) Chip(k.name, k.id == now) { onClick(k) } }
 
 /** Something that's only there for who wants it. */
 @Composable private fun More(title: String, content: @Composable () -> Unit) {

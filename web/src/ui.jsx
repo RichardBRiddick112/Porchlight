@@ -14,7 +14,7 @@ const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, 
 
 export function KindIcon({ device, size = 22, ...rest }) {
   const s = device.state;
-  const I = (device.meta?.box && MonitorPlay) || (device.meta?.hdmi && Cable) || (isGarage(device) && Warehouse) || MARKS[device.meta?.icon] || KIND_ICONS[device.kind] || (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : s.outage !== undefined ? BatteryCharging : Thermometer);
+  const I = (device.meta?.box && MonitorPlay) || (device.meta?.hdmi && Cable) || (isGarage(device) && Warehouse) || (device.meta?.scenes && Sparkles) || MARKS[device.meta?.icon] || KIND_ICONS[device.kind] || (s.motion !== undefined ? PersonStanding : s.contact !== undefined ? DoorOpen : s.leak !== undefined ? Droplets : s.smoke !== undefined ? Flame : s.outage !== undefined ? BatteryCharging : Thermometer);
   return <I size={size} aria-hidden="true" {...rest} />;
 }
 export const NoteIcon = ({ name }) => { const I = NOTE_ICONS[name] ?? Info; return <I size={18} aria-hidden="true" />; };
