@@ -173,6 +173,19 @@ Each group has a graph of the day. Drag its points, or type the brightness, the 
 - What a scene, an automation or an activity sets stays until the light goes off, or until morning.
 - *Sleep* makes a group as dim and warm as it goes, until you tap it again or until morning. Put it on your home page with *Add favorites*, or start it with an automation.
 
+## Reminders and alerts
+
+Settings, Reminders has two kinds of things to know about.
+
+**Alerts from your sensors** work without setting anything up. When a water sensor finds a leak, a connected smoke detector detects smoke, or a backup battery sees the power go out, every open screen shows it until it's over. Devices that say how full their battery is count too: at 15% or less, *Low battery* appears on the home page until the new battery is in. Tap a kind to leave sensors out.
+
+**To do in your home** is for what no sensor can tell: replacing the air filter, testing the smoke detectors, cleaning the gutters. Choose one of the ideas or type your own, say how often, and add a note such as the size of the filter. On the day, everyone sees it on the home page and anyone can tap *Done*, which counts to the next time from that day, or *In a week*.
+
+Porchlight can also email the people you choose, once an account is set up in Settings, Email. Alerts are sent right away. Reminders come at 9 in the morning, and again every week until they're done.
+
+- The phone app doesn't get notifications while it's closed. Use email for that.
+- Porchlight only passes on what a smoke detector says. It never takes the place of one you can hear.
+
 ## Garage doors
 
 A *Garage* activity shows whether the door is open and has buttons to open, stop and close it. Set it up in Settings, Activities, or right after connecting. To show a camera above the door, open the page, choose *Edit*, then *Cameras and doors*, and tick the camera.
@@ -321,6 +334,7 @@ Only add files you trust: they run as part of the app.
 - Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
 - ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
 - Email was tested with a simulated mail server, not with real Google, Apple or Yahoo accounts. An automation that runs often, such as on every movement, sends an email each time, and most providers limit how many you can send in a day.
+- Reminders and alerts were tested with simulated sensors, not real ones. One device that shows up as several sensors can have its low battery listed more than once.
 - Natural light was tested with simulated lights, not real ones. It changes lights in small steps as the day moves on, without a fade between them. Lights that only have colors follow the brightness, not the white tone. A scene started in the app of a brand, such as Hue, counts as a change by hand.
 - The weather and calendars were tested with simulated services, not with real accounts. They're checked every so often, so a change in a calendar can take 15 minutes to show.
 - Voice assistants and Matter aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.

@@ -223,6 +223,11 @@ const api = createApi(hub, {
 hub.start();
 const id = (n) => (n === 'receiver' ? 'avr:main' : `${PRETEND.find((p) => p[3].includes(n))?.[0] ?? 'demo'}:${n}`);
 const scene = (name, icon, items) => { const s = { id: newId(), name, icon, items: items.map(([d, set]) => ({ deviceId: id(d), set })) }; store.data.scenes.push(s); return s; };
+const inDays = (n) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+Object.assign(store.data.reminders, { people: ['you'], list: [
+  { id: 'air', name: 'Replace the air filter', icon: 'air', note: 'Size 20 × 25 × 1. New ones are in the garage.', every: { n: 3, unit: 'months' }, due: inDays(-1), done: { at: Date.now() - 92 * 86_400_000, by: 'Sam' } },
+  { id: 'smoke', name: 'Test the smoke detectors', icon: 'smoke', note: 'Hold the test button until it beeps.', every: { n: 1, unit: 'months' }, due: inDays(12), done: null },
+] });
 store.data.naturalLight = { on: true, holds: {}, asleep: {}, groups: [
   { id: 'nl1', name: 'Living spaces', ...DEFAULTS, min: 10, earliest: 18 * 60, deviceIds: ['ceiling', 'corner', 'counter'].map(id) },
   { id: 'nl2', name: 'Bedroom', ...DEFAULTS, max: 80, warm: 2200, deviceIds: [id('bedside')] },

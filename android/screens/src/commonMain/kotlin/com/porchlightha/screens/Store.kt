@@ -80,9 +80,12 @@ class Store(private val line: Line, private val scope: CoroutineScope, private v
     }
 
     suspend fun refresh() {
-        try { val now = line.ask("snapshot") as JsonObject; home = Home(now); isFresh = true; keep(now.toString()) }
+        try { val now = line.ask("snapshot") as JsonObject; val old = home; val new = Home(now); home = new; isFresh = true; news(old, new); keep(now.toString()) }
         catch (e: HomeError) { if (e.code == "sign-in") onSignedOut() else if (e.code != "network") tell(e.message!!, bad = true) }
     }
+
+    /** Water or smoke that a sensor found just now also pops up over whatever is open. */
+    private fun news(old: Home?, new: Home) { val known = old?.alerts?.map { it.key } ?: return; for (a in new.alerts.orEmpty()) if (a.key !in known) tell(a.title, bad = true) }
 
     fun tell(text: String, bad: Boolean = false) {
         val t = Toast(++count, text, bad)
@@ -105,6 +108,8 @@ class Store(private val line: Line, private val scope: CoroutineScope, private v
     fun press(page: String, id: String) { scope.launch { attempt("page.press", args("page" to page, "id" to id)) } }
     fun followAgain(d: Device) { scope.launch { attempt("natural.follow", args("id" to d.id)) } }
     fun sleep(group: LightGroup, on: Boolean) { scope.launch { attempt("natural.sleep", args("id" to group.id, "on" to on)) } }
+    fun done(r: Due) { scope.launch { val next = (attempt("reminder.done", args("id" to r.id)) as? JsonObject)?.text("due") ?: return@launch; tell("Done. The next time is ${dayWords(next)}.") } }
+    fun later(r: Due) { scope.launch { attempt("reminder.later", args("key" to r.key), "You’ll see it again in a week") } }
     fun stopRoom(roomId: String) { scope.launch { attempt("activity.stop", args("roomId" to roomId)) } }
     private fun failed(r: JsonElement?) = (r as? JsonObject)?.texts("failed")?.takeIf { it.isNotEmpty() }?.joinToString(", ")
 

@@ -3,6 +3,8 @@ package com.porchlightha.screens
 // Made by android/build-icons.mjs from Lucide (https://lucide.dev, ISC license). Don't change it by hand.
 internal val SHAPES: Map<String, String> = mapOf(
     "AlarmClock" to "M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z|M12 9v4l2 2|M5 3 2 6|m22 6-3-3|M6.38 18.7 4 21|M17.64 18.67 20 21",
+    "AlarmSmoke" to "M11 21c0-2.5 2-2.5 2-5|M16 21c0-2.5 2-2.5 2-5|m19 8-.8 3a1.25 1.25 0 0 1-1.2 1H7a1.25 1.25 0 0 1-1.2-1L5 8|M21 3a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z|M6 21c0-2.5 2-2.5 2-5",
+    "BatteryLow" to "M22 14v-4|M6 14v-4|M4 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z",
     "Apple" to "M12 6.528V3a1 1 0 0 1 1-1|M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21",
     "ArrowDown" to "M12 5v14|m19 12-7 7-7-7",
     "ArrowLeft" to "m12 19-7-7 7-7|M19 12H5",

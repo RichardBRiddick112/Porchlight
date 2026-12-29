@@ -13,6 +13,7 @@ import { HomePage, LightRoomPage, RoomPage, RoomsPage, ServicePage } from './hom
 import { DoorCalls } from './door-call.jsx';
 import { CalendarPage, WeatherPage } from './online.jsx';
 import { matchPhone } from './native.js';
+import { Alerts } from './reminders.jsx';
 import { useRoute } from './route.js';
 import { ScenesPage } from './scenes.jsx';
 import { CustomPage } from './custom-page.jsx';
@@ -61,6 +62,7 @@ function Main({ home, connected }) {
     <main class="page" ref={body} key={`${page}/${sub ?? ''}/${part ?? ''}`}>
       {!connected && <p class="banner" role="status"><WifiOff size={18} aria-hidden="true" />Lost touch with Porchlight. Trying again…</p>}
       {home.problem && <p class="banner" role="alert"><CircleAlert size={18} aria-hidden="true" />{home.problem}</p>}
+      <Alerts home={home} front={!known} />
       <Page page={page} sub={sub} part={part} owner={home.user.role === 'owner'} />
     </main>
     <BottomBar home={home} service={page === 'see' ? sub : ''} zone={page === 'zone' ? sub : ''} watching={page === 'watch' ? sub : ''} />

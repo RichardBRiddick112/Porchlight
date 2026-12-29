@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import {
-  Apple, Armchair, Baby, Bath, BatteryCharging, Bed, Blinds, BookOpen, Bot, Briefcase, Car, Cable, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplet, Droplets, Fan, Film, Flame, Gamepad2, Gauge, House, Info, Lightbulb, Lock, LogOut, Mail, Minus, MonitorPlay, Moon,
+  Apple, Armchair, Baby, Bath, BatteryCharging, Bed, Bell, Blinds, BookOpen, Bot, Briefcase, Car, Cable, Check, ChevronLeft, CircleAlert, Clapperboard, Coffee, Disc3, DoorOpen, Droplet, Droplets, Fan, Film, Flame, Gamepad2, Gauge, House, Info, Lightbulb, Lock, LogOut, Mail, Minus, MonitorPlay, Moon,
   Music, PartyPopper, PersonStanding, Plug, Play, Plus, Power, Printer, Radio, RadioReceiver, Sofa, SolarPanel, Sparkles, Speaker, Sprout, Sun, Sunset, Tablet, Thermometer, Trees, Tv, Utensils, WashingMachine, X, Zap, Cctv, RobotVacuum, Warehouse } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 
@@ -10,7 +10,7 @@ export const ACTIVITY_ICONS = { apple: Apple, tv: Tv, stream: MonitorPlay, game:
 const KIND_ICONS = { receiver: RadioReceiver, light: Lightbulb, switch: Plug, fan: Fan, tv: Tv, media: Speaker, cover: Blinds, lock: Lock, climate: Thermometer, camera: Cctv, garage: Warehouse, vacuum: RobotVacuum };
 /** For what its readings don't say (`meta.icon`). */
 const MARKS = { printer: Printer, ink: Droplet, meter: Gauge, solar: SolarPanel, tablet: Tablet, sprinkler: Sprout };
-const NOTE_ICONS = { ...KIND_ICONS, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, mail: Mail, out: LogOut, sun: Sun, moon: Moon };
+const NOTE_ICONS = { ...KIND_ICONS, bell: Bell, leak: Droplets, smoke: Flame, outage: BatteryCharging, play: Play, info: Info, alert: CircleAlert, check: Check, plus: Plus, minus: Minus, power: Power, scene: Sparkles, automation: Bot, mail: Mail, out: LogOut, sun: Sun, moon: Moon };
 
 export function KindIcon({ device, size = 22, ...rest }) {
   const s = device.state;

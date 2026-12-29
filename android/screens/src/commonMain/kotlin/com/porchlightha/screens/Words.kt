@@ -94,10 +94,14 @@ fun looseName(home: Home, loose: List<Device>): String {
 
 class Headline(val text: String, val busy: Boolean, val urgent: List<String>)
 /** What's playing in one plain sentence, and anything urgent on its own. */
+private val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+/** "2027-03-29" as March 29, 2027. */
+fun dayWords(day: String): String { val (year, month, date) = day.split('-').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 3 && it[1] in 1..12 } ?: return day; return "${MONTHS[month - 1]} $date, $year" }
+
 fun headline(home: Home): Headline {
     val live = home.visible.filter { it.online }
-    val urgent = live.filter { it.state.has("leak") || it.state.has("smoke") }.map { "${if (it.state.has("smoke")) "Smoke" else "Water"} detected: ${it.name}" } +
-        live.filter { it.state.has("outage") }.map { "The power is out, and ${it.name} runs on its battery" }
+    val urgent = home.alerts?.map { "${it.title}\n${it.text}" } ?: live.filter { it.state.has("leak") || it.state.has("smoke") }.map { "${if (it.state.has("smoke")) "Smoke" else "Water"} detected: ${it.name}" }.plus(
+        live.filter { it.state.has("outage") }.map { "The power is out, and ${it.name} runs on its battery" })
     val activities = home.rooms.mapNotNull { r -> home.activities.find { it.id == home.current[r.id] } }
     val used = activities.flatMap { it.deviceIds + listOfNotNull(it.volumeId) }.toSet()
     val on = (activities.map { shortActivity(it.name) } + listOfNotNull("music".takeIf { live.any { it.isOn && it.isMusic && it.id !in used } }, "TV".takeIf { live.any { it.isOn && it.isScreen && it.id !in used } })).distinct()

@@ -125,6 +125,10 @@ svg { flex: none; }
   .favorites .items { grid-template-columns: repeat(12, minmax(0, 1fr)); }
   .favorites .item.is-wide:not(.is-heading) { grid-column: span 6; }
 }
+.front-alarm > span, .banner-more { display: block; font-size: .92rem; font-weight: 400; }
+.front-due { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; max-width: 100%; margin-bottom: 14px; padding: 6px 12px 6px 16px; border: 0; border-radius: 24px; background: color-mix(in oklab, var(--lamp) 26%, rgb(29 26 23 / .88)); color: var(--ink); font-weight: 500; text-align: left; text-shadow: none; }
+.front-due > svg { flex: none; }
+.front-due > svg:first-child { color: var(--lamp); }
 .on-front .banner { position: relative; z-index: 2; }
 .on-front .sheet { text-shadow: none; }
 
@@ -238,7 +242,7 @@ input::placeholder { color: color-mix(in oklab, var(--muted) 80%, transparent); 
 .ideas-block { margin-top: 24px; display: grid; gap: 14px; }
 .ideas .btn { background: var(--surface); box-shadow: var(--shadow); }
 .menu, .list { display: grid; gap: 10px; }
-.menu { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.menu { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
 .menu a, .list > li, .brands ul:not(.squares) button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 74px; padding: 12px 16px; border: 0; border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); color: inherit; text-decoration: none; text-align: left; }
 .menu a > span:nth-of-type(2), .brands ul:not(.squares) button > span:nth-child(2) { flex: 1; display: grid; }
 .menu a:hover, .brands ul:not(.squares) button:hover { background: color-mix(in oklab, var(--surface) 88%, var(--accent)); }
@@ -1304,3 +1308,36 @@ textarea.code { width: 100%; padding: 12px 14px; border: 1.5px solid color-mix(i
   .day-graph { height: clamp(190px, 100dvh - 654px, 300px); }
 }
 @media (max-width: 390px) { .day-step button { width: 34px; } }
+
+/* Reminders: what there is to do, and the owner's settings */
+.due > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.due > li:first-child { padding-top: 0; border-top: 0; }
+.due .button-row { grid-column: 2; margin-top: 8px; }
+.due-all { margin-top: 10px; }
+.reminders-part { display: grid; gap: 12px; justify-items: start; }
+.reminders-part > .list { width: 100%; }
+.reminders-part + .reminders-part, .reminders > * + * { margin-top: 26px; }
+.section:has(> .reminders) { max-width: none; }
+@media (min-width: 1000px) { .reminders { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; } .reminders > * + * { margin-top: 0; } .reminders .watch-list { grid-template-columns: 1fr 1fr; } }
+.how-often { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
+.mail-first { margin-top: 14px; }
+.is-due .disc { background: var(--lamp); color: #1d1306; }
+.watch-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.watch-ticks { margin: 14px 0; }
+.reminder-ideas { margin-bottom: 18px; }
+@media (max-width: 600px) {
+  .reminders-part { gap: 8px; }
+  .reminders-part + .reminders-part, .reminders > * + * { margin-top: 16px; }
+  .reminders-part .list > li { min-height: 60px; }
+  .reminders-part .list-main { padding-block: 7px; }
+  .watch-list { grid-template-columns: 1fr 1fr; }
+  .watch-list > li { padding-right: 0; }
+  .watch-list .list-main { gap: 10px; padding-inline: 10px; }
+  .watch-list .disc { width: 36px; height: 36px; }
+  .watch-list .muted { font-size: .88rem; line-height: 1.2; }
+  .reminder-ideas { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding-inline: 20px; scrollbar-width: none; }
+  .reminder-ideas button { flex: none; min-height: 42px; }
+}
+/* The settings fit without scrolling, also in a phone's browser and on a laptop. */
+@media (max-width: 600px) and (max-height: 800px) { .menu a { min-height: 76px; gap: 4px; padding-block: 6px; } .menu .disc { width: 32px; height: 32px; } .menu .disc svg { width: 19px; } }
+@media (min-width: 1200px) { .menu { grid-template-columns: repeat(4, minmax(0, 1fr)); } .menu li { display: grid; } .menu a { gap: 12px; padding: 10px 14px; line-height: 1.25; } .menu .muted { font-size: .94rem; } }

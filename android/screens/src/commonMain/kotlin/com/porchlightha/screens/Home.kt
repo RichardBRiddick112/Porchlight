@@ -83,6 +83,11 @@ class Scene(json: JsonObject) {
 /** Lights that follow the day together. [asleep] is until when they're dim and warm, or null. */
 class LightGroup(json: JsonObject) { val id = json.text("id").orEmpty(); val name = json.text("name").orEmpty(); val asleep = json.number("asleep")?.toLong() }
 
+/** What a sensor says right now, such as water under the sink: server/core/reminders.js. */
+class Alert(json: JsonObject) { val key = json.text("key").orEmpty(); val title = json.text("title").orEmpty(); val text = json.text("text").orEmpty() }
+/** Something to do in the home. Without an [id] it goes away by itself, such as a low battery. */
+class Due(json: JsonObject) { val key = json.text("key").orEmpty(); val id = json.text("id"); val icon = json.text("icon").orEmpty(); val title = json.text("title").orEmpty(); val text = json.text("text").orEmpty(); val note = json.text("note").orEmpty() }
+
 class CustomPage(json: JsonObject) { val id = json.text("id").orEmpty(); val name = json.text("name").orEmpty(); val icon = json.text("icon").orEmpty() }
 
 class Home(val json: JsonObject) {
@@ -103,6 +108,9 @@ class Home(val json: JsonObject) {
     val scenes = json.objects("scenes").map(::Scene)
     val customPages = json.objects("customPages").map(::CustomPage)
     val lightGroups = json.child("naturalLight")?.objects("groups").orEmpty().map(::LightGroup)
+    /** Null for a home that doesn't have reminders yet. */
+    val alerts: List<Alert>? = json.child("reminders")?.objects("alerts")?.map(::Alert)
+    val due = json.child("reminders")?.objects("due").orEmpty().map(::Due)
     val current: Map<String, String> = json.child("current")?.let { c -> c.keys.mapNotNull { k -> c.text(k)?.let { k to it } }.toMap() }.orEmpty()
     val favorites = json.objects("favorites")
     val mine = json.child("pages")?.objects("home").orEmpty()
