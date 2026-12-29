@@ -28,7 +28,13 @@ jobs:
           sudo chmod 666 /dev/kvm
           mkdir -p $ANDROID_AVD_HOME
           B=$ANDROID_HOME/cmdline-tools/latest/bin
-          yes | $B/sdkmanager --install emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
+          # These are large downloads, and now and then one arrives damaged. Then it starts over without what's left of it.
+          for try in 1 2 3; do
+            yes | $B/sdkmanager --install emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null && break
+            [ $try -lt 3 ]
+            rm -rf $ANDROID_HOME/.temp $ANDROID_HOME/.downloadIntermediates
+            sleep 15
+          done
           echo no | $B/avdmanager create avd -n phone -k "system-images;android-36;google_apis;x86_64" -d pixel_6
           nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
