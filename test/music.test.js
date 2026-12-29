@@ -27,7 +27,7 @@ test('HEOS: looks through the services, searches, and plays now, next or later',
   const { state } = fake;
   const { call, pick } = await home('heos', fake, 'Kitchen speaker', { email: 'alex@example.com', password: 'p&ss=1%' });
   const start = await call('browse', {});
-  assert.deepEqual(names(start), ['Pandora', 'TIDAL', 'Favorites'], 'only what someone signed in to, and no inputs');
+  assert.deepEqual(names(start), ['Pandora', 'TuneIn', 'TIDAL', 'Favorites'], 'only what someone signed in to, and no inputs');
   assert.equal(start.note, '');
 
   const station = await pick(start.items[0].id, 'Miles Radio');
@@ -35,7 +35,7 @@ test('HEOS: looks through the services, searches, and plays now, next or later',
   await call('play', { item: station.id });
   assert.match(state.got.at(-1), /^browse\/play_stream\?pid=11&sid=1&mid=p%261&name=Miles Radio$/);
 
-  const tidal = await call('browse', { path: start.items[1].id });
+  const tidal = await call('browse', { path: start.items[2].id });
   assert.deepEqual(tidal.searchBy.map((s) => s.name), ['Artist', 'Track']);
   const album = tidal.items[0];
   assert.deepEqual([album.about, album.kind, album.open, album.queue], ['Audrey', 'album', true, true]);
@@ -48,19 +48,39 @@ test('HEOS: looks through the services, searches, and plays now, next or later',
   await call('play', { item: rest.items[0].id, how: 'next' });
   assert.match(state.got.at(-1), /cid=LIB%3D9&mid=m51&aid=2$/);
 
-  const found = await call('browse', { path: start.items[1].id, search: { text: 'moon & river', by: '3' } });
+  const found = await call('browse', { path: start.items[2].id, search: { text: 'moon & river', by: '3' } });
   assert.deepEqual([names(found), state.searched.search, state.searched.scid], [['Moon & River'], 'moon & river', '3']);
   await call('play', { item: found.items[0].id, how: 'now' });
   assert.match(state.got.at(-1), /cid=SEARCHED_TRACKS-moon %26 river&mid=77&aid=1$/);
   state.refuse = 'browse/add_to_queue';
-  await assert.rejects(call('play', { item: found.items[0].id }), /HEOS couldn’t play that/);
+  await assert.rejects(call('play', { item: found.items[0].id }), /HEOS can’t play this one/);
   assert.match(state.got.at(-1), /cid=70&mid=77/, 'it also tries the album');
   state.refuse = '';
 
-  await call('play', { item: (await pick(start.items[2].id, 'Dinner')).id });
+  await call('play', { item: (await pick(start.items[3].id, 'Dinner')).id });
   assert.match(state.got.at(-1), /play_preset\?pid=11&preset=2$/);
   await assert.rejects(call('browse', { path: 'nonsense' }), /Go back/);
   await assert.rejects(call('play', { item: '{"sid":"1\\r\\nheos://x"}' }), /Go back/);
+});
+
+test('HEOS: TuneIn opens, shows long lists, plays stations from a list and from a search, and says why one doesn’t play', async () => {
+  const fake = await fakes.heos();
+  const { state } = fake;
+  const { call, pick } = await home('heos', fake, 'Kitchen speaker', { email: 'alex@example.com', password: 'p&ss=1%' });
+  const tunein = (await call('browse', {})).items.find((i) => i.name === 'TuneIn');
+  const local = await pick(tunein.id, 'Local Radio');
+  const stations = await call('browse', { path: local.id });
+  assert.deepEqual([stations.items.length, stations.more], [50, true], 'the length isn’t known, so there may be more');
+  const rest = await call('browse', { path: local.id, from: 50 });
+  assert.deepEqual([rest.items.length, rest.more], [20, false]);
+  await call('play', { item: stations.items[0].id });
+  assert.equal(state.got.at(-1), 'browse/play_stream?pid=11&sid=3&cid=c%3a1%253D&mid=s1&name=Station 1', 'codes go back exactly as they came');
+  await assert.rejects(call('play', { item: stations.items[1].id }), /certain countries/);
+  const found = await call('browse', { path: tunein.id, search: { text: 'jazz', by: '4' } });
+  await call('play', { item: found.items[0].id });
+  assert.equal(state.got.at(-1), 'browse/play_stream?pid=11&sid=3&mid=s900&name=Jazz FM', 'a station that was searched for has no place');
+  await call('play', { item: JSON.stringify({ sid: '3', type: 'station', mid: 's5&pid=33', name: 'x' }) });
+  assert.match(state.got.at(-1), /mid=s5%26pid%3D33/, 'a screen can’t slip in something else');
 });
 
 test('HEOS: the queue, and a speaker nobody signed in on', async () => {
