@@ -1,6 +1,6 @@
 /*
 Ring doorbells and cameras
-Version 1.0.0
+Version 1.0.1
 
 For Ring video doorbells and cameras, through your Ring account. Shows who’s at the door, lets you talk to them, and can start automations when someone rings. Ring has no way to do this inside your home, so it needs the internet, and the picture goes through Ring’s computers.
 
@@ -15,7 +15,7 @@ For Ring video doorbells and cameras, through your Ring account. Shows who’s a
 2. Browsers only allow the microphone on a secure address. If you’re not on it yet, the app shows how to get there.
 
 ## Good to know
-- Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
+- Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - Every time someone looks at the live picture, a battery doorbell uses some of its battery. So it only starts when you open the doorbell, and stops after ten minutes. In small pictures you see the last photo instead.
 - The photo needs a Ring plan with Snapshot Capture. Live video, talking and the bell work without a plan.
 - The first message from Ring can take a minute after connecting. If the bell never comes through, check that your router or ad blocker lets mtalk.google.com and port 5228 through.
@@ -25,6 +25,7 @@ For Ring video doorbells and cameras, through your Ring account. Shows who’s a
 - This was tested against a simulated Ring account, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';

@@ -1,6 +1,6 @@
 /*
 Google Nest doorbells, cameras and thermostats
-Version 1.1.0
+Version 1.1.1
 
 For Nest Doorbells, Nest Cams and Nest Thermostats, through Google’s own Device Access program. Shows who’s at the door, can start automations when someone rings, and sets the temperature. Google has no way to do this inside your home, so it needs the internet.
 
@@ -27,7 +27,7 @@ Google asks a one-time fee of 5 US dollars for this, and setting it up takes abo
 4. With a doorbell or camera, the app shows a topic. In Device Access, open your project, choose the three dots next to “Pub/Sub topic”, then “Enable events with PubSub topic”, and paste it. That’s how the app hears the bell.
 
 ## Good to know
-- Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
+- Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - Talking isn’t possible from here, only listening. Google only allows talking in its own app.
 - The live picture starts when you open the doorbell, and stops after ten minutes. That saves the battery. Google has no photos for other apps, so small pictures stay empty.
 - An older camera or doorbell that’s still in the Nest app can’t show its picture here until you move it to the Google Home app.
@@ -38,6 +38,7 @@ Google asks a one-time fee of 5 US dollars for this, and setting it up takes abo
 - This was tested against a simulated Google account, not a real one.
 
 ## Version history
+- 1.1.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.1.0 (2026-12-27): Nest thermostats.
 - 1.0.0 (2026-12-27): First version.
 */

@@ -3,7 +3,7 @@ import { Blinds, Check, ChevronLeft, ChevronRight, Fan, House, Lightbulb, Lock, 
 import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { KINDS, brandsFor, searchBrands } from './add-kinds.js';
-import { app, attempt, rpc } from './client.js';
+import { app, attempt, refresh, rpc } from './client.js';
 import { DeviceFields, StepNote } from './fields.jsx';
 import { EquipmentParts, isShared } from './equipment.jsx';
 import { cameraActivity, garageActivity, isDoorbell, looksFor, mediaEndpoints } from './endpoints.js';
@@ -66,8 +66,8 @@ function MakeGarageActivity({ doors, home }) {
 /** One tap for the thing most people want from a camera: a button in the bar that shows it. */
 function MakeCameraActivity({ d, home }) {
   const bell = isDoorbell(d);
-  const done = home.activities.some((a) => a.deviceIds.includes(d.id));
-  if (done) return <p class="help">It has an activity, so its button is in the bar at the bottom.</p>;
+  const done = home.activities.find((a) => a.deviceIds.includes(d.id));
+  if (done) return <p class="help">{bell ? <>The {done.name} button in the bar at the bottom shows who’s at the door. To change it, go to <a href="#/settings/zones">Settings, Activities</a>.</> : 'It has an activity, so its button is in the bar at the bottom.'}</p>;
   return <><Button tone="primary" icon={bell ? DoorOpen : Cctv} disabled={!d.roomId} onClick={() => attempt('activity.save', cameraActivity([d], d.roomId), 'The activity is ready')}>{bell ? 'Make an Entry activity' : 'Make a camera activity'}</Button>
     <p class="help">{d.roomId ? `This puts ${bell ? 'an Entry button' : 'a button'} in the bar at the bottom that ${bell ? 'shows who’s at the door' : 'opens the live picture'}.` : 'Choose a room first. Then a button in the bar at the bottom can open the live picture.'}</p></>;
 }
@@ -121,6 +121,8 @@ function Place({ conn, room, onMore, onFinish, finishText }) {
       const patch = { ...(nameOf(d).trim() !== d.name && { name: nameOf(d).trim() }), ...(roomOf(d) !== (d.roomId ?? '') && { roomId: roomOf(d) || null }) };
       if (ok && Object.keys(patch).length) ok = await attempt('device.update', { id: d.id, ...patch }) !== undefined;
     }
+    // A doorbell has its Entry activity now, and the next screen says so.
+    if (ok) await refresh();
     setBusy(false);
     if (ok) setSaved(true);
   };

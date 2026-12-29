@@ -1,6 +1,6 @@
 /*
 Reolink doorbells and cameras
-Version 1.0.0
+Version 1.0.1
 
 For the Reolink Video Doorbell, by cable or Wi-Fi, and other Reolink cameras that plug in. Shows who’s at the door, lets you talk to them, and can start automations when someone rings. Everything stays inside your home.
 
@@ -16,7 +16,7 @@ For the Reolink Video Doorbell, by cable or Wi-Fi, and other Reolink cameras tha
 3. If you can speak but not hear the door, the doorbell sends its sound as AAC, which this app can’t play yet.
 
 ## Good to know
-- Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
+- Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - The app hears about the bell over ONVIF. With that switched off, it asks the doorbell every second instead, which can be a moment later.
 - The normal picture is the doorbell’s small one, called Fluent. Sharp shows the large one, if it’s H.264. Newer models send that one as H.265, which many phones can’t play.
 - The battery doorbell only wakes up for Reolink’s own app and Home Hub, so it doesn’t work with this.
@@ -26,6 +26,7 @@ For the Reolink Video Doorbell, by cable or Wi-Fi, and other Reolink cameras tha
 - This was tested against a simulated doorbell, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';

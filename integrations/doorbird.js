@@ -1,6 +1,6 @@
 /*
 DoorBird doorbells
-Version 1.0.0
+Version 1.0.1
 
 For DoorBird video door stations, such as the D1101V, D2101V and D2102V. Shows who’s at the door, lets you talk to them, opens the door, and can start automations when someone rings. Everything stays inside your home.
 
@@ -15,7 +15,7 @@ For DoorBird video door stations, such as the D1101V, D2101V and D2102V. Shows w
 2. Browsers only allow the microphone on a secure address. If you’re not on it yet, the app shows how to get there.
 
 ## Good to know
-- Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
+- Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - Each relay of the doorbell becomes a lock here. Give it a name that says what it opens. The doorbell closes it again by itself, and doesn’t tell this app when, so the app shows it as locked again after five seconds.
 - Automations can react to the bell, but for safety they can’t open the door.
 - One person at a time can talk at the door. That includes the DoorBird app.
@@ -25,6 +25,7 @@ For DoorBird video door stations, such as the D1101V, D2101V and D2102V. Shows w
 - This was tested against a simulated doorbell, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';

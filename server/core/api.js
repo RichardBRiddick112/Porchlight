@@ -1,4 +1,5 @@
 // Every action the screen can ask for. "member" actions are for everyone in the home, "owner" actions change settings.
+import { followRoom } from './entry.js';
 import { chooseRooms, fillZone, putInZone, unshare } from './equipment-zones.js';
 import { UserError } from './errors.js';
 import { newId } from './hub.js';
@@ -354,6 +355,7 @@ export function createApi(hub, services) {
         d.kindChoice = kind === 'switch' ? null : kind;
         d.keepOn = kind === 'switch';
       }
+      if (d.roomId !== before) followRoom(hub, id, before);
       hub.changed();
     },
 
@@ -365,7 +367,13 @@ export function createApi(hub, services) {
       upsert(hub.data.rooms, room);
       if (Array.isArray(deviceIds)) {
         for (const d of Object.values(hub.data.devices)) {
-          if (deviceIds.includes(d.id)) { if (d.roomId !== room.id) delete d.offRoom; d.roomId = room.id; unshare(d); } else if (d.roomId === room.id) { d.roomId = null; delete d.offRoom; }
+          if (deviceIds.includes(d.id)) {
+            const before = d.roomId;
+            if (before !== room.id) delete d.offRoom;
+            d.roomId = room.id;
+            unshare(d);
+            followRoom(hub, d.id, before);
+          } else if (d.roomId === room.id) { d.roomId = null; delete d.offRoom; }
         }
       }
       hub.changed();

@@ -8,6 +8,7 @@ import { isGarage, saysOpen, sensedState } from './garage.js';
 import { Automations } from './automations.js';
 import { Mailer } from './mail.js';
 import { activitiesFor, customPagesFor, favoritesFor } from './pages.js';
+import { followRoom } from './entry.js';
 import { unshare } from './equipment-zones.js';
 import { newId } from './id.js';
 import { Notifications } from './notifications.js';
@@ -442,6 +443,7 @@ export class Hub {
       if (!old && part?.roomId) next.roomId = this.data.rooms.find((r) => r.id === part.roomId)?.id ?? null;
       else if (!old && d.roomHint) next.roomId = this.data.rooms.find((r) => r.name.toLowerCase() === d.roomHint.toLowerCase())?.id ?? null;
       if (!same(old, next)) { this.data.devices[id] = next; dirty = true; }
+      if (!old) followRoom(this, id);
       if (!this.online.has(id)) this.online.set(id, true);
     }
     if (dirty) this.changed();
