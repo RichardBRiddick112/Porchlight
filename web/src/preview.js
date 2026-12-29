@@ -122,6 +122,10 @@ stubs.smlight.connect = (ctx) => zigbee(ctx, connect);
 // A Roku only knows louder and quieter, so its activity has buttons where others have a slider.
 const roku = stubs.roku.connect;
 stubs.roku.connect = (ctx) => roku({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices(list.map((d) => ({ ...d, caps: d.caps.filter((c) => c !== 'volume') }))) });
+// The Hue scenes of a room, and of a zone that isn't a room here.
+const hueLights = stubs.hue.connect;
+const hueScenes = [['Kitchen', 'Kitchen'], ['Gazebo']].map(([name, roomHint]) => ({ nativeId: `scenes-${name}`, name: `${name} scenes`, kind: 'switch', caps: [], model: 'Hue scenes', roomHint, meta: { scenes: true, extraKeys: ['Bright', 'Concentrate', 'Dimmed', 'Energize', 'Nightlight', 'Relax'].map((s) => ({ id: s, name: s })) } }));
+stubs.hue.connect = (ctx) => hueLights({ ...ctx, config: ctx.config, setDevices: (list) => ctx.setDevices([...list, ...hueScenes]) });
 for (const type of ['hue', 'roku', 'sonos']) {
   const known = stubs[type].connect;
   stubs[type].connect = (ctx) => {

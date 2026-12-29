@@ -21,7 +21,7 @@ export function servesWords(home, d) {
 }
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const KIND_NAMES = { vacuum: 'Robot vacuum', light: 'Light', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera' };
+export const KIND_NAMES = { vacuum: 'Robot vacuum', light: 'Light', scenes: 'Lighting scenes', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera' };
 
 export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
 export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
@@ -55,8 +55,8 @@ export function ago(at, home) {
   return `${new Intl.DateTimeFormat('en-US', { timeZone: home.tz, month: 'short', day: 'numeric' }).format(at)}, ${clock(at, home)}`;
 }
 
-/** Where a device is listed. The light on a ceiling fan can sit with the fans instead of the lights. */
-export const listedAs = (d) => (isGarage(d) ? 'garage' : d.kind === 'light' && d.section === 'fans' ? 'fan' : d.kind);
+/** Where a device is listed. The light on a ceiling fan can sit with the fans instead of the lights. Scenes made for the lights are next to them, but aren't lights. */
+export const listedAs = (d) => (isGarage(d) ? 'garage' : d.meta.scenes ? 'scenes' : d.kind === 'light' && d.section === 'fans' ? 'fan' : d.kind);
 export const isOn = (d) => (d.kind === 'vacuum' ? d.state.cleaning === 'cleaning' : d.kind === 'media' && !d.caps.includes('on') ? d.state.playback === 'playing' : Boolean(d.state.on));
 
 /** What a camera can notice, most telling first. */

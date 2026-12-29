@@ -164,18 +164,19 @@ function Graph({ v, sun, kind, home, at, setAt, onChange, onDone }) {
   const [top, bottom] = bright ? ['max', 'min'] : ['cool', 'warm'];
   const spots = { [top]: [X(noon), Y(v[top])], [bottom]: [X(midnight), Math.min(Y(v[bottom]), base - 14)], rise: [X(from), base + 18], set: [X(to), base + 18] };
 
+  /** Where a finger is in the graph. The page can be drawn larger or smaller, see fit.js. */
+  const spot = (e) => { const box = svg.current.getBoundingClientRect(); const k = W / box.width; return [(e.clientX - box.left) * k, (e.clientY - box.top) * k]; };
   const move = (e) => {
     const d = drag.current;
     if (!d) return;
-    const box = svg.current.getBoundingClientRect();
-    const [x, y] = [e.clientX - box.left - d.dx, e.clientY - box.top - d.dy];
+    const at = spot(e);
+    const [x, y] = [at[0] - d.dx, at[1] - d.dy];
     const minute = Math.round(clamp((x - LEFT) / (W - 2 * LEFT) * DAY, 0, DAY - 5) / 5) * 5;
     if (!d.key) setAt(minute); else onChange(d.key, isTime(d.key) ? minute : low + (high - low) * (1 - (y - TOP) / (base - TOP)));
   };
   const down = (e) => {
     const key = e.target.closest('[data-key]')?.dataset.key ?? '';
-    const box = svg.current.getBoundingClientRect();
-    const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+    const [x, y] = spot(e);
     // Keeps the point where it is until the finger moves, wherever on it someone took hold.
     drag.current = { key, dx: key ? x - spots[key][0] : 0, dy: key && !isTime(key) ? y - Y(v[key]) : 0 };
     svg.current.setPointerCapture(e.pointerId);

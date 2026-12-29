@@ -124,7 +124,7 @@ private fun loose(home: Home) = home.visible.filter { d -> home.room(d.roomId) =
 
 private class Kind(val name: String, val icon: String, vararg val kinds: String)
 private val TYPES = linkedMapOf(
-    "lights" to Kind("Lights", "Lightbulb", "light"), "fans" to Kind("Fans", "Fan", "fan"), "media" to Kind("Media players", "Tv", "tv", "receiver", "media"), "climate" to Kind("Climate", "Thermometer", "climate"), "shades" to Kind("Shades", "Blinds", "cover"),
+    "lights" to Kind("Lights", "Lightbulb", "light", "scenes"), "fans" to Kind("Fans", "Fan", "fan"), "media" to Kind("Media players", "Tv", "tv", "receiver", "media"), "climate" to Kind("Climate", "Thermometer", "climate"), "shades" to Kind("Shades", "Blinds", "cover"),
     "plugs" to Kind("Plugs", "Plug", "switch"), "locks" to Kind("Locks", "Lock", "lock"), "vacuums" to Kind("Robot vacuums", "RobotVacuum", "vacuum"), "garage" to Kind("Garage doors", "Warehouse", "garage"), "cameras" to Kind("Cameras", "Cctv", "camera"), "sensors" to Kind("Sensors", "Radar", "sensor"),
 )
 
@@ -183,17 +183,19 @@ private val TYPES = linkedMapOf(
     val go = LocalGo.current
     val s = SERVICES.getValue(name)
     val devices = home.visible.filter { s.has(it) && !it.isCamera }
-    val live = devices.filter { it.online }
+    // Scenes are listed with the lights, but can't be on.
+    val counted = devices.filter { it.listedAs != "scenes" }
+    val live = counted.filter { it.online }
     val groups = home.rooms.map { r -> r to devices.filter { it.roomId == r.id } } + (Room.LOOSE to devices.filter { home.room(it.roomId) == null })
     if (name == "lights" && roomId != null) groups.find { it.first.id == roomId && it.second.isNotEmpty() }?.let { (r, ds) ->
-        Page { PageHead(r.name, lightLine(ds), { go("back:see/lights") }) { if (ds.size > 1) RoomSwitch(r, ds) }; Wide { for (d in ds) QuickRow(d) } }
+        Page { PageHead(r.name, lightLine(ds), { go("back:see/lights") }) { if (ds.count { it.listedAs == "light" } > 1) RoomSwitch(r, ds) }; Wide { for (d in ds) QuickRow(d) } }
         return
     }
     val on = live.count(s.active)
-    val line = when (name) { "climate" -> ""; "shades" -> if (on > 0) "$on open" else "All closed"; "security" -> if (on > 0) "Something is open or unlocked." else if (devices.any { it.isUnseen }) "Everything the app can check is closed and locked." else "Everything is closed and locked."; else -> if (on > 0) "$on of ${devices.size} on" else "All off" }
+    val line = when (name) { "climate" -> ""; "shades" -> if (on > 0) "$on open" else "All closed"; "security" -> if (on > 0) "Something is open or unlocked." else if (devices.any { it.isUnseen }) "Everything the app can check is closed and locked." else "Everything is closed and locked."; else -> if (on > 0) "$on of ${counted.size} on" else if (counted.isEmpty()) "" else "All off" }
     Page {
         val actions: List<Triple<String, String, () -> Unit>> = when {
-            name == "lights" -> listOf(Triple("LightbulbOff", "All off", { store.group("target" to "lights", "on" to false) }), Triple("Lightbulb", "All on", { store.group("target" to "lights", "on" to true) }))
+            name == "lights" && live.isNotEmpty() -> listOf(Triple("LightbulbOff", "All off", { store.group("target" to "lights", "on" to false) }), Triple("Lightbulb", "All on", { store.group("target" to "lights", "on" to true) }))
             name == "shades" -> listOf(Triple("ChevronUp", "Open all", { store.group("target" to "shades", "on" to true) }), Triple("ChevronDown", "Close all", { store.group("target" to "shades", "on" to false) }))
             name == "security" && live.any { it.state.flag("locked") == false } -> listOf(Triple("Lock", "Lock all doors", { store.group("target" to "locks", "on" to true) }))
             name == "music" && live.any { it.isOn } -> listOf(Triple("Pause", "Pause all", { store.group("target" to "music", "on" to false) }))
@@ -205,7 +207,7 @@ private val TYPES = linkedMapOf(
         PageHead(s.name, if (devices.isEmpty()) "" else line) { if (fits) for ((icon, text, press) in shown) Btn(text, icon = icon, onClick = press) }
         if (shown.isNotEmpty() && !fits) Row(Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(bottom = 16.dp), Arrangement.spacedBy(10.dp)) { for ((icon, text, press) in actions) Btn(text, Modifier.weight(1f), icon, onClick = press) }
         if (devices.isEmpty()) Empty(s.icon, "No ${s.name.lowercase()} yet", "Devices you add show up here.")
-        else if (name == "lights") Wide { for ((r, ds) in groups) if (ds.isNotEmpty()) Entry(roomIcon(r.icon), r.name, lightLine(ds), ds.any { it.online && it.isOn }, { if (ds.any { it.online }) RoomSwitch(r, ds) }) { go("see/lights/${r.id}") } }
+        else if (name == "lights") Wide { for ((r, ds) in groups) if (ds.isNotEmpty()) Entry(roomIcon(r.icon), r.name, lightLine(ds), ds.any { it.online && it.isOn }, { if (ds.any { it.online && it.listedAs == "light" }) RoomSwitch(r, ds) }) { go("see/lights/${r.id}") } }
         else Groups(groups.filter { it.second.isNotEmpty() }.map { (r, ds) -> Triple(if (r === Room.LOOSE) looseName(home, ds) else r.name, roomIcon(r.icon), ds) })
     }
 }
@@ -223,7 +225,7 @@ private val TYPES = linkedMapOf(
 
 @Composable private fun RoomSwitch(r: Room, lights: List<Device>) {
     val store = LocalStore.current
-    Toggle(lights.any { it.online && it.isOn }, "All lights, ${r.name}") { on -> if (r.id != "none") store.group("target" to "lights", "roomId" to r.id, "on" to on) else for (d in lights) if (d.online) store.command(d, "on" to on) }
+    Toggle(lights.any { it.online && it.isOn }, "All lights, ${r.name}") { on -> if (r.id != "none") store.group("target" to "lights", "roomId" to r.id, "on" to on) else for (d in lights) if (d.online && d.listedAs == "light") store.command(d, "on" to on) }
 }
 
 // ---- scenes ----------------------------------------------------------------------

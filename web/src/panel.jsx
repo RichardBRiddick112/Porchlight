@@ -1,5 +1,6 @@
 // The panel at the bottom of an activity's page. Its top row always shows, and it slides up over the remote for the rest, so the page itself never scrolls.
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { onPage } from './fit.js';
 
 const HANDLE = 34;
 const END = 14; // the space below the last item
@@ -10,7 +11,7 @@ const same = (a, b) => a && Object.keys(b).every((k) => a[k] === b[k]);
 /** Where the top row ends, and how many items come after it. A heading at the top takes the row below it along. */
 function topRow(box) {
   const start = box.getBoundingClientRect().top;
-  const all = [...box.children].map((el) => { const r = el.getBoundingClientRect(); return { top: r.top - start, bottom: r.bottom - start, heading: el.classList.contains('is-heading') }; });
+  const all = [...box.children].map((el) => { const r = el.getBoundingClientRect(); return { top: onPage(r.top - start), bottom: onPage(r.bottom - start), heading: el.classList.contains('is-heading') }; });
   const lead = all.find((x) => !x.heading) ?? all.at(-1);
   const bottom = Math.max(...all.filter((x) => x.top <= lead.top + 1).map((x) => x.bottom));
   const shown = all.filter((x) => x.top < bottom).length;
@@ -33,7 +34,7 @@ export function Panel({ editing, count, order, children }) {
       const box = list.current?.querySelector('.items');
       if (!page) return;
       // From just below the header down to the bar, or to the tools while editing.
-      const full = Math.round(slot.current.getBoundingClientRect().bottom - (page.querySelector('.zone-tabs') ?? page.querySelector('.zone-head')).getBoundingClientRect().bottom + 4);
+      const full = Math.round(onPage(slot.current.getBoundingClientRect().bottom - (page.querySelector('.zone-tabs') ?? page.querySelector('.zone-head')).getBoundingClientRect().bottom) + 4);
       const row = box ? topRow(box) : { bottom: list.current.firstElementChild?.offsetHeight ?? 0, shown: 0, more: 0, all: 0 };
       const tight = full < TIGHT;
       const handle = editing || row.more || tight ? HANDLE : 0;
@@ -61,14 +62,14 @@ export function Panel({ editing, count, order, children }) {
   const move = (e) => {
     const d = drag.current;
     if (!d) return;
-    const by = d.y - e.clientY;
+    const by = onPage(d.y - e.clientY);
     if (Math.abs(by) > 5) d.moved = true;
     if (d.moved) setPulled(Math.min(size.high, Math.max(size.low, d.from + by)));
   };
   const letGo = (e) => {
     const d = drag.current;
     if (!d) return;
-    const by = d.y - e.clientY;
+    const by = onPage(d.y - e.clientY);
     // A short pull in either direction is enough.
     if (d.moved && Math.abs(by) > 24) setOpen(by > 0);
     setPulled(null);

@@ -96,6 +96,15 @@ class SheetTest {
         at("", line = PretendLine(natural("null", "null"))) { _, line, _ -> save("sleep-off"); tap("Sleep, Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to true), line.asked.last()) }
         at("", line = PretendLine(natural("null", "1767229260000"))) { _, line, _ -> save("sleep-on"); assertTrue(shows("until 1:01 AM")); tap("Sleep, Living spaces"); wait(); assertEquals("natural.sleep" to args("id" to "g1", "on" to false), line.asked.last()) }
     }
+    @Test fun `scenes for the lights are listed with the lights, but aren't counted as one`() {
+        val kitchen = Home(Json.parseToJsonElement(HOME) as JsonObject).rooms.first { it.name == "Kitchen" }.id
+        at("see/lights/$kitchen") { _, line, _ ->
+            assertTrue(shows("Kitchen scenes") && shows("Counter lights")); assertTrue(!shows("of 2 on")); save("scenes-kitchen")
+            tap("Concentrate"); assertEquals("{\"key\":\"s1\"}", line.asked.last().second["set"].toString())
+        }
+        at("see/lights/none") { _, _, _ -> assertTrue(shows("Gazebo scenes")); assertTrue(!shows("Not responding")); save("scenes-loose") }
+        at("see/plugs") { _, _, _ -> assertTrue(shows("Coffee maker")); assertTrue(!shows("Kitchen scenes")) }
+    }
     @Test fun `every address leads to a page here or on the web`() = at("") { way, _, web ->
         tap("Rooms"); assertEquals("rooms", way.page); tap("Kitchen"); assertTrue(way.page.startsWith("rooms/")); tap("Back"); assertEquals("rooms", way.page)
         tap("Automations"); assertEquals("rooms", way.page); assertEquals(listOf("automations"), web.take(1))

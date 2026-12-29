@@ -1,6 +1,6 @@
 /*
 Philips Hue
-Version 1.1.0
+Version 1.2.0
 
 For bulbs, light strips, plugs, motion sensors and door sensors on a Hue Bridge, with your Hue scenes. Works with the Hue Bridge Pro, the square bridge and the old round one.
 
@@ -14,7 +14,7 @@ For bulbs, light strips, plugs, motion sensors and door sensors on a Hue Bridge,
 - The app talks to the bridge directly, inside your home. It doesn’t need a Hue account or the internet.
 - A change made in the Hue app or with a Hue dimmer shows up here right away.
 - New lights and sensors you add in the Hue app show up here by themselves. They go into the room with the same name, if you have one here.
-- The Hue scenes of a room are together in one device, such as “Kitchen scenes”, with a button for each. Activities, scenes and automations here can use those buttons too.
+- The Hue scenes of a room are together in one device, such as “Kitchen scenes”, with a button for each. It’s under Lighting. Activities, scenes and automations here can use those buttons too.
 - If you use MotionAware, where lights notice movement, each area shows up as a motion sensor.
 - Dimmers, wall switches and cameras aren’t shown. They keep working as you set them up in the Hue app.
 - Everything here needs a bridge with up-to-date software. In the Hue app, open Settings, Software update. A bridge with old software, and the old round bridge, still work for lights and motion sensors, but without scenes, rooms and door sensors, and changes made elsewhere take a few seconds to show.
@@ -22,6 +22,7 @@ For bulbs, light strips, plugs, motion sensors and door sensors on a Hue Bridge,
 - This was tested against a simulated bridge, not a real one.
 
 ## Version history
+- 1.2.0 (2026-12-28): Hue scenes are listed with the lights instead of the plugs.
 - 1.1.0 (2026-12-24): Uses Hue’s newer way of connecting (API v2). Changes show up right away. Added Hue scenes, rooms, door and window sensors, and MotionAware areas. You don’t have to connect again.
 - 1.0.0 (2026-12-23): First version.
 */
@@ -137,7 +138,7 @@ function understand(things) {
     const group = things.get(id);
     found.push({ from: [], online: true, state: {}, device: {
       nativeId: `scenes-${id}`, name: `${group?.metadata?.name ?? 'Hue'} scenes`, kind: 'switch', caps: [], model: 'Hue scenes', roomHint: roomOf.get(id),
-      meta: { extraKeys: list.map((s) => ({ id: s.id, name: s.metadata.name })).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)) },
+      meta: { scenes: true, extraKeys: list.map((s) => ({ id: s.id, name: s.metadata.name })).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)) },
     } });
   }
   return found;

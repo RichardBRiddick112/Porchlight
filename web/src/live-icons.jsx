@@ -1,7 +1,7 @@
 // The icons in the bar that show what's going on: a garage door that rolls up, a bulb that lights, a fan that turns.
 import { BellRing, DoorClosed, DoorOpen, Lightbulb, Shield, ShieldAlert, ShieldCheck } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
-import { isOn } from './words.js';
+import { isOn, listedAs } from './words.js';
 
 const Drawing = ({ size, strokeWidth, children, ...rest }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={strokeWidth} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" {...rest}>{children}</svg>
@@ -42,10 +42,11 @@ const LOOKS = {
     if (devices.some((d) => d.state.locked === false)) return [DoorOpen, { class: 'live-warm' }, 'unlocked'];
     return [DoorClosed, {}, ''];
   },
-  lights(devices) {
+  lights(all) {
+    const devices = all.filter((d) => listedAs(d) === 'light');
     const on = devices.filter(isOn).length;
     // The more of them are on, the brighter the bulb.
-    return [Lightbulb, on ? { class: 'live-bulb', style: { '--lit': `${Math.round(35 + on / devices.length * 65)}%` } } : {}, on ? `${on} on` : 'off'];
+    return [Lightbulb, on ? { class: 'live-bulb', style: { '--lit': `${Math.round(35 + on / devices.length * 65)}%` } } : {}, on ? `${on} on` : devices.length ? 'off' : ''];
   },
   shades(devices) {
     const known = devices.map((d) => d.state.position).filter((p) => p != null);

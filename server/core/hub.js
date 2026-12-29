@@ -446,7 +446,7 @@ export class Hub {
     const state = this.states.get(d.id) ?? {};
     const sensor = isGarage(d) && d.sensor && this.data.devices[d.sensor];
     return {
-      ...d, kind: d.kindChoice ?? d.kind, factoryKind: d.kind,
+      ...d, kind: (!d.meta.scenes && d.kindChoice) || d.kind, factoryKind: d.kind,
       online: rt?.status === 'ok' && this.online.get(d.id) !== false,
       daylight: this.naturalLight.view(d.id),
       state: sensor ? sensedState(state, this.view(sensor), Boolean(d.reverse)) : state,

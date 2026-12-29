@@ -45,6 +45,9 @@ svg { flex: none; }
 /* The page takes what the top and the bar leave, and only scrolls when its content really doesn't fit. */
 .shell { position: relative; display: flex; flex-direction: column; min-height: 100dvh; overflow-x: clip; }
 .top { flex: none; width: 100%; }
+/* `fitPage` makes a page slightly smaller when it then fits without scrolling. What opens on top of it keeps its own size. */
+.page { zoom: var(--tight, 1); }
+.page dialog { zoom: calc(1 / var(--tight, 1)); }
 .page { flex: 1 0 auto; display: flow-root; padding: 10px clamp(16px, 3vw, 40px) 18px; max-width: 1280px; margin: 0 auto; width: 100%; }
 .services { position: sticky; z-index: 3; bottom: 0; flex: none; display: flex; justify-content: safe center; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(22px); border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
 .services :is(a, button) { flex: 0 0 auto; min-width: 94px; min-height: 76px; display: grid; place-items: center; align-content: center; gap: 7px; border-radius: 14px; color: var(--ink); text-decoration: none; font-size: .95rem; }
@@ -473,7 +476,7 @@ div.list-main { cursor: default; }
 .page > .light-rooms .quick { background: var(--surface); border-color: transparent; box-shadow: var(--shadow); padding-block: 10px; }
 .big-power + .light-rooms { margin-top: 14px; }
 .quick { display: grid; gap: 10px; padding: 8px 14px; border-radius: 16px; border: 1.5px solid var(--line); }
-.quick:has(.slider, .choice, .quick-keys) { padding-bottom: 14px; }
+.quick:has(.slider, .choice, .quick-keys, .chips) { padding-bottom: 14px; }
 .quick-top { display: flex; align-items: center; gap: 10px; }
 .quick .list-main { padding: 6px 0; }
 .quick .slider-top { font-size: .95rem; }
@@ -892,6 +895,8 @@ div.list-main { cursor: default; }
   .automation .card-actions { gap: 7px; }
   .automation .btn { min-height: 42px; padding: 0 12px; gap: 6px; white-space: nowrap; }
   .menu, .list { gap: 8px; }
+  .folds { gap: 8px; }
+  .fold { padding-block: 0; }
   .parts-list .disc { display: none; }
   .network .parts-list > li { flex-wrap: wrap; justify-content: flex-end; padding: 0 8px 12px 14px; }
   .network .list-main { flex: 1 0 100%; padding-inline: 0; }
@@ -901,7 +906,17 @@ div.list-main { cursor: default; }
   .remote-list select { flex: 1; }
   .remote-list .btn { padding-inline: 12px; }
   .parts-list .list-main { padding-right: 4px; }
-  .menu a { min-height: 60px; padding-block: 8px; }
+  /* Settings all fit at once: squares with a name. What each one does is still read out. */
+  .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .menu li { min-width: 0; }
+  .menu a { position: relative; flex-direction: column; justify-content: center; gap: 6px; height: 100%; min-height: 88px; padding: 8px 6px; text-align: center; font-size: .92rem; line-height: 1.2; }
+  .menu a > span:nth-of-type(2) { flex: none; }
+  .menu .disc { width: 38px; height: 38px; }
+  .menu .muted { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .menu a > svg { display: none; }
+  .menu .tag { padding: 2px 8px; font-size: .78rem; white-space: nowrap; }
+  .menu .disc:has(~ .tag) { width: 28px; height: 28px; }
+  .menu .disc:has(~ .tag) svg { width: 17px; }
 }
 @media (max-height: 700px) { .item-press.item-summary { min-height: 96px; } .item-summary svg { width: 26px; height: 26px; } .item-summary strong { margin-top: 4px; } .front h1 { font-size: 2.3rem; } .front-top { margin-bottom: 8px; } }
 /* A tablet, or a folding phone that's open, has room for the name, with the menu beside it. */
@@ -927,6 +942,8 @@ div.list-main { cursor: default; }
 .talk-note { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 100%; margin: 0; color: var(--muted); }
 .camera-move select { width: auto; min-height: 44px; flex: 1 1 140px; max-width: 220px; }
 .camera-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 18px; }
+@media (max-width: 600px) { .camera-wall:not(.camera-wall-fill):has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; } .camera-wall:has(> :nth-child(2)) .is-waiting .camera-note:has(.spinner) { font-size: 0; } }
+@media (min-width: 900px) { .camera-wall:not(.camera-wall-fill):has(> :nth-child(2)) { max-width: 960px; } }
 .camera-wall > button { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 16px; background: none; color: #fff; text-align: left; cursor: pointer; }
 .camera-wall > button > .camera { width: 100%; }
 .camera-wall > button > strong { position: absolute; left: 10px; bottom: 10px; padding: 3px 12px; border-radius: 14px; background: #000a; font-size: .95rem; }
