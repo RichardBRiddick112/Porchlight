@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +20,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,11 +36,19 @@ internal class PretendLine(var snapshot: JsonObject = Json.parseToJsonElement(HO
     override suspend fun picture(path: String) = throw HomeError("No picture")
 }
 
+/** Keeps what the screen has to do later for the thread of the test. After a delay it would otherwise go on in a thread of its own, and a screen only takes one. */
+private class OneThread : CoroutineDispatcher() {
+    private val jobs = ConcurrentLinkedQueue<Runnable>()
+    override fun dispatch(context: CoroutineContext, block: Runnable) { jobs += block }
+    fun work() { while (true) (jobs.poll() ?: return).run() }
+}
+
 /** A screen of a phone that isn't there. */
 internal class Screen(val width: Int, val height: Int, text: Float = 1f, density: Float = 2f, content: @Composable () -> Unit) : AutoCloseable {
-    val scene = ImageComposeScene((width * density).toInt(), (height * density).toInt(), Density(density, text), Dispatchers.Unconfined, content)
+    private val thread = OneThread()
+    val scene = ImageComposeScene((width * density).toInt(), (height * density).toInt(), Density(density, text), thread, content)
     private var now = 0L
-    fun wait(ms: Int = 1500) { repeat(ms / 50) { now += 50_000_000L; scene.render(now).close(); Thread.sleep(1) } }
+    fun wait(ms: Int = 1500) { repeat(ms / 50) { now += 50_000_000L; thread.work(); scene.render(now).close(); thread.work(); Thread.sleep(1) } }
     fun save(name: String) { System.getenv("SHOTS")?.ifEmpty { null }?.let { File(it).mkdirs(); File(it, "$name.png").writeBytes(scene.render(now).encodeToData()!!.bytes) } }
     fun nodes(): List<SemanticsNode> = scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = true) }
     fun says(n: SemanticsNode) = (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
