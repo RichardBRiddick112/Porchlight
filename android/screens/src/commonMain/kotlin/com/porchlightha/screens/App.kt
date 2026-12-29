@@ -188,18 +188,18 @@ private val MENU = linkedMapOf("settings" to "Settings", "rooms" to "Rooms", "sc
         if (!slim) Box(Modifier.weight(1f))
         // All four fit next to each other, whatever size someone set for text.
         val fit = if (slim) fitting(MENU.values.toList(), 16.sp, Medium, this@BoxWithConstraints.maxWidth - (20 + 44 + 4 * 10).dp) else 1f
-        if (slim) Box(Modifier.weight(.2f))
-        for ((key, name) in MENU) {
+        val items: @Composable () -> Unit = { for ((key, name) in MENU) {
             val here = page.substringBefore('/') == key
             val color by animateColorAsState(if (here || page.isEmpty()) look.ink else look.muted)
             val line by animateFloatAsState(if (here) 1f else 0f, spring(.8f, Spring.StiffnessMediumLow))
             val lamp = look.lamp
-            // Longer words get more of the width, so that all four fit next to each other, whatever size someone set for text.
-            Box((if (slim) Modifier.weight(name.length + 3f) else Modifier.padding(horizontal = 10.dp)).tap { go(key) }.heightIn(min = 48.dp).semantics { selected = here }
+            Box((if (slim) Modifier.widthIn(min = 44.dp) else Modifier.padding(horizontal = 10.dp)).tap { go(key) }.heightIn(min = 48.dp).semantics { selected = here }
                 .drawBehind { if (line > 0) drawRect(lamp, Offset(size.width * (1 - line) / 2, size.height - 2.dp.toPx()), Size(size.width * line, 2.dp.toPx())) }.padding(horizontal = 2.dp), Alignment.Center) {
                 Words(name, size = if (slim) 16.sp * fit else 17.sp, weight = Medium, color = color, lines = 1)
             }
-        }
+        } }
+        // Every word gets the width it needs, and what's left goes between them.
+        if (slim) Row(Modifier.weight(1f).padding(start = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { items() } else items()
     }
 }
 
