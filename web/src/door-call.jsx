@@ -1,4 +1,5 @@
 // When someone rings, their door comes up from the bottom over whatever is on the screen. Closing it uncovers the same page again.
+import { onPage } from './fit.js';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BellRing, X } from 'lucide-preact';
 import { CameraDoors, CameraView } from './camera.jsx';
@@ -48,11 +49,11 @@ function DoorCall({ d, home, next, onClose }) {
   const close = () => setLeaving(true);
   // What the owner put on this door's page helps here too. Buttons that open another page would stay hidden behind this one.
   const items = home.activities.filter((a) => isSubsystem(home, a) && a.deviceIds.includes(d.id)).flatMap((a) => a.items ?? []).filter((i) => !['link', 'activity'].includes(i.type));
-  const letGo = (e) => { if (from.current === null) return; if (e.clientY - from.current > 90) close(); else setPulled(0); from.current = null; };
+  const letGo = (e) => { if (from.current === null) return; if (onPage(e.clientY - from.current) > 90) close(); else setPulled(0); from.current = null; };
   return <dialog ref={box} class={`door-call ${leaving ? 'is-leaving' : ''} ${pulled && !leaving ? 'is-pulled' : ''}`} aria-label={`Someone is at the door, ${d.name}`} style={pulled && !leaving ? { transform: `translateY(${pulled}px)` } : undefined}
     onCancel={(e) => { if (e.target !== box.current) return; e.preventDefault(); close(); }} onPointerDown={() => setTouched(true)} onKeyDown={() => setTouched(true)}>
     <div class="door-grip" aria-hidden="true" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); from.current = e.clientY; }}
-      onPointerMove={(e) => { if (from.current !== null) setPulled(Math.max(0, e.clientY - from.current)); }} onPointerUp={letGo} onPointerCancel={letGo}><i /></div>
+      onPointerMove={(e) => { if (from.current !== null) setPulled(Math.max(0, onPage(e.clientY - from.current))); }} onPointerUp={letGo} onPointerCancel={letGo}><i /></div>
     <header><BellRing size={28} strokeWidth={1.5} class={ringing ? 'live-bell' : ''} aria-hidden="true" />
       <div><h2>{ringing ? 'Someone is at the door' : 'Someone rang'}</h2><p class="muted">{next ? `${d.name}. ${next.name} is next` : d.name}</p></div>
       <button type="button" class="round round-fill" aria-label="Close" onClick={close}><X size={22} aria-hidden="true" /></button></header>
