@@ -12,6 +12,7 @@ export const EVENTS = {
   cleaning: [['Starts cleaning', 'cleaning'], ['Is back on its dock', 'docked'], ['Needs help', 'stuck']],
   leak: [['Finds water', true]], smoke: [['Finds smoke', true]], outage: [['Sees the power go out', true], ['Sees the power come back', false]],
   playback: [['Starts playing', 'playing'], ['Is paused', 'paused']], muted: [['Is muted', true], ['Has its sound back', false]],
+  press: [['Is pressed', 'single'], ['Is pressed twice', 'double'], ['Is held', 'long']], alarm: [['Raises the alarm', true], ['Stops the alarm', false]],
   online: [['Stops responding', false], ['Responds again', true]],
 };
 /** The same, once it happened: when it became true, and when it became false. */
@@ -19,14 +20,14 @@ const PAST = {
   on: ['turned on', 'turned off'], motion: ['saw movement', 'stopped seeing movement'], person: ['saw a person', 'stopped seeing a person'], vehicle: ['saw a vehicle', 'stopped seeing a vehicle'],
   animal: ['saw an animal', 'stopped seeing an animal'], line: ['saw something cross the line'], area: ['saw something in the area'], visitor: ['rang: someone is at the door'], tamper: ['was covered or moved'],
   contact: ['closed', 'opened'], locked: ['was locked', 'was unlocked'], leak: ['found water'], smoke: ['found smoke'], outage: ['saw the power go out', 'saw the power come back'],
-  muted: ['was muted', 'got its sound back'], online: ['responds again', 'stopped responding'],
+  muted: ['was muted', 'got its sound back'], alarm: ['raised the alarm', 'stopped the alarm'], online: ['responds again', 'stopped responding'],
 };
-const NAMED = { cleaning: 'started cleaning', docked: 'is back on its dock', stuck: 'needs help', playing: 'started playing', paused: 'was paused' };
+const NAMED = { cleaning: 'started cleaning', docked: 'is back on its dock', stuck: 'needs help', playing: 'started playing', paused: 'was paused', single: 'was pressed', double: 'was pressed twice', long: 'was held' };
 /** What a yes or no is right now, for in a message. */
 const NOW = {
   on: ['on', 'off'], motion: ['movement', 'no movement'], person: ['a person', 'nobody'], vehicle: ['a vehicle', 'no vehicle'], animal: ['an animal', 'no animal'], line: ['crossed', 'quiet'], area: ['something there', 'quiet'],
   visitor: ['someone rang', 'nobody'], tamper: ['covered or moved', 'fine'], contact: ['closed', 'open'], locked: ['locked', 'unlocked'], leak: ['water', 'dry'], smoke: ['smoke', 'clear'], outage: ['the power is out', 'the power is on'],
-  muted: ['muted', 'not muted'], online: ['responding', 'not responding'],
+  muted: ['muted', 'not muted'], alarm: ['going off', 'quiet'], online: ['responding', 'not responding'],
 };
 /** Numbers: name, unit, and where to start above and below. */
 const NUMBERS = {
@@ -54,9 +55,9 @@ export function triggersOf(d) {
   const out = [];
   const add = (name, prop, op, value) => { const t = { prop, op, ...(op !== 'changes' && { value }) }; out.push({ key: triggerKey(t), name, t }); };
   const has = (c) => d.caps.includes(c);
-  const events = (prop) => { for (const [name, value] of EVENTS[prop]) add(name, prop, 'is', value); };
+  const events = (prop) => { for (const [name, value] of EVENTS[prop]) if (prop !== 'press' || !d.meta.presses || d.meta.presses.includes(value)) add(name, prop, 'is', value); }; // not every button knows all three
   const cap = { on: 'on', playback: 'playback', locked: 'locked', cleaning: 'clean', muted: 'mute' };
-  for (const prop of ['visitor', 'contact', 'locked', 'on', 'playback', 'cleaning', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'tamper', 'leak', 'smoke', 'outage', 'muted']) if (cap[prop] ? has(cap[prop]) : d.state[prop] !== undefined) events(prop);
+  for (const prop of ['visitor', 'press', 'alarm', 'contact', 'locked', 'on', 'playback', 'cleaning', 'motion', 'person', 'vehicle', 'animal', 'line', 'area', 'tamper', 'leak', 'smoke', 'outage', 'muted']) if (cap[prop] ? has(cap[prop]) : d.state[prop] !== undefined) events(prop);
   if (d.kind === 'cover' || isGarage(d) || has('position')) { add('Opens', 'position', 'above', 0); add('Closes', 'position', 'is', 0); }
   const known = [...Object.keys(NUMBERS), ...Object.keys(TEXTS)];
   for (const prop of [...known.filter((p) => p in d.state), ...Object.keys(d.state).filter((p) => !known.includes(p))]) {
@@ -101,7 +102,7 @@ export function valueWords(prop, value, d, home) {
     return `${shown}${unit && !/^[%°]/.test(unit) ? ' ' : ''}${unit}`;
   }
   if (typeof value !== 'string') return '';
-  return { cleaning: { cleaning: 'cleaning', docked: 'on its dock', stuck: 'needs help' }[value], source: optionsFor(d, 'source')?.find(([id]) => id === value)?.[1], mode: capital(value.replace(/_/g, ' ')) }[prop] ?? value;
+  return { cleaning: { cleaning: 'cleaning', docked: 'on its dock', stuck: 'needs help' }[value], press: { single: 'pressed', double: 'pressed twice', long: 'held' }[value], source: optionsFor(d, 'source')?.find(([id]) => id === value)?.[1], mode: capital(value.replace(/_/g, ' ')) }[prop] ?? value;
 }
 
 /** "the battery goes below 20%", after "When Front door lock:" and the like. */

@@ -4,7 +4,7 @@
 // { text, calls: [{ id, name, args }], own }. `own` is whatever that AI wants to see again in the next round.
 // `talk` is a list of { from: 'person', text }, { from: 'assistant', text, calls, own } and { from: 'home', results: [{ id, name, text, failed }] }.
 //
-// It can lock doors, but never unlock them or open a garage door: a TV or a visitor can be heard too.
+// It can lock doors, but never unlock them, open a garage door or switch an alarm off: a TV or a visitor can be heard too.
 import { cleanCommand, KEYS } from './commands.js';
 import { UserError } from './errors.js';
 import { opensGarage } from './garage.js';
@@ -56,11 +56,15 @@ const byName = (list, name) => {
   return list?.find((x) => x.id === name) ?? list?.find((x) => `${x.group}: ${x.name}`.toLowerCase() === said) ?? list?.find((x) => x.name.toLowerCase() === said);
 };
 
+/** A button that a TV or a visitor shouldn't be able to press, such as the one that switches the alarm off. */
+const needsHand = (device, set) => set.key !== undefined && Boolean(device.meta.extraKeys?.find((k) => k.id === set.key)?.byHand);
+
 /** The same check for every AI: whatever it asks for, these stay by hand. */
 function allowed(device, set) {
   if (device.hidden) throw new UserError("That device isn't here any more.", 'missing');
   if (set.raw !== undefined) throw new UserError('Custom codes can’t be sent by voice.');
   if (device.kind === 'lock' && (set.locked !== true || Object.keys(set).length > 1)) throw new UserError(`For safety, ${device.name} can be locked by voice, but not unlocked. Unlock it by hand in the app.`);
+  if (needsHand(device, set)) throw new UserError(`For safety, ${device.name} can't be switched off by voice. Do that by hand in the app.`);
   if (opensGarage(device, set)) throw new UserError(`For safety, ${device.name} can't be opened by voice. Open it by hand in the app.`);
 }
 
@@ -70,6 +74,7 @@ function allowedSteps(hub, steps) {
     if (s.type === 'scene') allowedSteps(hub, hub.data.scenes.find((x) => x.id === s.sceneId)?.items ?? []);
     else if (s.set) {
       const device = hub.device(s.deviceId);
+      if (needsHand(device, s.set)) throw new UserError(`For safety, this can't be started by voice, because it switches off ${device.name}. Start it by hand in the app.`);
       if (opensGarage(device, s.set) || s.set.locked === false) throw new UserError(`For safety, this can't be started by voice, because it opens ${device.name}. Start it by hand in the app.`);
     }
   }

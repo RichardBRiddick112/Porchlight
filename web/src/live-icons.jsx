@@ -58,8 +58,8 @@ const LOOKS = {
     return [FanIcon, { speed: on.length ? average(on.map((d) => d.state.speed || 50)) : 0 }, on.length ? `${on.length} on` : 'off'];
   },
   security(devices, active) {
-    const guards = devices.filter((d) => d.kind === 'lock' || isGarage(d) ? d.state.locked != null || d.state.position != null : d.state.contact != null || d.state.leak != null || d.state.smoke != null);
-    if (devices.some((d) => d.state.leak || d.state.smoke)) return [ShieldAlert, { class: 'live-alarm' }, 'needs attention'];
+    const guards = devices.filter((d) => d.kind === 'lock' || isGarage(d) ? d.state.locked != null || d.state.position != null : d.state.contact != null || d.state.leak != null || d.state.smoke != null || d.state.alarm != null);
+    if (devices.some((d) => d.state.leak || d.state.smoke || d.state.alarm)) return [ShieldAlert, { class: 'live-alarm' }, 'needs attention'];
     if (guards.some(active)) return [ShieldAlert, { class: 'live-warm' }, 'something is open or unlocked'];
     return guards.length ? [ShieldCheck, {}, 'closed and locked'] : [Shield, {}, ''];
   },

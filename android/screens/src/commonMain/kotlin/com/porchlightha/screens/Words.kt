@@ -35,6 +35,9 @@ fun shortActivity(name: String) = name.replace(Regex("^(watch|play|listen to|see
 private val SEEN = listOf("tamper" to "Covered or moved", "visitor" to "Someone rang", "person" to "Sees a person", "vehicle" to "Sees a vehicle", "animal" to "Sees an animal", "area" to "Something in the area", "line" to "Line crossed", "motion" to "Movement now")
 private val CLEANING = mapOf("cleaning" to "Cleaning", "paused" to "Paused", "returning" to "Going back to its dock", "docked" to "On its dock", "stopped" to "Stopped", "stuck" to "Needs help")
 
+/** What happened to a wireless button just now. */
+private val PRESSED = mapOf("single" to "Pressed", "double" to "Pressed twice", "long" to "Held")
+
 /** One short line about how a device is doing. */
 fun status(d: Device, home: Home): String {
     val s = d.state
@@ -44,8 +47,8 @@ fun status(d: Device, home: Home): String {
         fun say(key: String, yes: String, no: String) = if (key in s) (if (s.has(key)) yes else no) else null
         return listOfNotNull(
             say("motion", "Movement now", "No movement"), say("contact", "Closed", "Open"), say("leak", "Water detected", "Dry"), say("smoke", "Smoke detected", "All clear"),
-            say("outage", "Power is out", "Power is on"), s.number("temperature")?.let { temp(it, f) }, s.number("humidity")?.let { "${percent(it)} humidity" }, s.number("power")?.let { "${it.roundToInt()} W" },
-            if (s.knows("value")) withUnit(plain(s["value"]), d.meta.text("unit")) else null, s.text("text")?.ifEmpty { null },
+            say("outage", "Power is out", "Power is on"), if ("press" in s) PRESSED[s.text("press")] ?: "Ready" else null, s.number("temperature")?.let { temp(it, f) }, s.number("humidity")?.let { "${percent(it)} humidity" }, s.number("power")?.let { "${it.roundToInt()} W" },
+            if (s.knows("value")) withUnit(plain(s["value"]), d.meta.text("unit")) else null, s.text("airQuality")?.ifEmpty { null }?.let { "Air: ${it.lowercase()}" }, s.text("text")?.ifEmpty { null },
         ).joinToString(", ").ifEmpty { "Waiting for a reading" }
     }
     val position = s.number("position")
@@ -60,6 +63,7 @@ fun status(d: Device, home: Home): String {
             s.has("title") -> listOfNotNull(s.text("title"), s.text("artist")?.ifEmpty { null }).joinToString(", ")
             else -> d.sources.find { it.id == s.text("source") }?.name ?: s.text("app")?.ifEmpty { null } ?: mapOf("playing" to "Playing", "paused" to "Paused")[s.text("playback")] ?: if (d.can("on")) "On" else if (d.meta.has("assumed")) "Ready" else "Not playing"
         }
+        "alarm" in s -> if (s.has("alarm")) "Alarm is going off" else s.text("text")?.ifEmpty { null } ?: d.keys.find { it.id in s.texts("active") }?.name ?: "Ready"
         d.kind == "switch" && !d.can("on") && d.meta.knows("extraKeys") -> if (s.knows("value")) withUnit(plain(s["value"]), d.meta.text("unit")) else d.keys.find { it.id in s.texts("active") }?.name ?: "Ready"
         !s.has("on") -> "Off"
         d.kind == "light" && s.has("brightness") && d.can("brightness") -> "On, ${percent(s.number("brightness")!!)}"
@@ -130,7 +134,7 @@ private val YES = mapOf(
     "motion" to Triple("Movement", "Movement", "No movement"), "person" to Triple("Whether it sees a person", "A person", "Nobody"), "vehicle" to Triple("Whether it sees a vehicle", "A vehicle", "No vehicle"),
     "animal" to Triple("Whether it sees an animal", "An animal", "No animal"), "visitor" to Triple("Whether someone rings", "Someone rang", "Nobody"), "line" to Triple("Whether something crosses the line", "Line crossed", "All quiet"),
     "area" to Triple("Whether something is in the area", "Something there", "All quiet"), "tamper" to Triple("Whether it’s covered or moved", "Covered or moved", "All good"), "contact" to Triple("Open or closed", "Closed", "Open"),
-    "leak" to Triple("Water", "Water detected", "Dry"), "smoke" to Triple("Smoke", "Smoke detected", "All clear"), "outage" to Triple("Whether the power is out", "Power is out", "Power is on"),
+    "leak" to Triple("Water", "Water detected", "Dry"), "smoke" to Triple("Smoke", "Smoke detected", "All clear"), "outage" to Triple("Whether the power is out", "Power is out", "Power is on"), "alarm" to Triple("Whether the alarm is going off", "Alarm is going off", "All quiet"),
 )
 private fun readingOf(d: Device, key: String, home: Home): String = YES[key]?.let { if (d.state.has(key)) it.second else it.third } ?: when (key) {
     "temperature" -> temp(d.state.number(key) ?: 0.0, home.fahrenheit)
@@ -142,7 +146,7 @@ private fun readingOf(d: Device, key: String, home: Home): String = YES[key]?.le
 class Reading(val value: String, val name: String, val alarm: Boolean)
 fun reading(d: Device, key: String, home: Home): Reading {
     val name = YES[key]?.first ?: mapOf("temperature" to "Temperature", "humidity" to "Humidity", "power" to "Power use", "battery" to "Battery", "text" to "What it says")[key] ?: "Reading"
-    return Reading(if (!d.online) "Not responding" else if (!d.state.knows(key)) "No reading yet" else readingOf(d, key, home), if (key in PLAIN) d.name else "${d.name}, ${name.lowercase()}", d.online && key in listOf("leak", "smoke", "outage", "visitor") && d.state.has(key))
+    return Reading(if (!d.online) "Not responding" else if (!d.state.knows(key)) "No reading yet" else readingOf(d, key, home), if (key in PLAIN) d.name else "${d.name}, ${name.lowercase()}", d.online && key in listOf("leak", "smoke", "outage", "visitor", "alarm") && d.state.has(key))
 }
 
 private fun valueOf(d: Device?, key: String, home: Home): String {

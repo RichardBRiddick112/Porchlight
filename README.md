@@ -102,6 +102,7 @@ Keep the name of that folder, because Docker finds your settings by it. To get a
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
 | Z-Wave JS | Z-Wave switches, dimmers, locks, blinds, thermostats and sensors of any brand | A running Z-Wave JS UI, with "WS Server" switched on |
+| Aqara | Aqara hubs with everything on them: sensors, wireless buttons, switches, plugs, lights, curtains, locks, thermostats and the hub's alarm. Directly over your home network, without an account | The 8-digit HomeKit code on the hub. It can't be in Apple's Home app at the same time |
 | Apple HomeKit accessories | Lights, plugs, blinds, locks and sensors on Wi-Fi with the Apple Home label | Its HomeKit code. It can't be in Apple's Home app at the same time |
 | Matter | Lights, plugs, switches, fans, blinds, locks, thermostats, robot vacuums, buttons and sensors of any brand with the Matter logo, and what's behind bridges with Matter. Directly, inside your home | The device in another app first, such as Apple Home or Google Home, and a new Matter code from there. Thread devices need more: see *Known limits* |
 | FRITZ!Box, IKEA DIRIGERA | Plugs, lamps, blinds, sensors and radiator thermostats on these hubs | A FRITZ!Box user, or the button on the IKEA hub |

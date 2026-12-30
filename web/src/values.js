@@ -29,7 +29,7 @@ const VALUES = {
   position: ['How far open', (d) => 'position' in d.state && !d.meta.garage, (d) => (d.state.position == null ? '' : percent(d.state.position))],
 };
 /** Shown another way, or not something to read. */
-const HIDDEN = ['muted', 'locked', 'color', 'ct', 'colorMode', 'with', 'heatTo', 'coolTo'];
+const HIDDEN = ['muted', 'locked', 'color', 'ct', 'colorMode', 'with', 'heatTo', 'coolTo', 'press'];
 /** What a brand reports under a name of its own, such as "waterLevel", can be shown too. */
 const isOther = (d, key) => !VALUES[key] && !READINGS[key] && !HIDDEN.includes(key) && ['string', 'number'].includes(typeof d.state[key]);
 

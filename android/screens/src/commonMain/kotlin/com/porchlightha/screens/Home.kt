@@ -144,11 +144,11 @@ val Device.isBox get() = meta.has("box")
 val Device.isMusic get() = kind == "media" && !isBox
 val Device.isScreen get() = kind == "tv" || kind == "receiver" || isBox
 val Device.isCamera get() = kind == "camera"
-val Device.isSafety get() = kind == "lock" || isGarage || (!isCamera && listOf("contact", "leak", "smoke", "motion").any { it in state })
+val Device.isSafety get() = kind == "lock" || isGarage || (!isCamera && listOf("contact", "leak", "smoke", "motion", "alarm").any { it in state })
 val Device.isOpenGarage get() = isGarage && (state.number("position") ?: 0.0) > 0
 /** A garage door that nothing can tell about. */
 val Device.isUnseen get() = isGarage && state.number("position") == null
-val Device.alarms get() = state.has("leak") || state.has("smoke") || state.has("outage")
+val Device.alarms get() = state.has("leak") || state.has("smoke") || state.has("outage") || state.has("alarm")
 fun Device.canPress(vararg keys: String) = can("keys") && (!meta.knows("keys") || keys.any { it in meta.texts("keys") })
 
 /** A doorbell that someone pressed just now. */
