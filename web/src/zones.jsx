@@ -273,7 +273,7 @@ export function PlayPage({ id }) {
 function Cameras({ home, cameras, onOpen }) {
   const [d] = cameras;
   return <section class="zone-remote zone-cameras" aria-label="Cameras">{cameras.length > 1 ? <CameraWall home={home} cameras={cameras} onOpen={onOpen} fill />
-    : d.online ? <><CameraView key={d.id} d={d} fill />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} /></> : <p class="notice">{lostCamera(home, d)}</p>}</section>;
+    : d.online ? <><CameraView key={d.id} d={d} fill />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} locks={false} /></> : <p class="notice">{lostCamera(home, d)}</p>}</section>;
 }
 
 /** The page of a subsystem. What's playing in the room goes on, so there's nothing to switch off. */

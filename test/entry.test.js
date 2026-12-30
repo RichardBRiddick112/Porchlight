@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 const { createApi } = await import('../server/core/api.js');
+const { activitiesFor, pagesFor } = await import('../server/core/pages.js');
 after(closeAll);
 
 const owner = { id: 'u1', name: 'Alex', role: 'owner' };
@@ -77,4 +78,24 @@ test('an update never adds Entry for a doorbell that already had a room', async 
   await call('device.update', { id, name: 'Gate' });
   await call('device.update', { id, roomId: garden.id });
   assert.deepEqual(list(), []);
+});
+
+test('the locks of a doorbell can be on its own page, whichever room they are in', async () => {
+  const { hub, call, hall, garden, add } = await start();
+  const [id, gate, side] = await add(bell(), ...['1', '2'].map((n) => ({ nativeId: `switch-${n}`, name: `Lock ${n}`, kind: 'lock', caps: ['locked'] })));
+  const [other] = await add({ nativeId: 'other', name: 'Shed lock', kind: 'lock', caps: ['locked'] });
+  await call('device.update', { id, roomId: hall.id });
+  await call('device.update', { id: side, roomId: garden.id });
+  const [entry] = hub.data.activities;
+  assert.equal(entry.items, undefined, 'it starts without them');
+  const lock = (deviceId, n) => ({ id: `l${n}`, type: 'device', deviceId, show: 'lock' });
+  const items = [lock(gate, 1), lock(side, 2), lock(other, 3)];
+  await call('activity.items', { id: entry.id, items });
+  const ids = (list) => list.map((i) => i.deviceId);
+  assert.deepEqual(ids(entry.items), [gate, side], 'not the lock of something else in another room');
+  assert.deepEqual(ids(activitiesFor(hub.data)[0].items), [gate, side], 'and the screen gets them');
+  await call('page.save', { page: `activity:${entry.id}`, items });
+  assert.deepEqual(ids(pagesFor(hub.data, hub.data.users[0])[`activity:${entry.id}`]), [gate, side], 'also in someone’s own widgets bar');
+  // A button still can't unlock.
+  await assert.rejects(call('activity.items', { id: entry.id, items: [{ id: 'b', type: 'button', name: 'In', steps: [{ type: 'device', deviceId: gate, set: { locked: false } }] }] }), /unlock/);
 });
