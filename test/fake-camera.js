@@ -69,6 +69,7 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
     let clock = 0xffffffff - 90_000;
     let voice = null;
     let speaker = false;
+    let listens = false;
     s.on('error', () => {});
     s.on('close', () => { if (timer) cam.playing -= 1; clearInterval(timer); timer = null; if (voice) cam.talking -= 1; clearInterval(voice); voice = null; });
     const packet = (body, marker) => {
@@ -119,11 +120,17 @@ export async function hikvision({ small = 'H.264', large = 'H.264', password = '
         if (method === 'DESCRIBE') {
           cam.paths.push(id);
           if (!video) { reply(503); continue; }
-          const sdp = `v=0\r\ns=Media Presentation\r\na=control:${self}/\r\nm=video 0 RTP/AVP 96\r\na=control:${self}/trackID=1\r\na=rtpmap:96 ${cam.formats[id].replace('.', '')}/90000\r\na=fmtp:96 profile-level-id=420029; packetization-mode=1; sprop-parameter-sets=${pieces.slice(0, 2).map((p) => p.toString('base64')).join(',')}\r\nm=audio 0 RTP/AVP 8\r\na=control:${self}/trackID=2\r\n`;
+          const sdp = `v=0\r\ns=Media Presentation\r\na=control:${self}/\r\nm=video 0 RTP/AVP 96\r\na=control:${self}/trackID=1\r\na=rtpmap:96 ${cam.formats[id].replace('.', '')}/90000\r\na=fmtp:96 profile-level-id=420029; packetization-mode=1; sprop-parameter-sets=${pieces.slice(0, 2).map((p) => p.toString('base64')).join(',')}\r\nm=audio 0 RTP/AVP 8\r\na=control:${self}/trackID=2\r\n${cam.opus ? `m=audio 0 RTP/AVP 111\r\na=control:${self}/trackID=3\r\na=rtpmap:111 opus/48000/2\r\n` : ''}`;
           reply(200, { 'Content-Type': 'application/sdp', 'Content-Base': `${self}/` }, sdp);
-        } else if (method === 'SETUP') reply(200, { Transport: 'RTP/AVP/TCP;unicast;interleaved=0-1', Session: '1234;timeout=60' });
+        } else if (method === 'SETUP' && url.endsWith('trackID=3')) { listens = true; reply(200, { Transport: 'RTP/AVP/TCP;unicast;interleaved=0-1', Session: '1234;timeout=60' }); }
+        else if (method === 'SETUP') reply(200, { Transport: 'RTP/AVP/TCP;unicast;interleaved=0-1', Session: '1234;timeout=60' });
         else if (method === 'PLAY') {
           reply(200, { Session: '1234' });
+          if (listens) { // only the sound, as Opus
+            cam.talking += 1;
+            voice = setInterval(() => { const h = Buffer.alloc(16); h[0] = 0x24; h.writeUInt16BE(12 + cam.opus.length, 2); h[4] = 0x80; h[5] = 111; s.write(Buffer.concat([h, cam.opus])); }, 20);
+            continue;
+          }
           cam.playing += 1; cam.sessions += 1;
           let n = 0;
           timer = setInterval(() => { const p = pictures[n % pictures.length]; p.forEach((x, i) => send(x, i === p.length - 1)); n += 1; clock += 4500; }, 50);

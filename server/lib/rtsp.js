@@ -1,10 +1,10 @@
 // Gets live H.264 video from a camera over RTSP, the language nearly every network camera speaks. Can also carry sound both ways.
 // Everything goes over the one connection, so it also works from inside Docker.
-import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import tls from 'node:tls';
 import { digestAnswer } from './digest.js';
 import { aToMu, muToA } from './g711.js';
+import { payload, talker } from './rtp.js';
 
 const BACKCHANNEL = 'www.onvif.org/ver20/backchannel'; // how ONVIF calls the way to a camera's speaker
 const MAX_LEFT = 4 * 1024 * 1024;
@@ -14,12 +14,13 @@ const problem = (code, message) => Object.assign(new Error(message), { code });
 
 /**
  * Opens a stream. `onPicture` gets every picture: { time, key, parts }, where `time` counts in 1/90000 s and `parts` are its H.264 pieces.
- * @param {{ host: string, port?: number, path: string, user?: string, password?: string, secure?: boolean, onPicture?: (picture: any) => void, onSound?: (sound: Buffer) => void }} options
+ * @param {{ host: string, port?: number, path: string, user?: string, password?: string, secure?: boolean, onPicture?: (picture: any) => void, onSound?: (sound: Buffer) => void, onOpus?: (piece: Buffer) => void }} options
  * `secure` uses a protected connection. A home device signs its own certificate, so that isn't checked.
  * With `onSound` it's about sound instead of video, which arrives as G.711 µ-law, and the result has `say(sound)` for the way back.
+ * With `onOpus` it's only about listening, to a camera that sends its sound as Opus.
  * @returns {Promise<{ close: () => void, done: Promise<void>, sets: Buffer[], say?: (sound: Buffer) => void }>} `sets` describe the video, if the camera said so up front
  */
-export async function openRtsp({ host, port = 554, path, user = '', password = '', secure = false, onPicture, onSound }) {
+export async function openRtsp({ host, port = 554, path, user = '', password = '', secure = false, onPicture, onSound, onOpus }) {
   const scheme = secure ? 'rtsps' : 'rtsp';
   const url = `${scheme}://${host}:${port}${path}`;
   const socket = secure ? tls.connect({ host, port, rejectUnauthorized: false }) : net.connect({ host, port });
@@ -93,8 +94,10 @@ export async function openRtsp({ host, port = 554, path, user = '', password = '
     const speaker = sounds.find((m) => /^a=sendonly/m.test(m)); // the camera describes what we do: only send
     const microphone = sounds.find((m) => m !== speaker);
     if (onSound && !speaker) throw problem('codec', 'The camera has no way to its speaker');
-    if (!onSound && (!video || !/a=rtpmap:\d+ H264\//i.test(video))) throw problem('codec', 'The camera doesn’t send H.264');
-    const sets = (/sprop-parameter-sets=([^;\s]+)/.exec(onSound ? '' : video)?.[1] ?? '').split(',').filter(Boolean).map((s) => Buffer.from(s, 'base64'));
+    const opus = onOpus && tracks.map((m) => ({ m, type: m.startsWith('m=audio') && Number(/^a=rtpmap:(\d+) opus\/48000/im.exec(m)?.[1]) })).find((t) => t.type);
+    if (onOpus && !opus) throw problem('codec', 'The camera doesn’t send its sound as Opus');
+    if (!onSound && !onOpus && (!video || !/a=rtpmap:\d+ H264\//i.test(video))) throw problem('codec', 'The camera doesn’t send H.264');
+    const sets = (/sprop-parameter-sets=([^;\s]+)/.exec(onSound || onOpus ? '' : video)?.[1] ?? '').split(',').filter(Boolean).map((s) => Buffer.from(s, 'base64'));
     const base = about.all('content-base')[0] ?? `${url}/`;
     let more = [];
     /** Asks for one track, and resolves to the channel it's on. */
@@ -107,7 +110,8 @@ export async function openRtsp({ host, port = 554, path, user = '', password = '
       return Number(/interleaved=(\d+)/.exec(r.all('transport')[0] ?? '')?.[1] ?? wanted);
     };
     let out = null;
-    if (onSound) {
+    if (opus) takers.set(await setUp(opus.m, 0), (packet) => { const s = payload(packet); if (s?.length && (packet[1] & 127) === opus.type) onOpus(Buffer.from(s)); });
+    else if (onSound) {
       const [ours, theirs] = [telephone(speaker), microphone && telephone(microphone)];
       if (microphone) takers.set(await setUp(microphone, 0), (packet) => { const s = payload(packet); if (s?.length && (packet[1] & 127) === theirs.type) onSound(theirs.a ? aToMu(s) : Buffer.from(s)); });
       else socket.setTimeout(0); // nothing will come in
@@ -131,39 +135,14 @@ function telephone(track) {
   return known.find((k) => !k.a) ?? known[0] ?? null;
 }
 
-/** What's inside a packet, without the numbers around it. */
-function payload(packet) {
-  if (packet.length < 13 || packet[0] >> 6 !== 2) return null;
-  let at = 12 + (packet[0] & 15) * 4;
-  if (packet[0] & 16) at += 4 + packet.readUInt16BE(at + 2) * 4;
-  return packet.subarray(at, packet[0] & 32 ? packet.length - packet[packet.length - 1] : packet.length);
-}
-
-/** Sends sound in pieces of a fiftieth of a second. Its clock goes on during a silence, or the camera would play it at the wrong time. */
+/** Sends telephone sound over the connection that's open already. */
 function speech(socket, channel, type) {
-  const PIECE = 160;
-  const source = randomBytes(4);
-  let number = randomBytes(2).readUInt16BE();
-  let clock = 0;
-  let due = 0; // when the next piece should follow the last one
-  let rest = Buffer.alloc(0);
-  return (sound) => {
-    if (socket.destroyed || socket.writableLength > 32_000) return; // better a gap than an echo of a while ago
-    const now = Date.now();
-    const pause = now - due > 200;
-    if (pause) { if (due) clock += Math.round((now - due) * 8); due = now; rest = Buffer.alloc(0); }
-    rest = Buffer.concat([rest, sound]);
-    for (let first = pause; rest.length >= PIECE; first = false) {
-      const head = Buffer.alloc(16);
-      head[0] = 0x24; head[1] = channel; head.writeUInt16BE(12 + PIECE, 2);
-      head[4] = 0x80; head[5] = (first ? 0x80 : 0) | type; head.writeUInt16BE(number, 6); head.writeUInt32BE(clock >>> 0, 8); source.copy(head, 12);
-      socket.write(Buffer.concat([head, rest.subarray(0, PIECE)]));
-      rest = rest.subarray(PIECE);
-      number = (number + 1) & 0xffff;
-      clock += PIECE;
-      due += 20;
-    }
-  };
+  const talk = talker({ type, send(packet) {
+    const head = Buffer.from([0x24, channel, 0, 0]);
+    head.writeUInt16BE(packet.length, 2);
+    socket.write(Buffer.concat([head, packet]));
+  } });
+  return (sound) => { if (!socket.destroyed && socket.writableLength <= 32_000) talk(sound); }; // better a gap than an echo of a while ago
 }
 
 /** Puts the packets back together. A picture is complete when the next one starts, or when the camera marks the end. */

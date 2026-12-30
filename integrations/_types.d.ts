@@ -77,7 +77,7 @@ export interface Meta {
   /** The battery can be charged, so nobody has to change it. */
   charges?: boolean;
   /** What a sensor or switch looks like, when its kind doesn't say it. */
-  icon?: 'printer' | 'ink' | 'meter' | 'solar' | 'tablet' | 'sprinkler' | 'button' | 'alarm';
+  icon?: 'printer' | 'ink' | 'meter' | 'solar' | 'tablet' | 'sprinkler' | 'siren' | 'button' | 'alarm';
   /** For a wireless button: which kinds of presses it can tell apart. Report `press`. A remote with several buttons is several devices. */
   presses?: ('single' | 'double' | 'long')[];
   [more: string]: unknown;
