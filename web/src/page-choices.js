@@ -19,6 +19,7 @@ export const READINGS = {
   leak: ['Water', yes('Water detected', 'Dry')],
   smoke: ['Smoke', yes('Smoke detected', 'All clear')],
   outage: ['Whether the power is out', yes('Power is out', 'Power is on')],
+  alarm: ['Whether the alarm is going off', yes('Alarm is going off', 'All quiet')],
   power: ['Power use', (v) => `${Math.round(v)} W`],
   battery: ['Battery', (v) => `${Math.round(v)}%`],
   value: ['Reading', (v, home, d) => withUnit(v, d.meta.unit)],
@@ -30,7 +31,7 @@ const PLAIN = ['temperature', 'motion', 'contact', 'person', 'leak', 'smoke', 'o
 export function reading(d, key, home) {
   const [name, say] = READINGS[key] ?? ['Reading', String];
   const value = d.state[key];
-  return { value: !d.online ? 'Not responding' : value == null ? 'No reading yet' : say(value, home, d), name: PLAIN.includes(key) ? d.name : `${d.name}, ${name.toLowerCase()}`, alarm: d.online && ['leak', 'smoke', 'outage', 'visitor'].includes(key) && Boolean(value) };
+  return { value: !d.online ? 'Not responding' : value == null ? 'No reading yet' : say(value, home, d), name: PLAIN.includes(key) ? d.name : `${d.name}, ${name.toLowerCase()}`, alarm: d.online && ['leak', 'smoke', 'outage', 'visitor', 'alarm'].includes(key) && Boolean(value) };
 }
 
 /** @returns [{ show, name, now, wide }], where `now` is what it would say at this moment */

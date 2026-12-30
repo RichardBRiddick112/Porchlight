@@ -198,7 +198,7 @@ export function ServicePage({ name, open = null }) {
   // Scenes are listed with the lights, but can't be on.
   const counted = devices.filter((d) => listedAs(d) !== 'scenes');
   const on = counted.filter((d) => d.online && s.active(d)).length;
-  const line = { security: on ? 'Something is open or unlocked.' : devices.some(unseen) ? 'Everything the app can check is closed and locked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${counted.length} on` : counted.length ? 'All off' : '');
+  const line = { security: devices.some((d) => d.online && d.state.alarm) ? 'The alarm is going off.' : on ? 'Something is open or unlocked.' : devices.some(unseen) ? 'Everything the app can check is closed and locked.' : 'Everything is closed and locked.', climate: '', shades: on ? `${on} open` : 'All closed' }[name] ?? (on ? `${on} of ${counted.length} on` : counted.length ? 'All off' : '');
   return <>
     <PageHead voice={<VoiceButton head />} title={s.name} text={devices.length ? line : ''}>{serviceActions(name, counted)}</PageHead>
     {eyes.length > 0 && <CameraWall home={home} cameras={eyes} onOpen={setOpen} />}

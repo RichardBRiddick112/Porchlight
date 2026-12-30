@@ -23,6 +23,26 @@ export async function homekit() {
   return fake;
 }
 
+/** An Aqara hub. Its services are in the order and with the limits that the real Hub E1, its contact sensor and a wireless button have, and the rest is made to match. */
+export async function aqara() {
+  const fake = await ecobee({ model: 'Aqara-Hub-E1-00A0', kind: 2, code: '031-45-154' });
+  const seen = ['pr', 'ev'];
+  const battery = (iid, value = 100) => ({ iid: 5, type: '96', characteristics: [c(iid, '68', value, seen), c(iid + 1, '79', 0, seen)] });
+  const button = (iid, value, n) => ({ iid, type: '89', characteristics: [c(iid + 1, '23', 'Programmable Switch', ['pr']), c(iid + 2, '73', null, seen, { minValue: 0, maxValue: 2, 'valid-values': value }), c(iid + 3, 'CB', n, ['pr'])] });
+  fake.state.lost = new Set();
+  fake.state.home = [
+    { aid: 1, services: [about('Aqara-Hub-E1-00A0', 'HE1-G01'), { iid: 9, type: 'A2', characteristics: [] },
+      { iid: 16, type: '7E', characteristics: [c(1602, '23', 'Security System', ['pr']), c(1603, '66', 3, seen, { 'valid-values': [0, 1, 2, 3, 4] }), c(1604, '67', 3, undefined, { 'valid-values': [0, 1, 2, 3] })] },
+      { iid: 17, type: '9715BF53-AB63-4449-8DC7-2785D617390A', characteristics: [c(1702, '23', 'Gateway', ['pr']), c(1703, 'B1C09E4C-E202-4827-B863-B0F32F727CFF', 0)] }] },
+    { aid: 33, services: [about('Contact Sensor', 'AS006'), { iid: 4, type: '80', characteristics: [c(3301, '23', 'Contact Sensor', ['pr']), c(3302, '6A', 0, seen)] }, battery(3305, 90)] },
+    { aid: 34, services: [about('Programmable Switch', 'AR004'), button(3400, [0, 1, 2], 1), battery(3405)] },
+    { aid: 35, services: [about('Remote', 'WXKG'), button(3510, [0], 1), button(3520, [0], 2), battery(3505)] },
+    { aid: 36, services: [about('Presence Sensor', 'PS-S02D'), ...['Everywhere', 'Sofa', 'Desk'].map((name, i) => ({ iid: 10 + i, type: '86', characteristics: [c(3610 + i, '23', name, ['pr']), c(3620 + i, '71', i === 1 ? 1 : 0, seen)] })), { iid: 20, type: '84', characteristics: [c(3630, '6B', 312.04, seen)] }] },
+    { aid: 37, services: [about('Air Monitor', 'AAQS-S01'), { iid: 4, type: '8D', characteristics: [c(3701, '95', 2, seen)] }, { iid: 5, type: '8A', characteristics: [c(3702, '11', 21, seen)] }] },
+  ];
+  return fake;
+}
+
 /** A Broadlink that gives a key of its own and understands nothing without it. */
 export async function broadlink({ type = 0x51da, locked = false } = {}) {
   const s = { sent: [], learned: null, learning: false, key: Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex') };

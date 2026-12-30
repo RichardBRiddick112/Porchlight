@@ -12,7 +12,7 @@ export const KINDS = [
   { id: 'vacuums', name: 'Robot vacuum', words: /\bvacuums?\b/i, find: 'cleaning robot mop' },
   { id: 'climate', name: 'Thermostat', category: 'climate', words: /\bthermostats?\b/i, network: true, find: 'heating cooling temperature' },
   { id: 'cameras', name: 'Camera or doorbell', category: 'cameras', find: 'intercom entry' },
-  { id: 'sensors', name: 'Locks and sensors', words: /\b(locks?|sensors?)\b|Z-Wave/i, network: true, find: 'motion door leak alarm' },
+  { id: 'sensors', name: 'Locks and sensors', words: /\b(locks?|sensors?)\b|Z-Wave/i, network: true, find: 'motion door leak alarm button remote presence' },
   { id: 'energy', name: 'Energy and batteries', category: 'energy', words: /\bsolar\b|\benergy use\b/i, find: 'solar panels inverter meter electricity gas water ups power outage' },
   { id: 'hubs', name: 'Smart home hub', category: 'hubs', network: true, find: 'bridge adapter zigbee z-wave' },
   { id: 'else', name: 'Something else', categories: ['garden', 'office'], remote: true, find: 'sprinklers irrigation watering lawn printer ink toner tablet wall screen' },

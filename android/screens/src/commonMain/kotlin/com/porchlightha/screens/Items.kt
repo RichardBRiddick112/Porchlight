@@ -87,7 +87,7 @@ private fun busy(d: Device): Boolean { val s = d.state; return when {
     d.kind == "lock" -> s.flag("locked") == false
     d.kind == "vacuum" || d.can("on") || d.can("playback") -> d.isOn
     "contact" in s -> !s.has("contact")
-    else -> listOf("leak", "smoke", "outage", "visitor", "motion").firstOrNull { it in s }?.let { s.has(it) } ?: false
+    else -> listOf("leak", "smoke", "outage", "alarm", "visitor", "motion").firstOrNull { it in s }?.let { s.has(it) } ?: false
 } }
 private val SHOWN = listOf("on", "source", "muted", "mode", "locked", "speed", "position")
 fun isLit(b: JsonObject, home: Home): Boolean {
