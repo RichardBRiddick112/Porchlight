@@ -3,7 +3,10 @@ export const RATE = 16_000;
 const [BREATH, GIVE_UP, LONGEST, WORD] = [1.1, 6, 20, 0.2]; // seconds
 
 export class Ear {
-  constructor() {
+  /** @param options.boosted for a microphone that makes everything louder by itself, also a quiet room. Then talking has to stand out from what was heard so far. */
+  constructor({ boosted = false } = {}) {
+    this.boosted = boosted;
+    this.peak = 0;
     this.time = 0;
     this.loud = 0; // seconds of talking so far
     this.last = 0; // when it was last loud
@@ -18,10 +21,17 @@ export class Ear {
     this.time += seconds;
     // The quietest moments are the room. It creeps up, so a fan that starts doesn't count as talking forever.
     this.room = Math.min(0.03, loudness < this.room ? this.room * 0.7 + loudness * 0.3 : this.room * (1 + seconds * 0.1));
-    if (loudness > Math.max(0.012, this.room * 2.5)) { this.loud += seconds; this.last = this.time; }
+    if (this.boosted) this.peak = Math.max(this.peak * (1 - seconds * 0.05), loudness);
+    if (loudness > Math.max(0.012, this.room * 2.5, this.peak * 0.2)) { this.loud += seconds; this.last = this.time; }
     if (this.time >= LONGEST) return this.spoke ? 'done' : 'nothing';
     if (this.spoke) return this.time - this.last >= BREATH ? 'done' : '';
     return this.time >= GIVE_UP ? 'nothing' : '';
+  }
+
+  /** The same for a piece of sound. @param samples Int16, RATE a second */
+  listen(samples) {
+    if (!samples.length) return '';
+    return this.hear(Math.sqrt(samples.reduce((sum, v) => sum + v * v, 0) / samples.length) / 32768, samples.length / RATE);
   }
 
   get spoke() { return this.loud >= WORD; }

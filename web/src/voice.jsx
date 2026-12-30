@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Mic, X } from 'lucide-preact';
 import { pretendVoice, rpc, toast, useApp } from './client.js';
-import { Ear, RATE, wav } from './ear.js';
+import { Ear, RATE, wav } from '../../server/core/ear.js';
 import { speech, Words } from './native.js';
 import { micProblem, openMicrophone, SecureAddress } from './talk.jsx';
 

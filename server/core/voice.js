@@ -3,8 +3,10 @@
 // Only if the owner asks for it, what didn't work is kept for them for a while, and everyone who talks can see that.
 //
 // data.voice is one of:
-//   { ai: 'openai', key, model }
-//   { ai: 'home', url, model, earsUrl, earsModel }   AI software someone runs at home. The same address can do both.
+//   { ai: 'openai', key, model, voice }
+//   { ai: 'home', url, model, earsUrl, earsModel, mouthUrl, mouthModel, mouthVoice }   AI software someone runs at home. The same address can do all three.
+// A phone or computer reads the answer aloud by itself. A device that only has a microphone and a speaker, such as Home Assistant Voice, can't:
+// for those the AI also makes the sound, with `voice` or what's at `mouthUrl`. Without that, such a device can't answer.
 // and `problem` when the last try showed that the owner has to do something.
 //
 // data.voiceGuide is { notes, keep, missed }: what the owner wants the AI to know, and what didn't work. It stays when they switch to another AI.
@@ -16,6 +18,8 @@ export const MODELS = [
   { value: 'gpt-6-luna', name: 'Quick and cheapest' },
   { value: 'gpt-6.1-terra', name: 'Understands more, costs more' },
 ];
+/** How OpenAI sounds. The first two are the ones it recommends itself. */
+export const VOICES = ['marin', 'cedar', 'coral', 'sage', 'ash', 'verse'].map((value) => ({ value, name: value[0].toUpperCase() + value.slice(1) }));
 const FORGETS_AFTER = 5 * 60_000;
 const LONGEST_SOUND = 1_500_000; // letters of base64, over half a minute
 const MOST_NAMES = 60;
@@ -40,14 +44,22 @@ export function cleanVoice(input, saved) {
     if (!key) throw new UserError('Please paste your OpenAI key.');
     if (!/^[\x21-\x7e]+$/.test(key)) throw new UserError('That key has a space or a strange letter in it. Copy it again from OpenAI.');
     if (!MODELS.some((m) => m.value === input.model)) throw new UserError('Please choose how well it should understand.');
-    return { ai: 'openai', key, model: input.model };
+    const voice = input.voice || VOICES[0].value;
+    if (!VOICES.some((v) => v.value === voice)) throw new UserError('Please choose one of the voices in the list.');
+    return { ai: 'openai', key, model: input.model, voice };
   }
   if (input?.ai === 'home') {
     const url = cleanAddress(input.url, 'your AI software');
     const [model, earsModel] = [line(input.model, 200), line(input.earsModel, 200)];
     if (!model) throw new UserError('Please choose the model that understands you.');
     if (!earsModel) throw new UserError('Please choose the model that listens.');
-    return { ai: 'home', url, model, earsUrl: line(input.earsUrl, 200) ? cleanAddress(input.earsUrl, 'the software that listens') : url, earsModel };
+    const mouth = {};
+    if (line(input.mouthUrl, 200)) {
+      Object.assign(mouth, { mouthUrl: cleanAddress(input.mouthUrl, 'the software that speaks'), mouthModel: line(input.mouthModel, 200), mouthVoice: line(input.mouthVoice, 100) });
+      if (!mouth.mouthModel) throw new UserError('Please choose the model that speaks.');
+      if (!mouth.mouthVoice) throw new UserError('Please type the name of a voice. The software that speaks has a list of them.');
+    }
+    return { ai: 'home', url, model, earsUrl: line(input.earsUrl, 200) ? cleanAddress(input.earsUrl, 'the software that listens') : url, earsModel, ...mouth };
   }
   throw new UserError('Please choose which AI to use.');
 }
@@ -61,6 +73,7 @@ export class Voice {
   /**
    * @param ai reaches the AI, supplied by whichever host runs the hub:
    *   hear(settings, sound, names) turns a recording into text, think(settings, asked) is explained in assistant.js,
+   *   speak(settings, text) makes a sound of 16-bit samples, { rate, samples },
    *   guide() is the text of server/voice-guide.md, models(url) lists what AI software at home has, and quiet() is a recording to try things with.
    *   Its errors are UserErrors, with `lasting` when the owner has to do something about it.
    */
@@ -114,6 +127,7 @@ export class Voice {
     await this.ai.hear(next, this.ai.quiet(), []);
     const { calls = [] } = await this.ai.think(next, { about: 'You are being tried out. Use the tool "ready" now.', talk: [{ from: 'person', text: 'Are you ready? Use the tool.' }], tools: PROBE });
     if (!calls.some((c) => c.name === 'ready')) throw new UserError(`${next.model} answered, but didn't use the tool it was given, so it couldn't control your home. Choose another model.`);
+    if (next.mouthUrl) await this.ai.speak(next, 'I’m ready.');
     this.hub.data.voice = next;
     this.hub.changed();
   }
@@ -133,7 +147,7 @@ export class Voice {
   }
 
   /** @returns what to say, and whether it's a question, so the screen can listen again */
-  async say({ sound, roomId, talk: screen }, user) {
+  async say({ sound, roomId, talk: screen }, user, { inRoom = false } = {}) {
     const settings = this.hub.data.voice;
     if (!settings) throw new UserError('Nobody is listening yet. The owner of this home can set that up in Settings, Voice.');
     if (typeof sound !== 'string' || !sound || sound.length > LONGEST_SOUND) throw new UserError('I couldn’t use that recording. Please try again.');
@@ -147,7 +161,7 @@ export class Voice {
       const { notes, keep } = this.own;
       let said;
       try {
-        said = await answer(this.hub, (asked) => this.ai.think(settings, asked), { text, roomId, talk: this.talks.get(who)?.talk, guide: this.ai.guide(), notes, noting: keep }, user);
+        said = await answer(this.hub, (asked) => this.ai.think(settings, asked), { text, roomId, inRoom, talk: this.talks.get(who)?.talk, guide: this.ai.guide(), notes, noting: keep }, user);
       } catch (e) {
         // An AI that can't be reached says nothing about the request.
         if (text.trim() && e.code !== 'offline') this.miss(text, [e instanceof UserError ? e.message : 'Something went wrong.'], '');
@@ -161,5 +175,20 @@ export class Voice {
       if (e.lasting && this.hub.data.voice === settings) this.setProblem(e.message);
       throw e;
     } finally { this.busy.delete(who); }
+  }
+
+  /**
+   * Someone talked to a device in the home. Nobody is signed in there, so it can do what every member can by voice, and the history names the device.
+   * @returns {Promise<{ question: boolean, speech: { rate: number, samples: Int16Array } }>}
+   */
+  async through(device, sound) {
+    const settings = this.hub.data.voice;
+    if (!settings) throw new UserError('No AI is listening yet. Choose one in Settings, Voice.');
+    let said;
+    try { said = await this.say({ sound, roomId: device.roomId, talk: 'device' }, { id: device.id, name: device.name, role: 'member' }, { inRoom: true }); } catch (e) {
+      if (!(e instanceof UserError)) this.hub.log('voice failed:', e);
+      said = { say: e instanceof UserError ? e.message : 'Something went wrong. Please try again.', question: false };
+    }
+    return { question: said.question, speech: await this.ai.speak(settings, said.say) };
   }
 }

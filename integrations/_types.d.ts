@@ -80,6 +80,8 @@ export interface Meta {
   icon?: 'printer' | 'ink' | 'meter' | 'solar' | 'tablet' | 'sprinkler' | 'siren' | 'button' | 'alarm';
   /** For a wireless button: which kinds of presses it can tell apart. Report `press`. A remote with several buttons is several devices. */
   presses?: ('single' | 'double' | 'long')[];
+  /** People can talk to their home through it. Needs `voice` and `setVoice`, and `talk` in the context. */
+  voice?: boolean;
   [more: string]: unknown;
 }
 
@@ -271,6 +273,13 @@ export interface Context {
   ok(): void;
   /** The connection doesn't work. `poller` and `keepLink` call this for you. */
   fail(error: unknown): void;
+  /**
+   * For a device with `meta.voice`: someone said something to it. `sound` is a WAV file as base64. The home does what they asked, and
+   * `speech` is the answer to play. After a `question` the device should listen again. Throws a UserError when it can't answer.
+   */
+  talk(nativeId: string, sound: string): Promise<{ question: boolean; speech: { rate: number; samples: Int16Array } }>;
+  /** Gives a file an address in the home for a minute, so a device can fetch it. `at` is the connection with that device. `fetched` says whether it did. */
+  handOut(bytes: Buffer, type: 'flac' | 'wav', at: { host: string; local?: string }): { url: string; fetched: Promise<boolean> };
   /** Remembers more settings, such as a renewed key. */
   saveConfig(patch: Config): void;
   /** Shown in the log when PORCHLIGHT_DEBUG=1. */
@@ -304,6 +313,9 @@ export interface Connection {
    * a second, in pieces of any size. `onSound` gets what the door hears, and `say` plays something there. Throw a UserError if it can't.
    */
   talk?(nativeId: string, onSound: (sound: Uint8Array) => void): Promise<{ say(sound: Uint8Array): void; close(): void; done: Promise<void> }>;
+  /** For devices with `meta.voice`: whether it listens for this home, its wake words, the one it uses, and what the owner has to do to make it work. */
+  voice?(nativeId: string): { on: boolean; words: Named[]; word: string; problem: string };
+  setVoice?(nativeId: string, set: { on?: boolean; word?: string }): Promise<void>;
   /**
    * For cameras with `meta.live`: passes a screen's offer (SDP) on to the maker, and resolves to the answer. `speak` switches the door's
    * speaker on, `extend` keeps a short call going, and `close` hangs up. `server/live-call.js` uses it.

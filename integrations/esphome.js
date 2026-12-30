@@ -1,8 +1,8 @@
 /*
 ESPHome
-Version 1.0.0
+Version 1.1.0
 
-For ESP32 and ESP8266 boards that run ESPHome, and for products that come with it: relays, lights, fans, blinds, garage doors, thermostats, buttons and sensors you made yourself or bought ready-made.
+For ESP32 and ESP8266 boards that run ESPHome, and for products that come with it: relays, lights, fans, blinds, garage doors, thermostats, buttons and sensors you made yourself or bought ready-made. Also for speakers you can talk to, such as Home Assistant Voice.
 
 ## How to connect
 A device you make in Settings, ESPHome is added by itself. These steps are for a device that already runs ESPHome.
@@ -10,22 +10,37 @@ A device you make in Settings, ESPHome is added by itself. These steps are for a
 2. Type its encryption key. In ESPHome, open the device’s menu and choose “Show API key”. It’s also in the device’s configuration, under “api” and “encryption”, and ends with an equals sign.
 3. Choose Connect. Leave the key empty only if the device has none.
 
+## Home Assistant Voice
+It works without Home Assistant. It’s made for it, so its own papers only talk about that.
+1. Choose who listens and answers in Settings, Voice, if you haven’t yet.
+2. Put the device on your Wi-Fi. Plug it into a computer with a USB cable that can carry data, open web.esphome.io there in Chrome or Edge, choose Connect, and then Configure Wi-Fi in the menu with three dots.
+3. Add it here. It has no key yet, so leave that empty: Porchlight makes one and gives it to the device.
+4. Choose its room. “Turn off the lights” then means the lights in that room.
+5. Say “Okay Nabu” and what you want. You can choose another wake word on the device’s page.
+
+If Home Assistant already uses it, it has a key that Porchlight doesn’t know. Remove it there first. Then hold its middle button for about 25 seconds, until the second sound. It forgets everything, also your Wi-Fi, so start again at step 2.
+
 ## Good to know
 - Everything goes straight to the device over your own network. No account or cloud is needed, and changes show up at once.
 - Settings and measurements about the device itself, such as its Wi-Fi signal, aren’t shown. In the device’s configuration those have an “entity_category”.
 - A contact without a “device_class”, such as an alarm zone, counts as a door: on is open, off is closed. If it’s the other way around, set “inverted: true” on its pin.
-- A lock that asks for a code, an alarm panel, a camera and voice don’t work here.
+- A lock that asks for a code, an alarm panel and a camera don’t work here.
+- A device you talk to can only listen for one home system at a time: the last one that asked.
+- It only sends sound after it heard its wake word. Timers don’t work on it yet.
+- Talking was tested with a simulated device, not with a real Home Assistant Voice.
 - Devices that sleep to save their battery show as not responding while they sleep.
 - This was tested with ESPHome 2026.12 running on a computer, not on a real board.
 
 ## Version history
+- 1.1.0 (2026-12-30): Talk to your home through devices with a microphone, such as Home Assistant Voice.
 - 1.0.0 (2026-12-27): First version.
 */
 import net from 'node:net';
 import { randomBytes } from 'node:crypto';
 import { UserError } from '../server/core/errors.js';
 import { hsToRgb, miredToKelvin, rgbToHs } from '../server/lib/color.js';
-import { openEsphome, PORT, readKey, secureLine } from '../server/lib/esphome-api.js';
+import { giveKey, NO_KEY, openEsphome, PORT, readKey, secureLine } from '../server/lib/esphome-api.js';
+import { hasVoice, VoiceLine } from '../server/lib/esphome-voice.js';
 import { keepLink } from '../server/lib/link.js';
 import { homeHost } from '../server/lib/net.js';
 
@@ -88,7 +103,9 @@ const twoPoint = (e) => e.twoPoint || Boolean(e.features & 6);
 /** Turns what the device has into the app's devices. Things that belong together, such as a plug and what it uses, become one. */
 export function sortOut(entities, about) {
   const main = about.friendlyName || tidyName(about.name);
-  const useful = entities.filter((e) => !e.disabled && !e.category && !e.isStatus && !(e.message === 'sensor' && ['timestamp', 'date'].includes(e.deviceClass)));
+  const talks = hasVoice(about);
+  // It rings for timers, which Porchlight doesn't have.
+  const useful = entities.filter((e) => !(talks && e.message === 'switch' && e.name === 'Timer ringing') && !e.disabled && !e.category && !e.isStatus && !(e.message === 'sensor' && ['timestamp', 'date'].includes(e.deviceClass)));
   const only = (test) => { const all = useful.filter(test); return all.length === 1 ? all[0] : null; };
   const joined = new Map(); // what's shown as part of something else -> that
   const plug = only((e) => e.message === 'switch');
@@ -100,10 +117,20 @@ export function sortOut(entities, about) {
   const shown = useful.filter((e) => !joined.has(idOf(e)) && !batteries.includes(e)).map((e) => [e, describe(e)]).filter(([, d]) => d);
   const nameOf = (e) => (!e.name || shown.length === 1 ? main : e.name.toLowerCase().includes(main.toLowerCase()) ? e.name : `${main} ${e.name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`);
   const model = about.project ? tidyName(about.project.split('.').at(-1)) : 'ESPHome';
+  const devices = shown.map(([e, d]) => ({ nativeId: idOf(e), name: nameOf(e), model, ...(about.area && { roomHint: about.area }), meta: {}, ...d }));
+  // Talking belongs to its speaker. One without a speaker of its own to control is only something to talk to.
+  let voice = null;
+  if (talks) {
+    const speaker = shown.find(([e]) => e.message === 'media_player');
+    voice = speaker ? idOf(speaker[0]) : 'voice';
+    if (!speaker) devices.push({ nativeId: voice, name: shown.length ? `${main} voice` : main, model, ...(about.area && { roomHint: about.area }), kind: 'sensor', caps: [], meta: {} });
+    const d = devices.find((x) => x.nativeId === voice);
+    d.meta = { ...d.meta, voice: true };
+  }
   return {
-    joined, batteries: new Set(batteries.map(idOf)),
+    voice, joined, batteries: new Set(batteries.map(idOf)),
     entities: new Map(useful.map((e) => [idOf(e), e])),
-    devices: shown.map(([e, d]) => ({ nativeId: idOf(e), name: nameOf(e), model, ...(about.area && { roomHint: about.area }), meta: {}, ...d })),
+    devices,
   };
 }
 
@@ -212,11 +239,11 @@ export default {
   type: 'esphome',
   name: 'ESPHome',
   category: 'hubs',
-  blurb: 'Boards and gadgets that run ESPHome: relays, lights, fans, blinds, locks, thermostats and sensors.',
+  blurb: 'Boards and gadgets that run ESPHome: relays, lights, fans, blinds, locks, thermostats and sensors. Also Home Assistant Voice, to talk to your home.',
   note: 'Making a new device, or changing one? That’s in Settings, ESPHome.',
   fields: [
     { key: 'host', label: 'Device address', type: 'address', required: true },
-    { key: 'key', label: 'Encryption key', type: 'text', secret: true, help: 'From ESPHome: the device’s menu, “Show API key”. Leave it empty if the device has none.' },
+    { key: 'key', label: 'Encryption key', type: 'text', secret: true, help: 'From ESPHome: the device’s menu, “Show API key”. Leave it empty if the device has none, such as a new Home Assistant Voice.' },
     { key: 'port', label: 'Port', help: 'Only if you changed it in the device’s configuration. Normally 6053.' },
   ],
   ports: [PORT],
@@ -230,7 +257,9 @@ export default {
     } catch (e) {
       if (!(e instanceof UserError) || e.code !== 'password') return null;
       const hello = await greet(host, port);
-      if (hello) device = { ...hello, ask: ['key'] };
+      // One that never got a key doesn't need to be asked about it: it gets one when it's added.
+      const fresh = hello && await openEsphome({ host, port, key: NO_KEY }, { timeout: 3000 }).then((l) => { l.close(); return l.about; }, () => null);
+      if (hello) device = { ...hello, title: fresh?.friendlyName, ask: fresh ? [] : ['key'] };
     }
     return device && { uid: tidyMac(device.mac) || device.name, name: device.title || tidyName(device.name), config: { host, ...(port !== PORT && { port }), node: device.name }, ask: device.ask };
   },
@@ -240,15 +269,38 @@ export default {
     const config = { host, ...(input.port && { port: input.port }), key: String(input.key ?? '').trim() };
     // Half a key is a mistake that's easy to make when copying. Anything shorter could be an old device's password.
     if (config.key.length > 30 && !readKey(config.key)) throw new UserError('That encryption key isn’t complete. It has 44 characters and ends with an equals sign.', 'password');
-    const l = await openEsphome(config).catch((e) => { throw config.key && e.hungUp && !(e instanceof UserError) ? new UserError('The device hung up right away. Maybe it doesn’t use a key: leave the key empty and try again.', 'password') : e; });
+    let fresh = false;
+    const l = await openEsphome(config).catch(async (e) => {
+      if (config.key || e.code !== 'password') throw e;
+      const line = await openEsphome({ ...config, key: NO_KEY }).catch(() => { throw e; });
+      fresh = true;
+      return line;
+    }).catch((e) => { throw config.key && e.hungUp && !(e instanceof UserError) ? new UserError('The device hung up right away. Maybe it doesn’t use a key: leave the key empty and try again.', 'password') : e; });
     l.close();
+    // What people say shouldn't be readable for others on the Wi-Fi, so a device with a microphone gets a key.
+    const talks = hasVoice(l.about);
+    if (fresh || (talks && l.about.takesKey)) {
+      config.key = await giveKey({ ...config, key: NO_KEY }).catch(() => '');
+      if (!config.key) throw new UserError('The device didn’t take the key that Porchlight made for it. Unplug it, plug it in again and wait a minute. Then try once more.');
+      config.ours = config.key;
+      await new Promise((r) => { setTimeout(r, 500); }); // it starts using it a moment later
+    } else if (input.ours && input.ours === config.key) config.ours = input.ours;
+    if (talks) config.talk = input.talk ?? true;
     return { uid: tidyMac(l.about.mac) || l.about.name, name: l.about.friendlyName || tidyName(l.about.name), config: { ...config, node: l.about.name } };
   },
 
+  /** Someone else, or Porchlight later on, can only use it when it forgets the key we made. */
+  async forget(config) { if (config.ours && config.ours === config.key) await giveKey(config, ''); },
+
   connect(ctx) {
     let home = null;
+    let voice = null; // the conversation line, while someone wants to talk through it
+    let words = { words: [], active: [] };
+    let problem = '';
     const last = new Map(); // what came last, for things that are shown together
     const hear = (m) => {
+      if (m.message === 'voice:words') { words = m; return; }
+      if (m.message.startsWith('voice:')) { voice?.hear(m); return; }
       if (!home || !m.message.endsWith(':state')) return;
       const id = idOf(m);
       const e = home.entities.get(id);
@@ -266,6 +318,18 @@ export default {
         ctx.setDevices(home.devices);
         if (ctx.config.node !== l.about.name) ctx.saveConfig({ node: l.about.name });
         l.send('Subscribe');
+        if (home.voice) {
+          // One that was here before Porchlight could listen may talk to another system. Its owner decides.
+          if (ctx.config.talk === undefined) ctx.saveConfig({ talk: false });
+          const player = [...home.entities.values()].find((e) => idOf(e) === home.voice);
+          voice = new VoiceLine({
+            send: l.send, can: l.about.voice, formats: player?.formats ?? [], talk: (sound) => ctx.talk(home.voice, sound),
+            handOut: (bytes, type) => ctx.handOut(bytes, type, { host: ctx.config.host, local: l.local }), trouble: (text) => { problem = text; },
+          });
+          l.send('voice:words?');
+          if (ctx.config.talk) voice.join();
+          l.done.then(() => voice?.close());
+        }
       } catch (e) { l.close(); throw e; }
       return l;
     });
@@ -276,7 +340,18 @@ export default {
         if (!e) throw new UserError('This device doesn’t have that any more. Look at its configuration in Settings, ESPHome.');
         l.send(`${e.message}:set`, toMessage(e, set, last.get(nativeId) ?? {}));
       },
-      close() { link.close(); },
+      voice: () => ({ on: Boolean(ctx.config.talk), words: words.words, word: words.active[0] ?? '', problem }),
+      async setVoice(_, { on, word }) {
+        const l = await link.need();
+        if (word !== undefined) {
+          if (!words.words.some((w) => w.id === word)) throw new UserError('Please choose one of the wake words in the list.');
+          l.send('voice:choose', { active: [word] });
+          words = { ...words, active: [word] };
+          l.send('voice:words?');
+        }
+        if (on !== undefined) { ctx.saveConfig({ talk: on }); problem = ''; voice?.join(on); }
+      },
+      close() { voice?.close(); link.close(); },
     };
   },
 };
