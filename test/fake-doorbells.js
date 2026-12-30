@@ -1,5 +1,6 @@
 // Pretend doorbells of several brands, on top of the live video of the pretend Hikvision camera.
 import { createHash } from 'node:crypto';
+import { createSocket } from 'node:dgram';
 import http from 'node:http';
 import https from 'node:https';
 import { WebSocketServer } from 'ws';
@@ -131,11 +132,16 @@ export async function reolink({ model = 'Reolink Video Doorbell PoE', withOnvif 
   return Object.assign(bell, { port, async close() { await close(); await events?.close(); } });
 }
 
-export async function protect() {
+export async function protect(more = {}) {
   const video = await hikvision({ secure: certificate() });
   Object.assign(video, { anyone: true, videoPath: /\/\/[^/]+\/(medium|high)1/ });
-  const camera = (id, name, type, more) => ({ id, modelKey: 'camera', state: 'CONNECTED', name, type, mac: '000000000001', hasPackageCamera: false, featureFlags: { smartDetectTypes: ['person', 'vehicle', 'package'] }, ...more });
-  const bell = { video, key: 'key-1', wrong: 0, sockets: new Set(), shared: new Set(), cameras: [camera('c1', 'Front door', 'UVC G4 Doorbell Pro', { hasPackageCamera: true, lcdMessage: {} }), camera('c2', 'Driveway', 'UVC G5 Bullet')] };
+  const camera = (id, name, type, own) => ({ id, modelKey: 'camera', state: 'CONNECTED', name, type, mac: '000000000001', hasPackageCamera: false, featureFlags: { smartDetectTypes: ['person', 'vehicle', 'package'] }, ...own });
+  const bell = { video, key: 'key-1', wrong: 0, sockets: new Set(), shared: new Set(), cameras: [camera('c1', 'Front door', 'UVC G4 Doorbell Pro', { hasPackageCamera: true, lcdMessage: {}, isMicEnabled: true, featureFlags: { smartDetectTypes: ['person', 'vehicle', 'package'], hasMic: true, hasSpeaker: true } }), camera('c2', 'Driveway', 'UVC G5 Bullet')],
+    lights: [], sensors: [], sirens: [], asked: [], codec: 'opus', heard: [], ...more };
+  // Where a camera's speaker listens.
+  const speaker = createSocket('udp4');
+  speaker.on('message', (packet) => bell.heard.push(packet));
+  await new Promise((r) => { speaker.bind(0, '127.0.0.1', r); });
   const server = https.createServer(certificate(), (req, res) => {
     const u = new URL(req.url, 'https://x');
     const json = (body, status = 200) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
@@ -147,7 +153,12 @@ export async function protect() {
     req.on('data', (d) => { body += d; });
     req.on('end', () => {
       if (path === '/nvrs') json({ id: 'nvr1', modelKey: 'nvr', name: 'Dream Machine' });
-      else if (path === '/cameras') json(bell.cameras);
+      else if (['/cameras', '/lights', '/sensors', '/sirens'].includes(path)) { if (bell[path.slice(1)]) json(bell[path.slice(1)]); else json({ error: 'Not found' }, 404); }
+      else if (what === 'talkback-session') json({ url: `rtp://127.0.0.1:${speaker.address().port}`, codec: bell.codec, samplingRate: 24000, bitsPerSample: 16 });
+      else if (/^\/(lights|sirens|cameras\/\w+\/ptz\/goto)\//.test(path)) {
+        bell.asked.push([req.method, path, body ? JSON.parse(body) : null]);
+        if (path.endsWith('/goto/4')) json({ error: 'No such preset' }, 400); else if (req.method === 'PATCH') json({}); else res.writeHead(204).end();
+      }
       else if (what === 'snapshot') res.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(JPEG);
       else if (what === 'rtsps-stream') {
         const url = (q) => `rtsps://10.9.9.9:${video.rtsp}/${q}1?enableSrtp`;
@@ -158,11 +169,12 @@ export async function protect() {
   });
   const sockets = new WebSocketServer({ noServer: true });
   server.on('upgrade', (req, socket, head) => {
-    if (req.headers['x-api-key'] !== bell.key || !req.url.endsWith('/subscribe/events')) { socket.destroy(); return; }
-    sockets.handleUpgrade(req, socket, head, (ws) => { bell.sockets.add(ws); ws.on('close', () => bell.sockets.delete(ws)); });
+    if (req.headers['x-api-key'] !== bell.key || !/\/subscribe\/(events|devices)$/.test(req.url)) { socket.destroy(); return; }
+    sockets.handleUpgrade(req, socket, head, (ws) => { ws.about = req.url.split('/').pop(); bell.sockets.add(ws); ws.on('close', () => bell.sockets.delete(ws)); });
   });
-  bell.tell = (type, item) => { for (const ws of bell.sockets) ws.send(JSON.stringify({ type, item: { modelKey: 'event', ...item } })); };
+  bell.tell = (type, item) => { for (const ws of bell.sockets) if (ws.about === 'events') ws.send(JSON.stringify({ type, item: { modelKey: 'event', ...item } })); };
+  bell.change = (item, type = 'update') => { for (const ws of bell.sockets) if (ws.about === 'devices') ws.send(JSON.stringify({ type, item })); };
   const port = await listening(server);
   const close = closing(bell, server);
-  return Object.assign(bell, { port, async close() { for (const ws of bell.sockets) ws.terminate(); await close(); } });
+  return Object.assign(bell, { port, async close() { for (const ws of bell.sockets) ws.terminate(); speaker.close(); await close(); } });
 }
