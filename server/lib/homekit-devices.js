@@ -183,7 +183,7 @@ export function throughHomeKit(own = {}, usual) {
         if (link) return { uid: input.uid, name: input.name, config: { host, findPort, port: input.port, keys: input.keys, uid: input.uid, name: input.name } };
       }
       const pin = setupCode(input.pin);
-      if (input.pin && !pin) throw new UserError('The code has 8 digits, such as 123-45-678. A longer code is for Matter, which this can’t use.');
+      if (input.pin && !pin) throw new UserError('The code has 8 digits, such as 123-45-678. A longer one is a Matter code: go back and choose Matter for it.');
       if (!pin || !asking.get(host)) {
         let link;
         try {

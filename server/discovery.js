@@ -31,7 +31,7 @@ async function pool(items, size, work) {
 const hostOf = (address) => { try { return new URL(address).hostname; } catch { return ''; } };
 
 /** Works out which networks to look at, best clue first. */
-async function networks({ home, addresses, connections }, hints) {
+export async function networks({ home, addresses, connections }, hints) {
   const inDocker = Boolean(process.env.PORCHLIGHT_IN_DOCKER);
   if (process.env.HOME_NETWORK) return [cleanNetwork(process.env.HOME_NETWORK)];
   // Devices can be on another network than the one someone typed once, so that one is only the first to look at.

@@ -1,6 +1,6 @@
 /*
 Apple HomeKit accessories
-Version 1.1.0
+Version 1.1.1
 
 For things that carry the “Works with Apple Home” label and use Wi-Fi or a network cable, whatever the brand: lights, plugs, switches, fans, blinds, garage doors, locks, thermostats and sensors, and hubs with everything behind them. Aqara has an integration of its own. You don’t need an iPhone.
 
@@ -13,7 +13,7 @@ For things that carry the “Works with Apple Home” label and use Wi-Fi or a n
 
 ## Good to know
 - Accessories that use Bluetooth or Thread don’t work this way, and neither do cameras.
-- Accessories with a newer Matter code, which has 11 digits, need the HomeKit code. Some have both.
+- A code with 11 digits is a Matter code. Choose Matter instead of this for it. Some accessories have both codes.
 - Unlocking and opening a garage door asks first. Automations and scenes can only lock and close.
 - For an ecobee thermostat, choose ecobee Local instead. It knows more of what an ecobee can do.
 - Removing the accessory here also frees it for another app, if it’s switched on at that moment.
@@ -21,6 +21,7 @@ For things that carry the “Works with Apple Home” label and use Wi-Fi or a n
 - This was tested against a simulated accessory, not a real one.
 
 ## Version history
+- 1.1.1 (2026-12-30): Says where a Matter code goes.
 - 1.1.0 (2026-12-30): Wireless buttons, alarms, light and air quality sensors, and every zone of a presence sensor. Something behind a hub that doesn’t answer says so.
 - 1.0.0 (2026-12-27): First version.
 */

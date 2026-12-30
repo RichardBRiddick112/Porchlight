@@ -1,6 +1,6 @@
 /*
 WeMo
-Version 1.0.0
+Version 1.0.1
 
 For Belkin WeMo plugs, light switches, dimmers and the outdoor plug. The app talks to them directly, inside your home, so they keep working now that Belkin has stopped the WeMo service.
 
@@ -12,10 +12,11 @@ For Belkin WeMo plugs, light switches, dimmers and the outdoor plug. The app tal
 ## Good to know
 - Belkin’s app no longer sets up new devices. One that isn’t on your Wi-Fi yet can’t be added any more, unless it works with Apple Home.
 - Holding or double pressing a switch isn’t noticed here.
-- WeMo plugs with only a Thread or Matter logo don’t work this way.
+- WeMo plugs with only a Thread or Matter logo don’t work this way. Choose Matter for those.
 - This was tested against simulated devices, not real ones.
 
 ## Version history
+- 1.0.1 (2026-12-30): Points to Matter for plugs with that logo.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';

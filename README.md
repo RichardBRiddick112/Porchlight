@@ -104,6 +104,7 @@ Keep the name of that folder, because Docker finds your settings by it. To get a
 | Z-Wave JS | Z-Wave switches, dimmers, locks, blinds, thermostats and sensors of any brand | A running Z-Wave JS UI, with "WS Server" switched on |
 | Aqara | Aqara hubs with everything on them: sensors, wireless buttons, switches, plugs, lights, curtains, locks, thermostats and the hub's alarm. Directly over your home network, without an account | The 8-digit HomeKit code on the hub. It can't be in Apple's Home app at the same time |
 | Apple HomeKit accessories | Lights, plugs, blinds, locks and sensors on Wi-Fi with the Apple Home label | Its HomeKit code. It can't be in Apple's Home app at the same time |
+| Matter | Lights, plugs, switches, fans, blinds, locks, thermostats, robot vacuums, buttons and sensors of any brand with the Matter logo, and what's behind bridges with Matter. Directly, inside your home | The device in another app first, such as Apple Home or Google Home, and a new Matter code from there. Thread devices need more: see *Known limits* |
 | FRITZ!Box, IKEA DIRIGERA | Plugs, lamps, blinds, sensors and radiator thermostats on these hubs | A FRITZ!Box user, or the button on the IKEA hub |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
 | Hikvision cameras | Live picture, and automations when the camera sees something. Made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
@@ -395,7 +396,8 @@ Only add files you trust: they run as part of the app.
 - Reminders and alerts were tested with simulated sensors, not real ones. One device that shows up as several sensors can have its low battery listed more than once.
 - Natural light was tested with simulated lights, not real ones. It changes lights in small steps as the day moves on, without a fade between them. Lights that only have colors follow the brightness, not the white tone. A scene started in the app of a brand, such as Hue, counts as a change by hand.
 - The weather and calendars were tested with simulated services, not with real accounts. They're checked every so often, so a change in a calendar can take 15 minutes to show.
-- Voice assistants and Matter aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.
+- Matter was tested with simulated devices, not real ones. A device goes in another app first, because Porchlight can't put a new one on your Wi-Fi. Matter devices that use Thread only work on Linux with `network_mode: host` (see `docker-compose.yml`) and IPv6, next to a hub with Thread, such as a HomePod or Google Nest Hub. TVs, speakers, cameras and kitchen appliances with Matter aren't part of it yet.
+- Voice assistants aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.
 - August and Yale only let apps they approve sign in, so their locks can't be connected through their account. Those with a Z-Wave or Zigbee module can come in that way.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
 - Traffic between your browser and the app is plain HTTP, unless you use the secure address. Use it at home, and don't forward its ports to the internet. To reach it from outside, use a VPN.
