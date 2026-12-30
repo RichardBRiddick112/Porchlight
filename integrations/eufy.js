@@ -1,6 +1,6 @@
 /*
 Eufy Security doorbells and cameras
-Version 1.0.0
+Version 1.0.1
 
 For Eufy video doorbells and cameras, with or without a HomeBase. Shows who’s at the door, and can start automations when someone rings. Eufy has no official way in, so this uses an add-on made by volunteers, which runs next to the app.
 
@@ -12,7 +12,7 @@ For Eufy video doorbells and cameras, with or without a HomeBase. Shows who’s 
 5. The password goes to the add-on on this computer, which keeps it because Eufy asks for it again now and then. The app itself doesn’t save it.
 
 ## Good to know
-- Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
+- Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - Every time someone looks at the live picture, a battery doorbell uses some of its battery. So it only starts when you open the doorbell, and stops after ten minutes. In small pictures you see the photo of the last time something happened.
 - The live picture can take up to ten seconds to start, because the doorbell sleeps in between.
 - If you only get photos, the doorbell sends its video as H.265, which most browsers can’t play. In the Eufy app, set the video format (Streaming or Video Encoding) to H.264, or “Best compatibility”, if your model has it. Then open Configuration here and connect again.
@@ -24,6 +24,7 @@ For Eufy video doorbells and cameras, with or without a HomeBase. Shows who’s 
 - This was tested against a simulated add-on, not a real doorbell.
 
 ## Version history
+- 1.0.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';

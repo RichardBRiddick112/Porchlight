@@ -1,6 +1,6 @@
 /*
 UniFi Protect
-Version 1.0.0
+Version 1.0.1
 
 For UniFi doorbells, such as the G4 Doorbell, G4 Doorbell Pro, G6 Entry and Doorbell Lite, and all other cameras in UniFi Protect. Shows who’s at the door, and can start automations when someone rings. Everything stays inside your home.
 
@@ -11,7 +11,7 @@ For UniFi doorbells, such as the G4 Doorbell, G4 Doorbell Pro, G6 Entry and Door
 
 ## Good to know
 - Every camera in Protect shows up, also ones you add later. Give each one its room, and hide the ones you don’t need.
-- Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
+- Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - For live video, the app switches on sharing (RTSPS) for a camera the first time someone watches it. You can see that in Protect, in the camera’s settings under Advanced.
 - If you only see one picture a second, the camera records in H.265, which many phones can’t play. In Protect, under the camera’s settings, set the encoding to Standard.
 - Talking isn’t possible from here. UniFi only takes a kind of sound this app can’t make yet. Use the Protect app for that.
@@ -20,6 +20,7 @@ For UniFi doorbells, such as the G4 Doorbell, G4 Doorbell Pro, G6 Entry and Door
 - This was tested against a simulated console, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';

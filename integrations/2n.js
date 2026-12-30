@@ -1,6 +1,6 @@
 /*
 2N door intercoms
-Version 1.2.1
+Version 1.2.2
 
 For 2N IP intercoms, such as the IP Verso, IP Style, IP Solo and IP Force. Shows who’s at the door, lets you talk to them, opens the door, and can start automations when someone rings.
 
@@ -21,7 +21,7 @@ Without anything extra, you see about one picture a second, without sound. Smoot
 3. Choose “Mute” to keep listening without being heard, and “End” when you’re done.
 
 ## The Entry activity
-1. Give the intercom a room, and choose “Make an Entry activity” right after connecting. You can also do it later in Settings, Activities: add an activity to a room and pick the intercom.
+1. Give the intercom a room, and its Entry button is in the bar at the bottom by itself. If you deleted it, or the intercom was connected before Porchlight did this, make it in Settings, Activities: add an activity to its room and pick the intercom.
 2. The Entry button in the bar at the bottom shows who’s at the door, with the buttons to open it. A dot appears on it when someone rings.
 3. With an intercom at more than one door, that one button asks which room you mean.
 
@@ -39,6 +39,7 @@ Without anything extra, you see about one picture a second, without sound. Smoot
 - This was tested against a simulated intercom, not a real one.
 
 ## Version history
+- 1.2.2 (2026-12-29): Entry is there by itself once the intercom has a room.
 - 1.2.1 (2026-12-26): The instructions use the new name of the Activities page in Settings.
 - 1.2.0 (2026-12-24): Hear who’s at the door, and talk back.
 - 1.1.0 (2026-12-24): Has an activity of its own, called Entry.

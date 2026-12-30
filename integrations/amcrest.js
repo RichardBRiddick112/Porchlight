@@ -1,6 +1,6 @@
 /*
 Amcrest and Dahua doorbells
-Version 1.0.0
+Version 1.0.1
 
 For Amcrest video doorbells, such as the AD110 and AD410, and Dahua doorbells and door stations, such as the DB6I and VTO2202F. Ordinary Amcrest and Dahua cameras work too. Everything stays inside your home.
 
@@ -15,7 +15,7 @@ For Amcrest video doorbells, such as the AD110 and AD410, and Dahua doorbells an
 3. If you can’t hear the door, the doorbell sends its sound as AAC, which this app can’t play. On its web page, or with Amcrest’s or Dahua’s ConfigTool, set the Audio Encode to G.711Mu.
 
 ## Good to know
-- Give the doorbell a room, and choose “Make an Entry activity” right after connecting. The picture comes up by itself when someone rings.
+- Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - Dahua door stations (VTO) can open the door, and get a lock here. It closes by itself, so the app shows it as locked again after five seconds.
 - Automations can react to the bell, but for safety they can’t open the door.
 - If you only see one picture a second, the doorbell sends H.265, which many phones can’t play. Set the Sub Stream to H.264.
@@ -25,6 +25,7 @@ For Amcrest video doorbells, such as the AD110 and AD410, and Dahua doorbells an
 - This was tested against a simulated doorbell, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';
