@@ -60,7 +60,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | FRITZ!Box, IKEA DIRIGERA | Plugs, lamps, blinds, sensors and radiator thermostats on these hubs | A FRITZ!Box user, or the button on the IKEA hub |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
 | Hikvision cameras | Live picture, and automations when the camera sees something. Made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
-| 2N door intercoms | An Entry activity that shows who's at the door, lets you talk to them and opens it, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video and talking need 2N's Gold license |
+| 2N door intercoms | An Entry activity that shows who's at the door and lets you talk to them, opening the door, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video and talking need 2N's Gold license |
 | Reolink | Doorbells and cameras: live picture, talking at the door, and automations when someone rings or walks by. Stays inside your home | HTTP or HTTPS, RTSP and ONVIF switched on in the Reolink app |
 | UniFi Protect | All your UniFi cameras and doorbells, and automations when someone rings or walks by. No talking | A key from your UniFi console |
 | DoorBird | Live picture, talking, opening the door, and automations when someone rings. Stays inside your home | A user name and password from the DoorBird app, with the right to watch |
@@ -111,6 +111,8 @@ There are two kinds of activities:
 - A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.
 - A **subsystem activity**, such as an entry, cameras or a garage, is a page about something in the house. Opening it doesn't change what's playing. The owner puts buttons and readings directly on the page, and everyone sees them. Start with a camera, an intercom or a garage door, or choose *Empty page*.
 
+The page of a doorbell or intercom starts with the picture, *Talk* and *Listen*. To open a door from there, the owner chooses *Edit*, then *Add*, and picks a lock under *Open this door*. When someone rings, the screen that comes up has every lock of that doorbell, until the owner puts some on the page. From then on it has only those.
+
 ### Change the buttons above the arrows
 
 The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add buttons in that row. Everyone in the home sees them. A button can do anything a device in the room can: a receiver's sound mode, an input, an app, a custom code from the manual, a scene, a web request, or several of those in a row. *Start over* brings the standard buttons back. What you remove is gone from the page until you add it again.
@@ -146,7 +148,7 @@ Choose *Edit*, then *Add*:
 - **Text** is the same without a button. It also fits in a widgets bar.
 - Lights, volume, readings, cameras, headings, a clock and links to other pages work like they do in a widgets bar.
 
-Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
+Buttons can't unlock doors or open garage doors. For that, add the door itself: choose *Add*, the lock, then *Lock and unlock*. It asks before it unlocks. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
 
 ## Weather and calendars
 

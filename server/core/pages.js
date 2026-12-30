@@ -38,11 +38,16 @@ export const ANYWHERE = 'anywhere';
 /** A room only offers its own devices and the ones shared with it. */
 export const offeredIn = (home, roomId, d) => roomId === ANYWHERE || (d.roomId ? d.roomId === roomId : isShared(home, d) && serves(d, roomId));
 
-const roomOf = (data, page) => (page === 'home' ? ANYWHERE : data.activities.find((a) => `activity:${a.id}` === page)?.roomId);
+/** The locks that came with one of these cameras, such as the ones an intercom opens. */
+export const locksOf = (devices, cameraIds) => devices.filter((d) => d.kind === 'lock' && devices.some((c) => c.kind === 'camera' && c.connId === d.connId && cameraIds.includes(c.id)));
 
-/** Whether what an item is about is still there, and still belongs to this room. */
-function isThere(data, roomId, item) {
-  if (item.type === 'device') { const d = data.devices[item.deviceId]; return Boolean(d) && offeredIn(data, roomId, d); }
+const activityOf = (data, page) => data.activities.find((a) => `activity:${a.id}` === page);
+const roomOf = (data, page) => (page === 'home' ? ANYWHERE : activityOf(data, page)?.roomId);
+
+/** Whether what an item is about is still there, and still belongs to this room. The page of a doorbell can have its own locks, whichever room they're in.
+ *  @param activity the one whose page this is, if it's one of an activity */
+function isThere(data, roomId, item, activity) {
+  if (item.type === 'device') { const d = data.devices[item.deviceId]; return Boolean(d) && (offeredIn(data, roomId, d) || Boolean(activity && locksOf(Object.values(data.devices), activity.deviceIds).includes(d))); }
   if (item.type === 'scene') return data.scenes.some((s) => s.id === item.sceneId);
   if (item.type === 'activity') return data.activities.some((a) => a.id === item.activityId && (roomId === ANYWHERE || a.roomId === roomId));
   if (item.type === 'button') return item.steps.length > 0;
@@ -65,7 +70,7 @@ function cleanText(data, roomId, parts) {
 }
 
 /** @param cleanButton checks what a button does, for pages that can have buttons */
-function cleanItem(data, roomId, item, cleanButton) {
+function cleanItem(data, roomId, item, cleanButton, activity) {
   const base = { id: /^[\w-]{1,40}$/.test(item?.id ?? '') ? item.id : newId(), type: item?.type, wide: Boolean(item?.wide) };
   if (base.type === 'device') {
     const show = String(item.show ?? '');
@@ -89,18 +94,18 @@ function cleanItem(data, roomId, item, cleanButton) {
     base.text = String(item.text ?? '').trim().slice(0, 40);
     if (!base.text) throw new UserError('Please type a heading.');
   }
-  return isThere(data, roomId, base) ? base : null;
+  return isThere(data, roomId, base, activity) ? base : null;
 }
 
 /** Whatever was removed from the home in the meantime is left out. */
-function cleanItems(data, roomId, items, { cleanButton, before = [] } = {}) {
+function cleanItems(data, roomId, items, { cleanButton, before = [], activity } = {}) {
   if (!roomId) throw new UserError('That page isn’t here any more.', 'missing');
   if (!Array.isArray(items)) throw new UserError('Please choose what to show.');
   if (items.length > MOST) throw new UserError(`A page has room for ${MOST} items. Remove one first.`);
   const clean = items.map((i) => {
     // What didn't change stays as it is. Otherwise one button whose device has changed since would keep the whole page from being saved.
     const same = cleanButton && before.find((b) => b.id === i?.id && b.type === 'button' && JSON.stringify(b) === JSON.stringify(i));
-    return same || cleanItem(data, roomId, i, cleanButton);
+    return same || cleanItem(data, roomId, i, cleanButton, activity);
   }).filter(Boolean);
   if (new Set(clean.map((i) => i.id)).size < clean.length) throw new UserError('Each item can only be on a page once.');
   return clean;
@@ -108,7 +113,7 @@ function cleanItems(data, roomId, items, { cleanButton, before = [] } = {}) {
 
 /** Saves someone's own items on a page. Only their home page can have buttons they made. */
 export function savePage(data, user, page, items, cleanButton) {
-  const clean = cleanItems(data, roomOf(data, page), items, page === 'home' ? { cleanButton, before: user.pages?.home } : {});
+  const clean = cleanItems(data, roomOf(data, page), items, page === 'home' ? { cleanButton, before: user.pages?.home } : { activity: activityOf(data, page) });
   const pages = Object.fromEntries(Object.entries(user.pages ?? {}).filter(([p]) => p !== page && roomOf(data, p)));
   if (clean.length) pages[page] = clean;
   user.pages = pages;
@@ -118,14 +123,14 @@ export function savePage(data, user, page, items, cleanButton) {
 export function pagesFor(data, user) {
   return Object.fromEntries(Object.entries(user.pages ?? {}).map(([page, items]) => {
     const roomId = roomOf(data, page);
-    return [page, roomId ? items.filter((i) => isThere(data, roomId, i)) : []];
+    return [page, roomId ? items.filter((i) => isThere(data, roomId, i, activityOf(data, page))) : []];
   }).filter(([, items]) => items.length));
 }
 
 /** Saves the items on a subsystem's page itself, which everyone sees. */
 export function saveItems(data, a, items, cleanButton) {
   if (!isSubsystem(a, (id) => data.devices[id])) throw new UserError('The page of a media activity always has its remote and volume. Add this to your widgets bar instead.');
-  a.items = cleanItems(data, a.roomId, items, { cleanButton, before: a.items });
+  a.items = cleanItems(data, a.roomId, items, { cleanButton, before: a.items, activity: a });
 }
 
 /** Saves what's on a page of the household's own. */
@@ -146,4 +151,4 @@ export function buttonOn(data, page, id, user) {
 export const customPagesFor = (data) => data.customPages.map((p) => ({ ...p, items: p.items.filter((i) => isThere(data, ANYWHERE, i)) }));
 
 /** Activities the way the screen gets them, without items whose device or scene is gone. */
-export const activitiesFor = (data) => data.activities.map((a) => (a.items?.length ? { ...a, items: a.items.filter((i) => isThere(data, a.roomId, i)) } : a));
+export const activitiesFor = (data) => data.activities.map((a) => (a.items?.length ? { ...a, items: a.items.filter((i) => isThere(data, a.roomId, i, a)) } : a));

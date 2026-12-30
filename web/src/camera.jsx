@@ -1,6 +1,7 @@
 // A camera's live picture. It's video if this screen can play that, and otherwise a new photo every second.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, LockOpen, Maximize, ZoomIn, ZoomOut } from 'lucide-preact';
+import { locksOf } from '../../server/core/pages.js';
 import { command, pretendCamera } from './client.js';
 import { liveCall } from './live-call.js';
 import { Talk } from './talk.jsx';
@@ -155,10 +156,11 @@ export function CameraMove({ d }) {
 }
 
 /** What you can do at a door: talk, and open the locks that came with this camera.
+ *  @param props.locks false leaves the locks out. On an activity's page they're there once someone adds them.
  *  @param props.onEnd runs after someone ends the conversation themselves. */
-export function CameraDoors({ d, home, onEnd }) {
+export function CameraDoors({ d, home, locks: withLocks = true, onEnd }) {
   const [asking, setAsking] = useState(null);
-  const locks = home.devices.filter((x) => x.kind === 'lock' && x.connId === d.connId && !x.hidden);
+  const locks = withLocks ? locksOf(home.devices, [d.id]).filter((x) => !x.hidden) : [];
   const talks = Boolean(d.meta.hear || (d.meta.talk ?? d.meta.doorbell));
   if (!locks.length && !talks) return null;
   const what = (x) => x.name.replace(/ lock$/i, '');

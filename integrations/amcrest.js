@@ -1,6 +1,6 @@
 /*
 Amcrest and Dahua doorbells
-Version 1.0.1
+Version 1.0.2
 
 For Amcrest video doorbells, such as the AD110 and AD410, and Dahua doorbells and door stations, such as the DB6I and VTO2202F. Ordinary Amcrest and Dahua cameras work too. Everything stays inside your home.
 
@@ -17,6 +17,7 @@ For Amcrest video doorbells, such as the AD110 and AD410, and Dahua doorbells an
 ## Good to know
 - Give the doorbell a room, and its Entry button is in the bar at the bottom by itself. The picture comes up by itself when someone rings.
 - Dahua door stations (VTO) can open the door, and get a lock here. It closes by itself, so the app shows it as locked again after five seconds.
+- To open the door from the Entry page, choose Edit there, then Add, and pick a lock under “Open this door”.
 - Automations can react to the bell, but for safety they can’t open the door.
 - If you only see one picture a second, the doorbell sends H.265, which many phones can’t play. Set the Sub Stream to H.264.
 - Telling people and vehicles apart depends on the model. You can pick those in automations after the doorbell saw one for the first time.
@@ -25,6 +26,7 @@ For Amcrest video doorbells, such as the AD110 and AD410, and Dahua doorbells an
 - This was tested against a simulated doorbell, not a real one.
 
 ## Version history
+- 1.0.2 (2026-12-30): Entry starts without buttons to open the door. You add the ones you want.
 - 1.0.1 (2026-12-29): Entry is there by itself once the doorbell has a room.
 - 1.0.0 (2026-12-27): First version.
 */
