@@ -9,6 +9,7 @@ import { CameraDoors, CameraMove, CameraView, canMove } from './camera.jsx';
 import { Button, Choice, Confirm, Field, KindIcon, Sheet, Slider, Switch } from './ui.jsx';
 import { ConfigurationButton } from './configuration.jsx';
 import { Daylight } from './natural-light.jsx';
+import { cameraActivities, hasSecurity } from './endpoints.js';
 import { NotesButton } from './notes.jsx';
 import { aim, ARROWS, canPress, fromUnit, isOn, KEY_NAMES, KIND_NAMES, nearestStep, speedSteps, status, temp, toUnit } from './words.js';
 import { ColorWheel, lightLook, WhiteWheel } from './wheel.jsx';
@@ -217,6 +218,26 @@ export function RoomAccessSheet({ d, home, onClose }) {
   return <Sheet title={d.name} sub="Shared equipment" onClose={onClose}><form onSubmit={save}><RoomAccess home={home} rooms={rooms} onChange={setRooms} /><div class="form-end"><Button type="submit" tone="primary" busy={busy} disabled={rooms?.length === 0}>Save</Button></div></form></Sheet>;
 }
 
+const NEW = 'new'; // the home has no activity for security cameras yet
+/** The activities this camera could be on, as [id, name, line below it, whether it's there now]. Every camera can be on each of them, a doorbell too. */
+function placesFor(home, d) {
+  const all = cameraActivities(home);
+  const twin = (a) => all.some((x) => x !== a && x.name === a.name);
+  const list = all.map((a) => { const room = home.rooms.find((r) => r.id === a.roomId)?.name; return [a.id, twin(a) ? `${a.name}, ${room}` : a.name, `Activity in ${room}`, a.deviceIds.includes(d.id)]; });
+  return hasSecurity(home) ? list : [...list, [NEW, 'Security camera', 'A new activity, with a button at the bottom.', false]];
+}
+const showOn = (d, id, on, done) => attempt('activity.camera', { deviceId: d.id, on, ...(id !== NEW && { id }) }, done);
+
+/** Where a camera can be seen, saved with every tick. For right after connecting it. */
+export function CameraPlaces({ d, home }) {
+  const [busy, setBusy] = useState(false);
+  const change = (save) => async (e) => { const box = e.currentTarget; const on = box.checked; setBusy(true); if (await save(on) === undefined) box.checked = !on; setBusy(false); };
+  const row = (key, name, line, on, save) => <li key={key}><label><input type="checkbox" checked={on} disabled={busy} onChange={change(save)} /><span>{name}<span class="muted">{line}</span></span></label></li>;
+  return <fieldset class="bare camera-places"><legend>Where should {d.name} show?</legend><ul class="ticks">
+    {row('security', 'Security page', 'Behind the Security button at the bottom.', !d.offSecurity, (on) => attempt('device.update', { id: d.id, offSecurity: !on }, 'Saved'))}
+    {placesFor(home, d).map(([id, name, line, on]) => row(id, name, line, on, (next) => showOn(d, id, next, 'Saved')))}</ul></fieldset>;
+}
+
 const SHARED = 'shared:'; // in the list of rooms, followed by the equipment zone if there is one
 export function DeviceSettings({ d, home, onDone }) {
   const [name, setName] = useState(d.name);
@@ -234,6 +255,9 @@ export function DeviceSettings({ d, home, onDone }) {
   const [section, setSection] = useState(d.section ?? (d.kind === 'cover' ? 'shades' : 'lights'));
   const [inBar, setInBar] = useState(Boolean(d.inBar));
   const [onRoom, setOnRoom] = useState(!d.offRoom);
+  const [onSecurity, setOnSecurity] = useState(!d.offSecurity);
+  const places = d.kind === 'camera' ? placesFor(home, d) : [];
+  const [ticked, setTicked] = useState({}); // activity id -> whether this camera should be on it
   // A load of shared equipment, such as a Lutron dimmer, can turn out to be something else.
   const added = conn?.parts?.kinds && conn.added.find((p) => p.id === d.nativeId);
   const [load, setLoad] = useState(added?.kind);
@@ -242,7 +266,8 @@ export function DeviceSettings({ d, home, onDone }) {
     e.preventDefault();
     setBusy(true);
     // The kind goes first, because choosing it also resets what "everything off" does.
-    const ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: place.roomId }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, ...place, hidden, keepOn, inBar, offRoom: !onRoom, ...(['light', 'cover'].includes(kind) ? { section } : {}) }, 'Saved');
+    let ok = (load === added?.kind || await attempt('part.save', { id: conn.id, parts: [{ id: d.nativeId, name, kind: load, roomId: place.roomId }] })) && (kind === d.kind || await attempt('device.update', { id: d.id, kind })) && await attempt('device.update', { id: d.id, name, ...place, hidden, keepOn, inBar, offRoom: !onRoom, ...(d.kind === 'camera' && { offSecurity: !onSecurity }), ...(['light', 'cover'].includes(kind) ? { section } : {}) }, 'Saved');
+    for (const [id, , , was] of places) if (ok && (ticked[id] ?? was) !== was) ok = await showOn(d, id, ticked[id]) !== undefined;
     setBusy(false);
     if (ok) onDone();
   };
@@ -259,7 +284,9 @@ export function DeviceSettings({ d, home, onDone }) {
     {d.caps.includes('on') && d.kind !== 'light' && <div class="row-line"><div><strong>Leave alone when turning everything off</strong><p class="help">Good for fridges, routers and anything that must keep running.</p></div><Switch on={keepOn} label="Leave alone when turning everything off" onChange={setKeep} /></div>}
     {kind === 'light' && (d.section === 'fans' || home.devices.some((x) => x.kind === 'fan')) && <Field label="Show this light under" help="For the light on a ceiling fan. Under Fans, it isn’t switched by the “all lights” buttons.">{(id) => (
       <select id={id} value={section} onChange={(e) => setSection(e.currentTarget.value)}><option value="lights">Lighting</option><option value="fans">Fans</option></select>)}</Field>}
-    <ul class="ticks">{place.roomId && <li><label><input type="checkbox" checked={onRoom && !hidden} disabled={hidden} onChange={(e) => setOnRoom(e.currentTarget.checked)} /><span>Show on its room’s page</span></label></li>}<li><label><input type="checkbox" checked={inBar && !hidden} disabled={hidden} onChange={(e) => setInBar(e.currentTarget.checked)} /><span>Show on the bottom bar<span class="muted">Gives it a button of its own that opens its controls.</span></span></label></li></ul>
+    <ul class="ticks">{place.roomId && <li><label><input type="checkbox" checked={onRoom && !hidden} disabled={hidden} onChange={(e) => setOnRoom(e.currentTarget.checked)} /><span>Show on its room’s page</span></label></li>}<li><label><input type="checkbox" checked={inBar && !hidden} disabled={hidden} onChange={(e) => setInBar(e.currentTarget.checked)} /><span>Show on the bottom bar<span class="muted">Gives it a button of its own that opens its controls.</span></span></label></li>
+      {d.kind === 'camera' && <li><label><input type="checkbox" checked={onSecurity && !hidden} disabled={hidden} onChange={(e) => setOnSecurity(e.currentTarget.checked)} /><span>Show on the Security page<span class="muted">Behind the Security button at the bottom.</span></span></label></li>}
+      {places.map(([id, name, line, was]) => <li key={id}><label><input type="checkbox" checked={(ticked[id] ?? was) && !hidden} disabled={hidden} onChange={(e) => setTicked({ ...ticked, [id]: e.currentTarget.checked })} /><span>Show in {name}<span class="muted">{line}</span></span></label></li>)}</ul>
     <div class="row-line"><div><strong>Hide this device everywhere</strong><p class="help">You can still find it in Settings, under Devices.</p></div><Switch on={hidden} label="Hide this device" onChange={setHidden} /></div>
     <div class="form-end"><Button type="submit" tone="primary" busy={busy}>Save</Button></div>
   </form>;

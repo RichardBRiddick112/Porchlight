@@ -19,8 +19,8 @@ android {
         minSdk = 26
         // From 37 on, phones ask people before an app may reach the home network (ACCESS_LOCAL_NETWORK). Add that question before raising this.
         targetSdk = 36
-        versionCode = 8
-        versionName = "2.3.2"
+        versionCode = 9
+        versionName = "2.3.3"
         // Someone with their own copy of Porchlight Cloud builds the app with -Pcloud=https://…
         buildConfigField("String", "CLOUD", "\"${providers.gradleProperty("cloud").getOrElse("https://users.porchlightha.com").trimEnd('/')}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

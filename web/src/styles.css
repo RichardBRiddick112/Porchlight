@@ -459,6 +459,8 @@ details .inline-form { padding-top: 8px; max-width: 520px; }
 .reading { font-size: 1.5rem; font-weight: 500; }
 .lines { display: grid; gap: 6px; }
 .lines li { padding: 10px 14px; border-radius: 12px; background: var(--sunk); }
+.camera-places { margin-top: 14px; }
+.camera-places legend { padding: 0 0 8px; font-weight: 600; }
 .ticks { display: grid; border-top: 1px solid var(--line); }
 .ticks label { display: flex; align-items: center; gap: 13px; min-height: 56px; padding: 6px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .ticks input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
@@ -997,6 +999,8 @@ div.list-main { cursor: default; }
 .camera-wall > button > .camera:not(.is-waiting) .camera-note { inset: 0; align-items: center; }
 .camera-wall > p { margin: 0; }
 .camera-wall-fill { flex: 1; min-height: 0; margin: 0; grid-auto-rows: minmax(0, 1fr); }
+/* With many cameras, one below the other would leave each only a strip. */
+@media (max-width: 600px) { .camera-wall-fill:has(> :nth-child(5)) { grid-template-columns: 1fr 1fr; gap: 8px; } }
 .zone-watch { max-width: 1200px; }
 /* Garage doors: one door gets the whole page, several share it, and under a camera they're as small as they can be. */
 .zone-watch .garage:not(.is-slim) { width: 100%; max-width: 760px; margin-inline: auto; }

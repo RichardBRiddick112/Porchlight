@@ -255,7 +255,7 @@ fun lightLook(d: Device): Color? {
         for (k in d.keys.filter { it.group == null }) Btn(k.name, Modifier.fillMaxWidth()) { store.command(d, "key" to k.id) }
     }
     if (d.can("locked")) { val locked = s.has("locked"); Btn(if (locked) "Unlock the door" else "Lock the door", Modifier.fillMaxWidth(), if (locked) "LockOpen" else "Lock", if (locked) Tone.Plain else Tone.Primary) { if (locked) askUnlock(sheets, store, d) else store.command(d, "locked" to true) } }
-    if (d.isCamera) Btn("See the camera", Modifier.fillMaxWidth(), "Cctv", Tone.Primary) { go("see/security") }
+    if (d.isCamera) Btn("See the camera", Modifier.fillMaxWidth(), "Cctv", Tone.Primary) { go("see/security/${d.id}") }
     if (d.caps.isEmpty() && !d.isCamera && d.keys.isEmpty()) Words(status(d, home), size = 21.sp)
     s.number("battery")?.let { Words("Battery ${it.roundToInt()}%${if (it >= 20) "" else if (d.meta.has("charges") || d.kind == "vacuum") ". Time to charge it." else ". Time to change it soon."}", color = if (it < 20) look.bad else look.muted, size = 15.sp) }
 }

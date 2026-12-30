@@ -187,9 +187,10 @@ function serviceActions(key, devices) {
   return null;
 }
 
-export function ServicePage({ name }) {
+/** @param props.open a camera to open right away, for the Android app, which has no live pictures of its own */
+export function ServicePage({ name, open = null }) {
   const { home } = app;
-  const [openId, setOpen] = useState(null);
+  const [openId, setOpen] = useState(open);
   const s = SERVICES[name];
   const all = visible(home).filter(s.has);
   // Cameras are pictures at the top, so they aren't in the list too.

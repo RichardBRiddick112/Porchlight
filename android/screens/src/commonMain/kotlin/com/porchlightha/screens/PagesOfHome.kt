@@ -32,8 +32,8 @@ fun isNative(page: String, home: Home): Boolean {
         "" -> true
         "rooms" -> true
         "scenes" -> true
-        // Live cameras are still on the web page.
-        "see" -> p.getOrNull(1) in SERVICES && !(p[1] == "security" && home.visible.any { it.isCamera })
+        // Live cameras are still on the web page. An address with a camera in it opens that one.
+        "see" -> p.getOrNull(1) in SERVICES && !(p[1] == "security" && (p.size > 2 || home.visible.any { it.isCamera && !it.offSecurity }))
         else -> false
     }
 }

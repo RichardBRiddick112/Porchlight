@@ -4,6 +4,7 @@ import { isGarage } from '../../server/core/garage.js';
 import { ActivityEditor } from './activity-editor.jsx';
 import { KINDS, brandsFor, searchBrands } from './add-kinds.js';
 import { app, attempt, refresh, rpc } from './client.js';
+import { CameraPlaces } from './device.jsx';
 import { DeviceFields, StepNote } from './fields.jsx';
 import { EquipmentParts, isShared } from './equipment.jsx';
 import { cameraActivity, garageActivity, isDoorbell, looksFor, mediaEndpoints } from './endpoints.js';
@@ -63,13 +64,12 @@ function MakeGarageActivity({ doors, home }) {
     <p class="help">{roomId ? 'This puts a Garage button in the bar at the bottom that shows if the door is open, and opens and closes it.' : 'Choose a room first. Then a button in the bar at the bottom can open and close the garage door.'}</p></>;
 }
 
-/** One tap for the thing most people want from a camera: a button in the bar that shows it. */
-function MakeCameraActivity({ d, home }) {
-  const bell = isDoorbell(d);
-  const done = home.activities.find((a) => a.deviceIds.includes(d.id));
-  if (done) return <p class="help">{bell ? <>The {done.name} button in the bar at the bottom shows who’s at the door. To change it, go to <a href="#/settings/zones">Settings, Activities</a>.</> : 'It has an activity, so its button is in the bar at the bottom.'}</p>;
-  return <><Button tone="primary" icon={bell ? DoorOpen : Cctv} disabled={!d.roomId} onClick={() => attempt('activity.save', cameraActivity([d], d.roomId), 'The activity is ready')}>{bell ? 'Make an Entry activity' : 'Make a camera activity'}</Button>
-    <p class="help">{d.roomId ? `This puts ${bell ? 'an Entry button' : 'a button'} in the bar at the bottom that ${bell ? 'shows who’s at the door' : 'opens the live picture'}.` : 'Choose a room first. Then a button in the bar at the bottom can open the live picture.'}</p></>;
+/** Who's at the door, in one tap when it didn't get its button by itself. */
+function MakeEntry({ d, home }) {
+  const done = home.activities.find((a) => a.icon !== 'camera' && a.deviceIds.includes(d.id));
+  if (done) return <p class="help">The {done.name} button in the bar at the bottom shows who’s at the door. To change it, go to <a href="#/settings/zones">Settings, Activities</a>.</p>;
+  return <><Button tone="primary" icon={DoorOpen} disabled={!d.roomId} onClick={() => attempt('activity.save', cameraActivity([d], d.roomId), 'The activity is ready')}>Make an Entry activity</Button>
+    <p class="help">{d.roomId ? 'This puts an Entry button in the bar at the bottom that shows who’s at the door.' : 'Choose a room first. Then a button in the bar at the bottom can show who’s at the door.'}</p></>;
 }
 
 /** Something to play gets a remote and the volume from an activity, so that's the next thing most people want. */
@@ -105,7 +105,7 @@ function Place({ conn, room, onMore, onFinish, finishText }) {
     const place = devices.length === 1 && home.rooms.find((r) => r.id === devices[0].roomId)?.name;
     return <div class="card section">{head(place ? `${devices[0].name} is in ${place}` : 'All set')}
       {players.length <= FEW && players.map((d) => <div key={d.id}><MakeMediaActivity d={d} home={home} /></div>)}
-      {devices.filter((d) => d.kind === 'camera').map((d) => <div key={d.id}><MakeCameraActivity d={d} home={home} /></div>)}
+      {devices.filter((d) => d.kind === 'camera').map((d) => <div key={d.id}>{isDoorbell(d) && <MakeEntry d={d} home={home} />}<CameraPlaces d={d} home={home} /></div>)}
       {doors.length > 0 && <div><MakeGarageActivity doors={doors} home={home} /></div>}{end}</div>;
   }
   const start = devices.length <= FEW ? room?.id : null;

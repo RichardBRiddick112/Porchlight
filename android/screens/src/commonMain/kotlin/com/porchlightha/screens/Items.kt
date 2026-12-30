@@ -184,7 +184,7 @@ private val TONES = mapOf("amber" to (Color(0xFFE39A35) to Color(0xFFF2B765)), "
     if (show.startsWith("key:")) { val k = d.keys.find { it.id == show.drop(4) }; Card(onClick = { if (k != null && d.online) store.command(d, "key" to k.id) }) { Value(k?.name ?: "Button removed", wide); Name(d.name) }; return }
     if (!d.online) { Card(onClick = open) { Value("Not responding", wide); Name(d.name) }; return }
     when (show) {
-        "picture" -> { val go = LocalGo.current; Card(onClick = { go("see/security") }) { Icon("Cctv", size = 30.dp, thin = 1.4f); Name(d.name) } }
+        "picture" -> { val go = LocalGo.current; Card(onClick = { go("see/security/${d.id}") }) { Icon("Cctv", size = 30.dp, thin = 1.4f); Name(d.name) } }
         "source" -> Card(onClick = open) { Value(d.sources.find { it.id == s.text("source") }?.name ?: "Choose", wide); Name(d.name) }
         "brightness" -> Card { Slide(d.name, if (d.isOn) s.number("brightness") ?: 100.0 else 0.0, show = { if (it < 1) "Off" else "${it.roundToInt()}%" }, says = "Brightness, ${d.name}", onLabel = open) { if (it < 1 && d.can("on")) store.command(d, "on" to false) else store.command(d, "brightness" to it.coerceAtLeast(1)) } }
         "volume" -> Card { Volume(d, d.name, onLabel = open) }

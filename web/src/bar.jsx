@@ -26,7 +26,7 @@ export const SERVICES = {
   music: { name: 'Music', icon: Music, has: isMusic, active: isOn },
   lights: { name: 'Lighting', icon: Lightbulb, has: (d) => ['light', 'scenes'].includes(listedAs(d)), active: isOn },
   shades: { name: 'Shades', icon: Blinds, has: (d) => listedAs(d) === 'cover', active: (d) => d.state.position > 0 },
-  security: { name: 'Security', icon: ShieldCheck, has: (d) => safety(d) || d.kind === 'camera', active: (d) => isOpenGarage(d) || d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
+  security: { name: 'Security', icon: ShieldCheck, has: (d) => safety(d) || (d.kind === 'camera' && !d.offSecurity), active: (d) => isOpenGarage(d) || d.state.locked === false || d.state.contact === false || d.state.leak || d.state.smoke },
   climate: { name: 'Climate', icon: Thermometer, has: (d) => d.kind === 'climate' || (d.kind === 'sensor' && d.state.temperature !== undefined), active: (d) => d.kind === 'climate' && d.state.mode !== 'off' },
   fans: { name: 'Fans', icon: Fan, has: (d) => listedAs(d) === 'fan', active: isOn },
   plugs: { name: 'Plugs', icon: Plug, has: (d) => listedAs(d) === 'switch', active: isOn },

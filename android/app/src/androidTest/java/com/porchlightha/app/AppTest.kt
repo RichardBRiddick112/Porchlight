@@ -61,7 +61,7 @@ class AppTest {
     private fun lost(what: String): AssertionError {
         picture("failed")
         val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it || "mFocusedApp" in it }.joinToString { it.trim() }
-        val seen = runCatching { device.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.joinToString(" | ").take(700) }.getOrElse { it.toString() }
+        val seen = runCatching { device.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }.filter { it.isNotBlank() }.joinToString(" | ").take(2500) }.getOrElse { it.toString() }
         var page = "no answer"
         val done = CountDownLatch(1)
         activity.runOnUiThread { val o = activity.opened; page = "native page '${o?.way?.page}', connected ${o?.store?.connected}, web shown ${activity.pages.isShown}, at ${web().url}, loaded ${web().progress}%"; done.countDown() }
@@ -70,7 +70,15 @@ class AppTest {
     }
     private fun untilPage(what: String, code: String) = until(what) { js("Boolean($code)") == "true" }
 
-    private fun find(by: BySelector, what: String): UiObject2 = device.wait(Until.findObject(by), patience) ?: throw lost("$what isn't on the screen")
+    /** Android keeps a copy of what's on the screen for tests, and on a slow phone a web page's part of it can stay behind. So it looks afresh every few seconds. */
+    private fun find(by: BySelector, what: String): UiObject2 {
+        val end = System.currentTimeMillis() + patience
+        while (true) {
+            device.wait(Until.findObject(by), 5000)?.let { return it }
+            if (System.currentTimeMillis() > end) throw lost("$what isn't on the screen")
+            if (android.os.Build.VERSION.SDK_INT >= 34) InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
     private fun see(text: String) = find(By.pkg(context.packageName).textStartsWith(text), text)
     /** Pages slide in and out, so what was found can be replaced before it's touched. Then it's looked up again. */
     private fun touch(by: BySelector, what: String, act: (UiObject2) -> Unit) {

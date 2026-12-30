@@ -30,7 +30,7 @@ const NAV = [['settings', 'Settings'], ['rooms', 'Rooms'], ['scenes', 'Scenes'],
 
 function Page({ page, sub, part, owner }) {
   if (page === 'rooms') return sub ? <RoomPage id={sub} /> : <RoomsPage />;
-  if (page === 'see' && Object.hasOwn(SERVICES, sub)) return sub === 'lights' && part ? <LightRoomPage id={part} /> : <ServicePage name={sub} />;
+  if (page === 'see' && Object.hasOwn(SERVICES, sub)) return sub === 'lights' && part ? <LightRoomPage id={part} /> : <ServicePage key={sub + part} name={sub} open={sub === 'security' && part ? decodeURIComponent(part) : null} />;
   if (page === 'see' && sub === 'weather') return <WeatherPage />;
   if (page === 'see' && sub === 'calendar') return <CalendarPage />;
   if (page === 'zone') return <ZonePage roomId={sub} />;

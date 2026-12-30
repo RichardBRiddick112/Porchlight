@@ -25,10 +25,10 @@ export function followRoom(hub, id, before = null) {
   if (!roomId || roomId === before || !isDoorbell(d)) return;
   const { activities } = hub.data;
   const mine = activities.filter((a) => a.deviceIds.includes(id));
-  if (mine.length) {
-    // Such as when the maker's own app had it in another room.
-    for (const a of mine) if (a.roomId === before && a.deviceIds.length === 1 && isPlain(a)) a.roomId = roomId;
-  } else {
+  // Such as when the maker's own app had it in another room.
+  for (const a of mine) if (a.roomId === before && a.deviceIds.length === 1 && isPlain(a)) a.roomId = roomId;
+  // Being among the security cameras (core/cameras.js) isn't the same as having a page for who's at the door.
+  if (!mine.some((a) => a.icon !== 'camera')) {
     if (saved.hadEntry || before || saved.hidden) return;
     const next = cameraActivity([d], roomId);
     // A doorbell that was removed and added again goes back on the page it left empty.

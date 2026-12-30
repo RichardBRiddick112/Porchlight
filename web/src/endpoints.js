@@ -4,6 +4,7 @@
 //
 // Each device remembers where it's plugged in, as `out: { to, source }`: the next device, and the input on that one.
 // Following those from an endpoint gives everything an activity has to switch on. For a TV, `out` is where its sound goes.
+import * as onCamera from '../../server/core/cameras.js';
 import { cameraActivity, isDoorbell } from '../../server/core/entry.js';
 import { isGarage } from '../../server/core/garage.js';
 import { offeredIn } from '../../server/core/pages.js';
@@ -30,6 +31,10 @@ export function isEndpoint(home, d) {
   return d.kind !== 'tv' || !pluggedInto(home, d.id).length;
 }
 export { cameraActivity, isDoorbell };
+export const { securityActivity } = onCamera;
+/** The activities a camera can be on, and whether one of them is for watching over the home. */
+export const cameraActivities = (home) => onCamera.cameraActivities(home.activities, (id) => find(home, id));
+export const hasSecurity = (home) => onCamera.hasSecurity(home.activities, (id) => find(home, id));
 export const isCamera = (d) => d.kind === 'camera';
 /** What has a page of its own to look at, and nothing to plug in or switch on. */
 export const isShown = (d) => Boolean(d) && (isCamera(d) || isGarage(d));
@@ -43,6 +48,8 @@ export const garageActivity = (doors, roomId) => ({ ...cameraActivity(doors, roo
 /** What an activity can be about, TVs that also show other devices included. Lights, shades and the like are endpoints too, but have pages of their own. */
 export const mediaEndpoints = (home, roomId) => home.devices.filter((d) => offeredIn(home, roomId, d) && isPlayer(d) && !d.hidden && (d.kind === 'tv' || isEndpoint(home, d)));
 export const cameras = (home, roomId) => home.devices.filter((d) => offeredIn(home, roomId, d) && isCamera(d) && !d.hidden);
+/** An activity that shows cameras can have every camera in the home, whichever room it's in. */
+export const allCameras = (home) => home.devices.filter((d) => isCamera(d) && !d.hidden);
 export const garageDoors = (home, roomId) => home.devices.filter((d) => offeredIn(home, roomId, d) && isGarage(d) && !d.hidden);
 
 const words = (s) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);

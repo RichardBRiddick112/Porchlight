@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +20,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -33,11 +36,19 @@ internal class PretendLine(var snapshot: JsonObject = Json.parseToJsonElement(HO
     override suspend fun picture(path: String) = throw HomeError("No picture")
 }
 
+/** Keeps what the screen has to do later for the thread of the test. After a delay it would otherwise go on in a thread of its own, and a screen only takes one. */
+private class OneThread : CoroutineDispatcher() {
+    private val jobs = ConcurrentLinkedQueue<Runnable>()
+    override fun dispatch(context: CoroutineContext, block: Runnable) { jobs += block }
+    fun work() { while (true) (jobs.poll() ?: return).run() }
+}
+
 /** A screen of a phone that isn't there. */
 internal class Screen(val width: Int, val height: Int, text: Float = 1f, density: Float = 2f, content: @Composable () -> Unit) : AutoCloseable {
-    val scene = ImageComposeScene((width * density).toInt(), (height * density).toInt(), Density(density, text), Dispatchers.Unconfined, content)
+    private val thread = OneThread()
+    val scene = ImageComposeScene((width * density).toInt(), (height * density).toInt(), Density(density, text), thread, content)
     private var now = 0L
-    fun wait(ms: Int = 1500) { repeat(ms / 50) { now += 50_000_000L; scene.render(now).close(); Thread.sleep(1) } }
+    fun wait(ms: Int = 1500) { repeat(ms / 50) { now += 50_000_000L; thread.work(); scene.render(now).close(); thread.work(); Thread.sleep(1) } }
     fun save(name: String) { System.getenv("SHOTS")?.ifEmpty { null }?.let { File(it).mkdirs(); File(it, "$name.png").writeBytes(scene.render(now).encodeToData()!!.bytes) } }
     fun nodes(): List<SemanticsNode> = scene.semanticsOwners.flatMap { it.getAllSemanticsNodes(mergingEnabled = true) }
     fun says(n: SemanticsNode) = (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
@@ -139,6 +150,14 @@ class SheetTest {
     @Test fun `the button to talk moves to the top when the bar at the bottom is hidden`() {
         val home = JsonObject((Json.parseToJsonElement(HOME) as JsonObject) + ("voice" to Json.parseToJsonElement("{}")))
         for (text in listOf(1f, 1.3f)) for (page in listOf("music", "lights", "lights/$ROOM", "climate")) at("see/$page", 384, text = text, line = PretendLine(home)) { _, _, _ -> save("voice-${page.take(8).replace('/', '-')}-$text"); assertTrue(shows("Talk to your home")) }
+    }
+    @Test fun `security is a page of the app until it has a camera, and one camera always opens on the web`() {
+        fun home(camera: String) = Home(Json.parseToJsonElement("""{"devices":[{"id":"l","kind":"lock"}$camera]}""") as JsonObject)
+        val without = home(""); val shown = home(""",{"id":"c","kind":"camera"}"""); val left = home(""",{"id":"c","kind":"camera","offSecurity":true}""")
+        assertEquals(listOf(true, false, true), listOf(without, shown, left).map { isNative("see/security", it) })
+        assertEquals(false, isNative("see/security/c", left))
+        val onlyCamera = Home(Json.parseToJsonElement("""{"devices":[{"id":"c","kind":"camera","offSecurity":true}]}""") as JsonObject)
+        assertTrue(barItems(onlyCamera, emptyList()).none { it.service == "security" })
     }
     @Test fun `every address leads to a page here or on the web`() = at("") { way, _, web ->
         tap("Rooms"); assertEquals("rooms", way.page); tap("Kitchen"); assertTrue(way.page.startsWith("rooms/")); tap("Back"); assertEquals("rooms", way.page)

@@ -8,7 +8,7 @@ import { offeredIn } from '../../server/core/pages.js';
 import { attempt } from './client.js';
 import { ActivityTest } from './activity-test.jsx';
 import { byKind, isInputStep, useDevice, useInput, useMusic, useWiring } from './setup-steps.js';
-import { blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isDoorbell, isEndpoint, heardFrom, isShown, isSubsystem, speakersFor, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
+import { allCameras, blankSubsystem, cameraActivity, cameras, garageActivity, garageDoors, inputsOf, isCamera, isEndpoint, heardFrom, isShown, isSubsystem, securityActivity, speakersFor, looksFor, mediaEndpoints, sameCable, wired, wiring } from './endpoints.js';
 import { DoorSensor } from './garage.jsx';
 import { goTo } from './route.js';
 import { StepList } from './steps.jsx';
@@ -26,7 +26,7 @@ export const Elsewhere = () => <p class="help">Only what’s in this room, or sh
 function PickEndpoint({ home, room, onPick, onShow, onBlank, onEmpty }) {
   const eyes = cameras(home, room?.id);
   const doors = garageDoors(home, room?.id);
-  const guards = eyes.filter((d) => !isDoorbell(d));
+  const guards = allCameras(home).sort((x, y) => (y.roomId === room?.id) - (x.roomId === room?.id));
   const [name, setName] = useState(null);
   const list = mediaEndpoints(home, room?.id).sort((x, y) => (y.roomId === room?.id) - (x.roomId === room?.id) || isEndpoint(home, y) - isEndpoint(home, x) || byKind(y, x));
   if (name !== null) return <form onSubmit={(e) => { e.preventDefault(); onPick({ name: name.trim() }); }}>
@@ -41,7 +41,7 @@ function PickEndpoint({ home, room, onPick, onShow, onBlank, onEmpty }) {
     <div class="what-head"><h3>Subsystem activity</h3><p class="help">A page where you choose the buttons. What’s playing stays on.</p></div>
     <div class="what">
       {eyes.map((d) => <button type="button" key={d.id} onClick={() => onShow(cameraActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{placeName(home, d)}</span>}</span></button>)}
-      {guards.length > 1 && <button type="button" onClick={() => onShow(cameraActivity(guards, room.id))}><KindIcon device={guards[0]} size={28} strokeWidth={1.5} />All cameras</button>}
+      {guards.length > 1 && <button type="button" onClick={() => onShow(securityActivity(guards, room.id))}><KindIcon device={guards[0]} size={28} strokeWidth={1.5} /><span>All cameras<span class="muted">In the whole home</span></span></button>}
       {doors.map((d) => <button type="button" key={d.id} onClick={() => onShow(garageActivity([d], room.id))}><KindIcon device={d} size={28} strokeWidth={1.5} /><span>{d.name}{d.roomId !== room?.id && <span class="muted">{placeName(home, d)}</span>}</span></button>)}
       {doors.length > 1 && <button type="button" onClick={() => onShow(garageActivity(doors, room.id))}><KindIcon device={doors[0]} size={28} strokeWidth={1.5} />All garage doors</button>}
       <button type="button" onClick={onEmpty}><LayoutGrid size={28} strokeWidth={1.5} aria-hidden="true" />Empty page</button></div>
@@ -72,13 +72,15 @@ function Wiring({ stops, onChange, opens, onOpens, speakers, speaker, onSpeaker 
 export function Devices({ a, set, home, brief }) {
   const [all, setAll] = useState(false);
   const here = (d) => offeredIn(home, a.roomId, d);
+  // Cameras aren't tied to the room: watching over the home isn't about one room.
+  const shown = (d) => !d.hidden && (isCamera(d) || (here(d) && isGarage(d)));
   const likely = (d) => (isShown(d) && uses(home, a, isShown)) || (tells(d) && uses(home, a, isGarage)) || PLAYERS.includes(d.kind);
-  const list = home.devices.filter((d) => a.deviceIds.includes(d.id) || (here(d) && (brief ? isShown(d) : likely(d) || (all && d.kind !== 'sensor' && d.kind !== 'lock')))).sort((x, y) => here(y) - here(x) || byKind(x, y));
+  const list = home.devices.filter((d) => a.deviceIds.includes(d.id) || (brief ? shown(d) : here(d) && (likely(d) || (all && d.kind !== 'sensor' && d.kind !== 'lock')))).sort((x, y) => here(y) - here(x) || byKind(x, y));
   return <>
     {list.length ? <ul class="ticks">{list.map((d) => <li key={d.id}><label><input type="checkbox" checked={a.deviceIds.includes(d.id)} onChange={(e) => set(useDevice(a, d, e.currentTarget.checked))} /><KindIcon device={d} /><span>{d.name}<span class="muted">{placeName(home, d)}</span></span></label></li>)}</ul>
-      : <p class="muted">{brief ? 'There’s no camera or garage door in this room.' : 'There’s no TV, receiver or player in this room yet.'}</p>}
+      : <p class="muted">{brief ? 'There’s no camera in this home yet, and no garage door in this room.' : 'There’s no TV, receiver or player in this room yet.'}</p>}
     {!all && !brief && <Button tone="quiet" onClick={() => setAll(true)}>Show everything in this room</Button>}
-    {brief ? <><p class="help">Tick a camera or a garage door to show it at the top of the page.{!list.some(isCamera) && ' Is your camera missing? Open the camera, choose Name and room, and pick this room or “Shared by rooms”.'}</p>{list.filter((d) => isGarage(d) && a.deviceIds.includes(d.id)).map((d) => <DoorSensor key={d.id} d={d} home={home} />)}</> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
+    {brief ? <><p class="help">Tick what to show at the top of the page. Cameras and doorbells can come from any room, garage doors only from this one.</p>{list.filter((d) => isGarage(d) && a.deviceIds.includes(d.id)).map((d) => <DoorSensor key={d.id} d={d} home={home} />)}</> : <p class="help">They’re switched on when the activity starts. Afterwards, only the ones the next activity doesn’t need are switched off.</p>}
   </>;
 }
 
@@ -189,9 +191,9 @@ export function ActivityEditor({ activity, home, onClose }) {
         {subsystem ? <section><h3>Show at the top</h3><Devices a={a} set={setA} home={home} brief /></section> : <section><h3>Devices it uses</h3><Devices a={a} set={setA} home={home} /></section>}
         {!subsystem && a.deviceIds.length > 0 && <section><h3>Inputs</h3><Inputs a={a} set={setA} home={home} /></section>}</>}
       {a.deviceIds.length > 0 && !isSubsystem(home, a) && <section><h3>Sound and remote</h3><Remotes a={a} set={setA} home={home} onSpeaker={listen} /></section>}
-      {checking && uses(home, a, isGarage) && <section><h3>Show with it</h3><Devices a={a} set={setA} home={home} brief /></section>}
+      {checking && (uses(home, a, isGarage) || (uses(home, a, isCamera) && allCameras(home).length > 1)) && <section><h3>Show with it</h3><Devices a={a} set={setA} home={home} brief /></section>}
       <section><h3>{subsystem ? 'What happens when it opens' : 'What happens when it starts'}</h3>
-        {checking ? <>{a.steps.length ? <ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol> : <p>{uses(home, a, isGarage) ? 'It shows if the door is open, with buttons to open and close it.' : 'It shows the live picture.'} What’s playing in the room stays on.</p>}<Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>
+        {checking ? <>{a.steps.length ? <ol class="lines">{a.steps.map((s, i) => <li key={i}>{stepWords(s, home)}</li>)}</ol> : <p>{uses(home, a, isGarage) ? 'It shows if the door is open, with buttons to open and close it.' : a.deviceIds.length > 1 ? 'It shows the live pictures.' : 'It shows the live picture.'} What’s playing in the room stays on.</p>}<Button tone="quiet" onClick={() => setPage('all')}>Change or add steps</Button></>
           : <><p class="help">In this order. Add any command of a device in this room or a shared one, including lights, and scenes. The play button tries a step right now.</p><StepList steps={a.steps} home={home} roomId={a.roomId} onChange={(steps) => setA({ ...a, steps })} empty="Nothing yet." /></>}
         {a.steps.length > 0 && !isSubsystem(home, a) && <div class="try-it"><Button icon={FlaskConical} disabled={!ready} onClick={() => { setBack(page); setPage('test'); }}>Test and adjust</Button><p class="help">Runs it on your real devices and shows which steps worked.</p></div>}</section>
       {!checking && !isSubsystem(home, a) && <section><h3>What else happens when it ends</h3><p class="help">Devices the next activity doesn’t need are switched off by themselves.</p><StepList steps={a.endSteps} home={home} roomId={a.roomId} onChange={(endSteps) => setA({ ...a, endSteps })} empty="Nothing else." /></section>}

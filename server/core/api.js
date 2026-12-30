@@ -1,4 +1,5 @@
 // Every action the screen can ask for. "member" actions are for everyone in the home, "owner" actions change settings.
+import { showCamera } from './cameras.js';
 import { followRoom } from './entry.js';
 import { chooseRooms, fillZone, putInZone, unshare } from './equipment-zones.js';
 import { UserError } from './errors.js';
@@ -314,7 +315,7 @@ export function createApi(hub, services) {
     'setup.finish': () => { hub.data.setupDone = true; hub.changed(); },
     'city.search': ({ query }) => services.searchCities(String(query ?? '')),
 
-    'device.update': ({ id, name, roomId, shared, zoneId, rooms, hidden, offRoom, keepOn, inBar, out, section, kind, sensor, opposite }) => {
+    'device.update': ({ id, name, roomId, shared, zoneId, rooms, hidden, offRoom, offSecurity, keepOn, inBar, out, section, kind, sensor, opposite }) => {
       hub.device(id);
       const d = hub.data.devices[id];
       if (name !== undefined) { d.name = text(name, 'name'); d.renamed = true; }
@@ -323,6 +324,8 @@ export function createApi(hub, services) {
       // Not on its room's page, such as a receiver that activities take care of. Everything else still offers it.
       if (offRoom !== undefined) d.offRoom = Boolean(offRoom);
       if (d.roomId !== before || !d.offRoom) delete d.offRoom;
+      // A camera that isn't on the Security page. Activities and everything else still have it.
+      if (offSecurity !== undefined) { if (offSecurity && d.kind === 'camera') d.offSecurity = true; else delete d.offSecurity; }
       // Seen by every room, or only some. Choosing a room for it ends that.
       if (shared && !d.roomId) { if (zoneId !== undefined) putInZone(hub.data, d, zoneId); d.shared = true; }
       else if (shared !== undefined || d.roomId) { const { rooms: before } = d; unshare(d); if (before && isShared(hub.data, d)) d.rooms = before; }
@@ -452,6 +455,8 @@ export function createApi(hub, services) {
       for (const [room, current] of Object.entries(hub.data.current)) if (current === id) delete hub.data.current[room];
       hub.changed();
     },
+    /** Puts a camera on an activity that shows cameras, or takes it off. Without an activity, it makes the one for security cameras. */
+    'activity.camera': ({ deviceId, id, on }) => { showCamera(hub, deviceId, id, Boolean(on)); hub.changed(); },
     'activity.order': ({ ids }) => {
       const at = (a) => { const i = ids.indexOf(a.id); return i < 0 ? Infinity : i; };
       hub.data.activities.sort((a, b) => at(a) - at(b) || 0);

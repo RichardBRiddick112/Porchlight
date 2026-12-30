@@ -50,7 +50,7 @@ val SERVICES: Map<String, Service> = linkedMapOf(
     "music" to Service("Music", "Music", { it.isMusic }, { it.isOn }),
     "lights" to Service("Lighting", "Lightbulb", { it.listedAs in listOf("light", "scenes") }, { it.isOn }),
     "shades" to Service("Shades", "Blinds", { it.listedAs == "cover" }, { (it.state.number("position") ?: 0.0) > 0 }),
-    "security" to Service("Security", "ShieldCheck", { it.isSafety || it.isCamera }, { it.isOpenGarage || it.state.flag("locked") == false || it.state.flag("contact") == false || it.state.has("leak") || it.state.has("smoke") }),
+    "security" to Service("Security", "ShieldCheck", { it.isSafety || (it.isCamera && !it.offSecurity) }, { it.isOpenGarage || it.state.flag("locked") == false || it.state.flag("contact") == false || it.state.has("leak") || it.state.has("smoke") }),
     "climate" to Service("Climate", "Thermometer", { it.kind == "climate" || (it.kind == "sensor" && "temperature" in it.state) }, { it.kind == "climate" && it.state.text("mode") != "off" }),
     "fans" to Service("Fans", "Fan", { it.listedAs == "fan" }, { it.isOn }),
     "plugs" to Service("Plugs", "Plug", { it.listedAs == "switch" }, { it.isOn }),
