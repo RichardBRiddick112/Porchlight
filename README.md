@@ -90,6 +90,8 @@ Keep the name of that folder, because Docker finds your settings by it. To get a
 | Apple TV | Power, apps, remote buttons | Type the number it shows |
 | Denon, Marantz, Yamaha, Onkyo, Pioneer receivers | Power, volume, inputs, zones 2 and 3, sound modes, any code from the manual | Network standby switched on, so they can be woken |
 | Atlona PRO3 matrix switches | Any source on any TV, with each output in its own room, and TVs controlled over RS-232 through the matrix. Made for the AT-UHD-PRO3-44M | Its address, and its login if you changed it |
+| RTI AD-4x and AD-8x amplifiers | Each zone in its own room, with power, source, volume, mute, bass and treble. Tested with a simulated amplifier only | Nothing. It only listens to one app at a time |
+| RTI VIP-UHD video over IP | Any source on any TV, with each output in its own room. Tested with a simulated box only | The address of the VIP-UHD-CTRL box |
 | Sonos | Browsing music services, favorites, playlists and your own music library, the queue, the TV and line-in, play, pause, skip, volume, and several rooms playing together | Nothing |
 | Denon HEOS | Browsing and searching your music services, such as Pandora and TIDAL, the queue, favorites, inputs, play, pause, skip, volume, and several rooms playing together, for Denon and Marantz speakers, soundbars and receivers with HEOS | The address of one speaker, and your HEOS account if you want its favorites |
 | Google Cast | Play, pause, volume | Nothing |
