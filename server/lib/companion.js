@@ -374,10 +374,10 @@ export class Companion {
 // ---- finding it -----------------------------------------------------------
 
 const SERVICE = '_companion-link._tcp.local';
-const nameBytes = (name) => Buffer.concat([...name.split('.').map((l) => Buffer.concat([Buffer.from([Buffer.byteLength(l)]), Buffer.from(l)])), Buffer.from([0])]);
+export const nameBytes = (name) => Buffer.concat([...name.split('.').map((l) => Buffer.concat([Buffer.from([Buffer.byteLength(l)]), Buffer.from(l)])), Buffer.from([0])]);
 const query = (service) => Buffer.concat([Buffer.from([0x35, 0xff, 0x01, 0x20, 0, 1, 0, 0, 0, 0, 0, 0]), nameBytes(service), Buffer.from([0, 12, 0x80, 1])]);
 
-function readName(b, from) {
+export function readName(b, from) {
   const labels = [];
   let at = from;
   let end = null;

@@ -1,6 +1,6 @@
 /*
 Yeelight
-Version 1.0.0
+Version 1.0.1
 
 For Yeelight bulbs, strips, lamps and ceiling lights. The app talks to them directly, inside your home, without an account.
 
@@ -16,10 +16,11 @@ For Yeelight bulbs, strips, lamps and ceiling lights. The app talks to them dire
 - “LAN Control” can turn itself off after an update of the light. Turn it on again if the light stops answering.
 - The light on top of some ceiling lights isn’t shown separately yet.
 - A light takes about one change a second. It ignores more than 60 a minute.
-- Some newer models no longer have “LAN Control”. If they have Matter, that isn’t supported here yet.
+- Some newer models no longer have “LAN Control”. If they have the Matter logo, choose Matter instead.
 - This was tested against a simulated light, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-30): Points to Matter for models without “LAN Control”.
 - 1.0.0 (2026-12-27): First version.
 */
 import net from 'node:net';

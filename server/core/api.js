@@ -559,7 +559,7 @@ export function createApi(hub, services) {
       hub.changed();
     },
 
-    'connection.types': () => Object.values(hub.drivers).filter((d) => !d.service).map((d) => ({ ...publicDriver(d), remembered: Object.keys(hub.data.shared[d.type] ?? {}) })),
+    'connection.types': () => Object.values(hub.drivers).filter((d) => !d.service).map((d) => ({ ...publicDriver(d), remembered: Object.keys(hub.data.shared[d.type] ?? {}).filter((k) => d.fields?.some((f) => f.key === k)) })),
     'connection.add': async ({ type, config }) => {
       if (hub.drivers[type]?.service) throw new UserError('Add this in Settings, Weather and calendars.');
       const conn = await hub.addConnection(type, config ?? {});

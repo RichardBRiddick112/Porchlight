@@ -1,6 +1,6 @@
 /*
 tado°
-Version 1.0.0
+Version 1.0.1
 
 For tado° smart thermostats, radiator thermostats and air conditioning controls, generations V2 to V3+. It goes through your tado° account, so it needs the internet.
 
@@ -13,10 +13,11 @@ For tado° smart thermostats, radiator thermostats and air conditioning controls
 - This app never sees your password.
 - tado° only answers other apps 100 times a day, unless you have their Auto-Assist subscription. That’s why a change made in the tado° app takes up to 20 minutes to show here. What you change here shows at once.
 - A temperature you set here stays until the next change in the schedule. “Back to the schedule” ends it earlier.
-- tado° X, the newest generation, isn’t supported yet. It’s a Matter device.
+- tado° X, the newest generation, doesn’t work this way. It’s a Matter device that uses Thread: see Matter for what that needs.
 - This was tested against a simulated tado° account, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-30): Says how tado° X can come in.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';

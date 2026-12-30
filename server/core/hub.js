@@ -232,7 +232,8 @@ export class Hub {
 
   /** @param owner whether an owner is asking. Anyone can connect a calendar, but only an owner may point the app at things inside the home. */
   async setUp(driver, config, owner = true) {
-    try { return await driver.setup(config, { home: this.data.home, owner }); } catch (e) {
+    const near = this.data.connections.map((c) => c.config.host).filter(Boolean);
+    try { return await driver.setup(config, { home: this.data.home, owner, near }); } catch (e) {
       if (e instanceof UserError) throw e;
       this.log(`setup failed for ${driver.type}:`, e.message);
       throw new UserError(driver.service ? `Couldn’t connect to ${driver.name}. Check what you filled in, then try again.` : `Couldn't connect to ${driver.name}. Check that it's switched on, then try again.`);

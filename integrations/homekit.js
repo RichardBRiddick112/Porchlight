@@ -1,6 +1,6 @@
 /*
 Apple HomeKit accessories
-Version 1.0.0
+Version 1.0.1
 
 For things that carry the “Works with Apple Home” label and use Wi-Fi or a network cable, whatever the brand: lights, plugs, switches, fans, blinds, garage doors, locks, thermostats and sensors, and hubs such as Aqara’s with everything behind them. You don’t need an iPhone.
 
@@ -13,7 +13,7 @@ For things that carry the “Works with Apple Home” label and use Wi-Fi or a n
 
 ## Good to know
 - Accessories that use Bluetooth or Thread don’t work this way, and neither do cameras.
-- Accessories with a newer Matter code, which has 11 digits, need the HomeKit code. Some have both.
+- A code with 11 digits is a Matter code. Choose Matter instead of this for it. Some accessories have both codes.
 - Unlocking and opening a garage door asks first. Automations and scenes can only lock and close.
 - For an ecobee thermostat, choose ecobee Local instead. It knows more of what an ecobee can do.
 - Removing the accessory here also frees it for another app, if it’s switched on at that moment.
@@ -21,6 +21,7 @@ For things that carry the “Works with Apple Home” label and use Wi-Fi or a n
 - This was tested against a simulated accessory, not a real one.
 
 ## Version history
+- 1.0.1 (2026-12-30): Says where a Matter code goes.
 - 1.0.0 (2026-12-27): First version.
 */
 import { UserError } from '../server/core/errors.js';
@@ -148,7 +149,7 @@ export default {
       if (link) return { uid: input.uid, name: input.name, config: { host, findPort, port: input.port, keys: input.keys, uid: input.uid, name: input.name } };
     }
     const pin = setupCode(input.pin);
-    if (input.pin && !pin) throw new UserError('The code has 8 digits, such as 123-45-678. A longer code is for Matter, which this can’t use.');
+    if (input.pin && !pin) throw new UserError('The code has 8 digits, such as 123-45-678. A longer one is a Matter code: go back and choose Matter for it.');
     if (!pin || !asking.get(host)) {
       let link;
       try {

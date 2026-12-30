@@ -348,7 +348,7 @@ export interface Integration {
   /** Shown before connecting, when something has to be pressed or accepted on the device. */
   pairing?: { title: string; text: string };
   fields?: Field[];
-  /** Keys of fields to remember for the next device of this brand, such as an account. */
+  /** What to remember from the config for the next device of this brand, such as an account. */
   share?: string[];
   /** Ports to look for when searching the home. Needs `probe`. */
   ports?: number[];
@@ -371,6 +371,7 @@ export interface Integration {
   forget?(config: Config): Promise<void> | void;
   /** Checks the device is there and returns what to remember, or asks for one more thing, such as a number on a screen. */
   /** `about.owner` says whether an owner is asking: anyone can connect a calendar, but only an owner may point the app at things inside the home. */
-  setup(input: Config, about: { home: Context['home']; owner: boolean }): Promise<Found | { ask: { title: string; text: string; fields: Field[]; /** A page to open first. */ link?: { url: string; name: string }; /** A picture to look at, as a data: address. */ picture?: string } }>;
+  /** `about.near` has the addresses of what's connected already, as a clue to where to search. */
+  setup(input: Config, about: { home: Context['home']; owner: boolean; near: string[] }): Promise<Found | { ask: { title: string; text: string; fields: Field[]; /** A page to open first. */ link?: { url: string; name: string }; /** A picture to look at, as a data: address. */ picture?: string } }>;
   connect(ctx: Context): Connection;
 }

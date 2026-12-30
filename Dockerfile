@@ -8,6 +8,8 @@ COPY integrations ./integrations
 COPY ir-codes ./ir-codes
 COPY web ./web
 RUN npm run build && npm prune --omit=dev
+# Matter's library brings its source and a second build along, which nothing uses: 150 MB becomes about 20.
+RUN cd node_modules/@matter && rm -rf */src */dist/cjs && find . -name '*.map' -delete -o -name '*.d.ts' -delete
 
 FROM node:24-alpine
 WORKDIR /app
