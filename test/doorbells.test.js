@@ -167,7 +167,7 @@ test('UniFi Protect brings all cameras, and the doorbell rings', async () => {
   await connect(' key-1 ');
   await until(() => a.hub.devices().length === 2 && bell.sockets.size, 'the cameras');
   const [door, drive] = ['Front door', 'Driveway'].map((n) => a.hub.devices().find((d) => d.name === n));
-  assert.deepEqual([door.meta, drive.meta], [{ video: true, sharp: true, talk: false, doorbell: true }, { video: true, sharp: true, talk: false }]);
+  assert.deepEqual([door.meta, drive.meta], [{ video: true, sharp: true, talk: true, doorbell: true }, { video: true, sharp: true, talk: false }]);
   const state = (d) => a.hub.device(d.id).state;
   assert.deepEqual(state(drive), { motion: false, person: false, vehicle: false });
   bell.tell('add', { id: 'e1', type: 'ring', start: Date.now(), device: 'c1' });
@@ -181,4 +181,94 @@ test('UniFi Protect brings all cameras, and the doorbell rings', async () => {
   assert.deepEqual([...bell.shared], ['c2 medium']);
   await a.hub.removeConnection(door.connId);
   await until(() => !bell.sockets.size, 'leaving');
+});
+
+test('talking through a UniFi doorbell goes to its speaker as Opus, and its own sound comes back', async () => {
+  const { default: OpusScript } = await import('opusscript');
+  const opus = new OpusScript(8000, 1);
+  /** A tone of 440 Hz, as plain samples. */
+  const tone = (from, count) => { const b = Buffer.alloc(count * 2); for (let i = 0; i < count; i += 1) b.writeInt16LE(Math.round(8000 * Math.sin(2 * Math.PI * 440 * (from + i) / 8000)), i * 2); return b; };
+  /** How high a sound is, by counting how often it crosses the middle. */
+  const pitch = (pcm) => { let n = 0; for (let i = 2; i < pcm.length; i += 2) if (pcm.readInt16LE(i - 2) < 0 !== pcm.readInt16LE(i) < 0) n += 1; return n / 2 / (pcm.length / 16000); };
+  const [a, bell] = [await app(), await make('protect')];
+  Object.assign(bell.video, { talking: 0, opus: opus.encode(tone(0, 160), 160) });
+  await a.call('connection.add', { type: 'unifi-protect', config: { host: '127.0.0.1', port: bell.port, rtsp: bell.video.rtsp, key: 'key-1' } });
+  const door = await until(() => a.hub.devices().find((d) => d.name === 'Front door'), 'the doorbell');
+  const line = a.talk({ id: door.id });
+  await until(() => line.said[0]?.type === 'ready' && line.bytes.length > 3, 'sound from the door');
+  assert.equal(line.bytes[0].length, 160);
+  const { muToPcm, pcmToMu } = await import('../server/lib/g711.js');
+  for (let i = 0; i < 25; i += 1) line.ws.send(pcmToMu(tone(i * 320, 320)));
+  await until(() => bell.heard.length === 50, 'speech');
+  const [first, second] = bell.heard;
+  assert.deepEqual([first[0], first[1], second[1]], [0x80, 0x80 | 97, 97]);
+  assert.deepEqual([(second.readUInt16BE(2) - first.readUInt16BE(2)) & 0xffff, (second.readUInt32BE(4) - first.readUInt32BE(4)) >>> 0], [1, 960]);
+  const spoken = Buffer.concat(bell.heard.map((p) => opus.decode(p.subarray(12))));
+  assert.ok(Math.abs(pitch(spoken.subarray(4000)) - 440) < 8, 'the same tone arrives');
+  assert.ok(Math.abs(pitch(muToPcm(pcmToMu(tone(0, 4000)))) - 440) < 8);
+  line.ws.close();
+  await until(() => !bell.video.talking, 'hanging up');
+
+  bell.video.opus = null; // a camera that only sends AAC: speaking still works
+  const deaf = a.talk({ id: door.id });
+  await until(() => deaf.said[0]?.type === 'ready', 'a line to speak on');
+  deaf.ws.close();
+  await until(() => deaf.closed, 'hanging up again');
+  bell.codec = 'aac';
+  await until(async () => { const no = a.talk({ id: door.id }); await until(() => no.said[0], 'an answer'); return /Use the Protect app/.test(no.said[0].message); }, 'the reason');
+  opus.delete();
+});
+
+test('UniFi Protect brings its lights, sensors and sirens, and cameras go to saved views', async () => {
+  const sensor = (id, name, mountType, more) => ({ id, modelKey: 'sensor', state: 'CONNECTED', name, type: 'USL-Environmental', mountType, isOpened: null, isMotionDetected: false, motionSettings: { isEnabled: false }, alarmSettings: { isEnabled: false }, leakSettings: {}, leakDetectedAt: null, externalLeakDetectedAt: null, tamperingDetectedAt: null,
+    temperatureSettings: { isEnabled: true }, humiditySettings: { isEnabled: true }, lightSettings: { isEnabled: false }, stats: { temperature: { value: 21.5 }, humidity: { value: 40 }, light: { value: 12 } }, wirelessConnectionState: { batteryStatus: { percentage: 80, isLow: false } }, ...more });
+  const [a, bell] = [await app(), await make('protect', {
+    cameras: [{ id: 'c1', name: 'Yard', type: 'UVC G5 PTZ', state: 'CONNECTED', featureFlags: { smartDetectTypes: [], hasSpeaker: false } }],
+    lights: [{ id: 'l1', name: 'Floodlight', state: 'CONNECTED', isLightOn: false, isLightForceEnabled: false, isPirMotionDetected: false, lightDeviceSettings: { isIndicatorEnabled: true, pirDuration: 15000, ledLevel: 3 } }],
+    sensors: [sensor('s1', 'Back door', 'door', { isOpened: false, motionSettings: { isEnabled: true }, alarmSettings: { isEnabled: true } }), sensor('s2', 'Under the sink', 'leak')],
+    sirens: null, // a Protect from before there were sirens
+  })];
+  await a.call('connection.add', { type: 'unifi-protect', config: { host: '127.0.0.1', port: bell.port, rtsp: bell.video.rtsp, key: 'key-1' } });
+  await until(() => a.hub.devices().length === 4 && bell.sockets.size === 2, 'everything');
+  const it = (name) => a.hub.devices().find((d) => d.name === name);
+  assert.deepEqual(it('Back door').state, { contact: true, motion: false, temperature: 21.5, humidity: 40, tamper: false, battery: 80, smoke: false, carbonMonoxide: false });
+  assert.deepEqual(it('Under the sink').state, { leak: false, tamper: false, battery: 80 });
+  assert.deepEqual([it('Floodlight').kind, it('Floodlight').state], ['light', { on: false, brightness: 50, motion: false }]);
+
+  bell.change({ id: 's1', isOpened: true, stats: { temperature: { value: 19 } } });
+  bell.change({ id: 's2', leakDetectedAt: Date.now() });
+  await until(() => it('Back door').state.contact === false && it('Under the sink').state.leak, 'changes');
+  assert.deepEqual([it('Back door').state.temperature, it('Back door').state.humidity], [19, 40]);
+  bell.tell('add', { id: 'e1', type: 'sensorAlarm', start: Date.now(), device: 's1', metadata: { alarmType: { text: 'smoke' } } });
+  await until(() => it('Back door').state.smoke, 'smoke');
+  assert.equal(it('Back door').state.carbonMonoxide, false);
+  bell.change({ id: 's1', state: 'DISCONNECTED' });
+  await until(() => !it('Back door').online, 'a lost sensor');
+
+  await a.call('device.command', { id: it('Floodlight').id, set: { brightness: 100 } });
+  await a.call('device.command', { id: it('Floodlight').id, set: { on: false } });
+  await a.call('device.command', { id: it('Yard').id, set: { key: 'preset:-1' } });
+  assert.deepEqual(bell.asked, [
+    ['PATCH', '/lights/l1', { isLightForceEnabled: true, lightDeviceSettings: { isIndicatorEnabled: true, pirDuration: 15000, ledLevel: 6 } }],
+    ['PATCH', '/lights/l1', { isLightForceEnabled: false }], ['POST', '/cameras/c1/ptz/goto/-1', null]]);
+  await assert.rejects(a.call('device.command', { id: it('Yard').id, set: { key: 'preset:4' } }), /view 5\. Save that view/);
+
+  // An update of Protect, and a siren that gets added.
+  bell.sirens = [{ id: 'a1', name: 'Hallway siren', state: 'CONNECTED', sirenStatus: { isActive: false, activatedAt: null, duration: null } }];
+  bell.change({ id: 'a1', modelKey: 'siren' }, 'add');
+  await until(() => it('Hallway siren'), 'the siren');
+  bell.asked.length = 0;
+  await a.call('group.command', { target: 'everything', on: true });
+  assert.ok(!bell.asked.some(([, path]) => path.startsWith('/sirens')), 'switching everything on leaves the siren quiet');
+  await a.call('device.command', { id: it('Hallway siren').id, set: { key: 'play' } });
+  assert.deepEqual(bell.asked.at(-1), ['POST', '/sirens/a1/play', { duration: 30 }]);
+  bell.sirens[0].sirenStatus = { isActive: true, activatedAt: Date.now(), duration: 300 };
+  bell.change(bell.sirens[0]);
+  await until(() => it('Hallway siren').state.sounding, 'the siren');
+  await until(() => !it('Hallway siren').state.sounding, 'quiet, without a word from the console');
+
+  bell.sensors = null; // the console is only half awake: nobody loses their rooms over that
+  bell.change({ id: 'x' }, 'add');
+  await new Promise((r) => { setTimeout(r, 1200); });
+  assert.ok(it('Under the sink'));
 });

@@ -25,6 +25,19 @@ function toA(sample) {
   return (sign | (step << 4) | ((size >> (step ? step + 3 : 4)) & 15)) ^ 0x55;
 }
 
+/** Between µ-law and plain samples: 16 bits each, lowest byte first. */
+const LEVELS = Int16Array.from({ length: 256 }, (_, byte) => fromMu(byte));
+export function muToPcm(sound) {
+  const out = Buffer.alloc(sound.length * 2);
+  sound.forEach((b, i) => out.writeInt16LE(LEVELS[b], i * 2));
+  return out;
+}
+export function pcmToMu(samples) {
+  const out = Buffer.alloc(samples.length >> 1);
+  for (let i = 0; i < out.length; i += 1) out[i] = toMu(samples.readInt16LE(i * 2));
+  return out;
+}
+
 const table = (translate) => Uint8Array.from({ length: 256 }, (_, byte) => translate(byte));
 const [A_TO_MU, MU_TO_A] = [table((b) => toMu(fromA(b))), table((b) => toA(fromMu(b)))];
 const through = (map) => (/** @type {Buffer} */ sound) => Buffer.from(sound.map((b) => map[b]));
