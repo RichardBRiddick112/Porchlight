@@ -22,7 +22,7 @@ export function servesWords(home, d) {
 }
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const KIND_NAMES = { vacuum: 'Robot vacuum', light: 'Light', scenes: 'Lighting scenes', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera' };
+export const KIND_NAMES = { vacuum: 'Robot vacuum', light: 'Light', scenes: 'Lighting scenes', switch: 'Plug or switch', fan: 'Fan', tv: 'TV', receiver: 'AV receiver', media: 'Speaker', cover: 'Blinds', lock: 'Lock', climate: 'Thermostat', garage: 'Garage door', sensor: 'Sensor', camera: 'Camera', alarm: 'Alarm', button: 'Wireless button' };
 
 export const toUnit = (c, units) => (units === 'F' ? c * 9 / 5 + 32 : c);
 export const fromUnit = (v, units) => (units === 'F' ? (v - 32) * 5 / 9 : v);
@@ -69,6 +69,9 @@ export const withUnit = (v, unit = '') => `${v}${unit && !/^[%°]/.test(unit) ? 
 /** What a robot vacuum is doing. */
 export const CLEANING = { cleaning: 'Cleaning', paused: 'Paused', returning: 'Going back to its dock', docked: 'On its dock', stopped: 'Stopped', stuck: 'Needs help' };
 
+/** What happened to a wireless button just now. */
+const PRESSED = { single: 'Pressed', double: 'Pressed twice', long: 'Held' };
+
 /** One short line about how a device is doing. */
 export function status(d, home) {
   const s = d.state;
@@ -80,10 +83,12 @@ export function status(d, home) {
     if (s.leak !== undefined) bits.push(s.leak ? 'Water detected' : 'Dry');
     if (s.smoke !== undefined) bits.push(s.smoke ? 'Smoke detected' : 'All clear');
     if (s.outage !== undefined) bits.push(s.outage ? 'Power is out' : 'Power is on');
+    if (s.press !== undefined) bits.push(PRESSED[s.press] ?? 'Ready');
     if (s.temperature !== undefined) bits.push(temp(s.temperature, home.units));
     if (s.humidity !== undefined) bits.push(`${Math.round(s.humidity)}% humidity`);
     if (s.power !== undefined) bits.push(`${Math.round(s.power)} W`);
     if (s.value !== undefined) bits.push(withUnit(s.value, d.meta.unit));
+    if (s.airQuality) bits.push(`Air: ${s.airQuality.toLowerCase()}`);
     if (s.text) bits.push(s.text);
     return bits.join(', ') || 'Waiting for a reading';
   }
@@ -98,6 +103,7 @@ export function status(d, home) {
     const source = d.meta.sources?.find((x) => x.id === s.source)?.name ?? s.app;
     return source || { playing: 'Playing', paused: 'Paused' }[s.playback] || (d.caps.includes('on') ? 'On' : d.meta.assumed ? 'Ready' : 'Not playing');
   }
+  if (s.alarm !== undefined) return s.alarm ? 'Alarm is going off' : s.text || (d.meta.extraKeys?.find((k) => s.active?.includes(k.id))?.name ?? 'Ready');
   if (d.kind === 'switch' && !d.caps.includes('on') && d.meta.extraKeys) return s.value !== undefined ? withUnit(s.value, d.meta.unit) : d.meta.extraKeys.find((k) => s.active?.includes(k.id))?.name ?? 'Ready';
   if (!s.on) return 'Off';
   if (d.kind === 'light' && s.brightness && d.caps.includes('brightness')) return `On, ${s.brightness}%`;

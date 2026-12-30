@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { closeAll, emptyHome, home, host, refuses, until } from './helpers.js';
+import { closeAll, drivers, emptyHome, home, host, refuses, until } from './helpers.js';
 import * as fakes from './fake-hubs.js';
 
+const { answer } = await import('../server/core/assistant.js');
+const { newId } = await import('../server/core/id.js');
+const { deviceTriggerWords, triggersOf } = await import('../server/core/triggers.js');
+const { status } = await import('../web/src/words.js');
 const { createApi } = await import('../server/core/api.js');
 const { fromBroadlink, toBroadlink } = await import('../integrations/broadlink.js');
 
@@ -34,6 +38,82 @@ test('HomeKit: the code on the accessory, and everything behind a bridge', async
   await until(() => dev('Garage').state.position === 50, 'the door on its way');
   await hub.removeConnection(conn.id);
   await until(() => !fake.state.paired, 'the accessory to be free again');
+});
+
+test('Aqara: the hub, its alarm, wireless buttons and every zone', async () => {
+  const fake = await fakes.aqara();
+  const hub = emptyHome(fake);
+  const { probe } = hub.drivers.aqara;
+  assert.deepEqual(await probe({ host, findPort: fake.findPort }), { uid: 'AA:BB:CC:DD:EE:0F', name: 'Hallway', config: { host } });
+  const config = { host, findPort: fake.findPort };
+  assert.match((await hub.addConnection('aqara', config)).ask.text, /bottom or the back of the hub/);
+  await hub.addConnection('aqara', { ...config, pin: '03145154' });
+  const dev = (name) => hub.devices().find((d) => d.name === name);
+  await until(() => dev('Air Monitor')?.state.temperature === 21 && dev('Air Monitor').online, 'the hub');
+  assert.deepEqual(hub.devices().map((d) => [d.name, d.kind]), [['Alarm', 'switch'], ['Contact Sensor', 'sensor'], ['Programmable Switch', 'sensor'], ['Remote button 1', 'sensor'], ['Remote button 2', 'sensor'],
+    ['Presence Sensor', 'sensor'], ['Presence Sensor Sofa', 'sensor'], ['Presence Sensor Desk', 'sensor'], ['Air Monitor', 'sensor']]);
+  assert.deepEqual([dev('Contact Sensor').state.contact, dev('Contact Sensor').state.battery, dev('Presence Sensor').state.motion, dev('Presence Sensor').state.value, dev('Presence Sensor Sofa').state.motion, dev('Air Monitor').state.airQuality, dev('Remote button 2').state.battery], [true, 90, false, 312, true, 'Good', undefined]);
+  assert.equal(status(dev('Air Monitor'), hub.data.home), '70°, Air: good');
+
+  // Buttons
+  const names = (name) => triggersOf(dev(name)).map((t) => t.name);
+  assert.deepEqual(names('Programmable Switch').slice(0, 3), ['Is pressed', 'Is pressed twice', 'Is held']);
+  assert.deepEqual(names('Remote button 1').slice(0, 2), ['Is pressed', 'Battery goes above']);
+  const rule = (deviceId, value) => ({ id: newId(), name: value, on: true, trigger: { type: 'device', deviceId, prop: 'press', op: 'is', value, minutes: 0 } });
+  const button = dev('Programmable Switch');
+  assert.equal(deviceTriggerWords(rule(button.id, 'double').trigger, button, hub.data.home), 'When Programmable Switch is pressed twice');
+  const seen = [];
+  const { onState } = hub.automations;
+  hub.automations.onState = function heard(id, prev, next, changed) { if (changed.includes('press') && next.press) seen.push([hub.data.devices[id].name, next.press]); return onState.call(this, id, prev, next, changed); };
+  fake.change(34, 3402, 0);
+  await until(() => seen.length === 1, 'a press');
+  assert.equal(status(dev('Programmable Switch'), hub.data.home), 'Pressed');
+  fake.change(34, 3402, 0);
+  fake.change(35, 3522, 0);
+  await until(() => seen.length === 3, 'the same press again, and another button');
+  assert.deepEqual(seen, [['Programmable Switch', 'single'], ['Programmable Switch', 'single'], ['Remote button 2', 'single']]);
+  await until(() => dev('Programmable Switch').state.press === '', 'the press to be over');
+
+  // The alarm: it's only on once the hub says so.
+  const say = () => status(dev('Alarm'), hub.data.home);
+  assert.deepEqual([say(), dev('Alarm').state.mode, dev('Alarm').meta.modes], ['Off', 'off', ['off', 'home', 'away', 'night']]);
+  await hub.command(dev('Alarm').id, { key: 'away' });
+  assert.deepEqual([fake.value(1, 1604), say()], [1, 'Off, Away comes next']);
+  fake.change(1, 1603, 1);
+  await until(() => say() === 'Away', 'the alarm to be on');
+  fake.change(1, 1603, 4);
+  await until(() => dev('Alarm').state.alarm, 'the alarm to go off');
+  assert.deepEqual([say(), dev('Alarm').state.active], ['Alarm is going off', ['away']]);
+  const by = async (what) => {
+    let said;
+    await answer(hub, async ({ talk }) => { const last = talk.at(-1); if (last.from !== 'home') return { calls: [{ id: '1', ...what }] }; [said] = last.results; return { text: 'ok' }; }, { text: 'x' }, { id: 'm', name: 'Sam', role: 'owner' });
+    return said;
+  };
+  const change = (key) => ({ name: 'change_devices', args: { changes: [{ device: dev('Alarm').id, set: { key } }] } });
+  assert.match((await by(change('off'))).text, /can't be switched off by voice/);
+  assert.equal((await by(change('night'))).text, '{"done":true}');
+  hub.data.scenes.push({ id: 'home', name: 'Home', items: [{ deviceId: dev('Alarm').id, set: { key: 'off' } }] });
+  assert.match((await by({ name: 'run_scene', args: { scene: 'home' } })).text, /switches off Alarm/);
+  assert.equal(fake.value(1, 1604), 2);
+
+  // Something behind the hub that's out of reach
+  fake.state.lost.add(33);
+  await hub.command(dev('Alarm').id, { key: 'off' });
+  await until(() => !dev('Contact Sensor').online, 'the sensor to be missed');
+  assert.ok(dev('Air Monitor').online);
+  fake.state.lost.clear();
+  fake.change(33, 3302, 1);
+  await until(() => dev('Contact Sensor').online && dev('Contact Sensor').state.contact === false, 'the sensor to be back');
+});
+
+test('Aqara: a hub that belongs to Apple’s Home app, or that isn’t accepting anyone', async () => {
+  const fake = await fakes.aqara();
+  fake.state.paired = { id: 'x' };
+  await refuses('aqara', fake, /already paired with another app/, { findPort: fake.findPort });
+  const other = await fakes.homekit();
+  assert.equal(await drivers.aqara.probe({ host, findPort: other.findPort }), null);
+  other.close();
+  await refuses('aqara', { port: 1, close() {} }, /unplug the hub/, { findPort: 1 });
 });
 
 test('Broadlink: older and newer ones send and learn infrared', async () => {

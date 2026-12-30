@@ -50,10 +50,10 @@ val SERVICES: Map<String, Service> = linkedMapOf(
     "music" to Service("Music", "Music", { it.isMusic }, { it.isOn }),
     "lights" to Service("Lighting", "Lightbulb", { it.listedAs in listOf("light", "scenes") }, { it.isOn }),
     "shades" to Service("Shades", "Blinds", { it.listedAs == "cover" }, { (it.state.number("position") ?: 0.0) > 0 }),
-    "security" to Service("Security", "ShieldCheck", { it.isSafety || (it.isCamera && !it.offSecurity) }, { it.isOpenGarage || it.state.flag("locked") == false || it.state.flag("contact") == false || it.state.has("leak") || it.state.has("smoke") }),
+    "security" to Service("Security", "ShieldCheck", { it.isSafety || (it.isCamera && !it.offSecurity) }, { it.isOpenGarage || it.state.flag("locked") == false || it.state.flag("contact") == false || it.state.has("leak") || it.state.has("smoke") || it.state.has("alarm") }),
     "climate" to Service("Climate", "Thermometer", { it.kind == "climate" || (it.kind == "sensor" && "temperature" in it.state) }, { it.kind == "climate" && it.state.text("mode") != "off" }),
     "fans" to Service("Fans", "Fan", { it.listedAs == "fan" }, { it.isOn }),
-    "plugs" to Service("Plugs", "Plug", { it.listedAs == "switch" }, { it.isOn }),
+    "plugs" to Service("Plugs", "Plug", { it.listedAs == "switch" && !it.isSafety }, { it.isOn }),
 )
 
 class BarItem(val keys: List<String>, val name: String, val group: List<Pair<ActivityInfo, Room>> = emptyList(), val page: CustomPage? = null, val service: String? = null, val device: Device? = null, val on: Boolean = false)
@@ -147,7 +147,7 @@ private val drawn = HashMap<String, androidx.compose.ui.graphics.vector.ImageVec
             val turn by rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(((4 - speed * .028) * 1000).toInt(), easing = LinearEasing), RepeatMode.Restart))
             Icon("Fan", Modifier.graphicsLayer { rotationZ = turn }, size = size, thin = 1.35f, color = color)
         }
-        x.service == "security" -> { val bad = devices.any { it.state.has("leak") || it.state.has("smoke") }; val open = devices.any(SERVICES.getValue("security").active); Icon(if (bad || open) "ShieldAlert" else "ShieldCheck", size = size, thin = 1.35f, color = if (bad) look.bad else if (open) look.lamp else color) }
+        x.service == "security" -> { val bad = devices.any { it.state.has("leak") || it.state.has("smoke") || it.state.has("alarm") }; val open = devices.any(SERVICES.getValue("security").active); Icon(if (bad || open) "ShieldAlert" else "ShieldCheck", size = size, thin = 1.35f, color = if (bad) look.bad else if (open) look.lamp else color) }
         x.service != null -> Icon(SERVICES.getValue(x.service).icon, size = size, thin = 1.35f, color = color)
         x.device != null -> Icon(kindIcon(x.device), size = size, thin = 1.35f, color = color)
         x.page != null -> AnyIcon(x.page.icon, size, color, 1.35f)

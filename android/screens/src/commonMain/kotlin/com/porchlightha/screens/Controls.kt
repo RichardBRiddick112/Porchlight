@@ -256,7 +256,7 @@ fun lightLook(d: Device): Color? {
     }
     if (d.can("locked")) { val locked = s.has("locked"); Btn(if (locked) "Unlock the door" else "Lock the door", Modifier.fillMaxWidth(), if (locked) "LockOpen" else "Lock", if (locked) Tone.Plain else Tone.Primary) { if (locked) askUnlock(sheets, store, d) else store.command(d, "locked" to true) } }
     if (d.isCamera) Btn("See the camera", Modifier.fillMaxWidth(), "Cctv", Tone.Primary) { go("see/security/${d.id}") }
-    if (d.caps.isEmpty() && !d.isCamera && d.keys.isEmpty()) Words(status(d, home), size = 21.sp)
+    if (d.caps.isEmpty() && !d.isCamera && (d.keys.isEmpty() || s.has("alarm") || ("alarm" in s && s.has("text")))) Words(status(d, home), size = 21.sp)
     s.number("battery")?.let { Words("Battery ${it.roundToInt()}%${if (it >= 20) "" else if (d.meta.has("charges") || d.kind == "vacuum") ". Time to charge it." else ". Time to change it soon."}", color = if (it < 20) look.bad else look.muted, size = 15.sp) }
 }
 
@@ -275,7 +275,7 @@ fun lightLook(d: Device): Color? {
 
 @Composable private fun Three(vararg buttons: Triple<String, String, () -> Unit>) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { for ((icon, name, press) in buttons) Btn(name, Modifier.weight(1f), icon, onClick = press) }
 
-private val KIND_NAMES = mapOf("vacuum" to "Robot vacuum", "light" to "Light", "switch" to "Plug or switch", "fan" to "Fan", "tv" to "TV", "receiver" to "AV receiver", "media" to "Speaker", "cover" to "Blinds", "lock" to "Lock", "climate" to "Thermostat", "sensor" to "Sensor", "camera" to "Camera")
+private val KIND_NAMES = mapOf("alarm" to "Alarm", "button" to "Wireless button", "vacuum" to "Robot vacuum", "light" to "Light", "switch" to "Plug or switch", "fan" to "Fan", "tv" to "TV", "receiver" to "AV receiver", "media" to "Speaker", "cover" to "Blinds", "lock" to "Lock", "climate" to "Thermostat", "sensor" to "Sensor", "camera" to "Camera")
 
 fun Sheets.device(id: String) = show {
     val home = LocalStore.current.home ?: return@show null
@@ -283,7 +283,7 @@ fun Sheets.device(id: String) = show {
     SheetInfo(d.name, listOfNotNull(home.room(d.roomId)?.name, status(d, home)).joinToString(", ")) {
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
             if (d.online) Controls(d, home) else Notice(home.json.objects("connections").find { it.text("id") == d.json.text("connId") }?.text("message")?.ifEmpty { null } ?: "${d.name} isn't responding. Check that it has power.")
-            Words((if (d.isBox) "Streaming box" else if (d.meta.has("hdmi")) "HDMI switch" else if (d.isGarage) "Garage door" else KIND_NAMES[d.kind].orEmpty()) + if (d.model.isEmpty()) "" else ", ${d.model}", size = 15.sp, color = look.muted)
+            Words((if (d.isBox) "Streaming box" else if (d.meta.has("hdmi")) "HDMI switch" else if (d.isGarage) "Garage door" else KIND_NAMES[d.meta.text("icon")?.takeIf { it == "alarm" || it == "button" } ?: d.kind].orEmpty()) + if (d.model.isEmpty()) "" else ", ${d.model}", size = 15.sp, color = look.muted)
         }
     }
 }

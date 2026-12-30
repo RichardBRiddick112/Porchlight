@@ -18,7 +18,7 @@ const SETS = {
   keys: ['key'], position: ['position'], coverMove: ['move'], locked: ['locked'], target: ['target'], range: ['heatTo', 'coolTo'], mode: ['mode'], clean: ['clean'],
 };
 const SAYS = {
-  contact: ['closed', 'open'], locked: ['locked', 'unlocked'], motion: ['movement', 'no movement'], leak: ['water found', 'dry'], smoke: ['smoke found', 'no smoke'], outage: ['the power is out', 'the power is on'], person: ['person seen'], vehicle: ['vehicle seen'], muted: ['muted'],
+  contact: ['closed', 'open'], locked: ['locked', 'unlocked'], motion: ['movement', 'no movement'], leak: ['water found', 'dry'], smoke: ['smoke found', 'no smoke'], outage: ['the power is out', 'the power is on'], alarm: ['the alarm is going off', 'quiet'], person: ['person seen'], vehicle: ['vehicle seen'], muted: ['muted'],
 };
 
 const kindOf = (d) => (isGarage(d) ? 'garage door' : d.kind === 'cover' ? 'shade' : d.section === 'fans' ? 'fan' : d.meta.scenes ? 'looks for the lights' : d.kind);

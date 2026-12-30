@@ -20,7 +20,7 @@ const glow = (d) => {
   if (colorMode === 'color' && color && color.s > 12) return `hsl(${color.h} ${40 + color.s * 0.55}% 60%)`;
   return ct > 4600 ? '#a9cdf0' : undefined;
 };
-const alarming = (d) => d.state.leak || d.state.smoke || d.state.outage;
+const alarming = (d) => d.state.leak || d.state.smoke || d.state.outage || d.state.alarm;
 
 const AskUnlock = ({ d, onClose }) => <Confirm title={`Unlock ${d.name}?`} text="Anyone at the door will be able to open it." yes="Unlock" danger={false} onYes={() => command(d, { locked: false })} onClose={onClose} />;
 
@@ -190,7 +190,7 @@ function Controls({ d, home }) {
     {['climate', 'vacuum'].includes(d.kind) && <ClimateKeys d={d} go={go} />}
     {has('locked') && <Button tone={s.locked ? 'plain' : 'primary'} icon={s.locked ? LockOpen : Lock} onClick={() => (s.locked ? setAsking(true) : go({ locked: true }))}>{s.locked ? 'Unlock the door' : 'Lock the door'}</Button>}
     {d.kind === 'camera' && d.online && <><CameraView d={d} />{canMove(d) && <CameraMove d={d} />}<CameraDoors d={d} home={home} />{d.meta.deaf && <p class="muted">{d.meta.deaf}</p>}</>}
-    {!d.caps.length && d.kind !== 'camera' && <p class="reading">{status(d, home.home)}</p>}
+    {!d.caps.length && d.kind !== 'camera' && !(s.alarm === false && !s.text) && <p class="reading">{status(d, home.home)}</p>}
     {s.battery !== undefined && <p class={`muted ${s.battery < 20 ? 'warn' : ''}`}>Battery {Math.round(s.battery)}%{s.battery >= 20 ? '' : d.meta.charges || d.kind === 'vacuum' ? '. Time to charge it.' : '. Time to change it soon.'}</p>}
     {asking && <AskUnlock d={d} onClose={() => setAsking(false)} />}
   </div>;
@@ -304,7 +304,7 @@ export function DeviceSheet({ id, home, plain, onClose }) {
       {editing ? <DeviceSettings d={d} home={home} onDone={() => setEditing(false)} /> : <>
         {!d.online && <p class="notice">{conn?.message || `${d.name} isn't responding. Check that it has power.`}</p>}
         <fieldset class="bare" disabled={!d.online}><Controls d={d} home={home} /></fieldset>
-        <p class="fine">{d.meta.box ? 'Streaming box' : d.meta.hdmi ? 'HDMI switch' : KIND_NAMES[isGarage(d) ? 'garage' : d.meta.scenes ? 'scenes' : d.kind]}{d.model && `, ${d.model}`}</p>
+        <p class="fine">{d.meta.box ? 'Streaming box' : d.meta.hdmi ? 'HDMI switch' : KIND_NAMES[['alarm', 'button'].includes(d.meta.icon) ? d.meta.icon : isGarage(d) ? 'garage' : d.meta.scenes ? 'scenes' : d.kind]}{d.model && `, ${d.model}`}</p>
       </>}
     </Sheet>
   );

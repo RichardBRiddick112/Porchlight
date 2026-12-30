@@ -220,7 +220,7 @@ private val TYPES = linkedMapOf(
         return
     }
     val on = live.count(s.active)
-    val line = when (name) { "climate" -> ""; "shades" -> if (on > 0) "$on open" else "All closed"; "security" -> if (on > 0) "Something is open or unlocked." else if (devices.any { it.isUnseen }) "Everything the app can check is closed and locked." else "Everything is closed and locked."; else -> if (on > 0) "$on of ${counted.size} on" else if (counted.isEmpty()) "" else "All off" }
+    val line = when (name) { "climate" -> ""; "shades" -> if (on > 0) "$on open" else "All closed"; "security" -> if (live.any { it.state.has("alarm") }) "The alarm is going off." else if (on > 0) "Something is open or unlocked." else if (devices.any { it.isUnseen }) "Everything the app can check is closed and locked." else "Everything is closed and locked."; else -> if (on > 0) "$on of ${counted.size} on" else if (counted.isEmpty()) "" else "All off" }
     Page {
         val actions: List<Triple<String, String, () -> Unit>> = when {
             name == "lights" && live.isNotEmpty() -> listOf(Triple("LightbulbOff", "All off", { store.group("target" to "lights", "on" to false) }), Triple("Lightbulb", "All on", { store.group("target" to "lights", "on" to true) }))

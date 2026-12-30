@@ -43,7 +43,7 @@ private val REMINDERS = mapOf("air" to "Wind", "water" to "Droplet", "smoke" to 
 fun reminderIcon(name: String) = REMINDERS[name] ?: "Bell"
 
 private val KINDS = mapOf("receiver" to "RadioReceiver", "light" to "Lightbulb", "switch" to "Plug", "fan" to "Fan", "tv" to "Tv", "media" to "Speaker", "cover" to "Blinds", "lock" to "Lock", "climate" to "Thermometer", "camera" to "Cctv", "vacuum" to "RobotVacuum")
-private val MARKS = mapOf("printer" to "Printer", "ink" to "Droplet", "meter" to "Gauge", "solar" to "SolarPanel", "tablet" to "Tablet", "sprinkler" to "Sprout")
+private val MARKS = mapOf("printer" to "Printer", "ink" to "Droplet", "meter" to "Gauge", "solar" to "SolarPanel", "tablet" to "Tablet", "sprinkler" to "Sprout", "button" to "CircleDot", "alarm" to "ShieldCheck")
 fun kindIcon(d: Device): String = when {
     d.isBox -> "MonitorPlay"; d.meta.has("hdmi") -> "Cable"; d.isGarage -> "Warehouse"; d.isScenes -> "Sparkles"
     else -> MARKS[d.meta.text("icon")] ?: KINDS[d.kind] ?: listOf("motion" to "PersonStanding", "contact" to "DoorOpen", "leak" to "Droplets", "smoke" to "Flame", "outage" to "BatteryCharging").find { it.first in d.state }?.second ?: "Thermometer"

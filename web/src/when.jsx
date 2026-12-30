@@ -61,7 +61,7 @@ function DeviceDoes({ t, set, home }) {
     {device && number && !opens && <span class="number"><input type="number" aria-label="Number" step="any" value={isDegrees(t.prop) ? Math.round(toUnit(t.value, units) * 10) / 10 : t.value} onChange={(e) => { const v = Number(e.currentTarget.value); set({ ...t, value: isDegrees(t.prop) ? fromUnit(v, units) : v }); }} />{unitOf(t.prop, device, units)}</span>}
     {device && options && <Select label="Which one" value={t.value} options={options} onChange={(value) => set({ ...t, value })} />}
     {device && words && !options && <input type="text" class="becomes" aria-label="What it becomes" value={t.value} maxLength={100} placeholder="Type it as the device says it" required onInput={(e) => set({ ...t, value: e.currentTarget.value })} />}
-    {device && t.op !== 'changes' && !['leak', 'smoke', 'visitor'].includes(t.prop) && <Select label="How long for" value={String(t.minutes)} onChange={(v) => set({ ...t, minutes: Number(v) })} options={[...new Set([0, 1, 2, 5, 10, 15, 30, 60, t.minutes])].sort((a, b) => a - b).map((n) => [String(n), n ? `and stays that way for ${n} min` : 'right away'])} />}
+    {device && t.op !== 'changes' && !['leak', 'smoke', 'visitor', 'press', 'alarm'].includes(t.prop) && <Select label="How long for" value={String(t.minutes)} onChange={(v) => set({ ...t, minutes: Number(v) })} options={[...new Set([0, 1, 2, 5, 10, 15, 30, 60, t.minutes])].sort((a, b) => a - b).map((n) => [String(n), n ? `and stays that way for ${n} min` : 'right away'])} />}
   </div>;
 }
 

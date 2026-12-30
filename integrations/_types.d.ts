@@ -14,7 +14,7 @@ export type Key = 'up' | 'down' | 'left' | 'right' | 'select' | 'back' | 'home' 
 
 export interface Named { id: string; name: string }
 /** A button. Those of a thermostat with the same `group` are shown together, and the ones in `state.active` light up. */
-export interface ExtraKey extends Named { group?: string }
+export interface ExtraKey extends Named { group?: string; /** The voice never presses it, such as the button that switches an alarm off. */ byHand?: boolean }
 
 export interface Meta {
   /** Apps or inputs, for the `source` cap. */
@@ -77,7 +77,9 @@ export interface Meta {
   /** The battery can be charged, so nobody has to change it. */
   charges?: boolean;
   /** What a sensor or switch looks like, when its kind doesn't say it. */
-  icon?: 'printer' | 'ink' | 'meter' | 'solar' | 'tablet' | 'sprinkler';
+  icon?: 'printer' | 'ink' | 'meter' | 'solar' | 'tablet' | 'sprinkler' | 'button' | 'alarm';
+  /** For a wireless button: which kinds of presses it can tell apart. Report `press`. A remote with several buttons is several devices. */
+  presses?: ('single' | 'double' | 'long')[];
   [more: string]: unknown;
 }
 
@@ -155,6 +157,12 @@ export interface State {
   smoke?: boolean;
   /** The power of the home is out, for something with a battery that notices. */
   outage?: boolean;
+  /** A wireless button was pressed just now. Back to an empty text after about a second, and also empty at the start. */
+  press?: 'single' | 'double' | 'long' | '';
+  /** An alarm system is going off. */
+  alarm?: boolean;
+  /** In words, such as "Good". */
+  airQuality?: string;
   /** Watts */
   power?: number;
   /** Any other number, in `meta.unit`. */

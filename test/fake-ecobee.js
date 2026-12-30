@@ -90,7 +90,7 @@ export async function ecobee({ code = '123-45-678', host = '127.0.0.1', port = 0
       if (!keys) return answer(470, { status: -70401 });
       if (path === '/pairings') { const t = readTags(body); if (t.method[0] === 4 && t.id.toString() === s.paired.id) s.paired = null; return tags({ step: one(2) }); }
       if (path === '/accessories') return answer(200, { accessories: s.home });
-      if (method === 'GET') return answer(200, { characteristics: path.split('id=')[1].split(',').map((x) => { const [aid, iid] = x.split('.').map(Number); return { aid, iid, value: find(aid, iid).value }; }) });
+      if (method === 'GET') return answer(200, { characteristics: path.split('id=')[1].split(',').map((x) => { const [aid, iid] = x.split('.').map(Number); return s.lost?.has(aid) ? { aid, iid, status: -70402 } : { aid, iid, value: find(aid, iid).value }; }) });
       const list = JSON.parse(body.toString()).characteristics;
       const results = list.map(({ aid, iid, value, ev }) => {
         if (ev) { heard.add(`${aid}.${iid}`); return { aid, iid, status: 0 }; }

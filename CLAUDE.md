@@ -42,6 +42,8 @@ Self-hosted home control app. Node 24 server without a framework, Preact screens
 - Test: `npm test`. A brand is one file in `integrations`, loaded by `server/integrations.js`; it must clean up everything in `close()`, because it's reloaded while running. Each file starts with a comment holding its version, instructions and version history, shown in the app (`core/notes.js`); raise the version and add a history line with every change. New device brands need a simulated device in `test/fakes.js` or the `test/fake-*.js` of their group, and tests import `test/helpers.js` first. A brand that only works through its maker's computers answers through `internet()` there.
 - Robot vacuums have the kind `vacuum` and take `{ clean: 'start' | 'pause' | 'dock' }`. Rooms and suction are `meta.extraKeys`.
 - Signing in at makers: `server/lib/signed-in.js` (Google-style tokens) and `server/lib/cognito.js` (Amazon). Keep a token rather than a password where the maker allows it.
+- HomeKit: `server/lib/homekit-devices.js` turns whatever an accessory has into devices, for every brand that connects through it. A brand such as Aqara (`integrations/aqara.js`) only adds its own words, steps and way to be found, so something it lacks goes in the shared file.
+- A wireless button is a `sensor` with `meta.presses` that reports `press` for about a second; a remote with several buttons is several devices. An alarm is a `switch` that reports `alarm`, and its button to switch off has `byHand`: the voice never presses that, also not through a scene.
 - Infrared codes: one file per model in `ir-codes`, named `Manufacturer-Model.json`, built by `scripts/build-ir-codes.mjs`; see `ir-codes/README.md` for the format and the licenses.
 
 ## Agent skills
