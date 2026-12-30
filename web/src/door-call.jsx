@@ -2,6 +2,7 @@
 import { onPage } from './fit.js';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BellRing, X } from 'lucide-preact';
+import { locksOf } from '../../server/core/pages.js';
 import { CameraDoors, CameraView } from './camera.jsx';
 import { isDoorbell, isSubsystem } from './endpoints.js';
 import { ItemGrid } from './page-items.jsx';
@@ -49,6 +50,8 @@ function DoorCall({ d, home, next, onClose }) {
   const close = () => setLeaving(true);
   // What the owner put on this door's page helps here too. Buttons that open another page would stay hidden behind this one.
   const items = home.activities.filter((a) => isSubsystem(home, a) && a.deviceIds.includes(d.id)).flatMap((a) => a.items ?? []).filter((i) => !['link', 'activity'].includes(i.type));
+  // Someone is waiting, so its locks are here by themselves. Once the owner chose which ones are on the page, it's only those.
+  const chosen = locksOf(home.devices, [d.id]).some((x) => items.some((i) => i.type === 'device' && i.show === 'lock' && i.deviceId === x.id));
   const letGo = (e) => { if (from.current === null) return; if (onPage(e.clientY - from.current) > 90) close(); else setPulled(0); from.current = null; };
   return <dialog ref={box} class={`door-call ${leaving ? 'is-leaving' : ''} ${pulled && !leaving ? 'is-pulled' : ''}`} aria-label={`Someone is at the door, ${d.name}`} style={pulled && !leaving ? { transform: `translateY(${pulled}px)` } : undefined}
     onCancel={(e) => { if (e.target !== box.current) return; e.preventDefault(); close(); }} onPointerDown={() => setTouched(true)} onKeyDown={() => setTouched(true)}>
@@ -58,7 +61,7 @@ function DoorCall({ d, home, next, onClose }) {
       <div><h2>{ringing ? 'Someone is at the door' : 'Someone rang'}</h2><p class="muted">{next ? `${d.name}. ${next.name} is next` : d.name}</p></div>
       <button type="button" class="round round-fill" aria-label="Close" onClick={close}><X size={22} aria-hidden="true" /></button></header>
     {d.online ? <CameraView d={d} fill /> : <p class="notice">{d.name} isn’t responding any more.</p>}
-    {d.online && <CameraDoors d={d} home={home} onEnd={close} />}
+    {d.online && <CameraDoors d={d} home={home} locks={!chosen} onEnd={close} />}
     {items.length > 0 && <div class="page-buttons"><ItemGrid edit={{ items }} home={home} /></div>}
   </dialog>;
 }

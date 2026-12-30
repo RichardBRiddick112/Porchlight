@@ -2,17 +2,63 @@
 
 A home control app you run yourself. It works in any web browser, on phones and computers, and talks to your devices directly over your home network. It needs no cloud account of its own.
 
-## Start it
+## Install it
 
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it.
-2. **Windows:** double-click `Start Porchlight.bat`. **Mac or Linux:** run `sh start.sh`.
-3. Open <http://localhost:8300>. Setup asks for a name and password, your town, your rooms, and then looks for devices.
+Porchlight runs in Docker, on a computer that stays on: [Windows](#windows), [macOS](#macos) or [Linux](#linux), such as a Raspberry Pi. The first start needs internet and takes a few minutes, because Docker prepares Porchlight on your computer.
+
+### Windows
+
+1. Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/). The choices it suggests are fine. Restart the computer if it asks you to.
+2. Open Docker Desktop, accept its terms, and wait until it says that it's running. You can skip signing in.
+3. Download [Porchlight as a ZIP file](https://github.com/RichardBRiddick112/Porchlight/archive/refs/heads/main.zip), right-click it and choose *Extract All*. Put the folder that has `Start Porchlight.bat` in it somewhere it can stay, such as your user folder.
+4. Double-click `Start Porchlight.bat` in that folder. If Windows warns about it, choose *More info*, then *Run anyway*. When it's done, Porchlight opens in your browser.
+
+**Does Docker Desktop say that virtualization is disabled?** Turn it on in the settings of the computer itself (UEFI or BIOS):
+
+1. If Windows encrypts your drive, have your [recovery key](https://aka.ms/myrecoverykey) ready.
+2. In Windows, open *Settings, System, Recovery*, and choose *Restart now* next to *Advanced startup*. Then choose *Troubleshoot, Advanced options, UEFI Firmware Settings, Restart*.
+3. Turn on *Intel Virtualization Technology*, *VT-x* or *SVM Mode*. It's often under *Advanced* or *CPU*. Save, and let Windows start.
+
+### macOS
+
+1. Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/). Choose the version for your Mac, Apple silicon or Intel: *About This Mac* in the Apple menu says which one you have.
+2. Open Docker Desktop, accept its terms, and wait until it says that it's running. You can skip signing in. If macOS asks whether Docker may find devices on your local network, choose *Allow*.
+3. Open *Terminal* and paste these lines. They put Porchlight in a `Porchlight` folder in your home folder, and start it:
+
+   ```sh
+   mkdir -p ~/Porchlight
+   curl -fL https://github.com/RichardBRiddick112/Porchlight/archive/refs/heads/main.tar.gz | tar -xz -C ~/Porchlight --strip-components=1
+   sh ~/Porchlight/start.sh
+   ```
+
+4. Open <http://localhost:8300>.
+
+### Linux
+
+1. Install [Docker Engine](https://docs.docker.com/engine/install/) with the steps for your system, such as Ubuntu, Debian or Raspberry Pi OS. Include the Compose plugin, which is part of those steps.
+2. Paste these lines in a terminal. They put Porchlight in a `Porchlight` folder in your home folder, and start it:
+
+   ```sh
+   mkdir -p ~/Porchlight
+   curl -fL https://github.com/RichardBRiddick112/Porchlight/archive/refs/heads/main.tar.gz | tar -xz -C ~/Porchlight --strip-components=1
+   sudo sh ~/Porchlight/start.sh
+   ```
+
+3. Open <http://localhost:8300> on that computer. From another one, use its address on your network, such as `http://192.168.1.20:8300`; `hostname -I` shows it.
+
+To let Porchlight wake sleeping TVs, it has to be directly on the home network. That only works on Linux: see `network_mode: host` in `docker-compose.yml`.
+
+### After installing
+
+Setup asks for a name and password, your town, your rooms, and then looks for devices.
 
 No smart devices handy? Choose **Demo home** at the bottom of the device list.
 
-**On your phone:** connect to the same Wi-Fi and open the "On phones" address that the start window shows. In the browser menu choose *Add to Home Screen* to get an icon. For Android there's also [an app](#the-android-app).
+**On your phone:** connect to the same Wi-Fi and open the address of the computer, such as `http://192.168.1.20:8300`. On Windows, the start window shows it. On a Mac, it's in *System Settings, Wi-Fi, Details*. In the browser menu choose *Add to Home Screen* to get an icon. For Android there's also [an app](#the-android-app).
 
-It starts again by itself whenever Docker does. To stop it, run `docker compose down` in this folder. Your settings are kept.
+It starts again by itself whenever Docker does. To stop it, run `docker compose down` in Porchlight's folder. Your settings are kept.
+
+Keep the name of that folder, because Docker finds your settings by it. To get a newer version later, see [Updates](#updates).
 
 ## What it can control
 
@@ -60,7 +106,7 @@ It starts again by itself whenever Docker does. To stop it, run `docker compose 
 | FRITZ!Box, IKEA DIRIGERA | Plugs, lamps, blinds, sensors and radiator thermostats on these hubs | A FRITZ!Box user, or the button on the IKEA hub |
 | SMLIGHT SLZB-07 | Zigbee lights, plugs, sensors, locks, shades and thermostats of many brands, on a network the app creates itself | Plug in the USB stick. In Docker, also start with `docker-compose.zigbee.yml` |
 | Hikvision cameras | Live picture, and automations when the camera sees something. Made for the DS-2CD1347G2-LUF and similar cameras | Camera address, name and password |
-| 2N door intercoms | An Entry activity that shows who's at the door, lets you talk to them and opens it, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video and talking need 2N's Gold license |
+| 2N door intercoms | An Entry activity that shows who's at the door and lets you talk to them, opening the door, and automations when someone rings | An account under Services, HTTP API on the intercom. Smooth video and talking need 2N's Gold license |
 | Reolink | Doorbells and cameras: live picture, talking at the door, and automations when someone rings or walks by. Stays inside your home | HTTP or HTTPS, RTSP and ONVIF switched on in the Reolink app |
 | UniFi Protect | All your UniFi cameras and doorbells: live picture, talking, saved views, and automations when someone rings or walks by. Also Protect's floodlights, sensors and sirens. Stays inside your home | A key from your UniFi console |
 | DoorBird | Live picture, talking, opening the door, and automations when someone rings. Stays inside your home | A user name and password from the DoorBird app, with the right to watch |
@@ -111,6 +157,8 @@ There are two kinds of activities:
 - A **media activity**, such as an Apple TV, switches on what a room needs. Its page always has the remote and the volume.
 - A **subsystem activity**, such as an entry, cameras or a garage, is a page about something in the house. Opening it doesn't change what's playing. The owner puts buttons and readings directly on the page, and everyone sees them. Start with a camera, an intercom or a garage door, or choose *Empty page*.
 
+The page of a doorbell or intercom starts with the picture, *Talk* and *Listen*. To open a door from there, the owner chooses *Edit*, then *Add*, and picks a lock under *Open this door*. When someone rings, the screen that comes up has every lock of that doorbell, until the owner puts some on the page. From then on it has only those.
+
 ### Change the buttons above the arrows
 
 The owner can choose *Edit*, then *Top buttons*, to move, rename, remove or add buttons in that row. Everyone in the home sees them. A button can do anything a device in the room can: a receiver's sound mode, an input, an app, a custom code from the manual, a scene, a web request, or several of those in a row. *Start over* brings the standard buttons back. What you remove is gone from the page until you add it again.
@@ -146,7 +194,7 @@ Choose *Edit*, then *Add*:
 - **Text** is the same without a button. It also fits in a widgets bar.
 - Lights, volume, readings, cameras, headings, a clock and links to other pages work like they do in a widgets bar.
 
-Buttons can't unlock doors or open garage doors. For that, add the door itself. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
+Buttons can't unlock doors or open garage doors. For that, add the door itself: choose *Add*, the lock, then *Lock and unlock*. It asks before it unlocks. You can put the same buttons on the page of a subsystem activity, and upload an icon for any activity.
 
 ## Weather and calendars
 

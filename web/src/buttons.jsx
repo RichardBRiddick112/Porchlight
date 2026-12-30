@@ -118,7 +118,8 @@ function AddButton({ home, activity, control, everyone = true, onPick, onClose }
   // Sound modes and the like are what these buttons are for, so they come first.
   const order = ([group]) => (group === 'More buttons' ? 0 : group === 'Power' ? 2 : 1);
   if (d) return <Sheet key={d.id} title={d.name} sub="What should the button do?" onClose={onClose} footer={<Button onClick={() => setId(null)}>Back</Button>}><div class="pick-list">
-    {commandsFor(d).toSorted((x, y) => order(x) - order(y)).map(([group, list]) => <Group key={group} title={group === 'More buttons' ? 'Its own buttons' : group}>{list.map((c) => <Row key={c.key} name={c.name} onClick={() => onPick({ name: 'raw' in c.set ? '' : shortName(c.name), steps: [{ type: 'device', deviceId: d.id, set: c.set }] })} />)}</Group>)}</div></Sheet>;
+    {commandsFor(d).toSorted((x, y) => order(x) - order(y)).map(([group, list]) => <Group key={group} title={group === 'More buttons' ? 'Its own buttons' : group}>{list.map((c) => <Row key={c.key} name={c.name} onClick={() => onPick({ name: 'raw' in c.set ? '' : shortName(c.name), steps: [{ type: 'device', deviceId: d.id, set: c.set }] })} />)}</Group>)}
+    {d.kind === 'lock' && <p class="help">A button like this can’t unlock a door. To unlock it from a page, choose Add there, then {d.name}, then <em>Lock and unlock</em>. It asks before it unlocks.</p>}</div></Sheet>;
   const usable = home.devices.filter((x) => !x.hidden && canDo(x) && (offeredIn(home, activity.roomId, x) || activity.deviceIds.includes(x.id)));
   const [here, others] = [usable.filter((x) => activity.deviceIds.includes(x.id)).sort((x) => (x.id === control?.id ? -1 : 0)), usable.filter((x) => !activity.deviceIds.includes(x.id))];
   const row = (x) => <Row key={x.id} name={roomName(home, x)} onClick={() => setId(x.id)} />;

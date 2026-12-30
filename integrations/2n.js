@@ -1,6 +1,6 @@
 /*
 2N door intercoms
-Version 1.2.2
+Version 1.2.3
 
 For 2N IP intercoms, such as the IP Verso, IP Style, IP Solo and IP Force. Shows who’s at the door, lets you talk to them, opens the door, and can start automations when someone rings.
 
@@ -22,12 +22,12 @@ Without anything extra, you see about one picture a second, without sound. Smoot
 
 ## The Entry activity
 1. Give the intercom a room, and its Entry button is in the bar at the bottom by itself. If you deleted it, or the intercom was connected before Porchlight did this, make it in Settings, Activities: add an activity to its room and pick the intercom.
-2. The Entry button in the bar at the bottom shows who’s at the door, with the buttons to open it. A dot appears on it when someone rings.
+2. The Entry button in the bar at the bottom shows who’s at the door. A dot appears on it when someone rings.
 3. With an intercom at more than one door, that one button asks which room you mean.
 
 ## Good to know
 - Each switch that’s on in the intercom, under Hardware, Switches, becomes a lock here. Give it a name that says what it opens. After you open it, the intercom closes it again by itself, if that’s how the switch is set up.
-- The buttons to open the door are also under the live picture.
+- To open the door from the Entry page, choose Edit there, then Add, and pick a lock under “Open this door”. When someone rings, and on the intercom itself, the buttons to open it are there already.
 - Automations can react to the bell, but for safety they can’t open the door.
 - “Rings” means someone pressed a call button or started a call. Typing a code on the keypad doesn’t count.
 - Movement only works with the Gold license, and with motion detection switched on under Hardware, Camera.
@@ -39,6 +39,7 @@ Without anything extra, you see about one picture a second, without sound. Smoot
 - This was tested against a simulated intercom, not a real one.
 
 ## Version history
+- 1.2.3 (2026-12-30): Entry starts without buttons to open the door. You add the ones you want.
 - 1.2.2 (2026-12-29): Entry is there by itself once the intercom has a room.
 - 1.2.1 (2026-12-26): The instructions use the new name of the Activities page in Settings.
 - 1.2.0 (2026-12-24): Hear who’s at the door, and talk back.
