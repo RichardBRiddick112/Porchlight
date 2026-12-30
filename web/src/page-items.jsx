@@ -1,7 +1,7 @@
 // What people add below the main part of a page, and how they arrange it. Everything here belongs to one account.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ArrowDown, ArrowUp, ChevronRight, GripVertical, Minus, MoveHorizontal, Pause, Pencil, Play, Plus, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-preact';
-import { ANYWHERE, offeredIn } from '../../server/core/pages.js';
+import { ANYWHERE, locksOf, offeredIn } from '../../server/core/pages.js';
 import { SERVICES, visible } from './bar.jsx';
 import { MakeButton, press, works } from './buttons.jsx';
 import { CameraView, lostCamera } from './camera.jsx';
@@ -166,7 +166,8 @@ function AddSheet({ home, roomId, page, everyone, buttons, onButton, onText, onA
   const [step, setStep] = useState(null); // a device, 'heading' or 'link'
   const [text, setText] = useState('');
   const room = home.rooms.find((r) => r.id === roomId);
-  const devices = visible(home).filter((d) => offeredIn(home, roomId, d) && choicesFor(d, home.home).length);
+  const atDoor = locksOf(visible(home), home.activities.find((a) => `activity:${a.id}` === page)?.deviceIds ?? []);
+  const devices = visible(home).filter((d) => !atDoor.includes(d) && offeredIn(home, roomId, d) && choicesFor(d, home.home).length);
   const Row = ({ name, now, onClick }) => <li><button type="button" onClick={onClick}><span>{name}</span><span class="muted">{now}</span><ChevronRight size={18} aria-hidden="true" /></button></li>;
   const Group = ({ title, children }) => <section><h3>{title}</h3><ul>{children}</ul></section>;
   const add = (item) => { onAdd(item); onClose(); };
@@ -185,6 +186,7 @@ function AddSheet({ home, roomId, page, everyone, buttons, onButton, onText, onA
     {buttons && <Group title="Make your own"><Row name="Button" now="Any command, or several" onClick={onButton} /></Group>}
     {roomId === ANYWHERE && <Group title="Whole home">{Object.entries(summaries(home)).map(([of, s]) => <Row key={of} name={SUMMARY_NAMES[of]} now={s.title} onClick={() => add({ type: 'summary', of })} />)}</Group>}
     {roomId === ANYWHERE && !(home.weather && home.calendar.any) && <p class="help">{home.weather || home.user.role !== 'owner' ? 'Your calendar' : home.calendar.any ? 'The weather' : 'The weather and your calendar'} can be here too. Connect {home.weather || home.calendar.any || home.user.role !== 'owner' ? 'it' : 'them'} in <a href="#/settings/online">Settings, Weather and calendars</a>.</p>}
+    {atDoor.length > 0 && <Group title="Open this door">{atDoor.map(row)}</Group>}
     {here.length > 0 && <Group title={room?.name ?? 'Your devices'}>{here.map(row)}</Group>}
     {Object.entries(Object.groupBy(shared, (x) => (room ? placeName(home, x) : 'Shared or without a room'))).map(([title, list]) => <Group key={title} title={title}>{list.map(row)}</Group>)}
     {others.length > 0 && <Group title="Activities">{others.map((a) => <Row key={a.id} name={a.name} now={room ? '' : home.rooms.find((r) => r.id === a.roomId)?.name} onClick={() => add({ type: 'activity', activityId: a.id })} />)}</Group>}
