@@ -155,16 +155,16 @@ function wentWrong({ name, args }, { text: said, failed }) {
 /**
  * Answers one thing someone said, and does what they asked.
  * @param options.talk what was said before in this conversation. Pass on the `talk` of the last answer.
- * @param options.roomId the room that's on their screen, if there is one
+ * @param options.roomId the room that's on their screen, if there is one, or with `inRoom` the room they're in
  * @param options.guide how a home works, for any home. @param options.notes what the owner added about this one
  * @param options.noting whether the AI can note what it couldn't do
  * @returns {Promise<{ text: string, talk: object[], problems: string[] }>}
  */
-export async function answer(hub, think, { text: said, talk = [], roomId, guide, notes, noting }, user) {
+export async function answer(hub, think, { text: said, talk = [], roomId, inRoom = false, guide, notes, noting }, user) {
   const words = String(said ?? '').trim().slice(0, LONGEST_TEXT);
   if (!words) throw new UserError('I didn’t hear anything. Please try again.');
   const room = hub.data.rooms.find((r) => r.id === roomId);
-  const now = [...recent(talk), { from: 'person', text: room ? `(On their screen: ${room.name})\n${words}` : words }];
+  const now = [...recent(talk), { from: 'person', text: room ? `(${inRoom ? 'They are in' : 'On their screen'}: ${room.name})\n${words}` : words }];
   const tools = noting ? [...TOOLS, NOTE] : TOOLS;
   const problems = [];
   for (let round = 0; round < MOST_ROUNDS; round += 1) {

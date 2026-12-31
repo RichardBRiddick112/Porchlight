@@ -98,7 +98,7 @@ Keep the name of that folder, because Docker finds your settings by it. To get a
 | Broadlink RM, Logitech Harmony Hub | Anything with an infrared remote, and Harmony activities | Broadlink: its lock switched off, and the remotes to teach it. Harmony: XMPP switched on |
 | Roborock, iRobot Roomba, Ecovacs Deebot, and robots with Valetudo | Start, pause, back to the dock, suction, and cleaning one room with Roborock and Valetudo | Roborock: a code by email. Roomba: hold its Home button. Ecovacs: your login |
 | Nuki, Schlage, SwitchBot | Locks, and SwitchBot's blinds, plugs, lights, sensors, vacuums and remotes | Nuki: the button on its bridge. The others: your account and the internet |
-| ESPHome | Devices you make yourself with an ESP32, ESP8266 or similar board, and ready-made ones that run ESPHome: lights, switches, fans, blinds, garage doors, locks, thermostats, speakers, sensors, buttons and settings. Directly over your Wi-Fi | Its encryption key, if it was made somewhere else |
+| ESPHome | Devices you make yourself with an ESP32, ESP8266 or similar board, and ready-made ones that run ESPHome: lights, switches, fans, blinds, garage doors, locks, thermostats, speakers, sensors, buttons and settings. Also Home Assistant Voice and other devices you can talk to. Directly over your Wi-Fi | Its encryption key, if it was made somewhere else |
 | Wake-on-LAN | Wakes computers, media servers and TVs | The device's hardware (MAC) address |
 | VeraEdge, VeraPlus and other Vera hubs | Z-Wave lights, fans, shades, locks, thermostats, garage doors, sensors, and Vera scenes | "Secure your Vera" switched off |
 | Z-Wave JS | Z-Wave switches, dimmers, locks, blinds, thermostats and sensors of any brand | A running Z-Wave JS UI, with "WS Server" switched on |
@@ -337,6 +337,21 @@ Each time someone talks, the AI first reads a short guide: how Porchlight works,
 
 It can lock doors, but never unlock them or open a garage door, because a TV or a visitor can be heard too. Browsers only allow the microphone on Porchlight's secure address. The first time, the microphone shows how to get there, once for each phone or computer.
 
+### Talk without a phone
+
+[Home Assistant Voice](https://www.home-assistant.io/voice-pe/) is a small microphone and speaker for a room. It works with Porchlight directly, without Home Assistant, and so should other devices with ESPHome that have a microphone and find their wake word by themselves.
+
+1. Choose an AI in Settings, Voice, if you haven't yet.
+2. Put the device on your Wi-Fi: plug it into a computer with a USB cable that can carry data, open [web.esphome.io](https://web.esphome.io) in Chrome or Edge, choose *Connect*, and then *Configure Wi-Fi* in the menu with three dots.
+3. Add it under *Add a device*, *Voice assistant*. Porchlight makes an encryption key and gives it to the device.
+4. Choose its room, so *Turn off the lights* means the lights there. Then say *Okay Nabu* and what you want. Another wake word can be chosen on the device's page.
+
+The device hears its wake word by itself, and sends nothing before that. After it, the AI you chose gets what you say, just like with the microphone on your phone. Anyone who's near it can use it, so it can do what every member can by voice: it locks doors but never opens them.
+
+With *OpenAI*, the voice that answers is made by OpenAI too, and you can choose how it sounds. With AI *in your home*, the device needs software that speaks, such as [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI): choose *Change* in Settings, Voice and fill in its address.
+
+It fetches each answer from Porchlight. If it stays silent, its page in Settings, Devices says why. A device can only listen for one home system at a time. When you remove it from Porchlight while it's on, it forgets its key, and another system can use it.
+
 ## Shared equipment
 
 Some boxes serve several rooms: a receiver with a second zone, or a lighting system like RadioRA 2. Add them at the top of Settings, Rooms, under *Shared equipment*. Open one to add its zones or loads and choose a room for each. They then show up in those rooms like any other device, while the devices list keeps one line for the whole box. An activity uses the zone of its own room.
@@ -391,13 +406,14 @@ Only add files you trust: they run as part of the app.
 - The app can use one Zigbee USB stick at a time. Docker Desktop on Windows needs extra steps for USB, which the instructions of the SMLIGHT integration list, and on a Mac it can't use USB at all.
 - When someone rings, the door comes up from the bottom over whatever is on the screen, with its picture and buttons to talk and open. *End*, the cross, or pulling it down brings back the page you were on. If nobody touches it, it goes away by itself. This works on every screen where Porchlight is open. A phone that's locked, or that has another app in front, doesn't get a message.
 - Talking at the door works with 2N, DoorBird, Amcrest, Dahua, Reolink, UniFi Protect and Ring. With Google Nest you can only listen. Other cameras show their live picture without sound. The doorbells were tested against simulated ones, not real ones. Blink, EZVIZ and Tapo doorbells don’t tell other apps right away that someone rings, so they aren’t here. The picture of most Tapo doorbells works with *Other cameras (ONVIF)*. The app doesn't record. What a camera can report, such as movement or a person, depends on the camera.
-- ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras, Bluetooth and voice on ESPHome devices aren't supported.
+- ESPHome was tried with its real builder and its real software on a computer, but not yet on a real board. Cameras and Bluetooth on ESPHome devices aren't supported.
 - Email was tested with a simulated mail server, not with real Google, Apple or Yahoo accounts. An automation that runs often, such as on every movement, sends an email each time, and most providers limit how many you can send in a day.
 - Reminders and alerts were tested with simulated sensors, not real ones. One device that shows up as several sensors can have its low battery listed more than once.
 - Natural light was tested with simulated lights, not real ones. It changes lights in small steps as the day moves on, without a fade between them. Lights that only have colors follow the brightness, not the white tone. A scene started in the app of a brand, such as Hue, counts as a change by hand.
 - The weather and calendars were tested with simulated services, not with real accounts. They're checked every so often, so a change in a calendar can take 15 minutes to show.
 - Matter was tested with simulated devices, not real ones. A device goes in another app first, because Porchlight can't put a new one on your Wi-Fi. Matter devices that use Thread only work on Linux with `network_mode: host` (see `docker-compose.yml`) and IPv6, next to a hub with Thread, such as a HomePod or Google Nest Hub. TVs, speakers, cameras and kitchen appliances with Matter aren't part of it yet.
-- Voice assistants aren't supported yet. Z-Wave needs Z-Wave JS UI or a Vera hub.
+- Talking through Home Assistant Voice was tested with a simulated device and a simulated AI, not with real ones. Timers don't work on it. Alexa, Google Assistant and Siri can't control Porchlight yet.
+- Z-Wave needs Z-Wave JS UI or a Vera hub.
 - August and Yale only let apps they approve sign in, so their locks can't be connected through their account. Those with a Z-Wave or Zigbee module can come in that way.
 - Browsers only allow the microphone on a secure address. The app has one on port 8343, with a certificate it made itself, and explains the steps when you choose *Talk*. Its key is in `secure.json` in the data folder and isn't part of a backup.
 - Traffic between your browser and the app is plain HTTP, unless you use the secure address. Use it at home, and don't forward its ports to the internet. To reach it from outside, use a VPN.

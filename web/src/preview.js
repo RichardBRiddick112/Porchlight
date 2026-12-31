@@ -11,7 +11,7 @@ import { createEsphome } from '../../server/core/esphome.js';
 import { pretendBuilder, thingsIn } from './preview-esphome.js';
 import { pretendMusic } from './preview-music.js';
 import { online } from './preview-online.js';
-import { voice } from './preview-voice.js';
+import { pretendTalker, voice } from './preview-voice.js';
 import { zigbee } from './preview-zigbee.js';
 
 const CITIES = [['Chicago, IL, United States', 41.85, -87.65, 'America/Chicago'], ['New York City, NY, United States', 40.71, -74.01, 'America/New_York'], ['Los Angeles, CA, United States', 34.05, -118.24, 'America/Los_Angeles'], ['London, United Kingdom', 51.51, -0.13, 'Europe/London'], ['Sydney, Australia', -33.87, 151.21, 'Australia/Sydney']];
@@ -19,7 +19,7 @@ const CITIES = [['Chicago, IL, United States', 41.85, -87.65, 'America/Chicago']
 const store = { data: emptyData(), save() {} };
 Object.assign(store.data, {
   setupDone: true,
-  voice: { ai: 'openai', key: 'pretend', model: 'gpt-6-luna' },
+  voice: { ai: 'openai', key: 'pretend', model: 'gpt-6-luna', voice: 'marin' },
   voiceGuide: { notes: '“The big light” is the ceiling light in the living room.', keep: true, missed: [
     { id: 'm1', at: Date.now() - 3 * 3_600_000, said: 'Is my security system armed?', why: ['There is no alarm in this home that says if it’s armed.'], reply: 'I can’t see your alarm, but the front door is locked and the garage door is closed.' },
     { id: 'm2', at: Date.now() - 26 * 3_600_000, said: 'Turn on the porch lights', why: ['No device or room is called porch.'], reply: 'I can’t find porch lights. Which lights do you mean?' },
@@ -56,6 +56,7 @@ const PRETEND = [
 store.data.connections.push(...PRETEND.map(([id, type, name, , config]) => ({ id, type, name, uid: id, config })));
 store.data.connections.push({ id: 'gc', type: 'globalcache', name: 'Global Caché', uid: 'gc', config: { host: '192.168.1.16' }, shared: true, zoneId: 'closet', parts: [cableBox(roomId('Bedroom'))] });
 store.data.connections.push({ id: 'esp', type: 'esphome', name: 'Freezer alarm', uid: 'freezer-alarm', config: { host: '192.168.1.90', node: 'freezer-alarm', key: '' } });
+store.data.connections.push({ id: 'talker', type: 'esphome', name: 'Kitchen voice', uid: 'talker', config: { host: '192.168.1.92', node: 'talker', key: 'pretend' } });
 const user = { id: 'you', name: 'Alex', role: 'owner', email: 'alex@example.com', hasPassword: true };
 export { pretendCamera } from './preview-camera.js';
 export { pretendVoice } from './preview-voice.js';
@@ -151,6 +152,7 @@ const MADE = { switch: ['switch', ['on'], { on: false }], light: ['light', ['on'
 stubs.esphome.setup = async (config) => ({ uid: config.node, name: builder.kept.get(`${config.node}.yaml`)?.title ?? 'ESPHome', config });
 stubs.esphome.connect = (ctx) => {
   const { node } = ctx.config;
+  if (node === 'talker') return pretendTalker(ctx);
   const look = () => {
     const things = thingsIn(builder.kept.get(`${node}.yaml`)?.on ?? '').filter(([, name]) => !/ humidity$/.test(name));
     const rows = things.map(([kind, name, about]) => [name, ...(kind === 'sensor' ? ['sensor', [], { temperature: -18, humidity: 41 }] : kind !== 'binary_sensor' ? MADE[kind] : ['sensor', [], about === 'motion' ? { motion: false } : about === 'moisture' ? { leak: false } : { contact: false }])]);

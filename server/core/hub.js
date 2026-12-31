@@ -49,12 +49,14 @@ const isSecret = (f) => f.type === 'password' || f.type === 'files' || Boolean(f
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Hub {
-  /** @param options.web sends a web request to something in the home. @param options.mail sends emails, see Mailer. @param options.push sends notifications, see Notifications. Whichever host runs the hub supplies both. */
-  constructor({ store, drivers, relocate = null, web = null, mail = null, push = null, speed = 1, log = () => {} }) {
+  /** @param options.web sends a web request to something in the home. @param options.handOut puts a file where a device in the home can fetch it, see server/spoken.js. @param options.mail sends emails, see Mailer. @param options.push sends notifications, see Notifications. Whichever host runs the hub supplies both. */
+  constructor({ store, drivers, relocate = null, handOut = null, web = null, mail = null, push = null, speed = 1, log = () => {} }) {
     this.store = store;
     this.drivers = drivers;
     this.relocate = relocate;
     this.web = web;
+    this.handOut = handOut;
+    this.voice = null; // set by createApi, see voice.js
     this.log = log;
     this.states = new Map(); // device id -> live state
     this.online = new Map(); // device id -> boolean
@@ -142,6 +144,10 @@ export class Hub {
         this.setState(id, right);
       },
       setOnline: (nativeId, on) => live() && this.setDeviceOnline(`${conn.id}:${nativeId}`, on),
+      /** Someone talked to a device with a microphone. Gives what to play, see voice.js. */
+      talk: async (nativeId, sound) => { if (!live() || !hub.voice) throw new UserError('The voice doesn’t work here.'); return hub.voice.through(hub.device(`${conn.id}:${nativeId}`), sound); },
+      /** Lets a device fetch a file, such as an answer to play. @param at { host, local } of the connection with it */
+      handOut: (bytes, type, at) => { if (!hub.handOut) throw new UserError('This device can’t fetch anything here.'); return hub.handOut(bytes, type, at); },
       setService: (data) => live() && this.services.set(conn, data),
       ok: () => live() && this.setStatus(conn.id, 'ok'),
       fail: (error) => {
