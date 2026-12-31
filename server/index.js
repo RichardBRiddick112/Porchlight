@@ -31,6 +31,7 @@ import { talkAt } from './talk.js';
 import { liveCall } from './live-call.js';
 import { codes } from './ir-codes.js';
 import { searchCities } from './cities.js';
+import { Spoken } from './spoken.js';
 import { Store } from './store.js';
 import { voiceAi } from './lib/voice-ai.js';
 
@@ -90,7 +91,8 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
   accounts.applyReset(join(dataDir, 'password-reset.json'));
   const photo = join(dataDir, 'background.jpg');
   let discovery;
-  const hub = new Hub({ store, drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, push: { deliver: sendPush, makeKeys, isPushService, isDevice, ...pushAt }, relocate: (c) => discovery.relocate(c) });
+  const spoken = new Spoken({ store, port: () => server.address()?.port ?? 8300 });
+  const hub = new Hub({ store, handOut: (...file) => spoken.handOut(...file), drivers: integrations.drivers, log: debug, web, mail: { deliver, picture: (id) => pictureFrom(hub, id) }, push: { deliver: sendPush, makeKeys, isPushService, isDevice, ...pushAt }, relocate: (c) => discovery.relocate(c) });
   discovery = createDiscovery(hub);
   const invites = new Invites({ store, accounts, hub });
   const resets = new Resets({ store, accounts, hub });
@@ -296,6 +298,7 @@ export function createServer({ dataDir, integrations, checkEvery, esphomeAt = nu
     if (path === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
     // For phones that should trust the secure address. There's nothing private in it.
     if (path === '/porchlight.crt') { res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="porchlight.crt"' }).end(secure.saved.authority.cert); return; }
+    if (path.startsWith('/spoken/')) { if (isNear(req)) spoken.answer(req, res, path); else res.writeHead(404).end(); return; }
     const isApi = path.startsWith('/api/');
     try {
       if (path === '/photo.jpg') {

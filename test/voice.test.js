@@ -9,7 +9,7 @@ const { Hub, emptyData } = await import('../server/core/hub.js');
 const { createApi } = await import('../server/core/api.js');
 const { voiceAi } = await import('../server/lib/voice-ai.js');
 const { default: demo } = await import('../integrations/demo.js');
-const { Ear, wav } = await import('../web/src/ear.js');
+const { Ear, wav } = await import('../server/core/ear.js');
 const open = [() => cloud.close()];
 after(async () => { for (const c of open) await c(); });
 const [owner, member] = [{ id: 'o', name: 'Alex', role: 'owner' }, { id: 'm', name: 'Sam', role: 'member' }];
@@ -33,7 +33,7 @@ test('OpenAI hears, does it and answers, and never keeps it', async () => {
   await hub.command(dev('counter').id, { on: false });
   await call('voice.save', { values: ONLINE });
   assert.deepEqual(hub.snapshot().voice, { ai: 'openai', problem: false, keep: false });
-  assert.deepEqual(await call('voice.get'), { ai: 'openai', model: 'gpt-6-luna', problem: '' }, 'the key stays on the server');
+  assert.deepEqual(await call('voice.get'), { ai: 'openai', model: 'gpt-6-luna', voice: 'marin', problem: '' }, 'the key stays on the server');
   does([['change_devices', { changes: [{ device: dev('counter').id, set: { on: true } }] }]], 'The counter is on. Anything else?');
   cloud.asked.length = 0;
   const said = await call('voice.say', { sound, talk: 'phone' }, member);

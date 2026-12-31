@@ -1,5 +1,5 @@
 // Settings of one device: what it's called, where it belongs and how it's reached. Also lists everything it can be told and everything it tells.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Lightbulb, ListChecks, Play, RefreshCw, SlidersHorizontal, Trash2 } from 'lucide-preact';
 import { isGarage } from '../../server/core/garage.js';
 import { isShared } from '../../server/core/pages.js';
@@ -9,7 +9,7 @@ import { DeviceSettings, DeviceSheet } from './device.jsx';
 import { NotesButton } from './notes.jsx';
 import { goTo } from './route.js';
 import { commandsFor } from './steps.jsx';
-import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet } from './ui.jsx';
+import { Button, Choice, Confirm, Empty, Field, PageHead, Sheet, Switch } from './ui.jsx';
 import { everyValue } from './values.js';
 import { fromUnit, placeName, status, toUnit } from './words.js';
 
@@ -87,6 +87,22 @@ function RemoveDevice({ d, c, home, back, onClose }) {
     onYes={async () => done(await attempt('connection.remove', { id: c.id }, `${mates.length ? c.name : d.name} removed`))} />;
 }
 
+/** For a device people can talk to, such as Home Assistant Voice. */
+function TalkCard({ d, home }) {
+  const [about, setAbout] = useState(null);
+  const look = () => rpc('voice.device', { id: d.id }).then(setAbout, () => setAbout(null));
+  useEffect(() => { look(); const timer = setInterval(look, 5000); return () => clearInterval(timer); }, [d.id, d.online]);
+  if (!about) return null;
+  const save = async (args, done) => { await attempt('voice.device.save', { id: d.id, ...args }, done); look(); };
+  const word = about.words.find((w) => w.id === about.word)?.name;
+  const problem = about.on && (home.voice ? about.problem : 'Nobody is listening yet. First choose an AI.');
+  return <div class="card stack talk-card">
+    <div class="row-line"><div><strong>Talk to your home through this</strong><p class="help">{about.on ? `Say ${word ? `“${word}”` : 'its wake word'} and what you want.${d.roomId ? '' : ' Choose a room below, so it knows which lights you mean.'}` : 'If another system listens through it now, such as Home Assistant, turning this on ends that.'}</p></div><Switch on={about.on} label="Talk to your home through this" onChange={(on) => save({ on }, on ? 'It’s listening for its wake word' : 'It no longer listens for Porchlight')} /></div>
+    {problem && <div class="notice"><p>{problem}</p>{!home.voice && <Button onClick={() => goTo('#/settings/voice')}>Choose an AI</Button>}</div>}
+    {about.on && about.words.length > 1 && <Field label="Wake word">{(id) => <select id={id} value={about.word} disabled={!d.online} onChange={(e) => save({ word: e.currentTarget.value }, 'Saved')}>{!word && <option value="">Choose one</option>}{about.words.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>}</Field>}
+  </div>;
+}
+
 export function DevicePage({ id, home }) {
   const [open, setOpen] = useState(null);
   const d = home.devices.find((x) => x.id === id);
@@ -97,6 +113,7 @@ export function DevicePage({ id, home }) {
   return <><PageHead title={d.name} text={[placeName(home, d), status(d, home.home)].join(', ')} back={back} icons>{c && <Button tone="danger-quiet" icon={Trash2} onClick={() => setOpen('remove')}>Remove</Button>}</PageHead><div class="section device-page">
     {(!d.online || c?.status === 'error') && <div class="notice"><p>{c?.message || `${d.name} isn’t responding. Check that it has power.`}</p>{c?.status === 'error' && <Button icon={RefreshCw} onClick={() => attempt('connection.retry', { id: c.id }, 'Trying again')}>Try again</Button>}</div>}
     <div class="device-tools"><Button icon={ListChecks} onClick={() => setOpen('everything')}>Commands and variables</Button><Button icon={SlidersHorizontal} onClick={() => setOpen('controls')}>Controls</Button>{c && <><ConfigurationButton c={c} label="Connection" /><NotesButton type={c.type} /></>}</div>
+    {d.meta.voice && <TalkCard d={d} home={home} />}
     <div class="card"><DeviceSettings key={d.id} d={d} home={home} onDone={() => {}} /></div>
   </div>
   {open === 'remove' && c && <RemoveDevice d={d} c={c} home={home} back={back[0]} onClose={close} />}

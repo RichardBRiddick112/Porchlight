@@ -595,7 +595,7 @@ export async function globalcache(port = 0, serialPort = 0) {
  * A board that runs ESPHome, with one of everything. With a `key` it only talks encrypted, the way real ones do.
  * @param options.has [message, what it says about itself, its state], or nothing for the whole lot
  */
-export async function esphome(port = 0, { key = '', name = 'test-board', friendlyName = 'Workshop', mac = 'A1:B2:C3:D4:E5:F6', project = '', has = null } = {}) {
+export async function esphome(port = 0, { key = '', fresh = false, voice = 0, version = '2026.12.2', name = 'test-board', friendlyName = 'Workshop', mac = 'A1:B2:C3:D4:E5:F6', project = '', has = null } = {}) {
   const things = (has ?? [
     ['light', { name: 'Strip', modes: [35, 11], minMireds: 153, maxMireds: 500, effects: ['Rainbow'] }, { on: true, brightness: 0.5, mode: 35, colorBrightness: 1, red: 0, green: 0, blue: 1 }],
     ['switch', { name: 'Relay' }, { state: false }],
@@ -617,17 +617,20 @@ export async function esphome(port = 0, { key = '', name = 'test-board', friendl
     ['sensor', { name: 'Wi-Fi signal', unit: 'dBm', category: 2 }, { state: -60 }],
     ['text_sensor', { name: 'Washer' }, { state: 'Rinsing' }],
   ]).map(([type, about, state], i) => ({ type, about: { key: 100 + i, ...about }, state }));
-  const s = { got: [], hellos: [] };
+  const s = { got: [], hellos: [], voice: [], key, listener: null, words: ['okay_nabu', 'hey_jarvis'], word: 'okay_nabu' };
+  // A new one takes whoever comes without a key, or with one of only zeros, and a real key after that.
+  const secretKey = () => s.key || (fresh ? Buffer.alloc(32).toString('base64') : '');
   const lines = new Set();
   const state = (t) => [`${t.type}:state`, { key: t.about.key, ...t.state }];
   const server = net.createServer((sock) => {
     let left = Buffer.alloc(0);
     let shake = null;
     let secret = null;
+    let sealed = Boolean(s.key);
     const framed = (b) => sock.write(Buffer.concat([Buffer.from([1, b.length >> 8, b.length & 255]), b]));
     const say = (what, values) => {
       const [n, body] = writeEsp(what, values);
-      if (!key) { sock.write(Buffer.concat([Buffer.from([0]), varint(body.length), varint(n), body])); return; }
+      if (!sealed) { sock.write(Buffer.concat([Buffer.from([0]), varint(body.length), varint(n), body])); return; }
       const head = Buffer.alloc(4);
       head.writeUInt16BE(n, 0);
       head.writeUInt16BE(body.length, 2);
@@ -639,15 +642,19 @@ export async function esphome(port = 0, { key = '', name = 'test-board', friendl
     sock.on('close', () => lines.delete(line));
     const hear = (n, body) => {
       const m = readEsp(n, body);
-      if (m.message === 'Hello') { s.hellos.push(m.client); say('HelloAnswer', { major: 1, minor: 14, server: 'fake', name }); } else if (m.message === 'AboutRequest') say('About', { name, mac, friendlyName, project, version: '2026.12.2', model: 'esp32dev' });
+      if (m.message === 'Hello') { s.hellos.push(m.client); say('HelloAnswer', { major: 1, minor: 14, server: 'fake', name }); } else if (m.message === 'AboutRequest') say('About', { name, mac, friendlyName, project, version, model: 'esp32dev', voice, takesKey: fresh && !s.key });
       else if (m.message === 'ListEntities') { for (const t of things) say(t.type, t.about); say('ListDone'); } else if (m.message === 'Subscribe') { line.listening = true; for (const t of things) if (t.state) say(...state(t)); } else if (m.message === 'Ping') say('PingAnswer');
+      else if (m.message === 'key:set') { s.key = m.key; say('key:answer', { done: true }); } else if (m.message === 'voice:join') s.listener = m.on ? line : null;
+      else if (m.message === 'voice:words?') say('voice:words', { words: s.words.map((id) => ({ id, name: id.replace('_', ' ') })), active: [s.word] }); else if (m.message === 'voice:choose') [s.word] = m.active;
+      else if (m.message.startsWith('voice:')) s.voice.push(m);
       else if (m.message === 'Goodbye') { say('GoodbyeAnswer'); sock.end(); } else if (m.message.endsWith(':set')) s.got.push(m);
     };
     sock.on('data', (d) => {
       left = Buffer.concat([left, d]);
       while (left.length > 2) {
-        if (left[0] !== (key ? 1 : 0)) { if (key) framed(Buffer.concat([Buffer.from([1]), Buffer.from('Bad indicator byte')])); sock.end(); return; }
-        if (!key) {
+        if (fresh && !s.key && !shake && left[0] === 1) sealed = true;
+        if (left[0] !== (sealed ? 1 : 0)) { if (sealed) framed(Buffer.concat([Buffer.from([1]), Buffer.from('Bad indicator byte')])); sock.end(); return; }
+        if (!sealed) {
           const [size, a] = readVarint(left, 1) ?? [];
           const [n, b] = (a && readVarint(left, a)) || [];
           if (!b || left.length < b + size) return;
@@ -660,7 +667,7 @@ export async function esphome(port = 0, { key = '', name = 'test-board', friendl
         if (left.length < end) return;
         const f = left.subarray(3, end);
         left = left.subarray(end);
-        if (!shake) { shake = new Handshake(Buffer.from(key, 'base64'), Buffer.from('NoiseAPIInit\0\0'), { first: false }); framed(Buffer.from(`\x01${name}\0${mac.replace(/:/g, '').toLowerCase()}\0`)); } else if (!secret) {
+        if (!shake) { shake = new Handshake(Buffer.from(secretKey(), 'base64'), Buffer.from('NoiseAPIInit\0\0'), { first: false }); framed(Buffer.from(`\x01${name}\0${mac.replace(/:/g, '').toLowerCase()}\0`)); } else if (!secret) {
           try { shake.read(f.subarray(1)); } catch { framed(Buffer.from('\x01Handshake MAC failure')); sock.end(); return; }
           framed(Buffer.concat([Buffer.from([0]), shake.write()]));
           secret = shake.split();
@@ -670,6 +677,14 @@ export async function esphome(port = 0, { key = '', name = 'test-board', friendl
   });
   return {
     port: await listen(server, port), state: s,
+    /** Someone says something after the wake word: a tone for some seconds, and then a quiet room. */
+    talk({ seconds = 1, quiet = 2, flags = 0 } = {}) {
+      const l = s.listener;
+      l.say('voice:ask', { start: true, flags });
+      const piece = (loud) => { const b = Buffer.alloc(1024); for (let i = 0; i < 512; i += 1) b.writeInt16LE(Math.round(loud * Math.sin(i / 5)), i * 2); return b; };
+      for (let i = 0; i < (seconds + quiet) * 16000 / 512; i += 1) l.say('voice:sound', { sound: piece(i < seconds * 16000 / 512 ? 9000 : 900) });
+    },
+    stopTalking() { s.listener.say('voice:ask', { start: false }); },
     change(what, next) { const t = things.find((x) => x.about.name === what); t.state = { ...t.state, ...next }; for (const l of lines) if (l.listening) l.say(...state(t)); },
     drop: () => { for (const l of lines) l.sock.destroy(); },
     close: () => { for (const l of lines) l.sock.destroy(); server.close(); },

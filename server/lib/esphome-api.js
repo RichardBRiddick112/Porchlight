@@ -1,5 +1,6 @@
 // Talks to a device that runs ESPHome, over the lasting connection its makers call the "native API".
 import net from 'node:net';
+import { randomBytes } from 'node:crypto';
 import { UserError } from '../core/errors.js';
 import { decode, encode, readVarint, varint } from './esphome-messages.js';
 import { Handshake } from './noise.js';
@@ -15,6 +16,26 @@ const WRONG_KEY = 'That encryption key isn’t the right one for this device.';
 export function readKey(text) {
   const t = String(text ?? '').trim();
   return /^[A-Za-z0-9+/]{43}=$/.test(t) ? Buffer.from(t, 'base64') : null;
+}
+
+/** Opens the line to a device that never got a key, so its first one can go over encrypted. */
+export const NO_KEY = Buffer.alloc(32).toString('base64');
+
+/**
+ * Gives a device a new key, or with an empty one makes it forget the one it has. From then on it only talks to whoever knows the key.
+ * @returns {Promise<string>} the key, or nothing if the device didn't take it
+ */
+export async function giveKey(config, key = randomBytes(32).toString('base64')) {
+  let say;
+  const answer = new Promise((r) => { say = r; });
+  const line = await openEsphome(config, { onMessage: (m) => { if (m.message === 'key:answer') say(m.done); } });
+  const late = setTimeout(() => say(false), 5000);
+  line.done.then(() => say(false));
+  line.send('key:set', { key });
+  const done = await answer;
+  clearTimeout(late);
+  line.close();
+  return done ? key : '';
 }
 
 /** Without a key: 0, the length and the number of the message, and the message. */
@@ -80,7 +101,7 @@ export function secureLine(key) {
  * Connects and says hello.
  * @param {{ host: string, port?: string | number, key?: string }} config
  * @param {{ onMessage?: (m: any) => void, timeout?: number, quiet?: number }} [options]
- * @returns {Promise<{ about: any, server: string, ask: (name: string, until: string) => Promise<any[]>, send: (name: string, values?: any) => void, close: () => void, done: Promise<void> }>}
+ * @returns {Promise<{ about: any, server: string, local: string, ask: (name: string, until: string) => Promise<any[]>, send: (name: string, values?: any) => void, close: () => void, done: Promise<void> }>}
  */
 export function openEsphome(config, { onMessage = () => {}, timeout = 8000, quiet = QUIET } = {}) {
   return new Promise((resolve, reject) => {
@@ -117,7 +138,7 @@ export function openEsphome(config, { onMessage = () => {}, timeout = 8000, quie
         open = true;
         clearTimeout(late);
         resolve({
-          about: m, server, send, done,
+          about: m, server, send, done, local: socket.localAddress ?? '',
           /** Asks for a list, and gives everything that comes before `until`. */
           ask: (name, until) => new Promise((yes, no) => { asking = { until, got: [], resolve: yes, reject: no }; send(name); }),
           close() { if (socket.destroyed) return; send('Goodbye'); socket.end(); setTimeout(() => socket.destroy(), 500).unref(); },

@@ -4,6 +4,7 @@ export const KINDS = [
   { id: 'tv', name: 'TV', category: 'tv', words: /\bTVs with/, remote: true, find: 'television screen' },
   { id: 'streamers', name: 'Video streamer', category: 'streamers', words: /\bstreaming (box|stick)/i, remote: true, find: 'video media player streaming box stick' },
   { id: 'media', name: 'Music and speakers', category: 'media', words: /speaker/i, find: 'soundbar player' },
+  { id: 'talk', name: 'Voice assistant', words: /to talk to your home/i, find: 'microphone smart speaker' },
   { id: 'receiver', name: 'Receiver or HDMI switch', category: 'receiver', remote: true, find: 'amplifier avr matrix' },
   { id: 'lights', name: 'Lights', category: 'lights', words: /\b(lights?|bulbs?|dimmers?)\b/i, network: true, find: 'lamp dimmer' },
   { id: 'switches', name: 'Plugs and switches', category: 'switches', words: /\b(plugs?|relays?)\b/i, network: true, find: 'outlet' },

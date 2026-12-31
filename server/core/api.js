@@ -231,6 +231,14 @@ export const publicDriver = (d) => ({
 /** @param services.discover / services.searchCities are supplied by whichever host runs the hub. */
 export function createApi(hub, services) {
   const voice = new Voice(hub, services.voice);
+  hub.voice = voice;
+  /** A device that people can talk through, such as Home Assistant Voice. */
+  const talker = (id) => {
+    const d = hub.device(id);
+    const api = hub.runtime.get(d.connId)?.api;
+    if (!d.meta.voice || !api?.voice) throw new UserError(`Nobody can talk through ${d.name}.`);
+    return { d, api };
+  };
   const told = () => { if (!hub.notifications) throw new UserError('Notifications don’t work here.'); return hub.notifications; };
   const member = {
     // Everyone has notifications of their own, see notifications.js.
@@ -522,6 +530,13 @@ export function createApi(hub, services) {
     'voice.notes': ({ notes }) => voice.saveNotes(notes),
     'voice.keep': ({ on }) => voice.keep(on),
     'voice.forget': () => voice.forget(),
+    /** A device with a microphone: whether it listens, its wake words, and what keeps it from working. */
+    'voice.device': ({ id }) => { const { d, api } = talker(id); return api.voice(d.nativeId); },
+    'voice.device.save': async ({ id, on, word }) => {
+      const { d, api } = talker(id);
+      hub.reach(d);
+      await api.setVoice(d.nativeId, { ...(on !== undefined && { on: Boolean(on) }), ...(word !== undefined && { word: String(word) }) });
+    },
 
     'mail.get': () => publicMail(hub.data.mail),
     /** Only saved once a test email got out, so a wrong password shows up here and not when something happens. */

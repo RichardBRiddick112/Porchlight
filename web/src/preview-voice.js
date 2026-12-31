@@ -30,3 +30,13 @@ export const voice = {
   },
   models: async () => ['gemma4:e2b', 'qwen3'],
 };
+
+/** A Home Assistant Voice in the kitchen. There's nobody to talk to it here, but its settings work. */
+export function pretendTalker(ctx) {
+  const words = ['Okay Nabu', 'Hey Jarvis', 'Hey Mycroft'].map((name) => ({ id: name, name }));
+  const about = { on: true, words, word: words[0].id, problem: '' };
+  ctx.setDevices([{ nativeId: 'main', name: 'Kitchen voice', kind: 'media', model: 'Home Assistant Voice PE', roomHint: 'Kitchen', caps: ['playback', 'volume', 'mute'], meta: { voice: true } }]);
+  ctx.setState('main', { playback: 'idle', volume: 50, muted: false });
+  ctx.ok();
+  return { command: (n, set) => ctx.setState(n, set), voice: () => ({ ...about }), async setVoice(_, set) { Object.assign(about, set); }, close() {} };
+}
